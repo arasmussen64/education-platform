@@ -1,6 +1,6 @@
 id: dh-fewer-licences
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An Azure Dasv5-Type1 dedicated host has 64 physical cores and holds at most 28 VMs of 4 vCPUs. A company puts 20 Windows Server VMs of 4 vCPUs on it and uses its own licences with Software Assurance, through Azure Hybrid Benefit. It can license each VM, or license the host's physical cores with Datacenter, which covers any number of VMs on the host. How many fewer Windows Server core licences does licensing the host take? Exactly.
 unit: core licences
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Licensed VM by VM, each of the 20 VMs needs 8 core licences (4 vCPUs, raised to the minimum of 8): 160 in all. Licensing the host takes one Datacenter core licence for each of its 64 physical cores, and then any number of Windows VMs may run on it. 160 − 64 = 96 fewer. With 8 VMs on the host both ways take 64; with fewer, licensing the host takes more. Whether 96 licences are worth the host's premium, about a tenth over the same VMs on shared hardware, is the sum the lesson's section on dedicated hosts works through.
 skills: [dedicated-hosts, core-counting]
+variants:
+  - id: b
+    prompt: |
+      An Azure Dasv5-Type1 dedicated host has 64 physical cores and holds at most 28 VMs of 4 vCPUs. A company puts 24 Windows Server VMs of 4 vCPUs on it and uses its own licences with Software Assurance, through Azure Hybrid Benefit. It can license each VM, or license the host's physical cores with Datacenter, which covers any number of VMs on the host. How many fewer Windows Server core licences does licensing the host take? Exactly.
+    given: { cores: 64, vms: 24, vcpus: 4 }
+    answer: 128
+    mistakes:
+      - id: no-vm-minimum
+        value: 32
+        why: "That counts the VMs' vCPUs, 96, with no minimum. Licensed one by one, each VM needs at least 8 core licences."
+      - id: not-the-difference
+        value: 192
+        why: "That is what licensing each VM takes. The question is how many fewer the host needs, so take its 64 away."
+    explanation: |
+      Licensed VM by VM, each of the 24 VMs needs 8 core licences (4 vCPUs, raised to the minimum of 8): 192 in all. Licensing the host takes one Datacenter core licence for each of its 64 physical cores, and then any number of Windows VMs may run on it. 192 − 64 = 128 fewer. With 8 VMs on the host both ways take 64; with fewer, licensing the host takes more. Whether 128 licences are worth the host's premium, about a tenth over the same VMs on shared hardware, is the sum the lesson's section on dedicated hosts works through.
+  - id: c
+    prompt: |
+      An Azure Dasv5-Type1 dedicated host has 64 physical cores and holds at most 28 VMs of 4 vCPUs. A company puts 28 Windows Server VMs of 4 vCPUs on it and uses its own licences with Software Assurance, through Azure Hybrid Benefit. It can license each VM, or license the host's physical cores with Datacenter, which covers any number of VMs on the host. How many fewer Windows Server core licences does licensing the host take? Exactly.
+    given: { cores: 64, vms: 28, vcpus: 4 }
+    answer: 160
+    mistakes:
+      - id: no-vm-minimum
+        value: 48
+        why: "That counts the VMs' vCPUs, 112, with no minimum. Licensed one by one, each VM needs at least 8 core licences."
+      - id: not-the-difference
+        value: 224
+        why: "That is what licensing each VM takes. The question is how many fewer the host needs, so take its 64 away."
+    explanation: |
+      Licensed VM by VM, each of the 28 VMs needs 8 core licences (4 vCPUs, raised to the minimum of 8): 224 in all. Licensing the host takes one Datacenter core licence for each of its 64 physical cores, and then any number of Windows VMs may run on it. 224 − 64 = 160 fewer. With 8 VMs on the host both ways take 64; with fewer, licensing the host takes more. Whether 160 licences are worth the host's premium, about a tenth over the same VMs on shared hardware, is the sum the lesson's section on dedicated hosts works through.

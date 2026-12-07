@@ -1,6 +1,6 @@
 id: est-pv-usable
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A 500 MB disk joins an LVM volume group. LVM keeps the first 1 MB of the disk for its own records, and hands out the rest in whole extents of 4 MB. How many MB does the group gain? Exactly.
 unit: MB
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   500 − 1 = 499 MB are left after LVM's own megabyte. 499 ÷ 4 is 124 with 3 MB over, and only whole extents count: 124 × 4 = 496 MB. This is why `vgs` never shows quite the size you attached: the lab's 100 MB disks give 96 MB each, 24 extents. The same sum tells you how far `lvextend -l +100%FREE` can go: it hands the volume every free extent, and not a megabyte more.
 skills: [lvm-grow]
+variants:
+  - id: b
+    prompt: |
+      A 300 MB disk joins an LVM volume group. LVM keeps the first 1 MB of the disk for its own records, and hands out the rest in whole extents of 4 MB. How many MB does the group gain? Exactly.
+    given: { disk: 300, kept: 1, extent: 4 }
+    answer: 296
+    mistakes:
+      - id: part-extent-counted
+        value: 299
+        why: "That takes off LVM's own megabyte and stops. The 299 MB that are left hold 74 whole extents of 4 MB, with 3 MB over, and a part of an extent can't be handed out."
+      - id: whole-disk
+        value: 300
+        why: "That divides the whole disk into extents. The first megabyte is LVM's, for its records of the group, so only 299 MB are left to divide."
+    explanation: |
+      300 − 1 = 299 MB are left after LVM's own megabyte. 299 ÷ 4 is 74 with 3 MB over, and only whole extents count: 74 × 4 = 296 MB. This is why `vgs` never shows quite the size you attached: the lab's 100 MB disks give 96 MB each, 24 extents. The same sum tells you how far `lvextend -l +100%FREE` can go: it hands the volume every free extent, and not a megabyte more.
+  - id: c
+    prompt: |
+      A 1000 MB disk joins an LVM volume group. LVM keeps the first 1 MB of the disk for its own records, and hands out the rest in whole extents of 4 MB. How many MB does the group gain? Exactly.
+    given: { disk: 1000, kept: 1, extent: 4 }
+    answer: 996
+    mistakes:
+      - id: part-extent-counted
+        value: 999
+        why: "That takes off LVM's own megabyte and stops. The 999 MB that are left hold 249 whole extents of 4 MB, with 3 MB over, and a part of an extent can't be handed out."
+      - id: whole-disk
+        value: 1000
+        why: "That divides the whole disk into extents. The first megabyte is LVM's, for its records of the group, so only 999 MB are left to divide."
+    explanation: |
+      1000 − 1 = 999 MB are left after LVM's own megabyte. 999 ÷ 4 is 249 with 3 MB over, and only whole extents count: 249 × 4 = 996 MB. This is why `vgs` never shows quite the size you attached: the lab's 100 MB disks give 96 MB each, 24 extents. The same sum tells you how far `lvextend -l +100%FREE` can go: it hands the volume every free extent, and not a megabyte more.

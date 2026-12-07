@@ -1,6 +1,6 @@
 id: est-burst-wall-time
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An API's cgroup has `cpu.max` `50000 100000`. A request arrives just as a period begins and needs 120 ms of CPU time. One process handles it, using one CPU at a time, and nothing else in the group is running. How many milliseconds pass before the request is finished? Exactly.
 unit: ms
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   The quota is 50 ms of CPU time in every 100 ms period. The request runs for 50 ms and is stopped until 100 ms; runs for another 50 ms and is stopped until 200 ms; then runs its last 20 ms and finishes at 220 ms. With no quota it would have taken 120 ms. That extra 100 ms is spent doing nothing on a machine whose CPUs may all be idle, and it's why a throttled service shows poor latency beside a low CPU graph.
 skills: [throttling]
+variants:
+  - id: b
+    prompt: |
+      An API's cgroup has `cpu.max` `25000 100000`. A request arrives just as a period begins and needs 60 ms of CPU time. One process handles it, using one CPU at a time, and nothing else in the group is running. How many milliseconds pass before the request is finished? Exactly.
+    given: { quota: 25000, period: 100000, need: 60 }
+    answer: 210
+    mistakes:
+      - id: no-throttling
+        value: 60
+        why: "That's the CPU time alone, as if there were no quota. After 25 ms in a period the kernel stops the group until the next period begins."
+      - id: half-speed
+        value: 240
+        why: "That treats a quarter of a CPU as running at a quarter of the speed all the time. The quota comes as 25 ms at the start of each period, so after two whole periods (200 ms) the last 10 ms run straight away."
+      - id: one-wait
+        value: 135
+        why: "That counts one 75 ms wait. The request uses up the quota in two periods, and waits out the rest of both."
+    explanation: |
+      The quota is 25 ms of CPU time in every 100 ms period. The request runs for 25 ms and is stopped until 100 ms; runs for another 25 ms and is stopped until 200 ms; then runs its last 10 ms and finishes at 210 ms. With no quota it would have taken 60 ms. That extra 150 ms is spent doing nothing on a machine whose CPUs may all be idle, and it's why a throttled service shows poor latency beside a low CPU graph.
+  - id: c
+    prompt: |
+      An API's cgroup has `cpu.max` `20000 100000`. A request arrives just as a period begins and needs 55 ms of CPU time. One process handles it, using one CPU at a time, and nothing else in the group is running. How many milliseconds pass before the request is finished? Exactly.
+    given: { quota: 20000, period: 100000, need: 55 }
+    answer: 215
+    mistakes:
+      - id: no-throttling
+        value: 55
+        why: "That's the CPU time alone, as if there were no quota. After 20 ms in a period the kernel stops the group until the next period begins."
+      - id: half-speed
+        value: 275
+        why: "That treats a fifth of a CPU as running at a fifth of the speed all the time. The quota comes as 20 ms at the start of each period, so after two whole periods (200 ms) the last 15 ms run straight away."
+      - id: one-wait
+        value: 135
+        why: "That counts one 80 ms wait. The request uses up the quota in two periods, and waits out the rest of both."
+    explanation: |
+      The quota is 20 ms of CPU time in every 100 ms period. The request runs for 20 ms and is stopped until 100 ms; runs for another 20 ms and is stopped until 200 ms; then runs its last 15 ms and finishes at 215 ms. With no quota it would have taken 55 ms. That extra 160 ms is spent doing nothing on a machine whose CPUs may all be idle, and it's why a throttled service shows poor latency beside a low CPU graph.

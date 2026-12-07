@@ -1,6 +1,6 @@
 id: est-seconds-until-give-up
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A unit has `Restart=on-failure` and `RestartSec=10`, and its `[Unit]` section sets `StartLimitBurst=4` and `StartLimitIntervalSec=60`: at most 4 starts in any 60 seconds. Its program fails at once every time it is started. systemd keeps restarting it until one start is refused with `Start request repeated too quickly`. About how many seconds after the first start does that refusal come? Within 2 seconds.
 unit: seconds
@@ -27,3 +27,38 @@ mistakes:
 explanation: |
   The 4 allowed starts happen at seconds 0, 10, 20 and 30, each failing at once and each followed by the 10-second pause. At second 40 the fifth start comes due, inside the same 60 seconds, and systemd refuses it: the journal says `Start request repeated too quickly` and the unit stays failed. On a real machine each round takes a fraction of a second longer, so expect about 41. From then on a `start` fails too, until `systemctl reset-failed` clears the count or the 60 seconds have passed. Had the pause been 20 seconds, the fifth start would have come due at second 80, outside the 60, and systemd would never have given up.
 skills: [supervision]
+variants:
+  - id: b
+    prompt: |
+      A unit has `Restart=on-failure` and `RestartSec=5`, and its `[Unit]` section sets `StartLimitBurst=6` and `StartLimitIntervalSec=40`: at most 6 starts in any 40 seconds. Its program fails at once every time it is started. systemd keeps restarting it until one start is refused with `Start request repeated too quickly`. About how many seconds after the first start does that refusal come? Within 2 seconds.
+    given: { sec: 5, burst: 6, interval: 40 }
+    answer: 30
+    mistakes:
+      - id: the-last-start
+        value: 25
+        why: "That's when the sixth and last start happens. systemd gives up when the next one comes due, 5 seconds later, and is refused."
+      - id: the-interval
+        value: 40
+        why: "That's the window the starts are counted in, not a time systemd waits. The 6 starts are used up by second 25, and the seventh is refused when it comes due."
+      - id: one-start-too-many
+        value: 35
+        why: "That lets a seventh start through. Only 6 are allowed, at seconds 0, 5, 10, 15, 20 and 25; the one due at second 30 is the one refused."
+    explanation: |
+      The 6 allowed starts happen at seconds 0, 5, 10, 15, 20 and 25, each failing at once and each followed by the 5-second pause. At second 30 the seventh start comes due, inside the same 40 seconds, and systemd refuses it: the journal says `Start request repeated too quickly` and the unit stays failed. On a real machine each round takes a fraction of a second longer, so expect about 31. From then on a `start` fails too, until `systemctl reset-failed` clears the count or the 40 seconds have passed. Had the pause been 10 seconds, the seventh start would have come due at second 60, outside the 40, and systemd would never have given up.
+  - id: c
+    prompt: |
+      A unit has `Restart=on-failure` and `RestartSec=20`, and its `[Unit]` section sets `StartLimitBurst=3` and `StartLimitIntervalSec=90`: at most 3 starts in any 90 seconds. Its program fails at once every time it is started. systemd keeps restarting it until one start is refused with `Start request repeated too quickly`. About how many seconds after the first start does that refusal come? Within 2 seconds.
+    given: { sec: 20, burst: 3, interval: 90 }
+    answer: 60
+    mistakes:
+      - id: the-last-start
+        value: 40
+        why: "That's when the third and last start happens. systemd gives up when the next one comes due, 20 seconds later, and is refused."
+      - id: the-interval
+        value: 90
+        why: "That's the window the starts are counted in, not a time systemd waits. The 3 starts are used up by second 40, and the fourth is refused when it comes due."
+      - id: one-start-too-many
+        value: 80
+        why: "That lets a fourth start through. Only 3 are allowed, at seconds 0, 20 and 40; the one due at second 60 is the one refused."
+    explanation: |
+      The 3 allowed starts happen at seconds 0, 20 and 40, each failing at once and each followed by the 20-second pause. At second 60 the fourth start comes due, inside the same 90 seconds, and systemd refuses it: the journal says `Start request repeated too quickly` and the unit stays failed. On a real machine each round takes a fraction of a second longer, so expect about 61. From then on a `start` fails too, until `systemctl reset-failed` clears the count or the 90 seconds have passed. Had the pause been 40 seconds, the fourth start would have come due at second 120, outside the 90, and systemd would never have given up.

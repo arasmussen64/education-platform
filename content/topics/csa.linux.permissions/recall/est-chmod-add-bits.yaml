@@ -1,6 +1,6 @@
 id: est-chmod-add-bits
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `stat -c '%a' app.conf` prints `640`. You run `chmod g+w app.conf` and then `chmod o+r app.conf`. What does the same `stat` command print now? Exactly.
 unit: octal mode
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   640 is `rw-` for the owner, `r--` for the group and `---` for others. `g+w` adds write (2) to the group's digit: 4 + 2 = 6. `o+r` adds read (4) to others' digit: 0 + 4 = 4. The owner's digit isn't touched, so the mode is 664, `rw-rw-r--`. The symbolic form changes one bit and leaves the rest alone, which is why it's the safer way to adjust a file whose mode you haven't looked at; `chmod 664 app.conf` would have set the same mode outright.
 skills: [chmod-chown, read-modes]
+variants:
+  - id: b
+    prompt: |
+      `stat -c '%a' app.conf` prints `440`. You run `chmod g+w app.conf` and then `chmod o+r app.conf`. What does the same `stat` command print now? Exactly.
+    given: { before: 440 }
+    answer: 464
+    mistakes:
+      - id: write-to-others
+        value: 442
+        why: "That gives the write bit to others and nothing new to the group. `g` is the group, the middle digit, which goes from 4 to 6; `o` is others, the last digit, which gets read, 4."
+      - id: write-as-one
+        value: 454
+        why: "That adds 1 for write. Read is 4, write is 2 and execute is 1, so `g+w` takes the group's digit from 4 to 6; a 5 there would let the group run the file."
+      - id: first-command-only
+        value: 460
+        why: "That's the mode after `chmod g+w` alone. The second command gives others read, 4 in the last digit."
+    explanation: |
+      440 is `r--` for the owner, `r--` for the group and `---` for others. `g+w` adds write (2) to the group's digit: 4 + 2 = 6. `o+r` adds read (4) to others' digit: 0 + 4 = 4. The owner's digit isn't touched, so the mode is 464, `r--rw-r--`. The symbolic form changes one bit and leaves the rest alone, which is why it's the safer way to adjust a file whose mode you haven't looked at; `chmod 464 app.conf` would have set the same mode outright.
+  - id: c
+    prompt: |
+      `stat -c '%a' backup.sh` prints `740`. You run `chmod g+w backup.sh` and then `chmod o+r backup.sh`. What does the same `stat` command print now? Exactly.
+    given: { before: 740 }
+    answer: 764
+    mistakes:
+      - id: write-to-others
+        value: 742
+        why: "That gives the write bit to others and nothing new to the group. `g` is the group, the middle digit, which goes from 4 to 6; `o` is others, the last digit, which gets read, 4."
+      - id: write-as-one
+        value: 754
+        why: "That adds 1 for write. Read is 4, write is 2 and execute is 1, so `g+w` takes the group's digit from 4 to 6; a 5 there would let the group run the file."
+      - id: first-command-only
+        value: 760
+        why: "That's the mode after `chmod g+w` alone. The second command gives others read, 4 in the last digit."
+    explanation: |
+      740 is `rwx` for the owner, `r--` for the group and `---` for others. `g+w` adds write (2) to the group's digit: 4 + 2 = 6. `o+r` adds read (4) to others' digit: 0 + 4 = 4. The owner's digit isn't touched, so the mode is 764, `rwxrw-r--`. The symbolic form changes one bit and leaves the rest alone, which is why it's the safer way to adjust a file whose mode you haven't looked at; `chmod 764 backup.sh` would have set the same mode outright.

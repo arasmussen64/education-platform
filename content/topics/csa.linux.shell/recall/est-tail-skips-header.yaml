@@ -1,6 +1,6 @@
 id: est-tail-skips-header
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `orders.csv` has 500 lines: a header, and then one line for each order. What number does `tail -n +2 orders.csv | wc -l` print? Exactly.
 unit: lines
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   `tail -n +2` prints from the second line on, so it leaves out exactly one line, the header: 500 − 1 = 499 orders. The plus sign changes what the number means: `tail -n 2` counts back from the end, and `tail -n +2` names the line to start at.
 skills: [count-and-sort]
+variants:
+  - id: b
+    prompt: |
+      `orders.csv` has 1200 lines: a header, and then one line for each order. What number does `tail -n +2 orders.csv | wc -l` print? Exactly.
+    given: { lines: 1200, from_line: 2 }
+    answer: 1199
+    mistakes:
+      - id: skipped-two
+        value: 1198
+        why: 'That drops two lines. `+2` means "start at line 2", so only line 1, the header, is left out.'
+      - id: last-two
+        value: 2
+        why: "That's `tail -n 2`, the last two lines. With the plus sign, `tail -n +2` prints from line 2 to the end."
+    explanation: |
+      `tail -n +2` prints from the second line on, so it leaves out exactly one line, the header: 1200 − 1 = 1199 orders. The plus sign changes what the number means: `tail -n 2` counts back from the end, and `tail -n +2` names the line to start at.
+  - id: c
+    prompt: |
+      `orders.csv` has 365 lines: a header, and then one line for each order. What number does `tail -n +2 orders.csv | wc -l` print? Exactly.
+    given: { lines: 365, from_line: 2 }
+    answer: 364
+    mistakes:
+      - id: skipped-two
+        value: 363
+        why: 'That drops two lines. `+2` means "start at line 2", so only line 1, the header, is left out.'
+      - id: last-two
+        value: 2
+        why: "That's `tail -n 2`, the last two lines. With the plus sign, `tail -n +2` prints from line 2 to the end."
+    explanation: |
+      `tail -n +2` prints from the second line on, so it leaves out exactly one line, the header: 365 − 1 = 364 orders. The plus sign changes what the number means: `tail -n 2` counts back from the end, and `tail -n +2` names the line to start at.

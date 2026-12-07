@@ -1,6 +1,6 @@
 id: est-throttled-share
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A slow container's `cpu.stat` has the lines `nr_periods 48000` and `nr_throttled 6000`. In what percentage of its periods was the container throttled? Exactly.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   6,000 ÷ 48,000 = 0.125, so the container used up its quota and was stopped in 12.5% of its periods, one in eight. A period is a tenth of a second, so 48,000 periods are 80 minutes, and in 600 seconds' worth of them the container ran out of quota. One period in eight is plenty to feel: every request that lands in one of them waits for the next period to begin. A container that is never throttled shows `nr_throttled 0`.
 skills: [throttling]
+variants:
+  - id: b
+    prompt: |
+      A slow container's `cpu.stat` has the lines `nr_periods 36000` and `nr_throttled 9000`. In what percentage of its periods was the container throttled? Exactly.
+    given: { periods: 36000, throttled: 9000 }
+    answer: 25
+    mistakes:
+      - id: one-in
+        value: 4
+        why: "That's the ratio the other way up: one period in 4. As a percentage, 9,000 of 36,000 is 25%."
+      - id: not-throttled
+        value: 75
+        why: "That's the share of periods that ran without being stopped. The throttled ones are the other 25%."
+    explanation: |
+      9,000 ÷ 36,000 = 0.25, so the container used up its quota and was stopped in 25% of its periods, one in four. A period is a tenth of a second, so 36,000 periods are 60 minutes, and in 900 seconds' worth of them the container ran out of quota. One period in four is plenty to feel: every request that lands in one of them waits for the next period to begin. A container that is never throttled shows `nr_throttled 0`.
+  - id: c
+    prompt: |
+      A slow container's `cpu.stat` has the lines `nr_periods 72000` and `nr_throttled 3600`. In what percentage of its periods was the container throttled? Exactly.
+    given: { periods: 72000, throttled: 3600 }
+    answer: 5
+    mistakes:
+      - id: one-in
+        value: 20
+        why: "That's the ratio the other way up: one period in 20. As a percentage, 3,600 of 72,000 is 5%."
+      - id: not-throttled
+        value: 95
+        why: "That's the share of periods that ran without being stopped. The throttled ones are the other 5%."
+    explanation: |
+      3,600 ÷ 72,000 = 0.05, so the container used up its quota and was stopped in 5% of its periods, one in twenty. A period is a tenth of a second, so 72,000 periods are 120 minutes, and in 360 seconds' worth of them the container ran out of quota. One period in twenty is plenty to feel: every request that lands in one of them waits for the next period to begin. A container that is never throttled shows `nr_throttled 0`.

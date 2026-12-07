@@ -1,6 +1,6 @@
 id: est-vcpus-busy-hours
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A VM with 8 vCPUs sends a week of CPU metrics, each a percentage of its 8 vCPUs: the average is 30%, the 95th percentile 45%, and the largest sample 90%. The sizing policy says that at the 95th percentile the work may use no more than 60% of the new machine's vCPUs. What is the fewest vCPUs the new machine may have? Exactly.
 unit: vCPUs
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   At the 95th percentile the work keeps 45% of 8 = 3.6 vCPUs busy. That may be at most 60% of the new machine, so it needs 3.6 ÷ 0.6 = 6 vCPUs. Sizes come in steps of 2, 4 and 8, so the next size up is 8: this VM is already the right size. A 4-vCPU machine would run its busy hours at 90%.
 skills: [right-size]
+variants:
+  - id: b
+    prompt: |
+      A VM with 16 vCPUs sends a week of CPU metrics, each a percentage of its 16 vCPUs: the average is 30%, the 95th percentile 45%, and the largest sample 75%. The sizing policy says that at the 95th percentile the work may use no more than 60% of the new machine's vCPUs. What is the fewest vCPUs the new machine may have? Exactly.
+    given: { vcpus: 16, average: 30, p95: 45, peak: 75, policy: 60 }
+    answer: 12
+    mistakes:
+      - id: from-the-average
+        value: 8
+        why: "That sizes on the average. The busy hours are well above it, and on 8 vCPUs they would run the new machine at 90%, past the policy's 60%."
+      - id: from-the-peak
+        value: 20
+        why: "That sizes on the single busiest sample. One burst then sets the size, and the machine waits idle the rest of the week."
+      - id: no-headroom
+        value: 7.2
+        why: "That is how many vCPUs the busy hours keep busy. The policy wants them to fill only 60% of the new machine, which leaves room for growth and short bursts."
+    explanation: |
+      At the 95th percentile the work keeps 45% of 16 = 7.2 vCPUs busy. That may be at most 60% of the new machine, so it needs 7.2 ÷ 0.6 = 12 vCPUs. Sizes come in steps of 4, 8 and 16, so the next size up is 16: this VM is already the right size. An 8-vCPU machine would run its busy hours at 90%.
+  - id: c
+    prompt: |
+      A VM with 32 vCPUs sends a week of CPU metrics, each a percentage of its 32 vCPUs: the average is 20%, the 95th percentile 30%, and the largest sample 80%. The sizing policy says that at the 95th percentile the work may use no more than 40% of the new machine's vCPUs. What is the fewest vCPUs the new machine may have? Exactly.
+    given: { vcpus: 32, average: 20, p95: 30, peak: 80, policy: 40 }
+    answer: 24
+    mistakes:
+      - id: from-the-average
+        value: 16
+        why: "That sizes on the average. The busy hours are well above it, and on 16 vCPUs they would run the new machine at 60%, past the policy's 40%."
+      - id: from-the-peak
+        value: 64
+        why: "That sizes on the single busiest sample. One burst then sets the size, and the machine waits idle the rest of the week."
+      - id: no-headroom
+        value: 9.6
+        why: "That is how many vCPUs the busy hours keep busy. The policy wants them to fill only 40% of the new machine, which leaves room for growth and short bursts."
+    explanation: |
+      At the 95th percentile the work keeps 30% of 32 = 9.6 vCPUs busy. That may be at most 40% of the new machine, so it needs 9.6 ÷ 0.4 = 24 vCPUs. Sizes come in steps of 8, 16 and 32, so the next size up is 32: this VM is already the right size. A 16-vCPU machine would run its busy hours at 60%.

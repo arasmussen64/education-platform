@@ -1,6 +1,6 @@
 id: est-shared-base-disk
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `docker images` lists three images: a base image at 80 MB, and `api` at 140 MB and `worker` at 200 MB, both built `FROM` that base. Each size counts the base's layers too, and `api` and `worker` have no other layers in common. How much disk do the three images take together, in MB? Exactly.
 unit: MB
@@ -25,3 +25,38 @@ mistakes:
 explanation: |
   An image is a stack of layers, and a layer that several images use is stored once. The base takes 80 MB. `api` adds 140 − 80 = 60 MB of layers of its own, and `worker` adds 200 − 80 = 120 MB. Together: 80 + 60 + 120 = 260 MB, not the 420 MB the size column adds up to. This is why building a team's images from one common base saves disk on every host and time on every pull: a host that already has the base downloads only the layers on top.
 skills: [layers-overlay]
+variants:
+  - id: b
+    prompt: |
+      `docker images` lists three images: a base image at 120 MB, and `api` at 150 MB and `worker` at 310 MB, both built `FROM` that base. Each size counts the base's layers too, and `api` and `worker` have no other layers in common. How much disk do the three images take together, in MB? Exactly.
+    given: { base: 120, api: 150, worker: 310 }
+    answer: 340
+    mistakes:
+      - id: sizes-added-up
+        value: 580
+        why: "That adds up the three sizes, which counts the base's 120 MB three times. Layers are shared on disk: the base is stored once, and each image adds only its own layers."
+      - id: base-left-out
+        value: 220
+        why: "That's the layers `api` and `worker` add. The base's own 120 MB is on the disk too, once."
+      - id: base-counted-twice
+        value: 460
+        why: "That counts the base once inside `api` and again inside `worker`. Both images point at the same stored layers."
+    explanation: |
+      An image is a stack of layers, and a layer that several images use is stored once. The base takes 120 MB. `api` adds 150 − 120 = 30 MB of layers of its own, and `worker` adds 310 − 120 = 190 MB. Together: 120 + 30 + 190 = 340 MB, not the 580 MB the size column adds up to. This is why building a team's images from one common base saves disk on every host and time on every pull: a host that already has the base downloads only the layers on top.
+  - id: c
+    prompt: |
+      `docker images` lists three images: a base image at 50 MB, and `api` at 95 MB and `worker` at 180 MB, both built `FROM` that base. Each size counts the base's layers too, and `api` and `worker` have no other layers in common. How much disk do the three images take together, in MB? Exactly.
+    given: { base: 50, api: 95, worker: 180 }
+    answer: 225
+    mistakes:
+      - id: sizes-added-up
+        value: 325
+        why: "That adds up the three sizes, which counts the base's 50 MB three times. Layers are shared on disk: the base is stored once, and each image adds only its own layers."
+      - id: base-left-out
+        value: 175
+        why: "That's the layers `api` and `worker` add. The base's own 50 MB is on the disk too, once."
+      - id: base-counted-twice
+        value: 275
+        why: "That counts the base once inside `api` and again inside `worker`. Both images point at the same stored layers."
+    explanation: |
+      An image is a stack of layers, and a layer that several images use is stored once. The base takes 50 MB. `api` adds 95 − 50 = 45 MB of layers of its own, and `worker` adds 180 − 50 = 130 MB. Together: 50 + 45 + 130 = 225 MB, not the 325 MB the size column adds up to. This is why building a team's images from one common base saves disk on every host and time on every pull: a host that already has the base downloads only the layers on top.

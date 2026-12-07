@@ -1,6 +1,6 @@
 id: est-memory-headroom
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A week of a database server's metrics shows its memory in use peaking at 22 GiB. The sizing policy says the peak may be at most 80% of the new machine's memory. What is the least memory the new machine may have, in GiB? Within 0.1 GiB.
 unit: GiB
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The peak must be at most 80% of the new memory: 22 ÷ 0.8 = 27.5 GiB. Memory is sized on its peak, not a percentile, because running short of memory isn't a slowdown that passes: the kernel kills a process (Module 1's OOM killer). Sizes come in steps, so the choice is the smallest size with at least 27.5 GiB, which on most families is 32.
 skills: [right-size]
+variants:
+  - id: b
+    prompt: |
+      A week of a database server's metrics shows its memory in use peaking at 45 GiB. The sizing policy says the peak may be at most 75% of the new machine's memory. What is the least memory the new machine may have, in GiB? Within 0.1 GiB.
+    given: { peak: 45, policy: 75 }
+    answer: 60
+    mistakes:
+      - id: no-headroom
+        value: 45
+        why: "That is the peak itself. The policy wants it to fill only 75% of the new machine, so the machine needs more than the peak."
+      - id: multiplied
+        value: 33.75
+        why: "That takes 75% of the peak, which is less than the peak. The peak must be 75% of the machine, so divide by 0.75."
+    explanation: |
+      The peak must be at most 75% of the new memory: 45 ÷ 0.75 = 60 GiB. Memory is sized on its peak, not a percentile, because running short of memory isn't a slowdown that passes: the kernel kills a process (Module 1's OOM killer). Sizes come in steps, so the choice is the smallest size with at least 60 GiB, which on most families is 64.
+  - id: c
+    prompt: |
+      A week of a database server's metrics shows its memory in use peaking at 10 GiB. The sizing policy says the peak may be at most 80% of the new machine's memory. What is the least memory the new machine may have, in GiB? Within 0.1 GiB.
+    given: { peak: 10, policy: 80 }
+    answer: 12.5
+    mistakes:
+      - id: no-headroom
+        value: 10
+        why: "That is the peak itself. The policy wants it to fill only 80% of the new machine, so the machine needs more than the peak."
+      - id: multiplied
+        value: 8
+        why: "That takes 80% of the peak, which is less than the peak. The peak must be 80% of the machine, so divide by 0.8."
+    explanation: |
+      The peak must be at most 80% of the new memory: 10 ÷ 0.8 = 12.5 GiB. Memory is sized on its peak, not a percentile, because running short of memory isn't a slowdown that passes: the kernel kills a process (Module 1's OOM killer). Sizes come in steps, so the choice is the smallest size with at least 12.5 GiB, which on most families is 16.

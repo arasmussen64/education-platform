@@ -1,6 +1,6 @@
 id: gpo-refresh-arithmetic
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   At 09:00 an administrator changes a GPO linked to the Servers folder. The change takes up to 15 minutes to reach every domain controller. The Windows servers in the folder are all running, keep Windows's default refresh settings, and nobody runs `gpupdate` on them. At the latest, how many minutes after 09:00 has every one of them applied the change? Exactly.
 unit: minutes after 09:00
@@ -28,3 +28,38 @@ mistakes:
 explanation: |
   The change is on every domain controller by 09:15 at the latest. A server that refreshed at 09:14 asking a controller that didn't have it yet waits its whole interval again: 90 minutes, plus a random extra of up to 30, so at most 120 minutes. 15 + 120 = 135 minutes: 11:15. A server that restarts sooner applies its computer policy at startup, and `gpupdate` on a server, or `Invoke-GPUpdate` from elsewhere, applies it on the spot; that's how a change that can't wait two hours is pushed.
 skills: [group-policy]
+variants:
+  - id: b
+    prompt: |
+      At 09:00 an administrator changes a GPO linked to the Servers folder. The change takes up to 10 minutes to reach every domain controller. The Windows servers in the folder are all running, keep Windows's default refresh settings, and nobody runs `gpupdate` on them. At the latest, how many minutes after 09:00 has every one of them applied the change? Exactly.
+    given: { replication: 10 }
+    answer: 130
+    mistakes:
+      - id: no-random-offset
+        value: 100
+        why: "That leaves out the random extra. Each member waits 90 minutes plus up to 30 more between refreshes, so that they don't all ask the domain controllers at once."
+      - id: no-replication
+        value: 120
+        why: "That's a member's longest wait between refreshes, counted from 09:00. But a member can only find the change once its domain controller has it, up to 10 minutes later."
+      - id: domain-controller-interval
+        value: 15
+        why: "Five minutes is how often domain controllers refresh their own policy. Member servers wait 90 minutes plus up to 30."
+    explanation: |
+      The change is on every domain controller by 09:10 at the latest. A server that refreshed at 09:09 asking a controller that didn't have it yet waits its whole interval again: 90 minutes, plus a random extra of up to 30, so at most 120 minutes. 10 + 120 = 130 minutes: 11:10. A server that restarts sooner applies its computer policy at startup, and `gpupdate` on a server, or `Invoke-GPUpdate` from elsewhere, applies it on the spot; that's how a change that can't wait two hours is pushed.
+  - id: c
+    prompt: |
+      At 09:00 an administrator changes a GPO linked to the Servers folder. The change takes up to 20 minutes to reach every domain controller. The Windows servers in the folder are all running, keep Windows's default refresh settings, and nobody runs `gpupdate` on them. At the latest, how many minutes after 09:00 has every one of them applied the change? Exactly.
+    given: { replication: 20 }
+    answer: 140
+    mistakes:
+      - id: no-random-offset
+        value: 110
+        why: "That leaves out the random extra. Each member waits 90 minutes plus up to 30 more between refreshes, so that they don't all ask the domain controllers at once."
+      - id: no-replication
+        value: 120
+        why: "That's a member's longest wait between refreshes, counted from 09:00. But a member can only find the change once its domain controller has it, up to 20 minutes later."
+      - id: domain-controller-interval
+        value: 25
+        why: "Five minutes is how often domain controllers refresh their own policy. Member servers wait 90 minutes plus up to 30."
+    explanation: |
+      The change is on every domain controller by 09:20 at the latest. A server that refreshed at 09:19 asking a controller that didn't have it yet waits its whole interval again: 90 minutes, plus a random extra of up to 30, so at most 120 minutes. 20 + 120 = 140 minutes: 11:20. A server that restarts sooner applies its computer policy at startup, and `gpupdate` on a server, or `Invoke-GPUpdate` from elsewhere, applies it on the spot; that's how a change that can't wait two hours is pushed.

@@ -1,6 +1,6 @@
 id: est-cores-three-rows
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A team runs 4 of each of these, from AWS's instance table (read 2026-11-11):
 
@@ -28,3 +28,48 @@ mistakes:
 explanation: |
   The Intel instances have 4 ÷ 2 = 2 cores each, 8 for four of them. The Graviton and the AMD instances have 4 cores each, 16 for each four. 8 + 16 + 16 = 40. The threads-per-core column is what to read: Arm sizes and AMD's M7a have one, most Intel sizes two.
 skills: [vcpu-to-core]
+variants:
+  - id: b
+    prompt: |
+      A team runs 6 of each of these, from AWS's instance table (read 2026-11-11):
+
+      | Size | vCPUs | Threads per core |
+      | --- | --- | --- |
+      | `m7i.xlarge` (Intel) | 4 | 2 |
+      | `m7g.xlarge` (Graviton, Arm) | 4 | 1 |
+      | `m7a.xlarge` (AMD) | 4 | 1 |
+
+      How many physical cores do the eighteen instances have in all? Exactly.
+    given: { count: 6, vcpus: 4, intel_threads: 2, graviton_threads: 1, amd_threads: 1 }
+    answer: 60
+    mistakes:
+      - id: all-cores
+        value: 72
+        why: "That counts every vCPU as a core. On the Intel size two vCPUs share each core."
+      - id: all-halved
+        value: 36
+        why: "That halves every size. The Graviton and AMD sizes have one thread per core, so their vCPUs are whole cores."
+    explanation: |
+      The Intel instances have 4 ÷ 2 = 2 cores each, 12 for six of them. The Graviton and the AMD instances have 4 cores each, 24 for each six. 12 + 24 + 24 = 60. The threads-per-core column is what to read: Arm sizes and AMD's M7a have one, most Intel sizes two.
+  - id: c
+    prompt: |
+      A team runs 10 of each of these, from AWS's instance table (read 2026-11-11):
+
+      | Size | vCPUs | Threads per core |
+      | --- | --- | --- |
+      | `m7i.xlarge` (Intel) | 4 | 2 |
+      | `m7g.xlarge` (Graviton, Arm) | 4 | 1 |
+      | `m7a.xlarge` (AMD) | 4 | 1 |
+
+      How many physical cores do the thirty instances have in all? Exactly.
+    given: { count: 10, vcpus: 4, intel_threads: 2, graviton_threads: 1, amd_threads: 1 }
+    answer: 100
+    mistakes:
+      - id: all-cores
+        value: 120
+        why: "That counts every vCPU as a core. On the Intel size two vCPUs share each core."
+      - id: all-halved
+        value: 60
+        why: "That halves every size. The Graviton and AMD sizes have one thread per core, so their vCPUs are whole cores."
+    explanation: |
+      The Intel instances have 4 ÷ 2 = 2 cores each, 20 for ten of them. The Graviton and the AMD instances have 4 cores each, 40 for each ten. 20 + 40 + 40 = 100. The threads-per-core column is what to read: Arm sizes and AMD's M7a have one, most Intel sizes two.

@@ -1,6 +1,6 @@
 id: est-queue-growth
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A disk gets through 500 writes a second and no more. For 20 seconds, the programs on the server ask it for 650 writes a second. The queue was empty at the start. How many writes are waiting in it at the end of the 20 seconds? Exactly.
 unit: writes
@@ -22,3 +22,36 @@ explanation: |
 
   This is what saturation means: work arrives faster than it can be served, and the difference piles up. The disk's utilisation was 100% for the whole 20 seconds and said nothing about how bad things were getting; the queue is the number that kept growing. It doesn't empty the moment the rush ends, either: if the programs drop back to 400 writes a second, the disk has 100 a second to spare, and the 3,000 take another 30 seconds to clear.
 skills: [use-method]
+variants:
+  - id: b
+    prompt: |
+      A disk gets through 600 writes a second and no more. For 20 seconds, the programs on the server ask it for 900 writes a second. The queue was empty at the start. How many writes are waiting in it at the end of the 20 seconds? Exactly.
+    given: { served: 600, asked: 900, seconds: 20 }
+    answer: 6000
+    mistakes:
+      - id: one-second
+        value: 300
+        why: "That's how much the queue grows in one second. It grows by that much every second, for 20 seconds."
+      - id: everything-asked
+        value: 18000
+        why: "That's every write that was asked for. The disk got through 600 of each second's 900, and only the rest are waiting."
+    explanation: |
+      Each second 900 writes arrive and 600 are done, so 300 more are left waiting than the second before. After 20 seconds that is 300 × 20 = 6,000.
+
+      This is what saturation means: work arrives faster than it can be served, and the difference piles up. The disk's utilisation was 100% for the whole 20 seconds and said nothing about how bad things were getting; the queue is the number that kept growing. It doesn't empty the moment the rush ends, either: if the programs drop back to 400 writes a second, the disk has 200 a second to spare, and the 6,000 take another 30 seconds to clear.
+  - id: c
+    prompt: |
+      A disk gets through 200 writes a second and no more. For 15 seconds, the programs on the server ask it for 260 writes a second. The queue was empty at the start. How many writes are waiting in it at the end of the 15 seconds? Exactly.
+    given: { served: 200, asked: 260, seconds: 15 }
+    answer: 900
+    mistakes:
+      - id: one-second
+        value: 60
+        why: "That's how much the queue grows in one second. It grows by that much every second, for 15 seconds."
+      - id: everything-asked
+        value: 3900
+        why: "That's every write that was asked for. The disk got through 200 of each second's 260, and only the rest are waiting."
+    explanation: |
+      Each second 260 writes arrive and 200 are done, so 60 more are left waiting than the second before. After 15 seconds that is 60 × 15 = 900.
+
+      This is what saturation means: work arrives faster than it can be served, and the difference piles up. The disk's utilisation was 100% for the whole 15 seconds and said nothing about how bad things were getting; the queue is the number that kept growing. It doesn't empty the moment the rush ends, either: if the programs drop back to 150 writes a second, the disk has 50 a second to spare, and the 900 take another 18 seconds to clear.

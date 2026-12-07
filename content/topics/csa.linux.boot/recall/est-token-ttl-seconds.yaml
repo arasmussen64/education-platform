@@ -1,6 +1,6 @@
 id: est-token-ttl-seconds
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A script asks the AWS metadata service for a session token that should stay valid for 90 minutes. What number does it put in the `X-aws-ec2-metadata-token-ttl-seconds` header of its `PUT`? Exactly.
 unit: as the header's value
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   The header's value is the token's lifetime in seconds: 90 × 60 = 5,400. The script then sends the token it gets back in an `X-aws-ec2-metadata-token` header on every `GET` for the next hour and a half, and asks for a new one after that. The most the service accepts is 21,600 seconds, six hours. Shorter lifetimes cost a few more `PUT`s and leave a token that leaks useful for less time.
 skills: [imds-v2]
+variants:
+  - id: b
+    prompt: |
+      A script asks the AWS metadata service for a session token that should stay valid for 30 minutes. What number does it put in the `X-aws-ec2-metadata-token-ttl-seconds` header of its `PUT`? Exactly.
+    given: { minutes: 30 }
+    answer: 1800
+    mistakes:
+      - id: in-minutes
+        value: 30
+        why: "That's the lifetime in minutes. The header counts seconds, as its name says, so 30 would buy a token that expires after half a minute."
+      - id: in-hours
+        value: 0.5
+        why: "That's the lifetime in hours. The header counts seconds: 30 minutes of 60 seconds each."
+      - id: an-hour-per-minute
+        value: 108000
+        why: "That multiplies by the seconds in an hour, not in a minute. It is also far above 21,600, the longest lifetime the service accepts."
+    explanation: |
+      The header's value is the token's lifetime in seconds: 30 × 60 = 1,800. The script then sends the token it gets back in an `X-aws-ec2-metadata-token` header on every `GET` for the next half hour, and asks for a new one after that. The most the service accepts is 21,600 seconds, six hours. Shorter lifetimes cost a few more `PUT`s and leave a token that leaks useful for less time.
+  - id: c
+    prompt: |
+      A script asks the AWS metadata service for a session token that should stay valid for 120 minutes. What number does it put in the `X-aws-ec2-metadata-token-ttl-seconds` header of its `PUT`? Exactly.
+    given: { minutes: 120 }
+    answer: 7200
+    mistakes:
+      - id: in-minutes
+        value: 120
+        why: "That's the lifetime in minutes. The header counts seconds, as its name says, so 120 would buy a token that expires after two minutes."
+      - id: in-hours
+        value: 2
+        why: "That's the lifetime in hours. The header counts seconds: 120 minutes of 60 seconds each."
+      - id: an-hour-per-minute
+        value: 432000
+        why: "That multiplies by the seconds in an hour, not in a minute. It is also far above 21,600, the longest lifetime the service accepts."
+    explanation: |
+      The header's value is the token's lifetime in seconds: 120 × 60 = 7,200. The script then sends the token it gets back in an `X-aws-ec2-metadata-token` header on every `GET` for the next two hours, and asks for a new one after that. The most the service accepts is 21,600 seconds, six hours. Shorter lifetimes cost a few more `PUT`s and leave a token that leaks useful for less time.

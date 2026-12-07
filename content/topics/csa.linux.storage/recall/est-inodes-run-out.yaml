@@ -1,6 +1,6 @@
 id: est-inodes-run-out
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A 40 GB ext4 filesystem has 2621440 inodes. A session store is filling it with small files that take 4 KB of disk each, and nothing deletes them. When the last inode is used, about what percentage of the 40 GB have the files filled? Within 2.
 unit: "%"
@@ -25,3 +25,32 @@ mistakes:
 explanation: |
   2,621,440 files of 4 KB are about 10.5 million KB, which is 10 GB, a quarter of 40 GB. So the store stops with "No space left on device" with three quarters of the disk empty. `df -h` shows a few points more than the files' own share, about 29%, since it counts the filesystem's own journal and sets aside the 5% kept for root, and still nowhere near full. That mismatch is the sign to run `df -i`, which shows IUse% at 100%. The rule of thumb: inodes run out before bytes whenever the files average less than the filesystem's bytes-per-inode ratio, 16 KB by default.
 skills: [disk-full]
+variants:
+  - id: b
+    prompt: |
+      A 20 GB ext4 filesystem has 1310720 inodes. A session store is filling it with small files that take 8 KB of disk each, and nothing deletes them. When the last inode is used, about what percentage of the 20 GB have the files filled? Within 2.
+    given: { size: 20, inodes: 1310720, each: 8 }
+    answer: 50
+    mistakes:
+      - id: full-means-full
+        value: 100
+        why: "That's a filesystem out of bytes. This one runs out of inodes first, because every file uses one and the files are small, so it stops taking files with half of its space still free."
+      - id: upside-down
+        value: 200
+        why: "That divides the filesystem's size by what the files use. It's the other way up, and nothing can fill 200% of a disk."
+    explanation: |
+      1,310,720 files of 8 KB are about 10.5 million KB, which is 10 GB, half of 20 GB. So the store stops with "No space left on device" with half of the disk empty. `df -h` shows a few points more than the files' own share, since it counts the filesystem's own journal and sets aside the 5% kept for root, and still nowhere near full. That mismatch is the sign to run `df -i`, which shows IUse% at 100%. The rule of thumb: inodes run out before bytes whenever the files average less than the filesystem's bytes-per-inode ratio, 16 KB by default.
+  - id: c
+    prompt: |
+      A 100 GB ext4 filesystem has 6553600 inodes. A session store is filling it with small files that take 12 KB of disk each, and nothing deletes them. When the last inode is used, about what percentage of the 100 GB have the files filled? Within 2.
+    given: { size: 100, inodes: 6553600, each: 12 }
+    answer: 75
+    mistakes:
+      - id: full-means-full
+        value: 100
+        why: "That's a filesystem out of bytes. This one runs out of inodes first, because every file uses one and the files are small, so it stops taking files with a quarter of its space still free."
+      - id: upside-down
+        value: 133
+        why: "That divides the filesystem's size by what the files use. It's the other way up, and nothing can fill 133% of a disk."
+    explanation: |
+      6,553,600 files of 12 KB are about 78.6 million KB, which is 75 GB, three quarters of 100 GB. So the store stops with "No space left on device" with a quarter of the disk empty. `df -h` shows a few points more than the files' own share, since it counts the filesystem's own journal and sets aside the 5% kept for root, and still well short of full. That mismatch is the sign to run `df -i`, which shows IUse% at 100%. The rule of thumb: inodes run out before bytes whenever the files average less than the filesystem's bytes-per-inode ratio, 16 KB by default.

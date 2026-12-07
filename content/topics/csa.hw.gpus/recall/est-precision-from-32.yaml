@@ -1,6 +1,6 @@
 id: est-precision-from-32
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A model's weights take 28 GB stored in 32 bits. How many GB would the same weights take stored in 8 bits? Exactly.
 unit: GB
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The number of parameters stays the same; only the bytes each one takes change. 8 bits are a quarter of 32, so the weights take a quarter of the memory: 28 ÷ 4 = 7 GB. That is the same model at a quarter of the card memory, for slightly less exact numbers.
 skills: [gpu-vs-cpu]
+variants:
+  - id: b
+    prompt: |
+      A model's weights take 40 GB stored in 32 bits. How many GB would the same weights take stored in 8 bits? Exactly.
+    given: { size_32: 40, bits_from: 32, bits_to: 8 }
+    answer: 10
+    mistakes:
+      - id: sixteen-bit
+        value: 20
+        why: "That is the 16-bit size. 8 bits are a quarter of 32, so the weights take a quarter of the memory."
+      - id: multiplied
+        value: 160
+        why: "That divides the wrong way. Fewer bits a number means less memory, not more."
+    explanation: |
+      The number of parameters stays the same; only the bytes each one takes change. 8 bits are a quarter of 32, so the weights take a quarter of the memory: 40 ÷ 4 = 10 GB. That is the same model at a quarter of the card memory, for slightly less exact numbers.
+  - id: c
+    prompt: |
+      A model's weights take 12 GB stored in 32 bits. How many GB would the same weights take stored in 8 bits? Exactly.
+    given: { size_32: 12, bits_from: 32, bits_to: 8 }
+    answer: 3
+    mistakes:
+      - id: sixteen-bit
+        value: 6
+        why: "That is the 16-bit size. 8 bits are a quarter of 32, so the weights take a quarter of the memory."
+      - id: multiplied
+        value: 48
+        why: "That divides the wrong way. Fewer bits a number means less memory, not more."
+    explanation: |
+      The number of parameters stays the same; only the bytes each one takes change. 8 bits are a quarter of 32, so the weights take a quarter of the memory: 12 ÷ 4 = 3 GB. That is the same model at a quarter of the card memory, for slightly less exact numbers.

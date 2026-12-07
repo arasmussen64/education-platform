@@ -1,6 +1,6 @@
 id: est-tokens-for-a-job
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A batch job on an instance that requires IMDSv2 runs for 20 hours and reads the instance's metadata every 5 minutes. Each time it needs a new session token it asks for the longest-lived one the service allows, and it uses that token until it expires. How many tokens does it ask for during the 20 hours? Exactly.
 unit: tokens
@@ -30,3 +30,44 @@ mistakes:
 explanation: |
   The longest lifetime a token can have is 21,600 seconds, six hours. The job gets one token at the start and another each time the last has expired: at hours 0, 6, 12 and 18, which is 4 tokens (20 ÷ 6 is 3.3, and the last part of a token still takes a whole one). The 240 reads all reuse them. That is what the session buys: the `PUT` is rare, and a forged plain `GET` from a web application never has a token to send. Software that asks for a token before every single read works too, but makes twice the requests for nothing.
 skills: [imds-v2]
+variants:
+  - id: b
+    prompt: |
+      A batch job on an instance that requires IMDSv2 runs for 15 hours and reads the instance's metadata every 10 minutes. Each time it needs a new session token it asks for the longest-lived one the service allows, and it uses that token until it expires. How many tokens does it ask for during the 15 hours? Exactly.
+    given: { hours: 15, every: 10 }
+    answer: 3
+    mistakes:
+      - id: a-token-per-read
+        value: 90
+        why: "That's one token for every read. A token is a session: one `PUT` gets it, and the same token goes on every `GET` until it expires."
+      - id: one-for-ever
+        value: 1
+        why: "That's a token that never expires. The longest a token may live is six hours, 21,600 seconds, so 15 hours take three."
+      - id: one-an-hour
+        value: 15
+        why: "That's a new token every hour. The longest a token may live is six hours, so each one covers six hours of reads."
+      - id: rounded-down
+        value: 2
+        why: "Two tokens cover the first 12 hours. The job runs for three hours more, and those reads need a third."
+    explanation: |
+      The longest lifetime a token can have is 21,600 seconds, six hours. The job gets one token at the start and another each time the last has expired: at hours 0, 6 and 12, which is 3 tokens (15 ÷ 6 is 2.5, and the last part of a token still takes a whole one). The 90 reads all reuse them. That is what the session buys: the `PUT` is rare, and a forged plain `GET` from a web application never has a token to send. Software that asks for a token before every single read works too, but makes twice the requests for nothing.
+  - id: c
+    prompt: |
+      A batch job on an instance that requires IMDSv2 runs for 28 hours and reads the instance's metadata every 2 minutes. Each time it needs a new session token it asks for the longest-lived one the service allows, and it uses that token until it expires. How many tokens does it ask for during the 28 hours? Exactly.
+    given: { hours: 28, every: 2 }
+    answer: 5
+    mistakes:
+      - id: a-token-per-read
+        value: 840
+        why: "That's one token for every read. A token is a session: one `PUT` gets it, and the same token goes on every `GET` until it expires."
+      - id: one-for-ever
+        value: 1
+        why: "That's a token that never expires. The longest a token may live is six hours, 21,600 seconds, so 28 hours take five."
+      - id: one-an-hour
+        value: 28
+        why: "That's a new token every hour. The longest a token may live is six hours, so each one covers six hours of reads."
+      - id: rounded-down
+        value: 4
+        why: "Four tokens cover the first 24 hours. The job runs for four hours more, and those reads need a fifth."
+    explanation: |
+      The longest lifetime a token can have is 21,600 seconds, six hours. The job gets one token at the start and another each time the last has expired: at hours 0, 6, 12, 18 and 24, which is 5 tokens (28 ÷ 6 is 4.7, and the last part of a token still takes a whole one). The 840 reads all reuse them. That is what the session buys: the `PUT` is rare, and a forged plain `GET` from a web application never has a token to send. Software that asks for a token before every single read works too, but makes twice the requests for nothing.

@@ -1,6 +1,6 @@
 id: est-load-vs-cpus
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `uptime` shows a 1-minute load average of 22 on a server where `nproc` prints 16. `vmstat` shows nothing blocked on a disk, so all of that load is tasks that want a CPU. On average over the last minute, how many tasks were waiting for a CPU while the others ran? Exactly.
 unit: tasks
@@ -22,3 +22,36 @@ explanation: |
 
   The same 22 on a 32-CPU server would mean ten CPUs idle, which is why a load average is always read against `nproc`. And on Linux the load average also counts tasks stuck waiting for a disk, which is why the question rules that out first: a load of 22 with idle CPUs and a high `wa` is a disk problem, not a CPU one.
 skills: [first-minute]
+variants:
+  - id: b
+    prompt: |
+      `uptime` shows a 1-minute load average of 12 on a server where `nproc` prints 8. `vmstat` shows nothing blocked on a disk, so all of that load is tasks that want a CPU. On average over the last minute, how many tasks were waiting for a CPU while the others ran? Exactly.
+    given: { load: 12, cpus: 8 }
+    answer: 4
+    mistakes:
+      - id: every-task
+        value: 12
+        why: "That's every task that wanted a CPU. 8 of them had one at any moment; the ones waiting are the rest."
+      - id: per-cpu
+        value: 1.5
+        why: "That's the load for each CPU. It is a useful ratio, since anything above 1 means tasks are waiting, but the question asks how many."
+    explanation: |
+      The load average counts the tasks that are running or waiting to run. With 8 CPUs, 8 of the 12 can run at once, which leaves 12 − 8 = 4 waiting their turn: the CPUs are saturated, and `vmstat`'s `r` column would show about 12 as well.
+
+      The same 12 on a 16-CPU server would mean four CPUs idle, which is why a load average is always read against `nproc`. And on Linux the load average also counts tasks stuck waiting for a disk, which is why the question rules that out first: a load of 12 with idle CPUs and a high `wa` is a disk problem, not a CPU one.
+  - id: c
+    prompt: |
+      `uptime` shows a 1-minute load average of 36 on a server where `nproc` prints 24. `vmstat` shows nothing blocked on a disk, so all of that load is tasks that want a CPU. On average over the last minute, how many tasks were waiting for a CPU while the others ran? Exactly.
+    given: { load: 36, cpus: 24 }
+    answer: 12
+    mistakes:
+      - id: every-task
+        value: 36
+        why: "That's every task that wanted a CPU. 24 of them had one at any moment; the ones waiting are the rest."
+      - id: per-cpu
+        value: 1.5
+        why: "That's the load for each CPU. It is a useful ratio, since anything above 1 means tasks are waiting, but the question asks how many."
+    explanation: |
+      The load average counts the tasks that are running or waiting to run. With 24 CPUs, 24 of the 36 can run at once, which leaves 36 − 24 = 12 waiting their turn: the CPUs are saturated, and `vmstat`'s `r` column would show about 36 as well.
+
+      The same 36 on a 48-CPU server would mean twelve CPUs idle, which is why a load average is always read against `nproc`. And on Linux the load average also counts tasks stuck waiting for a disk, which is why the question rules that out first: a load of 36 with idle CPUs and a high `wa` is a disk problem, not a CPU one.

@@ -1,6 +1,6 @@
 id: est-vm-density
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A host has 32768 MB of memory to hand out. One copy of an application needs 256 MB for itself. A kernel and operating system of the kind a virtual machine boots take another 512 MB. Each copy can run in a VM of its own or in a container of its own. How many more whole copies fit on the host as containers than as VMs? Exactly.
 unit: copies
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   A container has no kernel of its own: it runs on the host's, so each copy costs only its 256 MB, and 32,768 ÷ 256 = 128 copies fit. As VMs, each costs 256 + 512 = 768 MB: 32,768 ÷ 768 is 42.7, so 42 whole VMs. The difference is 128 − 42 = 86, three times as many copies on the same host. The saving is the shared kernel: one kernel does the work for every container, where each VM carries its own. The price is the one the lesson names: that shared kernel is also the only thing keeping the containers apart.
 skills: [container-vs-vm]
+variants:
+  - id: b
+    prompt: |
+      A host has 32768 MB of memory to hand out. One copy of an application needs 128 MB for itself. A kernel and operating system of the kind a virtual machine boots take another 512 MB. Each copy can run in a VM of its own or in a container of its own. How many more whole copies fit on the host as containers than as VMs? Exactly.
+    given: { host: 32768, app: 128, guest: 512 }
+    answer: 205
+    mistakes:
+      - id: containers-only
+        value: 256
+        why: "That's how many copies fit as containers. As VMs, 51 fit, so the difference is 256 − 51."
+      - id: vms-only
+        value: 51
+        why: "That's how many copies fit as VMs, at 640 MB each. As containers, 256 fit, so the difference is 256 − 51."
+      - id: overhead-only
+        value: 192
+        why: "That counts 512 MB for each VM and leaves out the application's own 128 MB. A VM here costs both, 640 MB, so 51 fit, not 64."
+    explanation: |
+      A container has no kernel of its own: it runs on the host's, so each copy costs only its 128 MB, and 32,768 ÷ 128 = 256 copies fit. As VMs, each costs 128 + 512 = 640 MB: 32,768 ÷ 640 is 51.2, so 51 whole VMs. The difference is 256 − 51 = 205, five times as many copies on the same host. The saving is the shared kernel: one kernel does the work for every container, where each VM carries its own. The price is the one the lesson names: that shared kernel is also the only thing keeping the containers apart.
+  - id: c
+    prompt: |
+      A host has 16384 MB of memory to hand out. One copy of an application needs 256 MB for itself. A kernel and operating system of the kind a virtual machine boots take another 512 MB. Each copy can run in a VM of its own or in a container of its own. How many more whole copies fit on the host as containers than as VMs? Exactly.
+    given: { host: 16384, app: 256, guest: 512 }
+    answer: 43
+    mistakes:
+      - id: containers-only
+        value: 64
+        why: "That's how many copies fit as containers. As VMs, 21 fit, so the difference is 64 − 21."
+      - id: vms-only
+        value: 21
+        why: "That's how many copies fit as VMs, at 768 MB each. As containers, 64 fit, so the difference is 64 − 21."
+      - id: overhead-only
+        value: 32
+        why: "That counts 512 MB for each VM and leaves out the application's own 256 MB. A VM here costs both, 768 MB, so 21 fit, not 32."
+    explanation: |
+      A container has no kernel of its own: it runs on the host's, so each copy costs only its 256 MB, and 16,384 ÷ 256 = 64 copies fit. As VMs, each costs 256 + 512 = 768 MB: 16,384 ÷ 768 is 21.3, so 21 whole VMs. The difference is 64 − 21 = 43, three times as many copies on the same host. The saving is the shared kernel: one kernel does the work for every container, where each VM carries its own. The price is the one the lesson names: that shared kernel is also the only thing keeping the containers apart.
