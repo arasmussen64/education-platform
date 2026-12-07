@@ -2,6 +2,14 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, the owner accepts the proposed rules
+
+The owner: "I merged 401 and my answer is yes for the proposed rules." Nine statuses changed from Proposed to Accepted: ADR-0032 (figures), and amendments to ADR-0009 (reviews by skill), ADR-0012 (the capstone), ADR-0018 (Module 4's lab bases), ADR-0023 (Python from the site), ADR-0024 (two: variants, and "Another one") and ADR-0025 (two: honest times, one question at a time). The real-browser test now runs in CI (#401), so item 14 of the top-tier plan is whole. Docs only; nothing in the app changed.
+
+**Author notes:**
+
+- _ADR-0018's fourth amendment was counted in._ It sat under "Open" as its own item and also under "Decided for you"; the owner's yes named the proposed rules without excepting any.
+
 ## 2026-12-07, the `client_errors` migration reaches the live database
 
 The owner said to push it. The dry run listed one migration, `20261207161344_client_errors.sql`; `npx supabase db push --remote --yes` applied it; a second dry run said the live database is up to date. Item 7 of the top-tier plan is now whole: a crash while signed in saves a report. Nothing else on the live project was touched.

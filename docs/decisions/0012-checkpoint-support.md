@@ -125,7 +125,7 @@ Decided under the owner's delegation of 2026-11-11 and recorded in [docs/owner-q
 
 ## Amendment (2026-12-07): a capstone's brief
 
-- **Status:** Proposed (written while the owner was away; say "accept it" or what to change)
+- **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 
 **Context.** The review of 2026-12-06 found "no portfolio projects beyond the checkpoints" (item 19 of [the top-tier plan](../plans/top-tier/README.md)). The content model already had what a larger project needs: a module may name a `capstone`, a checkpoint that stands on every module before it, and a checkpoint may have further parts. What it had no place for is the half of a portfolio project that can't be machine-checked: taking the program out of the app and making it the learner's own.
 

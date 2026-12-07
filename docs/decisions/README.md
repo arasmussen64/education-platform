@@ -34,7 +34,7 @@ When a choice is hard to reverse, affects many parts of the platform, or would m
 | [0015](0015-hint-only-tutor.md)              | The hint-only tutor                                                      | Accepted                                   |
 | [0016](0016-parsons-problems.md)             | Parsons problems as a recall item type                                   | Accepted                                   |
 | [0017](0017-shell-in-the-browser.md)         | Teaching and proving the shell                                           | Accepted                                   |
-| [0018](0018-lab-checker-local-mode.md)       | The lab checker's local mode                                             | Accepted; fourth amendment Proposed        |
+| [0018](0018-lab-checker-local-mode.md)       | The lab checker's local mode                                             | Accepted (fourth amendment 2026-12-07)     |
 | [0019](0019-today-across-tracks.md)          | Today shows every track, and counts practice hours per track             | Accepted                                   |
 | [0020](0020-automated-backups.md)            | Nightly encrypted backups of the learning data                           | Accepted                                   |
 | [0021](0021-placement-test.md)               | The placement test walks the map by halving, and proves nothing          | Accepted                                   |
@@ -48,4 +48,4 @@ When a choice is hard to reverse, affects many parts of the platform, or would m
 | [0029](0029-starting-a-track-over.md)        | Starting a track over, as one more event                                 | Accepted (2026-11-21), amended 2026-11-22  |
 | [0030](0030-reasons-to-come-back.md)         | Reasons to come back: a question, a moment, memory, difficulty           | Accepted                                   |
 | [0031](0031-lessons-inside-the-app.md) | Lessons inside the app: play the video, show the reading, or write our own | Accepted |
-| [0032](0032-figures-in-lessons.md) | Figures in lessons: drawings, and charts to try | Proposed |
+| [0032](0032-figures-in-lessons.md) | Figures in lessons: drawings, and charts to try | Accepted (2026-12-07) |

@@ -1,6 +1,6 @@
 # ADR-0032: Figures in lessons: drawings, and charts to try
 
-- **Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 2), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+- **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 - **Date:** 2026-12-06
 
 ## Context

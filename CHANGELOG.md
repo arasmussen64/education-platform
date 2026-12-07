@@ -33,6 +33,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Changed
 
+- The rules built while marked Proposed are Accepted (the owner, 2026-12-07): ADR-0032, and amendments to ADR-0009, ADR-0012, ADR-0018, ADR-0023, ADR-0024 and ADR-0025. The real-browser test runs in CI (#401).
+
 - Crash reports are live: the `client_errors` table reached the live database on 2026-12-07, on the owner's word.
 
 - A review asks about the skills that have waited longest ([ADR-0009](docs/decisions/0009-reviews.md), amended 2026-12-07, Proposed; item 18 of [the top-tier plan](docs/plans/top-tier/README.md)). A session's two questions used to be the two answered longest ago, which could both test one skill and leave another unasked for months; a long cloud topic has five or six skills and a pool of twenty questions. Now the pool is ordered by skill, and a session's questions test different skills where they can. When a review is due and how it is rated are unchanged. The long topics are not split: that would have cost the learner's saved progress.

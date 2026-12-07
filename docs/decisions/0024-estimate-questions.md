@@ -93,7 +93,7 @@ The Finance and Markets track's estimates are full of money that is nobody's pri
 
 ## Amendment (2026-12-06): variants, the same question with other numbers
 
-**Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 3), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+**Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 
 A review of the whole app found that every question is fixed: by the third review of an estimate, a learner can type the number from memory without doing the sum. The decision above left variants out as "the next step"; this is that step.
 
@@ -133,7 +133,7 @@ variants:
 
 ## Amendment (2026-12-07): "Another one", and right twice in a row
 
-**Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 15), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+**Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 
 A review of the whole app found "two tries before the proof, and no way to ask for another". A learner met a practice question once. If they got it wrong, or right by luck, there was nothing more to try it on: the same day's second try showed the same numbers, with the answer just read. Variants (the amendment above) give a question other numbers; this lets the learner ask for them.
 
