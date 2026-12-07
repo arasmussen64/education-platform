@@ -2,6 +2,44 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 17: a map that is a picture
+
+**The gap.** The review's words: "The map is a list, not a picture of topics and what they rest on." Every topic declares its prerequisites, and the map showed none of them: only a Locked label said that something came first, never what.
+
+**What changed.** The map opens as a picture, one for each module (`web/src/map/`).
+
+- **Boxes and arrows.** A topic is a box. An arrow runs from a topic down to each one that rests on it, so what a topic rests on is always above it, and reading down a module is an order it can be learned in. The module's checkpoint is a bar across the foot.
+- **Where things go** (`mapLayout.ts`, pure functions, no library). This is a "layered" layout: a topic with nothing under it is in the top row, and any other topic is one row below the lowest thing it rests on. A row with more topics than there are columns wraps. A topic goes under what it rests on where it can, so a chain runs straight down.
+- **Fewer arrows, the same facts.** If C rests on A and on B, and B rests on A, the arrow from A to C says nothing new and is left out (the name for this is a "transitive reduction"). A checkpoint lists every topic of its module as a prerequisite: drawn in full that is 14 arrows in cloud Module 1; reduced, it is four.
+- **No arrow behind a box.** An arrow between neighbouring rows crosses the gap between them. A longer one goes round: along a gap, down a gutter between two columns, along the gap above its end. An arrow passing behind a box would look like two arrows that don't exist.
+- **Each box** is a link to its topic, with the same icon and word as the list (`topicBadge.ts`, shared by both). The topic to work on next in the track has a heavier edge and "Next up" (`nextUp`, the Today page's own rule). A topic still being written has a dashed edge and "Coming soon".
+- **Outside the module.** A topic that also rests on something in an earlier module or another track has a dotted tick on its top edge, and the words name it: "Rests on Checkpoint 1: receipt calculator (Module 1)".
+- **Pointing or tabbing** to a box draws its arrows stronger, gives the boxes at their other ends a dark edge, and writes a line under the picture: what it rests on, what it leads to. The link says the same sentence to a screen reader, with the state.
+- **Picture or List.** Two buttons above the modules. The list is the map as it was, with each topic's summary, its proof checks passed and its memory. The choice is kept on the device (`map:view` in `localStorage`, as "Show all questions" is).
+- **A phone** gets the same picture in two columns (`sizesFor`, from the measured width), so nothing scrolls sideways. A laptop gets up to five.
+- **Nothing recorded changed.** No events, no data, no new dependency.
+
+**Checked by eye.** My own dev server on port 5197 (stopped by its own timer), signed out, in Chrome, by screenshots. The local database wasn't running, so the page said "Can't reach the server" and showed the map all the same. Dark theme (the machine's): `/map` and `/map/cloud-solutions-architect` at about 960 pixels wide, with cloud Module 1's 15 topics in five columns, and the hover on "Services and logs". Light theme, by removing the dark rules from the page's stylesheet in that tab: `/map/ml-foundations` at the same width, and the cloud track in a 390-pixel frame. In the 390-pixel frame (measured, as the phone-width note says): the page was 390 wide with no sideways scroll, all 31 pictures fitted their boxes, two columns of 158 pixels. **Not seen in a browser:** a signed-in learner's states and "Next up" (the tests cover them), a real phone, a screen reader.
+
+**Two things the browser showed.** The picture's box was two pixels wider than its room on a phone (its own border), so every picture scrolled by a hair; the sizes now leave room for it. And a single column of boxes sat in the middle of a wide grey box; the box is now only as wide as its picture.
+
+**Tests.** `mapLayout.test.ts` (18: rows respect prerequisites in any input order; the reading order and its ties; the same picture every time; chains in one column; wrapping; the reduction; where an arrow starts and ends; long arrows go round; prerequisites outside the module; a circle in the prerequisites doesn't hang; the checkpoint bar; the sizes for a phone and a laptop; every module of every real track at 358 and 992 pixels with no overlap and no arrow through a box; 400 topics in one module in under a second). `mapView.test.ts` (3, the storage). `MapPage.picture.test.tsx` (10: the switch and its memory; a link for each topic in a learnable order; the sentences; a prerequisite in an earlier module; states and "Next up" for a signed-in learner; a signed-out visitor; keyboard focus; the cloud track's outlines arriving, 31 pictures and a capstone). The list's tests (`MapPage.test.tsx`) choose "List" first, and are otherwise untouched.
+
+**Author notes:**
+
+- _Prerequisites go above, not below._ "Rests on" suggests foundations at the bottom, but the page reads from Module 1 down, the Tab key goes down, and the list goes down. One direction everywhere beat the metaphor.
+- _One picture a module, not one for the track._ The cloud track's planned modules hang every topic on an earlier checkpoint: drawn as one graph that is hundreds of arrows crossing the page. Inside a module the arrows mean something; between modules the tick and the words carry it.
+- _The layout is ours._ A layout library (dagre, elkjs) is a large download for a job that is about 300 lines here, and it wouldn't know about wrapping to a phone's two columns.
+- _Long arrows share a gutter._ Two arrows down the same gutter lie on top of each other for a stretch. Pointing at either box tells them apart. Giving each its own lane is a real routing problem; it can wait until a module looks wrong.
+- _On a phone, cloud Module 1 is busy:_ two columns turn most of its arrows into long ones. It is the most connected module there is; Python and ML modules are clean. The list is one press away.
+- _"Next up" is a dark edge and words, not lime._ Learned topics already carry the lime progress fill in their label; a lime box beside them would say two things with one colour.
+- _The memory percentage stays on the list._ A box has room for a title and a state. "Fading: review due" is on the box; the number is not.
+- _The capstone is a box with no arrows,_ under its own "Capstone" heading as in the list: it rests on every module so far, and says so in words.
+- _`<figure>` and `<fieldset>`,_ because the linter prefers a real element to `role="group"`.
+- _Two other tests named the map's "Variables" link exactly_ (`routes.test.tsx`, `Layout.test.tsx`). In the picture the link's name goes on to the state, so they match the start of it.
+
+**Next.** Item 18 or 19, or the items in between that are still open (6, 7, 13 to 16).
+
 ## 2026-12-07, item 13: installable, and opens offline
 
 **The gap.** The app couldn't be added to a phone's home screen as an app, and with no network it showed the browser's "no internet" page, even for a lesson read the day before and a Python that was already on the device.
