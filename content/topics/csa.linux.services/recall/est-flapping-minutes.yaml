@@ -1,6 +1,6 @@
 id: est-flapping-minutes
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `journalctl -u sync` ends with the line `sync.service: Scheduled restart job, restart counter is at 240.` The unit has `RestartSec=30`, and its program fails at once on every start. For about how many minutes has the service been failing? Within 5%.
 unit: minutes
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   Every restart is one failure followed by one 30-second pause, so 240 restarts are 240 × 30 = 7,200 seconds: 120 minutes. The service has been down for two hours, and at one start every 30 seconds systemd will never give up on it, so nothing but this counter and the failures in the journal says so. `systemctl show sync -p NRestarts` prints the same counter, and the first `Scheduled restart job` line in the journal carries the time it all began.
 skills: [supervision, journalctl]
+variants:
+  - id: b
+    prompt: |
+      `journalctl -u sync` ends with the line `sync.service: Scheduled restart job, restart counter is at 180.` The unit has `RestartSec=20`, and its program fails at once on every start. For about how many minutes has the service been failing? Within 5%.
+    given: { counter: 180, sec: 20 }
+    answer: 60
+    mistakes:
+      - id: in-seconds
+        value: 3600
+        why: "That's the time in seconds: 180 restarts of 20 seconds each. Divide by 60 for minutes."
+      - id: divided
+        value: 9
+        why: "That divides the restarts by the pause. Each restart costs 20 seconds, so the two are multiplied: 180 × 20 seconds."
+      - id: a-minute-each
+        value: 180
+        why: "That allows a minute for each restart. Each one waits `RestartSec`, 20 seconds, so 180 of them take a third of that."
+    explanation: |
+      Every restart is one failure followed by one 20-second pause, so 180 restarts are 180 × 20 = 3,600 seconds: 60 minutes. The service has been down for an hour, and at one start every 20 seconds systemd will never give up on it, so nothing but this counter and the failures in the journal says so. `systemctl show sync -p NRestarts` prints the same counter, and the first `Scheduled restart job` line in the journal carries the time it all began.
+  - id: c
+    prompt: |
+      `journalctl -u sync` ends with the line `sync.service: Scheduled restart job, restart counter is at 360.` The unit has `RestartSec=15`, and its program fails at once on every start. For about how many minutes has the service been failing? Within 5%.
+    given: { counter: 360, sec: 15 }
+    answer: 90
+    mistakes:
+      - id: in-seconds
+        value: 5400
+        why: "That's the time in seconds: 360 restarts of 15 seconds each. Divide by 60 for minutes."
+      - id: divided
+        value: 24
+        why: "That divides the restarts by the pause. Each restart costs 15 seconds, so the two are multiplied: 360 × 15 seconds."
+      - id: a-minute-each
+        value: 360
+        why: "That allows a minute for each restart. Each one waits `RestartSec`, 15 seconds, so 360 of them take a quarter of that."
+    explanation: |
+      Every restart is one failure followed by one 15-second pause, so 360 restarts are 360 × 15 = 5,400 seconds: 90 minutes. The service has been down for an hour and a half, and at one start every 15 seconds systemd will never give up on it, so nothing but this counter and the failures in the journal says so. `systemctl show sync -p NRestarts` prints the same counter, and the first `Scheduled restart job` line in the journal carries the time it all began.

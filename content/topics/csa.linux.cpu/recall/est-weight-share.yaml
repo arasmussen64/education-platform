@@ -1,6 +1,6 @@
 id: est-weight-share
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A server has 1 CPU. Three services on it each want all the CPU time they can get, and nothing else is busy. `api.service` has `CPUWeight=300`. `report.service` and `mail.service` have no `CPUWeight=` line at all. What percentage of the CPU time does `api.service` get? Exactly.
 unit: "%"
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   Under contention, CPU time is divided in proportion to the weights. The two services without a `CPUWeight=` line have the default, 100, so the weights are 300, 100 and 100: 500 in all, and `api.service` gets 300 ÷ 500 = 60%. The other two get 20% each. The moment one of them goes idle the split changes (300 against 100 is 75%), and with both idle `api.service` has the whole CPU: a weight is a share of what's contested, never a cap.
 skills: [cgroups-v2]
+variants:
+  - id: b
+    prompt: |
+      A server has 1 CPU. Three services on it each want all the CPU time they can get, and nothing else is busy. `api.service` has `CPUWeight=200`. `report.service` and `mail.service` have no `CPUWeight=` line at all. What percentage of the CPU time does `api.service` get? Exactly.
+    given: { api: 200, cpus: 1 }
+    answer: 50
+    mistakes:
+      - id: one-rival
+        value: 67
+        why: "That shares the CPU between `api` and one other service. Two others are competing, each with a weight of 100, so the weights add up to 400."
+      - id: equal-split
+        value: 33.33
+        why: "That's an equal three-way split, which is what equal weights would give. `api` holds 200 of the 400 shares."
+      - id: no-default
+        value: 100
+        why: "That gives the other two nothing. A service with no `CPUWeight=` line still has a weight, the default of 100."
+    explanation: |
+      Under contention, CPU time is divided in proportion to the weights. The two services without a `CPUWeight=` line have the default, 100, so the weights are 200, 100 and 100: 400 in all, and `api.service` gets 200 ÷ 400 = 50%. The other two get 25% each. The moment one of them goes idle the split changes (200 against 100 is about 67%), and with both idle `api.service` has the whole CPU: a weight is a share of what's contested, never a cap.
+  - id: c
+    prompt: |
+      A server has 1 CPU. Three services on it each want all the CPU time they can get, and nothing else is busy. `api.service` has `CPUWeight=800`. `report.service` and `mail.service` have no `CPUWeight=` line at all. What percentage of the CPU time does `api.service` get? Exactly.
+    given: { api: 800, cpus: 1 }
+    answer: 80
+    mistakes:
+      - id: one-rival
+        value: 89
+        why: "That shares the CPU between `api` and one other service. Two others are competing, each with a weight of 100, so the weights add up to 1000."
+      - id: equal-split
+        value: 33.33
+        why: "That's an equal three-way split, which is what equal weights would give. `api` holds 800 of the 1000 shares."
+      - id: no-default
+        value: 100
+        why: "That gives the other two nothing. A service with no `CPUWeight=` line still has a weight, the default of 100."
+    explanation: |
+      Under contention, CPU time is divided in proportion to the weights. The two services without a `CPUWeight=` line have the default, 100, so the weights are 800, 100 and 100: 1000 in all, and `api.service` gets 800 ÷ 1000 = 80%. The other two get 10% each. The moment one of them goes idle the split changes (800 against 100 is about 89%), and with both idle `api.service` has the whole CPU: a weight is a share of what's contested, never a cap.

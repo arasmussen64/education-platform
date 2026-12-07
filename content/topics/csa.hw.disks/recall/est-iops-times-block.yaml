@@ -1,6 +1,6 @@
 id: est-iops-times-block
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An AWS gp3 volume includes 3,000 IOPS and 125 MiB/s whatever its size (AWS's gp3 page, read 2026-11-11). A database writes 16 KiB at a time, as fast as the volume lets it. How many MiB a second does it write? Within 2% is close enough.
 unit: MiB a second
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   Throughput is IOPS × block size, until the throughput cap takes over. 3,000 writes a second × 16 KiB = 48,000 KiB a second, and 48,000 ÷ 1,024 = 46.9 MiB a second, well under the 125 MiB cap, so the IOPS cap is the one that binds. At that block size a database would need bigger writes, or more IOPS bought on top of the 3,000 included, to go faster; buying more throughput would change nothing.
 skills: [disk-caps]
+variants:
+  - id: b
+    prompt: |
+      An AWS gp3 volume includes 3,000 IOPS and 125 MiB/s whatever its size (AWS's gp3 page, read 2026-11-11). A database writes 8 KiB at a time, as fast as the volume lets it. How many MiB a second does it write? Within 2% is close enough.
+    given: { iops: 3000, cap_mib: 125, block_kib: 8 }
+    answer: 23.4
+    mistakes:
+      - id: the-throughput-cap
+        value: 125
+        why: "That's the volume's throughput cap. At 8 KiB a write, 3,000 writes a second come to well under it, so the writes-a-second cap is reached first."
+      - id: divided-by-the-block
+        value: 375
+        why: "That divides the writes by the block size. Throughput is writes a second times the size of each write."
+    explanation: |
+      Throughput is IOPS × block size, until the throughput cap takes over. 3,000 writes a second × 8 KiB = 24,000 KiB a second, and 24,000 ÷ 1,024 = 23.4 MiB a second, well under the 125 MiB cap, so the IOPS cap is the one that binds. At that block size a database would need bigger writes, or more IOPS bought on top of the 3,000 included, to go faster; buying more throughput would change nothing.
+  - id: c
+    prompt: |
+      An AWS gp3 volume includes 3,000 IOPS and 125 MiB/s whatever its size (AWS's gp3 page, read 2026-11-11). A database writes 4 KiB at a time, as fast as the volume lets it. How many MiB a second does it write? Within 2% is close enough.
+    given: { iops: 3000, cap_mib: 125, block_kib: 4 }
+    answer: 11.7
+    mistakes:
+      - id: the-throughput-cap
+        value: 125
+        why: "That's the volume's throughput cap. At 4 KiB a write, 3,000 writes a second come to well under it, so the writes-a-second cap is reached first."
+      - id: divided-by-the-block
+        value: 750
+        why: "That divides the writes by the block size. Throughput is writes a second times the size of each write."
+    explanation: |
+      Throughput is IOPS × block size, until the throughput cap takes over. 3,000 writes a second × 4 KiB = 12,000 KiB a second, and 12,000 ÷ 1,024 = 11.7 MiB a second, well under the 125 MiB cap, so the IOPS cap is the one that binds. At that block size a database would need bigger writes, or more IOPS bought on top of the 3,000 included, to go faster; buying more throughput would change nothing.

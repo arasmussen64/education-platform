@@ -1,6 +1,6 @@
 id: est-head-tail-window
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `access.log` has thousands of lines. `head -n 80 access.log | tail -n 20` prints 20 of them. Counting from the top of `access.log`, what is the number of the first line it prints? Exactly.
 unit: the line's number
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   `head -n 80` lets lines 1 to 80 through, and `tail -n 20` keeps the last 20 of those: lines 61 to 80, because 80 − 20 + 1 = 61. The pair is the shell's way to look at a stretch in the middle of a file, and the `+ 1` is the part that catches people: 61 to 80 is 20 lines, 60 to 80 would be 21.
 skills: [navigate, pipes-redirects]
+variants:
+  - id: b
+    prompt: |
+      `access.log` has thousands of lines. `head -n 150 access.log | tail -n 30` prints 30 of them. Counting from the top of `access.log`, what is the number of the first line it prints? Exactly.
+    given: { top: 150, kept: 30 }
+    answer: 121
+    mistakes:
+      - id: off-by-one
+        value: 120
+        why: "Line 120 is the last one that is left out. The 30 lines kept are 121 to 150; count them."
+      - id: the-last-line
+        value: 150
+        why: "Line 150 is the last line printed, the end of what `head` let through. The first is 29 lines before it."
+    explanation: |
+      `head -n 150` lets lines 1 to 150 through, and `tail -n 30` keeps the last 30 of those: lines 121 to 150, because 150 − 30 + 1 = 121. The pair is the shell's way to look at a stretch in the middle of a file, and the `+ 1` is the part that catches people: 121 to 150 is 30 lines, 120 to 150 would be 31.
+  - id: c
+    prompt: |
+      `access.log` has thousands of lines. `head -n 500 access.log | tail -n 50` prints 50 of them. Counting from the top of `access.log`, what is the number of the first line it prints? Exactly.
+    given: { top: 500, kept: 50 }
+    answer: 451
+    mistakes:
+      - id: off-by-one
+        value: 450
+        why: "Line 450 is the last one that is left out. The 50 lines kept are 451 to 500; count them."
+      - id: the-last-line
+        value: 500
+        why: "Line 500 is the last line printed, the end of what `head` let through. The first is 49 lines before it."
+    explanation: |
+      `head -n 500` lets lines 1 to 500 through, and `tail -n 50` keeps the last 50 of those: lines 451 to 500, because 500 − 50 + 1 = 451. The pair is the shell's way to look at a stretch in the middle of a file, and the `+ 1` is the part that catches people: 451 to 500 is 50 lines, 450 to 500 would be 51.

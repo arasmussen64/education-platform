@@ -1,6 +1,6 @@
 id: est-mig-cards-for-teams
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   10 teams each need an isolated `2g.10gb` MIG instance. NVIDIA's table (read 2026-11-11) says 3 instances of `2g.10gb` fit on one A100 40GB. How many cards are needed? Exactly.
 unit: cards
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   10 ÷ 3 = 3.3, and a third of a card can't be rented, so 4 cards: three hold three teams each and the fourth holds one, with room for two more. The walls between partitions are what make sharing safe for teams that mustn't disturb each other.
 skills: [gpu-sharing]
+variants:
+  - id: b
+    prompt: |
+      14 teams each need an isolated `2g.10gb` MIG instance. NVIDIA's table (read 2026-11-11) says 3 instances of `2g.10gb` fit on one A100 40GB. How many cards are needed? Exactly.
+    given: { teams: 14, per_card: 3 }
+    answer: 5
+    mistakes:
+      - id: by-memory
+        value: 4
+        why: "That counts memory only. Fourteen 10 GB instances are 140 GB, three and a half cards, but each card's 7 compute slices hold only three of them, so it takes 5 cards."
+      - id: a-card-each
+        value: 14
+        why: "That gives every team a whole card. MIG partitions let three teams share one card, each with walls of its own."
+    explanation: |
+      14 ÷ 3 = 4.7, and two thirds of a card can't be rented, so 5 cards: four hold three teams each and the fifth holds two, with room for one more. The walls between partitions are what make sharing safe for teams that mustn't disturb each other.
+  - id: c
+    prompt: |
+      22 teams each need an isolated `2g.10gb` MIG instance. NVIDIA's table (read 2026-11-11) says 3 instances of `2g.10gb` fit on one A100 40GB. How many cards are needed? Exactly.
+    given: { teams: 22, per_card: 3 }
+    answer: 8
+    mistakes:
+      - id: by-memory
+        value: 6
+        why: "That counts memory only. Twenty-two 10 GB instances are 220 GB, five and a half cards, but each card's 7 compute slices hold only three of them, so it takes 8 cards."
+      - id: a-card-each
+        value: 22
+        why: "That gives every team a whole card. MIG partitions let three teams share one card, each with walls of its own."
+    explanation: |
+      22 ÷ 3 = 7.3, and a third of a card can't be rented, so 8 cards: seven hold three teams each and the eighth holds one, with room for two more. The walls between partitions are what make sharing safe for teams that mustn't disturb each other.

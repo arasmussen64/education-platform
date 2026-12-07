@@ -1,6 +1,6 @@
 id: est-pipefail-status
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A script sets `set -o pipefail` and then runs `extract | transform | load`. This time `extract` exits with status 3, `transform` with status 5 and `load` with status 0. What is `$?` straight after the pipeline? Exactly.
 unit: exit status
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   With `pipefail`, a pipeline's status is the status of the last stage that failed, the one furthest to the right, and 0 only if every stage succeeded. Here two stages failed, and `transform` is the later of them, so `$?` is 5. Without `pipefail` it would be 0, `load`'s status, and the script would carry on as if the data had arrived. Under `set -e` as well, the non-zero status stops the script at this line. To see every stage's status, bash keeps them in the array `PIPESTATUS`.
 skills: [strict-mode]
+variants:
+  - id: b
+    prompt: |
+      A script sets `set -o pipefail` and then runs `extract | transform | load`. This time `extract` exits with status 7, `transform` with status 2 and `load` with status 0. What is `$?` straight after the pipeline? Exactly.
+    given: { extract: 7, transform: 2, load: 0 }
+    answer: 2
+    mistakes:
+      - id: the-last-command
+        value: 0
+        why: "That's the pipeline's status without `pipefail`: the last command's, whatever failed before it. With `pipefail` a failed stage decides it."
+      - id: the-first-failure
+        value: 7
+        why: "That's the first stage to fail. With `pipefail` the status is that of the last stage that failed, the one furthest to the right: `transform`'s 2."
+      - id: added-up
+        value: 9
+        why: "That adds the statuses up. A pipeline reports one stage's status, the last one that failed."
+    explanation: |
+      With `pipefail`, a pipeline's status is the status of the last stage that failed, the one furthest to the right, and 0 only if every stage succeeded. Here two stages failed, and `transform` is the later of them, so `$?` is 2. Without `pipefail` it would be 0, `load`'s status, and the script would carry on as if the data had arrived. Under `set -e` as well, the non-zero status stops the script at this line. To see every stage's status, bash keeps them in the array `PIPESTATUS`.
+  - id: c
+    prompt: |
+      A script sets `set -o pipefail` and then runs `extract | transform | load`. This time `extract` exits with status 1, `transform` with status 4 and `load` with status 0. What is `$?` straight after the pipeline? Exactly.
+    given: { extract: 1, transform: 4, load: 0 }
+    answer: 4
+    mistakes:
+      - id: the-last-command
+        value: 0
+        why: "That's the pipeline's status without `pipefail`: the last command's, whatever failed before it. With `pipefail` a failed stage decides it."
+      - id: the-first-failure
+        value: 1
+        why: "That's the first stage to fail. With `pipefail` the status is that of the last stage that failed, the one furthest to the right: `transform`'s 4."
+      - id: added-up
+        value: 5
+        why: "That adds the statuses up. A pipeline reports one stage's status, the last one that failed."
+    explanation: |
+      With `pipefail`, a pipeline's status is the status of the last stage that failed, the one furthest to the right, and 0 only if every stage succeeded. Here two stages failed, and `transform` is the later of them, so `$?` is 4. Without `pipefail` it would be 0, `load`'s status, and the script would carry on as if the data had arrived. Under `set -e` as well, the non-zero status stops the script at this line. To see every stage's status, bash keeps them in the array `PIPESTATUS`.

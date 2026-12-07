@@ -1,6 +1,6 @@
 id: est-oom-table-pages
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Above its `Killed process` line, the kernel's out-of-memory report lists the processes it chose from, in a table headed `Tasks state (memory values in pages)`. In that table, the `rss` column for the `java` process that was killed reads 655360. How many MiB of memory did the process hold? Exactly.
 unit: MiB
@@ -23,3 +23,32 @@ mistakes:
 explanation: |
   A page is 4 kB, so 655,360 pages are 2,621,440 kB, and 2,621,440 ÷ 1,024 = 2,560 MiB, two and a half GiB. The table and the line under it use different units for the same memory: the table counts pages, while the `Killed process` line gives `anon-rss` in kB. Reading the table as kB makes every process look a quarter of its real size, which can send you after the wrong one. `getconf PAGESIZE` prints a machine's page size in bytes: 4096 on the servers you'll usually meet.
 skills: [oom-killer, virtual-memory]
+variants:
+  - id: b
+    prompt: |
+      Above its `Killed process` line, the kernel's out-of-memory report lists the processes it chose from, in a table headed `Tasks state (memory values in pages)`. In that table, the `rss` column for the `java` process that was killed reads 393216. How many MiB of memory did the process hold? Exactly.
+    given: { rss: 393216 }
+    answer: 1536
+    mistakes:
+      - id: read-as-kb
+        value: 384
+        why: "That reads the column as kB. The table counts pages, and a page is 4 kB, so the process held four times as much."
+      - id: stopped-at-kb
+        value: 1572864
+        why: "That's the memory in kB: 393,216 pages of 4 kB. Divide by 1,024 for MiB."
+    explanation: |
+      A page is 4 kB, so 393,216 pages are 1,572,864 kB, and 1,572,864 ÷ 1,024 = 1,536 MiB, one and a half GiB. The table and the line under it use different units for the same memory: the table counts pages, while the `Killed process` line gives `anon-rss` in kB. Reading the table as kB makes every process look a quarter of its real size, which can send you after the wrong one. `getconf PAGESIZE` prints a machine's page size in bytes: 4096 on the servers you'll usually meet.
+  - id: c
+    prompt: |
+      Above its `Killed process` line, the kernel's out-of-memory report lists the processes it chose from, in a table headed `Tasks state (memory values in pages)`. In that table, the `rss` column for the `java` process that was killed reads 786432. How many MiB of memory did the process hold? Exactly.
+    given: { rss: 786432 }
+    answer: 3072
+    mistakes:
+      - id: read-as-kb
+        value: 768
+        why: "That reads the column as kB. The table counts pages, and a page is 4 kB, so the process held four times as much."
+      - id: stopped-at-kb
+        value: 3145728
+        why: "That's the memory in kB: 786,432 pages of 4 kB. Divide by 1,024 for MiB."
+    explanation: |
+      A page is 4 kB, so 786,432 pages are 3,145,728 kB, and 3,145,728 ÷ 1,024 = 3,072 MiB, three GiB. The table and the line under it use different units for the same memory: the table counts pages, while the `Killed process` line gives `anon-rss` in kB. Reading the table as kB makes every process look a quarter of its real size, which can send you after the wrong one. `getconf PAGESIZE` prints a machine's page size in bytes: 4096 on the servers you'll usually meet.

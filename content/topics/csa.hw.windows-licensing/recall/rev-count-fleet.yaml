@@ -1,6 +1,6 @@
 id: rev-count-fleet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Four Windows Server VMs in Azure will use Azure Hybrid Benefit: 2 of them have 4 vCPUs each, one has 16 and one has 32. How many Windows Server core licences do they take? Exactly.
 unit: core licences
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   8 + 8 + 16 + 32 = 64. Each VM takes one core licence a vCPU, never fewer than 8. The two small VMs use 16 licences for 8 vCPUs between them, which is the cost of the minimum: Azure Hybrid Benefit goes furthest on VMs of 8 vCPUs or more.
 skills: [core-counting]
+variants:
+  - id: b
+    prompt: |
+      Four Windows Server VMs in Azure will use Azure Hybrid Benefit: 2 of them have 2 vCPUs each, one has 12 and one has 20. How many Windows Server core licences do they take? Exactly.
+    given: { small: 2, mid: 12, large: 20, small_vms: 2 }
+    answer: 48
+    mistakes:
+      - id: no-minimum
+        value: 36
+        why: "That counts vCPUs. The two 2-vCPU VMs need the minimum of 8 core licences each."
+      - id: minimum-everywhere
+        value: 32
+        why: "That gives each of the four VMs the minimum of 8. Above 8 vCPUs, it's one core licence a vCPU."
+    explanation: |
+      8 + 8 + 12 + 20 = 48. Each VM takes one core licence a vCPU, never fewer than 8. The two small VMs use 16 licences for 4 vCPUs between them, which is the cost of the minimum: Azure Hybrid Benefit goes furthest on VMs of 8 vCPUs or more.
+  - id: c
+    prompt: |
+      Four Windows Server VMs in Azure will use Azure Hybrid Benefit: 2 of them have 4 vCPUs each, one has 12 and one has 24. How many Windows Server core licences do they take? Exactly.
+    given: { small: 4, mid: 12, large: 24, small_vms: 2 }
+    answer: 52
+    mistakes:
+      - id: no-minimum
+        value: 44
+        why: "That counts vCPUs. The two 4-vCPU VMs need the minimum of 8 core licences each."
+      - id: minimum-everywhere
+        value: 32
+        why: "That gives each of the four VMs the minimum of 8. Above 8 vCPUs, it's one core licence a vCPU."
+    explanation: |
+      8 + 8 + 12 + 24 = 52. Each VM takes one core licence a vCPU, never fewer than 8. The two small VMs use 16 licences for 8 vCPUs between them, which is the cost of the minimum: Azure Hybrid Benefit goes furthest on VMs of 8 vCPUs or more.

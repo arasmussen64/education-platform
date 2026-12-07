@@ -1,6 +1,6 @@
 id: est-precision-gb
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Hugging Face's rule of thumb (read 2026-11-11): the weights of a model with X billion parameters take about 4 × X GB in 32 bits, and about 2 × X GB in 16 bits. A model has 3 billion parameters. About how many GB do its weights take in 16 bits? Exactly.
 unit: GB
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   16 bits are 2 bytes, so each billion parameters takes 2 billion bytes, 2 GB: 3 × 2 = 6 GB. The rule is the same sum as parameters × bytes each; Hugging Face states it per billion so it can be done in your head. Halve the bits and the memory halves: 3 GB in 8 bits, 1.5 in 4.
 skills: [gpu-vs-cpu]
+variants:
+  - id: b
+    prompt: |
+      Hugging Face's rule of thumb (read 2026-11-11): the weights of a model with X billion parameters take about 4 × X GB in 32 bits, and about 2 × X GB in 16 bits. A model has 7 billion parameters. About how many GB do its weights take in 16 bits? Exactly.
+    given: { per_billion_16: 2, params: 7 }
+    answer: 14
+    mistakes:
+      - id: thirty-two-bit
+        value: 28
+        why: "That is the 32-bit size, 4 bytes a parameter. In 16 bits each parameter takes 2 bytes, half as much."
+      - id: one-byte-each
+        value: 7
+        why: "That is the size at 1 byte a parameter, which is 8 bits. 16 bits are 2 bytes."
+    explanation: |
+      16 bits are 2 bytes, so each billion parameters takes 2 billion bytes, 2 GB: 7 × 2 = 14 GB. The rule is the same sum as parameters × bytes each; Hugging Face states it per billion so it can be done in your head. Halve the bits and the memory halves: 7 GB in 8 bits, 3.5 in 4.
+  - id: c
+    prompt: |
+      Hugging Face's rule of thumb (read 2026-11-11): the weights of a model with X billion parameters take about 4 × X GB in 32 bits, and about 2 × X GB in 16 bits. A model has 11 billion parameters. About how many GB do its weights take in 16 bits? Exactly.
+    given: { per_billion_16: 2, params: 11 }
+    answer: 22
+    mistakes:
+      - id: thirty-two-bit
+        value: 44
+        why: "That is the 32-bit size, 4 bytes a parameter. In 16 bits each parameter takes 2 bytes, half as much."
+      - id: one-byte-each
+        value: 11
+        why: "That is the size at 1 byte a parameter, which is 8 bits. 16 bits are 2 bytes."
+    explanation: |
+      16 bits are 2 bytes, so each billion parameters takes 2 billion bytes, 2 GB: 11 × 2 = 22 GB. The rule is the same sum as parameters × bytes each; Hugging Face states it per billion so it can be done in your head. Halve the bits and the memory halves: 11 GB in 8 bits, 5.5 in 4.

@@ -1,6 +1,6 @@
 id: est-bytes-for-precision
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A model has 2 billion parameters, each stored in 8 bits. About how many GB do its weights take (a GB being a thousand million bytes)? Exactly.
 unit: GB
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   8 bits are 1 byte, so 2 billion parameters take 2 billion bytes: 2 GB. Storing the weights in 8 bits (quantisation) halves the 16-bit size and quarters the 32-bit one, at the price of slightly less exact numbers.
 skills: [gpu-vs-cpu]
+variants:
+  - id: b
+    prompt: |
+      A model has 5 billion parameters, each stored in 8 bits. About how many GB do its weights take (a GB being a thousand million bytes)? Exactly.
+    given: { params_billion: 5, bits: 8 }
+    answer: 5
+    mistakes:
+      - id: bits-not-bytes
+        value: 40
+        why: "That counts bits, not bytes. 8 bits make a byte, so an 8-bit parameter takes 1 byte."
+      - id: sixteen-bit
+        value: 10
+        why: "That is the 16-bit size, 2 bytes a parameter. These are stored in 8 bits, 1 byte each."
+    explanation: |
+      8 bits are 1 byte, so 5 billion parameters take 5 billion bytes: 5 GB. Storing the weights in 8 bits (quantisation) halves the 16-bit size and quarters the 32-bit one, at the price of slightly less exact numbers.
+  - id: c
+    prompt: |
+      A model has 12 billion parameters, each stored in 8 bits. About how many GB do its weights take (a GB being a thousand million bytes)? Exactly.
+    given: { params_billion: 12, bits: 8 }
+    answer: 12
+    mistakes:
+      - id: bits-not-bytes
+        value: 96
+        why: "That counts bits, not bytes. 8 bits make a byte, so an 8-bit parameter takes 1 byte."
+      - id: sixteen-bit
+        value: 24
+        why: "That is the 16-bit size, 2 bytes a parameter. These are stored in 8 bits, 1 byte each."
+    explanation: |
+      8 bits are 1 byte, so 12 billion parameters take 12 billion bytes: 12 GB. Storing the weights in 8 bits (quantisation) halves the 16-bit size and quarters the 32-bit one, at the price of slightly less exact numbers.

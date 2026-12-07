@@ -1,6 +1,6 @@
 id: est-wait-from-queue
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `iostat -x` shows a disk finishing 300 writes a second (`w/s`) with 24 requests in its queue (`aqu-sz`). About how long does a write take from the moment it arrives until it is done, in milliseconds? Within 10% is close enough.
 unit: ms
@@ -22,3 +22,36 @@ explanation: |
 
   It's a sum worth doing on sight, because it tells you where the time goes. At 300 writes a second the disk spends about 3 ms on each write; the other 77 or so are spent waiting in line. A faster disk isn't the first fix for that. Taking load off the queue is.
 skills: [disk-io]
+variants:
+  - id: b
+    prompt: |
+      `iostat -x` shows a disk finishing 500 writes a second (`w/s`) with 20 requests in its queue (`aqu-sz`). About how long does a write take from the moment it arrives until it is done, in milliseconds? Within 10% is close enough.
+    given: { rate: 500, queue: 20 }
+    answer: 40
+    mistakes:
+      - id: upside-down
+        value: 25
+        why: "That divides the rate by the queue. The wait is the queue divided by the rate, 20 requests at 500 a second, which is a time in seconds."
+      - id: in-seconds
+        value: 0.04
+        why: "That's the wait in seconds. `iostat` gives its `await` columns in milliseconds, 1,000 to the second."
+    explanation: |
+      A write that arrives now has 20 requests in the queue with it, and the disk finishes 500 a second, so it is done after about 20 ÷ 500 = 0.04 seconds, which is 40 ms. That is the number `iostat` prints as `w_await`: the queue divided by the rate, in milliseconds.
+
+      It's a sum worth doing on sight, because it tells you where the time goes. At 500 writes a second the disk spends about 2 ms on each write; the other 38 or so are spent waiting in line. A faster disk isn't the first fix for that. Taking load off the queue is.
+  - id: c
+    prompt: |
+      `iostat -x` shows a disk finishing 200 writes a second (`w/s`) with 50 requests in its queue (`aqu-sz`). About how long does a write take from the moment it arrives until it is done, in milliseconds? Within 10% is close enough.
+    given: { rate: 200, queue: 50 }
+    answer: 250
+    mistakes:
+      - id: upside-down
+        value: 4
+        why: "That divides the rate by the queue. The wait is the queue divided by the rate, 50 requests at 200 a second, which is a time in seconds."
+      - id: in-seconds
+        value: 0.25
+        why: "That's the wait in seconds. `iostat` gives its `await` columns in milliseconds, 1,000 to the second."
+    explanation: |
+      A write that arrives now has 50 requests in the queue with it, and the disk finishes 200 a second, so it is done after about 50 ÷ 200 = 0.25 seconds, which is 250 ms. That is the number `iostat` prints as `w_await`: the queue divided by the rate, in milliseconds.
+
+      It's a sum worth doing on sight, because it tells you where the time goes. At 200 writes a second the disk spends about 5 ms on each write; the other 245 or so are spent waiting in line. A faster disk isn't the first fix for that. Taking load off the queue is.

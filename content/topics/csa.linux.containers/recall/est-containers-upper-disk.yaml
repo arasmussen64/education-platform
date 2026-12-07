@@ -1,6 +1,6 @@
 id: est-containers-upper-disk
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   12 containers run from one 400 MB image. Each has written 15 MB of files of its own, and none of them uses a volume. How much disk do the image and the 12 containers take together, in MB? Exactly.
 unit: MB
@@ -25,3 +25,38 @@ mistakes:
 explanation: |
   overlayfs mounts the image's layers read-only under every container, so the 400 MB is stored once however many containers run from it. What each container adds is its upper layer, holding only what it wrote: 12 × 15 = 180 MB. In all, 400 + 180 = 580 MB. It is the same sharing that lets a host download an image once and start any number of containers from it in milliseconds. Those upper layers are deleted with their containers, so the 180 MB is also what would be lost.
 skills: [layers-overlay]
+variants:
+  - id: b
+    prompt: |
+      8 containers run from one 250 MB image. Each has written 20 MB of files of its own, and none of them uses a volume. How much disk do the image and the 8 containers take together, in MB? Exactly.
+    given: { count: 8, image: 250, written: 20 }
+    answer: 410
+    mistakes:
+      - id: an-image-each
+        value: 2160
+        why: "That gives every container its own copy of the image. The image's layers are read-only lower layers that all 8 share; a container adds only its upper layer, the 20 MB it wrote."
+      - id: image-left-out
+        value: 160
+        why: "That's the 8 upper layers alone. The image's 250 MB is on the disk as well, once."
+      - id: one-upper-layer
+        value: 270
+        why: "That counts one container's writes. Each of the 8 has an upper layer of its own, so it's 8 times 20 MB on top of the image."
+    explanation: |
+      overlayfs mounts the image's layers read-only under every container, so the 250 MB is stored once however many containers run from it. What each container adds is its upper layer, holding only what it wrote: 8 × 20 = 160 MB. In all, 250 + 160 = 410 MB. It is the same sharing that lets a host download an image once and start any number of containers from it in milliseconds. Those upper layers are deleted with their containers, so the 160 MB is also what would be lost.
+  - id: c
+    prompt: |
+      20 containers run from one 600 MB image. Each has written 5 MB of files of its own, and none of them uses a volume. How much disk do the image and the 20 containers take together, in MB? Exactly.
+    given: { count: 20, image: 600, written: 5 }
+    answer: 700
+    mistakes:
+      - id: an-image-each
+        value: 12100
+        why: "That gives every container its own copy of the image. The image's layers are read-only lower layers that all 20 share; a container adds only its upper layer, the 5 MB it wrote."
+      - id: image-left-out
+        value: 100
+        why: "That's the 20 upper layers alone. The image's 600 MB is on the disk as well, once."
+      - id: one-upper-layer
+        value: 605
+        why: "That counts one container's writes. Each of the 20 has an upper layer of its own, so it's 20 times 5 MB on top of the image."
+    explanation: |
+      overlayfs mounts the image's layers read-only under every container, so the 600 MB is stored once however many containers run from it. What each container adds is its upper layer, holding only what it wrote: 20 × 5 = 100 MB. In all, 600 + 100 = 700 MB. It is the same sharing that lets a host download an image once and start any number of containers from it in milliseconds. Those upper layers are deleted with their containers, so the 100 MB is also what would be lost.
