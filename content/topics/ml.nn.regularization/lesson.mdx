@@ -1,12 +1,112 @@
 <Intro>
 
+<Puzzle question="A network trains on 60 examples for 300 passes over them. Its loss on those 60 falls to 0.03. On 300 new examples of the same kind, its loss was 0.48 after pass 28. What do you guess it was after pass 300: lower, about the same, or higher?">
+
+Higher, and by a lot: 2.12, more than four times worse. That is worse than knowing nothing: a network that gave each of the three possible answers a one-in-three chance every time would score 1.10. By pass 28 the network had learned what its 60 examples have in common with new ones. After that it went on lowering its loss the only way left, by memorising the accidents of those 60, and it grew surer of itself as it did. This is overfitting. The lesson shows how to spot it and three ways to hold it back.
+
+</Puzzle>
+
 A network with more weights than data points can fit the training rows perfectly, noise and all, and the loss curve that proves it is the one every practitioner learns to dread: training loss still falling, validation loss turning upwards. This topic makes that happen on purpose, sixty noisy points and a network of two hidden layers of 64, and then applies the three standard cures, **weight decay**, **dropout** and **early stopping**, measuring each against the plain run, before showing the one cure that always works: more data.
 
-The main resource is **Wikipedia's _Overfitting_ page**, which has the picture of a curve fitting noise and the machine-learning section; about 10 minutes. The _Dropout_ page explains the training-time scaling and why nothing changes at test time, and the _Early stopping_ page covers patience and keeping the best weights. Watch for:
+**Overfitting: read the two curves together.** The puzzle's run is this topic's worked example: three classes of points in overlapping clouds, 60 points to train on and 300 held out as the validation set, which the network never trains on. Its two losses, one row per epoch (one pass over the training points):
 
-- **Generalization**: the gap between the training score and the held-out score.
-- **The scaling in dropout**: why survivors are multiplied by 1 / (1 - p).
-- **Patience**: why early stopping waits before it stops.
+| Epoch | Training loss | Validation loss |
+| ----- | ------------- | --------------- |
+| 1     | 1.524         | 1.483           |
+| 10    | 0.456         | 0.541           |
+| 28    | 0.344         | 0.478           |
+| 50    | 0.266         | 0.524           |
+| 100   | 0.150         | 0.749           |
+| 200   | 0.074         | 1.419           |
+| 300   | 0.028         | 2.115           |
+
+Up to epoch 28 both fall: the network is learning where the three clouds are, which is true of new points too. After that only the training loss falls. The clouds overlap, so some training points sit on the wrong side of any sensible boundary. That is **noise**: the accidents of these particular 60 points. A network with thousands of weights can bend its boundary round every one of them, and each bend is wrong for the new points. Learning the training set's noise is **overfitting**, and its signature is exactly this pair of curves: training loss still falling, validation loss past a low point and rising. What we want is to **generalize**: to do well on rows the network hasn't seen. Training longer only deepens overfitting.
+
+The opposite failure looks different. When **both** losses stay high, the network hasn't even fitted its training set; that is **underfitting**, and it calls for a bigger network or a longer run. Everything in the rest of this lesson is a **regularizer**: something that holds back the network's power to fit, so that it spends that power on what repeats and not on noise. A regularizer helps a network that overfits and makes one that underfits worse.
+
+<Check item="mcq-reading-the-two-curves" />
+
+**Weight decay: a pull towards zero.** Bending a boundary round single points takes large weights. **Weight decay** makes large weights cost something: add `decay * W` to each weight's gradient before the update. Here are two weights. The data's gradient keeps pushing the first one up, and has nothing to say about the second:
+
+```python
+import numpy as np
+
+W = np.array([4.0, -2.0])
+grad = np.array([-0.4, 0.0])
+rate, decay = 0.5, 0.2
+for step in range(1, 41):
+    W = W - rate * (grad + decay * W)
+    if step in (1, 2, 40):
+        print(step, np.round(W, 3).tolist())
+```
+
+```
+1 [3.8, -1.8]
+2 [3.62, -1.62]
+40 [2.03, -0.03]
+```
+
+The second weight gets only the decay's pull, so every step multiplies it by `1 - rate * decay`, here 0.9: -2 becomes -1.8, then -1.62, and after forty steps it has all but vanished. It shrinks towards zero from whichever side it started on. The first weight settles near 2, the place where the data's push and the decay's pull cancel. That is the whole idea: a weight stays large only if the data keeps asking for it, and weights that served a few noisy points fade. In the worked example a decay of 0.03 ends at a validation loss of 0.386 where the plain run ended at 2.115.
+
+Weight decay assumes that a good model is a smooth one with small weights. It hurts when the network is already too small for the job, or when the truth really does have sharp edges.
+
+<Check item="predict-a-decay-step" />
+
+**Dropout: train a thinned network.** A **dropout** layer sits after a hidden layer and, during training, sets each value passing through it to zero with probability `p`, using a fresh random choice at every step. No unit can count on any other being there, so the network can't build a fragile arrangement that fits one training point; it has to spread what it knows over many units.
+
+```python
+rng = np.random.default_rng(3)
+X = np.array([[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]])
+p = 0.5
+keep = rng.random(X.shape) >= p
+print(keep.astype(int).tolist())
+print((X * keep / (1 - p)).tolist())
+total = np.zeros(X.shape)
+for i in range(10000):
+    keep = rng.random(X.shape) >= p
+    total += X * keep / (1 - p)
+print(np.round(total / 10000, 1).tolist())
+```
+
+```
+[[0, 0, 1, 1, 0, 0]]
+[[0.0, 0.0, 6.0, 8.0, 0.0, 0.0]]
+[[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]]
+```
+
+`rng.random(X.shape)` draws a decimal between 0 and 1 for each value, and a value is kept where its decimal is at least `p`. This mask kept two values out of six, not three: `p` is a chance for each value, not a quota. The kept values are then divided by `1 - p`, which at 0.5 doubles them: 3 and 4 became 6 and 8. That is **inverted dropout**, and the last line shows what the scaling is for. Any single mask gives a row that is off, but averaged over ten thousand masks each value comes out as it went in. So the next layer sees the same typical size whether dropout is on or off, and the same weights work both ways.
+
+That matters because dropout is only for training. The layer has two modes: in **train** mode it drops, and in **eval** mode it passes everything through untouched, since a network being measured or used should give its best, steady answer. `Sequential.train()` and `Sequential.eval()` switch every such layer. Forgetting to switch to eval before measuring is the classic bug: the validation loss comes out worse than it should, and different every time.
+
+<Check item="predict-inverted-dropout" />
+
+**Early stopping: keep the best epoch.** The table above already holds the simplest cure: the weights at epoch 28 were better than any later ones. **Early stopping** watches the validation loss after every epoch, keeps a copy of the weights from the best epoch so far, and gives up when there has been no new best for `patience` epochs:
+
+```python
+val_losses = [0.80, 0.60, 0.50, 0.52, 0.47, 0.49, 0.55, 0.60, 0.70]
+patience = 2
+best, best_epoch = val_losses[0], 1
+for epoch, value in enumerate(val_losses, start=1):
+    if value < best:
+        best, best_epoch = value, epoch
+    elif epoch - best_epoch >= patience:
+        break
+print(best_epoch, best, epoch)
+```
+
+```
+5 0.47 7
+```
+
+`enumerate(val_losses, start=1)` numbers the epochs from 1. Epoch 4 is worse than epoch 3, but it is only one epoch past the best, so the loop carries on, and epoch 5 sets a new best. That is what patience is for: a validation loss wobbles, and one bad epoch is not a trend. Epochs 6 and 7 bring nothing better, epoch 7 is two past the best, and the loop stops there. By then the network has moved on from its best weights, so the last move is to put back the copy saved at epoch 5.
+
+Is it cheating to look at the validation set? No: choosing when to stop is what a validation set is for. The set that must stay unseen until the very end is the test set.
+
+<Check item="predict-early-stopping" />
+
+**More data: the cure that always works.** Each cure above bets on something: decay that smooth is better, dropout that spread-out is better, early stopping that the validation low is the place to be. More training rows from the same source bet on nothing. What is true of the data shows up again in the new rows, and noise doesn't, so there is less noise to fit. In the worked example the same network on twenty times the data ends at a validation loss of 0.398 after all 300 epochs.
+
+**Read now:** part of Wikipedia's _Overfitting_ page, below; about 10 minutes. It has the picture of a curve bending to fit noise, and a section on overfitting in machine learning with its consequences and remedies. Read for what generalizing means and for how a model with more freedom than its data can memorize. Wikipedia's _Dropout_ and _Early stopping_ pages, listed after the lesson, tell where those two ideas came from.
 
 </Intro>
 

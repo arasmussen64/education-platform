@@ -1,12 +1,112 @@
 <Intro>
 
+<Puzzle question="A table has 10,000 rows of 10 numbers. A Python loop multiplies each number by a weight and adds up each row: 100,000 multiplications, one at a time. NumPy's `X @ w` does the same arithmetic in one line. Roughly how many times faster is it?">
+
+About 600 times on the laptop this was written on: 21 milliseconds against 0.03. Yours will differ, but the gap will be large. The multiplications aren't the difference. Before each one, Python works out afresh which instruction comes next, what the two names refer to, and what types the values are, so which multiplication to run; then it makes a new object to hold the result. NumPy answers those questions once for the whole table, and then runs a tight loop that was turned into the processor's own instructions long before your program started.
+
+</Puzzle>
+
 Memory, caches and locality showed where bytes sit; this one is about what each operation on them costs, and why the same arithmetic can take a minute in a Python loop and a few milliseconds as array operations. The interpreter pays a price for every element it touches, a NumPy operation pays it once, and the processor can multiply several numbers in one instruction if the data is laid out for it. The topic ends with the loops that can't be vectorized, where each step needs the last, and what to do with them.
 
-The main resource is **NumPy's user guide page on broadcasting**: the rules that let a `(8,)` vector act on every row of a `(2000, 8)` matrix without a loop or a copy; about 15 minutes. The ufunc basics page lists the element-wise functions and their `accumulate` method, and Wikipedia's _Single instruction, multiple data_ page is the one-paragraph version of SIMD. Watch for:
+**What a loop pays for every element.** The **interpreter** is the program that runs your Python. It doesn't hand your code to the processor. It first turns it into **bytecode**, a list of small instructions of its own, and then carries those out one at a time. For a single `total += x * weight` it has to fetch and decode several of them, look up what `x` and `weight` refer to, check the types of both values to decide which `*` to run, take the two numbers out of the objects that hold them (a Python float is a small object with the number inside it), multiply, make a new object for the result, and then do it all again for the `+=`. That costs tens to hundreds of nanoseconds for each element, and the multiplication is a tiny part of it.
 
-- **The broadcasting rules**: line the shapes up from the right; a 1 or a missing axis stretches.
-- **`ufunc.accumulate`** and `np.cumsum`: a running loop, run in C.
-- **What SIMD needs**: the same operation on many values that sit together.
+A NumPy operation such as `X * w` does the checking once, for the whole array. It can, because every element has the same dtype and sits in one block of bytes. Then it runs a loop written in C, a language that is turned into the processor's own instructions ahead of time. Code written as whole-array operations like this is called **vectorized**.
+
+So the cost is paid for each operation the interpreter carries out, not for each element. A loop that runs a hundred times and does a few array operations on a big batch each time is fine: a few hundred interpreter steps, each buying a huge amount of work in C. The loop to worry about is the one that runs once for every element. `np.vectorize`, despite its name, is one of those: it calls your Python function for each element.
+
+**SIMD** stands for "single instruction, multiple data". Modern processors have registers wide enough to hold 4 or 8 float64s side by side, and instructions that add or multiply all of them in one go. NumPy's C loops use them when the values share a dtype and sit next to each other in memory, in one unbroken run (the word for that is **contiguous**). A Python loop never can, because each of its numbers is a separate object somewhere else.
+
+<Check item="mcq-a-loop-over-batches" />
+
+**Broadcasting is a loop you don't write.** Here is a small version of the puzzle: a weighted sum of each row, as a loop and as array operations.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(3)
+X = rng.random((4, 3))
+w = np.array([2.0, 0.5, -1.0])
+
+out = []
+for row in X:
+    total = 0.0
+    for x, weight in zip(row, w):
+        total += x * weight
+    out.append(total)
+print(np.round(out, 4))
+print(np.round((X * w).sum(axis=1), 4))
+print(np.allclose(out, X @ w))
+```
+
+```
+[-0.5116  0.7783  0.3034 -0.0938]
+[-0.5116  0.7783  0.3034 -0.0938]
+True
+```
+
+`X * w` multiplies a `(4, 3)` matrix by a `(3,)` vector. NumPy **broadcasts** the vector: it lines the two shapes up from the right, and an axis that is missing, or has length 1, is stretched to match the other array. No copy is made; the same three weights are read again for every row. `.sum(axis=1)` then adds along each row. `X @ w`, the matrix-vector product from Module 3, is the same weighted sum in one pass, with no in-between matrix to build and read back. The last line is the habit to keep: after replacing a loop, check the two agree with `np.allclose`. A shape that can't be lined up fails with an error, but one that lines up in a way you didn't mean gives wrong numbers without a word.
+
+```python
+P = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+print(P * np.array([10.0, 100.0]))
+print(P + np.array([[0.0], [0.5], [0.25]]))
+print(P.mean(axis=0), P.mean(axis=1))
+```
+
+```
+[[ 10. 200.]
+ [ 30. 400.]
+ [ 50. 600.]]
+[[1.   2.  ]
+ [3.5  4.5 ]
+ [5.25 6.25]]
+[3. 4.] [1.5 3.5 5.5]
+```
+
+`P` is `(3, 2)`. A `(2,)` vector lines up with the last axis, the columns, so each column gets its own multiplier. A `(3, 1)` array, written with one number in each inner list, lines up with the rows and is stretched across the columns, so each row gets its own addend. `mean(axis=0)` gives one mean for each column and `mean(axis=1)` one for each row. A `(3,)` vector would not work with `P` at all: 3 doesn't match the last axis, 2.
+
+<Check item="predict-broadcast-shapes" />
+
+**The same order, a smaller constant.** The doubling test from Counting steps and big-O says what vectorizing did. On one laptop, the puzzle's loop took about 10 milliseconds for 5,000 rows, 21 for 10,000 and 37 for 20,000. `X @ w` took about 0.018, 0.033 and 0.068. Yours will differ, and will differ from run to run. Both roughly double when the rows double, so both are linear, O(n): the same order. Vectorizing can't change the order, because every element still has to be touched. It changes the **constant**, what each element costs, here by a factor of several hundred.
+
+<Check item="mcq-reading-the-doubling-test" />
+
+**Masks instead of `if`.** A choice made for each element doesn't need a loop either. The condition becomes an array of `True` and `False`, and one operation uses it:
+
+```python
+x = np.array([-2.0, 3.0, -0.5, 4.0])
+print(np.where(x > 0, x, 0.0), (x > 0).sum(), x[x > 0])
+```
+
+```
+[0. 3. 0. 4.] 2 [3. 4.]
+```
+
+`np.where(condition, a, b)` takes from `a` where the condition holds and from `b` where it doesn't; the sum counts the `True`s; and indexing with the mask selects.
+
+**Loops that have to stay loops.** All of the above works because each element's answer depends only on its own inputs, so all the answers can be worked out at once, in any order. Some loops aren't like that:
+
+```python
+deposits = [100.0, 50.0, 0.0, 200.0]
+balance = 0.0
+history = []
+for deposit in deposits:
+    balance = balance * 1.01 + deposit
+    history.append(round(balance, 2))
+print(history)
+print(np.cumsum(np.array(deposits)))
+```
+
+```
+[100.0, 151.0, 152.51, 354.04]
+[100. 150. 150. 350.]
+```
+
+Each month's balance earns 1% and then takes a deposit, so step 3 can't start until step 2 has finished. That is a **sequential dependence**, and no single array operation gives every step at once. There are three things to try, in this order. First, a library function that runs the dependent loop in C: `np.cumsum` is a running total, as the second line shows (without the interest), and `np.cumprod` and `np.maximum.accumulate` are a running product and a running maximum. Second, keep the loop over the dependent axis only, and make each step one array operation across everything else: a thousand accounts updated over twelve months is twelve vector operations, not twelve thousand scalar ones. Third, code compiled ahead of time, which this track doesn't need yet.
+
+<Check item="mcq-which-loop-cannot-be-vectorized" />
+
+**Read now:** NumPy's user guide page on broadcasting, below; about 15 minutes. It gives the rules that let a `(8,)` vector act on every row of a `(2000, 8)` matrix without a loop or a copy, with pictures of the stretching. Watch for the rule itself: line the shapes up from the right, and a 1 or a missing axis stretches. Listed after the lesson, the ufunc basics page has the element-wise functions and their `accumulate` method, a running loop run in C, and Wikipedia's _Single instruction, multiple data_ page says what SIMD needs: the same operation on many values that sit together.
 
 </Intro>
 

@@ -1,12 +1,114 @@
 <Intro>
 
+<Puzzle question="A stack of ten layers has 100 neurons in each. The numbers going in are of typical size 1, and every weight starts as a random number of typical size 0.01. What is the typical size of the numbers that come out of the tenth layer?">
+
+About 0.00000000009, under a ten-billionth: the signal is gone. Each neuron adds up 100 inputs, each times a weight of size about 0.01, and a sum like that comes out about 0.01 × 10 = 0.1 times the size of what went in (the 10 is the square root of 100). Ten layers multiply by 0.1 ten times. The gradient coming back shrinks the same way, so such a network can't learn. Start the weights at size 1 instead and each layer multiplies by 10. In between is one size that works, and this lesson finds it.
+
+</Puzzle>
+
 A network's weights have to start somewhere, and where they start decides whether a deep network can learn at all. Start them at zero and every unit in a layer is a copy of every other, forever. Start them too small and the signal shrinks to nothing by the tenth layer; too big and it explodes, or drives tanh and sigmoid units into the flat parts of their curves where the gradient dies. This topic measures all of that on a ten-layer stack, states the two rules that keep the signal alive (**Xavier** for tanh and sigmoid, **He** for ReLU), and names the two ways an activation function kills a gradient: **saturation** and **dead ReLUs**.
 
-The main resource is **Wikipedia's _Weight initialization_ page**, which walks from constant to random to the Glorot (Xavier) and He rules with the variance argument behind each; about 15 minutes. The _Vanishing gradient problem_ page explains why a product of small slopes goes to zero, and the Glorot and Bengio paper is where the Xavier rule and the measurements of activations through depth come from. Watch for:
+**Zeros and copies: the units can never come apart.** A **unit** is one neuron of a layer: one column of its weight matrix. Give every weight the same starting value and see what the backward pass hands each unit. Here one example goes through three hidden units with a ReLU and on to a single output, and a gradient of 1 arrives at that output; the loop tries a start of 0.5 everywhere, then 0 everywhere.
 
-- **Why constant weights fail**: symmetry, not size.
-- **Variance through a layer**: what multiplies it and what keeps it at one.
-- **The factor of two** in He's rule, and where it comes from.
+```python
+import numpy as np
+
+x = np.array([[2.0, 1.0]])
+for start in (0.5, 0.0):
+    W1 = np.full((2, 3), start)
+    W2 = np.full((3, 1), start)
+    h = np.maximum(x @ W1, 0.0)
+    grad_h = np.ones((1, 1)) @ W2.T * (h > 0)
+    dW1 = x.T @ grad_h
+    print(h.tolist(), dW1.tolist())
+```
+
+```
+[[1.5, 1.5, 1.5]] [[1.0, 1.0, 1.0], [0.5, 0.5, 0.5]]
+[[0.0, 0.0, 0.0]] [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
+```
+
+`np.full(shape, value)` makes an array filled with one value. `h` holds the hidden units' outputs. `grad_h` is the gradient reaching them: the output's gradient passed back through the second layer's weights, `@ W2.T`, then through the ReLU's mask, `h > 0`. `dW1` is the first layer's weight gradient, one column per unit, as in Layers that carry their gradient.
+
+In the first row the three units compute the same output, 1.5, and receive the same column of gradient, 1.0 and 0.5. A training step subtracts the same amounts from each, so they are still identical afterwards, and after every later step: the layer is one unit in disguise, however many columns it has. This is a problem of **symmetry**, not of size, and any constant has it. Zero is the worst constant, as the second row shows: the hidden outputs are 0, the mask is off, and the first layer gets no gradient at all. **Random** starting weights make the units different from the first step, which is their first job.
+
+<Check item="predict-identical-units" />
+
+**Too small, too big: what ten layers do to a signal.** Random, then, but how big? Take a stack of ten layers of 100 units, each computing `np.tanh(h @ W)`. (`np.tanh` is the S-shaped activation that squeezes any number into the range -1 to 1.) Draw the weights from a standard normal, numbers of typical size 1, times a `scale`, and watch `h.std()`, the standard deviation, which measures the typical size of the numbers in `h`:
+
+```python
+def sizes(scale, activation):
+    rng = np.random.default_rng(1)
+    h = rng.standard_normal((256, 100))
+    stds = []
+    for layer in range(10):
+        W = rng.standard_normal((100, 100)) * scale
+        h = activation(h @ W)
+        stds.append(float(h.std()))
+    return f"{stds[0]:.2g} {stds[4]:.2g} {stds[9]:.2g}"
+
+for scale in (0.01, 0.1, 1.0):
+    print(scale, sizes(scale, np.tanh))
+```
+
+```
+0.01 0.097 9.8e-06 8.9e-11
+0.1 0.62 0.32 0.21
+1.0 0.96 0.96 0.96
+```
+
+Each row is a scale, then the size of the signal after layers 1, 5 and 10. The format `.2g` keeps two digits, and `8.9e-11` means 8.9 × 10⁻¹¹, the puzzle's answer.
+
+The reason is one rule of thumb. Each unit adds up `n_in` inputs (here 100), each times a random weight, and a sum of `n_in` independent terms is about `sqrt(n_in)` times as big as one term, not `n_in` times, because the terms partly cancel. So a layer multiplies the signal's size by about
+
+`scale * sqrt(n_in)`
+
+and a stack applies that factor once per layer (in Python the square root can be written `n_in ** 0.5`). At scale 0.01 the factor is 0.01 × 10 = 0.1: a tenth after one layer, and 0.1 ten times over after ten. The signal has **vanished**, and since the backward pass multiplies by the same weights, the gradient vanishes with it. At scale 1.0 the factor is 10, and only tanh's ceiling of 1 stops the numbers exploding; the 0.96 looks healthy and isn't, as the last section shows. At 0.1 the factor is 1 and the signal survives (it still shrinks a little, because tanh squashes what it is given).
+
+This is also why **depth** makes the choice matter. A factor of 0.7 applied twice leaves 0.49, which trains fine. Applied twelve times it leaves 0.014.
+
+<Check item="predict-scale-through-depth" />
+
+**The two rules: Xavier and He.** The scale that makes the factor exactly 1 is `1 / sqrt(n_in)`. That is the **Xavier** rule (also called Glorot, after the same person), and it is the one to use with tanh and sigmoid. For 100 inputs it gives 0.1, the middle row above. ReLU needs a little more:
+
+```python
+def relu(z):
+    return np.maximum(z, 0.0)
+
+for scale in (0.1, 0.3, float(np.sqrt(2 / 100))):
+    print(round(scale, 2), sizes(scale, relu))
+```
+
+```
+0.1 0.58 0.16 0.028
+0.3 1.7 38 1.6e+03
+0.14 0.81 0.88 0.88
+```
+
+With ReLU the Xavier scale of 0.1 drifts down to 0.028 by layer ten, and 0.3 explodes past a thousand. ReLU sets every negative number to zero, about half of each layer's values, and that halves the signal's average squared size at every layer. The **He** rule (also called Kaiming) puts the half back by doubling under the square root: `scale = sqrt(2 / n_in)`, which is 0.14 for 100 inputs, and the last row holds steady. Biases start at 0 under both rules.
+
+**How an activation kills a gradient.** On the way back, the gradient through an activation is multiplied by the activation's slope at the value it saw going forward. That value, the weighted sum before the activation is applied, is the unit's **pre-activation**, `z`. For the sigmoid the slope is `out * (1 - out)`:
+
+```python
+for z in (0.0, 2.0, 4.0, 6.0):
+    out = 1 / (1 + np.exp(-z))
+    print(z, round(float(out), 4), round(float(out * (1 - out)), 4))
+```
+
+```
+0.0 0.5 0.25
+2.0 0.8808 0.105
+4.0 0.982 0.0177
+6.0 0.9975 0.0025
+```
+
+The slope is never more than 0.25, and beyond a `z` of 4 in either direction it is under 0.02: the curve has gone flat, with the output pinned near 0 or 1. A unit there is **saturated**. Its output is still a perfectly ordinary number, so nothing overflows or crashes; what's lost is the gradient, which is multiplied by almost nothing as it passes, and by almost nothing again at each saturated layer before it. That is the **vanishing gradient** of deep sigmoid and tanh networks. Tanh behaves the same way (its slope is `1 - out ** 2`), and that is what was wrong with the scale of 1.0: in its first layer, 79% of the outputs are beyond 0.99 in size.
+
+ReLU doesn't saturate on the positive side, where its slope is 1, which is the main reason deep networks use it. Its own failure is the **dead ReLU**: a unit whose pre-activation is negative for every input. It outputs 0 every time, its slope there is 0, so its own weights get no gradient and nothing can bring it back. A large negative bias does it from the start (with He weights and every bias at -5, 95% of a layer's units never fire on 256 inputs), and one oversized training step can do it by accident.
+
+<Check item="mcq-saturation" />
+
+**Read now:** four sections of Wikipedia's _Weight initialization_ page, below; about 15 minutes. It goes from constant to random starting weights and on to the Glorot (Xavier) and He rules, with the variance argument behind each. Variance is the standard deviation squared, so its "variance of 1 / n" is this lesson's scale of `1 / sqrt(n_in)`. Read for why constant weights fail and where He's factor of two comes from. Listed after the lesson: Wikipedia's _Vanishing gradient problem_ page, on why a product of small slopes goes to zero; the Glorot and Bengio paper the Xavier rule comes from; and an Andrew Ng video on why weights start small and random.
 
 </Intro>
 

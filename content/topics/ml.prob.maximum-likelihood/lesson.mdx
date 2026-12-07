@@ -1,12 +1,113 @@
 <Intro>
 
+<Puzzle question="A coin lands heads on each of its first three flips. Which chance of heads would make that result most probable: 0.5, 0.75, or some other value?">
+
+A chance of 1.0: a coin that always lands heads. If the chance of heads is `p`, three heads in a row has probability `p * p * p`. That is 0.125 at 0.5, 0.42 at 0.75, 0.73 at 0.9 and exactly 1 at 1.0. Picking the value that makes what you saw most probable is called maximum likelihood, and it is how nearly every model is fitted to data. It answers "what fits these flips best?", not "what is sensible?": after three flips, the best fit is a coin nobody would believe in. It takes more data to make the best fit a good one.
+
+</Puzzle>
+
 Module 4 handed you two losses and said "use these". This topic says where they came from. A model with a parameter gives every possible dataset a probability; the **likelihood** is that probability for the data you actually saw, read as a function of the parameter; and **maximum likelihood** picks the parameter that made your data most probable. Taking logs turns the product into a sum, and minus that sum is a loss: squared error when the noise is normal, cross-entropy when the labels are coin flips. The losses were never arbitrary.
 
-The main resource is **StatQuest's _Maximum Likelihood, clearly explained_**, seven minutes that slide a normal curve across some data until it fits best; then the _Principles_ and _Examples_ sections of Wikipedia's article for the same idea with the formulas, about 20 minutes. Watch for:
+**The likelihood: the data stays, the parameter moves.** A **parameter** is a number inside a model that is set to fit the data. A coin's model has one, its chance of heads, `p`, also called the coin's **bias**. Say ten flips came out H H T H H H T H T H: seven heads and three tails. If the chance of heads were `p`, each head would have probability `p` and each tail `1 - p`, and the flips are independent, so the probabilities multiply: this sequence has probability `p**7 * (1 - p)**3`. Keep the flips fixed, let `p` vary, and that expression is the **likelihood** of `p`, written `L(p)`.
 
-- **The data is fixed and the parameter moves:** a likelihood is not the probability of the parameter.
-- **The log turns products into sums** and leaves the maximizer where it was.
-- **The normal's best mean is the sample mean**, and its best spread divides by `n`.
+```python
+for p in (0.5, 0.6, 0.7, 0.8):
+    print(p, round(p**7 * (1 - p) ** 3, 5))
+```
+
+```
+0.5 0.00098
+0.6 0.00179
+0.7 0.00222
+0.8 0.00168
+```
+
+Each line says how probable those ten flips were if the coin had that `p`. Every one is tiny, because any exact sequence of ten flips is unlikely under any coin. That doesn't matter: likelihoods are for comparing candidates, and 0.7 made the data more than twice as probable as 0.5 did.
+
+Two things a likelihood is not. It is not the probability that `p` is 0.7: it is a probability of the **data**, worked out as if `p` were 0.7. A probability for `p` itself would need a prior and Bayes' rule. And the likelihoods of different values of `p` don't add up to 1. (Asking for "seven heads in any order" multiplies every line by the same 120, the number of orders, which changes no comparison.)
+
+<Check item="mcq-what-a-likelihood-is" />
+
+**Maximum likelihood: pick the top.** The **maximum-likelihood estimate**, MLE for short, is the parameter value with the largest likelihood. The plainest way to find it is a **grid**: try many values and keep the best. `np.linspace(0.01, 0.99, 99)` makes 99 evenly spaced values, 0.01, 0.02 and so on up to 0.99, and `.argmax()` gives the position of an array's largest entry.
+
+```python
+import numpy as np
+
+ps = np.linspace(0.01, 0.99, 99)
+likelihood = ps**7 * (1 - ps) ** 3
+best = likelihood.argmax()
+print(round(float(ps[best]), 2), round(float(likelihood[best]), 5))
+```
+
+```
+0.7 0.00222
+```
+
+The peak is at 0.7, the fraction of heads, 7 out of 10. Two other routes lead to the same place. **Calculus:** take the log of the likelihood, `7 * log(p) + 3 * log(1 - p)`, whose slope is `7 / p - 3 / (1 - p)`; the slope is zero at the top, and that happens at `p = 0.7`. **Descent:** Module 4's loop, stepping downhill on minus the log of the likelihood, walks from 0.5 to 0.7 in 200 steps. For a coin, all three give `heads / flips`.
+
+**Why everyone takes the log.** The grid above multiplied ten probabilities. Real datasets have thousands of rows. Here are 2,000 flips, 1,400 of them heads, under `p = 0.7`. `np.where(condition, a, b)` picks `a` where the condition is true and `b` elsewhere, and `np.prod` multiplies all of an array's entries together.
+
+```python
+flips = np.array([1] * 1400 + [0] * 600)
+each = np.where(flips == 1, 0.7, 0.3)
+print(np.prod(each))
+print(round(float(np.log(each).sum()), 1))
+log_likelihood = 1400 * np.log(ps) + 600 * np.log(1 - ps)
+print(round(float(ps[log_likelihood.argmax()]), 2))
+```
+
+```
+0.0
+-1221.7
+0.7
+```
+
+The product of 2,000 numbers below 1 is too small for a float to hold, so it **underflows** and becomes exactly `0.0`, for every `p`, and there is nothing left to compare. The log of a product is the sum of the logs, and that sum is an ordinary number, -1221.7. Nothing is lost by switching: the log is an increasing function, so whichever `p` makes the likelihood largest also makes its log largest, and the grid over the **log-likelihood** still peaks at 0.7. A sum is also easy to differentiate, one term at a time. Flip the sign and you have the **negative log-likelihood**, NLL: smaller is better, which makes it a loss.
+
+<Check item="mcq-why-the-log" />
+
+**Fitting a normal.** The same recipe fits a bell curve. Model some measurements as draws from a normal with mean `mu` and spread `sigma`. The log of the normal's density at a value `x` is a constant minus `(x - mu)**2 / (2 * sigma**2)`, so the log-likelihood of all the data is a constant minus the sum of the squared distances from `mu`, over `2 * sigma**2`. The best `mu` is therefore the one with the **smallest sum of squared distances**:
+
+```python
+rng = np.random.default_rng(3)
+x = rng.normal(50, 8, size=500)
+mus = np.linspace(45, 55, 101)
+squared = np.array([((x - mu) ** 2).sum() for mu in mus])
+print(round(float(mus[squared.argmin()]), 1), round(float(x.mean()), 2))
+```
+
+```
+50.4 50.44
+```
+
+The grid, which moves in steps of 0.1, stops at 50.4, and the sample's mean is 50.44: the maximum-likelihood mean of a normal is the sample mean. The maximum-likelihood spread is the square root of the average squared distance from that mean, dividing by `n`, the number of values. That is what `x.std()` computes, 8.01 here. Statistics books often divide by `n - 1`, which gives a slightly larger number and is a different estimate.
+
+**The two losses were maximum likelihood all along.** That sum of squared distances is the link to the first loss. Suppose each target is the model's prediction plus normal noise, with the same spread everywhere. Then the log-likelihood of the targets is a constant minus the sum of squared errors, and maximizing it is minimizing squared error: **least squares**.
+
+For the other loss, suppose each label, 1 or 0, is an independent yes-or-no draw (a Bernoulli) whose chance of a 1 is the model's `p` for that example. The probability of the labels is then a product: `p` for each example labelled 1, and `1 - p` for each labelled 0.
+
+```python
+y = np.array([1.0, 1.0, 0.0])
+p_hat = np.array([0.8, 0.6, 0.3])
+chance = np.where(y == 1, p_hat, 1 - p_hat)
+print(chance, round(float(np.prod(chance)), 3))
+print(round(float(-np.log(np.prod(chance))), 4))
+print(round(float(-np.sum(y * np.log(p_hat) + (1 - y) * np.log(1 - p_hat))), 4))
+```
+
+```
+[0.8 0.6 0.7] 0.336
+1.0906
+1.0906
+```
+
+The likelihood of the three labels is `0.8 * 0.6 * 0.7`, which is 0.336. The second line is minus its log. The third is Module 4's cross-entropy formula, added up over the examples, and it is the same number. Minimizing cross-entropy is maximizing the likelihood of the labels.
+
+So each loss carries an assumption about the data. Squared error assumes normal noise of one spread. Cross-entropy assumes independent coin-flip labels with the model's probabilities, and nothing about how many 1s and 0s there are. When the data breaks the assumption, a different likelihood gives a different, better loss.
+
+<Check item="mcq-what-cross-entropy-assumes" />
+
+**Watch now:** StatQuest's _Maximum Likelihood, clearly explained_, below. In seven minutes it slides a normal curve across some data until it fits best; watch for the data staying fixed while the curve moves, which is the likelihood read as a function of the parameter. The _Principles_ and _Examples_ sections of Wikipedia's article, listed after the lesson, give the same idea with the formulas, about 20 minutes.
 
 </Intro>
 

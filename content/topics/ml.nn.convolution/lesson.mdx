@@ -1,12 +1,92 @@
 <Intro>
 
+<Puzzle question="A dense layer that takes a 28-by-28 picture and gives a 28-by-28 grid of outputs needs 615,440 weights and biases. The kind of layer image networks really use can mark every edge in that picture with eight small pattern detectors. Guess how many numbers that layer needs.">
+
+Just 80. Each detector is a 3-by-3 grid of nine weights plus one bias, ten numbers, and there are eight of them. The trick is that a detector isn't tied to one place: the same nine weights are slid over the whole picture and used at every position, where the dense layer keeps a separate weight for every pair of pixel and output. The count doesn't even depend on the picture's size: it would still be 80 on a photo of a million pixels.
+
+</Puzzle>
+
 A dense layer on an image needs a weight for every pair of input pixel and output, and treats the top-left corner and the middle as unrelated places. A **convolutional layer** instead slides one small grid of weights, a **kernel**, over the whole image and reads the same pattern everywhere, which is how every network that looks at pictures begins. This topic computes the sliding sum by hand, builds the layer with its backward pass in a few dozen lines of NumPy, checks it numerically, and trains it to tell a horizontal bar from a vertical one.
 
-The main resource is **3Blue1Brown's _But what is a convolution?_** (23 minutes): the sliding window, image kernels from about the 8-minute mark, and why a blur and an edge detector are the same operation with different numbers. Wikipedia's _Kernel (image processing)_ page has a table of kernels with the picture each one makes, and the _Convolutional neural network_ page's Architecture section names the parts. Watch for:
+**The sliding sum.** In this topic an image is a 2-D array with one number per **pixel** (one dot of the picture): its brightness, 0 for dark. A kernel is a much smaller 2-D array. Lay the kernel over the image's top-left corner, multiply each kernel entry by the pixel under it, and add the products up: that is one number of the output. Move the kernel one pixel along and do it again, row by row, until it has been everywhere it fits. The part of the image under the kernel at one position is a **patch**, and the whole operation is a **cross-correlation**.
 
-- **The sliding sum**: multiply the kernel by the patch under it, add up, move one pixel, repeat.
-- **Shared weights**: the same kernel at every position.
-- **Pooling**: keeping the strongest response in each window.
+```python
+import numpy as np
+
+def correlate2d(image, kernel):
+    k = kernel.shape[0]
+    out = np.zeros((image.shape[0] - k + 1, image.shape[1] - k + 1))
+    for y in range(out.shape[0]):
+        for x in range(out.shape[1]):
+            out[y, x] = (image[y:y + k, x:x + k] * kernel).sum()
+    return out
+
+image = np.array([[5.0, 1.0, 0.0, 2.0], [3.0, 4.0, 1.0, 0.0], [0.0, 2.0, 6.0, 1.0]])
+kernel = np.array([[1.0, 0.0], [2.0, -1.0]])
+print(correlate2d(image, kernel).tolist())
+```
+
+```
+[[7.0, 8.0, 2.0], [1.0, 2.0, 12.0]]
+```
+
+`image[y:y + k, x:x + k]` is the patch whose top-left corner is at row `y`, column `x`, and `*` multiplies it by the kernel entry by entry. The first patch is `[[5, 1], [3, 4]]`, so the first output is 5 × 1 + 1 × 0 + 3 × 2 + 4 × (-1) = 7. The last is `[[1, 0], [6, 1]]`: 1 + 0 + 12 - 1 = 12. Count the positions too: a kernel `k` wide fits across `n` pixels in `n - k + 1` places, so this 3-by-4 image and 2-by-2 kernel give a 2-by-3 output.
+
+One note on names. A true **convolution** flips the kernel upside down and left to right before sliding it. A network learns its kernel's numbers, so it would simply learn them flipped; libraries skip the flip, compute this sliding sum, and call it a convolution anyway.
+
+<Check item="predict-a-cross-correlation" />
+
+**A kernel is a feature detector.** The output is large where the patch looks like the kernel's pattern. Take a kernel with -1 down its left column and +1 down its right, and three images: one dark on the left and bright on the right, the same one with dark and bright swapped, and one dark at the top and bright at the bottom.
+
+```python
+edge = np.array([[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]])
+brighter = np.zeros((4, 6))
+brighter[:, 3:] = 2.0
+print(correlate2d(brighter, edge).tolist())
+print(correlate2d(2.0 - brighter, edge)[0].tolist())
+print(correlate2d(brighter.T, edge).tolist())
+```
+
+```
+[[0.0, 6.0, 6.0, 0.0], [0.0, 6.0, 6.0, 0.0]]
+[0.0, -6.0, -6.0, 0.0]
+[[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
+```
+
+At every position this kernel adds up the patch's right column and subtracts its left column. On a flat patch, all 0s or all 2s, the two cancel and the output is 0. Where the patch straddles the change from 0 to 2, each of its three rows gives 2 - 0, so the output is 6. Swap dark and bright and the same places give -6: the sign says which way the edge faces. The third image changes from top to bottom only, so every patch has the same left and right columns, and the kernel sees nothing at all. This kernel finds **vertical edges**: lines where the image changes from left to right. Nobody types such kernels into a network; it starts with random ones, and training often turns the first layer's into edge detectors like this.
+
+<Check item="mcq-what-an-edge-kernel-does" />
+
+**Shapes: padding and stride.** The output of the sliding sum is smaller than the image, `n - k + 1` each way, and a corner pixel is read by a single position while a middle pixel is read by many. **Padding** fixes both: put a border of zeros round the image first. A border 1 pixel wide makes the image 2 wider, so a 3-wide kernel gives back `n` outputs. **Stride** goes the other way: move the kernel `stride` pixels at a time and get fewer outputs. One formula covers both, with `//` rounding down because a kernel that doesn't fully fit isn't used:
+
+```python
+def output_size(n, k, padding=0, stride=1):
+    return (n + 2 * padding - k) // stride + 1
+
+print(output_size(6, 3), output_size(6, 3, padding=1), output_size(6, 3, stride=2))
+print(output_size(7, 3, stride=2), output_size(10, 5, padding=2))
+```
+
+```
+4 6 2
+3 10
+```
+
+Six pixels and a 3-wide kernel: 4 outputs plain, 6 with a padding of 1, and 2 with a stride of 2, where the kernel starts at pixel 0 and at pixel 2 and a third start would run off the end.
+
+<Check item="predict-shapes" />
+
+**Why so few parameters.** A convolutional layer holds several kernels, each with one bias, a number added to every output that kernel makes. That is `n_kernels * k * k + n_kernels` parameters: eight 3-by-3 kernels are 8 × 9 + 8 = 80, on an image of any size. A dense layer from a 28-by-28 image (784 pixels) to an output of the same size needs 784 × 784 weights and 784 biases, which is 615,440. Two things make the difference. **Weight sharing**: the same nine weights are used at all 26 × 26 = 676 positions, where the dense layer has a separate weight for every pair of pixel and output. **Locality**: each output reads only its own small patch, not the whole image. Every pixel is still read, by each position whose patch covers it. What the layer gives up is the freedom to treat one place differently from another, which is a good trade for pictures: an edge is an edge wherever it is.
+
+<Check item="mcq-where-the-saving-comes-from" />
+
+**The layer, forwards and backwards.** `Conv2D` slides each of its kernels over each image and adds that kernel's bias, giving one output grid per kernel, called a **feature map**: a map of where that kernel's pattern was found. Move something in the image two rows down and its mark in the feature map moves two rows down as well.
+
+Its `backward` follows the rule from Layers that carry their gradient, with one new point. A dense weight's gradient added up every example that used it. A kernel weight is also used at every **position**, so its gradient adds up all of those too: at each output position, the output gradient there times the pixel that weight met there. The gradient returned for the input goes the other way: each output cell's gradient is spread back over the patch it read, through the kernel's weights, and a pixel read by several positions adds up what they send. As always, a numeric gradient check confirms both before the layer is trusted.
+
+**Pooling.** **Max pooling** cuts a feature map into 2-by-2 windows and keeps only the largest value in each, halving the height and the width: the windows of `[[1, 3, 0, 2], [4, 2, 1, 1], [0, 0, 5, 6], [2, 1, 7, 0]]` give `[[4, 2], [2, 7]]`. It has no parameters, and its `backward` sends each pooled cell's gradient to the cell that won, since changing the others slightly would not have changed the output. Shrinking the map buys three things. Each cell of the next layer sees more of the original image: a 3-by-3 kernel placed after a 3-by-3 convolution and a pool sees a region 8 pixels wide, against 5 without the pool. A strong response survives a shift of one pixel, because the maximum doesn't care where in its window it sat. And there is less to compute. The price is exact position, which later layers rarely need.
+
+**Watch now:** 3Blue1Brown's _But what is a convolution?_ (23 minutes), below. It shows the sliding window in motion; image kernels start at about the 8-minute mark, and it shows why a blur and an edge detector are the same operation with different numbers. Watch for the sliding sum and for the same kernel being used at every position. Wikipedia's _Kernel (image processing)_ page, listed after the lesson, has a table of kernels with the picture each one makes, and the Architecture section of its _Convolutional neural network_ page names the parts.
 
 </Intro>
 
