@@ -1,0 +1,51 @@
+id: est-cross-entropy-in-bits
+type: estimate
+rev: 1
+prompt: |
+  In a chat, the next reply is really "yes" 60 percent of the time, "no" 30 percent and "maybe" 10 percent. Your model believes the chances are 1/2, 1/4 and 1/4, in that order. What is the cross-entropy of that belief, in bits? Exactly.
+unit: "bits"
+answer: 1.4
+tolerance: { absolute: 0 }
+given: { first: 60, second: 30, third: 10 }
+working: (first * 1 + second * 2 + third * 2) / 100
+mistakes:
+  - id: surprises-added
+    value: 5
+    working: "1 + 2 + 2"
+    why: "That adds the three surprises: 1 bit for a belief of 1/2, and 2 bits each for the beliefs of 1/4. Cross-entropy is the **average** surprise, so weight each by how often its reply really comes."
+  - id: weighted-by-the-belief
+    value: 1.5
+    working: "0.5 * 1 + 0.25 * 2 + 0.25 * 2"
+    why: "That weights each surprise by the model's own belief, which gives the belief's entropy. The replies arrive at their true rates, so weight by 0.6, 0.3 and 0.1."
+explanation: |
+  The surprise of an outcome is minus the log (base 2) of the probability you gave it: 1 bit for 1/2, and 2 bits for 1/4. Cross-entropy is the average surprise, with each outcome weighted by how often it really happens: 0.6 × 1 + 0.3 × 2 + 0.1 × 2 = 1.4 bits. The truth sets the weights and the belief sets the surprises.
+skills: [surprise, cross-entropy]
+variants:
+  - id: b
+    prompt: |
+      A traffic light you pass is really green 80 percent of the time, red 15 percent and amber 5 percent. You believe the chances are 1/2, 1/4 and 1/4, in that order. What is the cross-entropy of that belief, in bits? Exactly.
+    given: { first: 80, second: 15, third: 5 }
+    answer: 1.2
+    mistakes:
+      - id: surprises-added
+        value: 5
+        why: "That adds the three surprises: 1 bit for a belief of 1/2, and 2 bits each for the beliefs of 1/4. Cross-entropy is the **average** surprise, so weight each by how often its colour really shows."
+      - id: weighted-by-the-belief
+        value: 1.5
+        why: "That weights each surprise by your own belief, which gives the belief's entropy. The colours show at their true rates, so weight by 0.8, 0.15 and 0.05."
+    explanation: |
+      The surprise of an outcome is minus the log (base 2) of the probability you gave it: 1 bit for 1/2, and 2 bits for 1/4. Cross-entropy is the average surprise, with each outcome weighted by how often it really happens: 0.8 × 1 + 0.15 × 2 + 0.05 × 2 = 1.2 bits. The truth sets the weights and the belief sets the surprises.
+  - id: c
+    prompt: |
+      A shop's customers really pay by card 40 percent of the time, by phone 40 percent and in cash 20 percent. The till's software believes the chances are 1/2, 1/4 and 1/4, in that order. What is the cross-entropy of that belief, in bits? Exactly.
+    given: { first: 40, second: 40, third: 20 }
+    answer: 1.6
+    mistakes:
+      - id: surprises-added
+        value: 5
+        why: "That adds the three surprises: 1 bit for a belief of 1/2, and 2 bits each for the beliefs of 1/4. Cross-entropy is the **average** surprise, so weight each by how often that way of paying really happens."
+      - id: weighted-by-the-belief
+        value: 1.5
+        why: "That weights each surprise by the software's own belief, which gives the belief's entropy. Customers pay at their true rates, so weight by 0.4, 0.4 and 0.2."
+    explanation: |
+      The surprise of an outcome is minus the log (base 2) of the probability you gave it: 1 bit for 1/2, and 2 bits for 1/4. Cross-entropy is the average surprise, with each outcome weighted by how often it really happens: 0.4 × 1 + 0.4 × 2 + 0.2 × 2 = 1.6 bits. The truth sets the weights and the belief sets the surprises.

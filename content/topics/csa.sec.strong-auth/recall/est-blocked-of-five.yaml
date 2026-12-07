@@ -1,6 +1,6 @@
 id: est-blocked-of-five
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Only sign-ins from the trusted warehouse location may reach the portal; the rest are blocked. Of 5 sign-ins, 4 are from the warehouse and 1 from home.
 
@@ -22,3 +22,36 @@ mistakes:
 explanation: |
   The block should catch everything that is not from the trusted location: 5 - 4 = 1. In Microsoft Graph you write this as a policy that applies everywhere (`includeLocations: ["All"]`) but excludes the trusted location (`excludeLocations`), with a block. Swap include and exclude and you block the one place you meant to allow and let the rest in.
 skills: [conditional-access]
+variants:
+  - id: b
+    prompt: |
+      Only sign-ins from the trusted warehouse location may reach the portal; the rest are blocked. Of 9 sign-ins, 6 are from the warehouse and 3 from home.
+
+      How many are blocked? Exactly.
+    given: { total: 9, from_warehouse: 6 }
+    answer: 3
+    mistakes:
+      - id: swapped
+        value: 6
+        why: "That blocks the warehouse sign-ins, the opposite of what's meant. The trusted location is the one left out of the block, through excludeLocations."
+      - id: allowed-all
+        value: 0
+        why: "A location condition still makes the policy apply; it doesn't switch the block off."
+    explanation: |
+      The block should catch everything that is not from the trusted location: 9 - 6 = 3. In Microsoft Graph you write this as a policy that applies everywhere (`includeLocations: ["All"]`) but excludes the trusted location (`excludeLocations`), with a block. Swap include and exclude and you block the one place you meant to allow and let the rest in.
+  - id: c
+    prompt: |
+      Only sign-ins from the trusted warehouse location may reach the portal; the rest are blocked. Of 14 sign-ins, 9 are from the warehouse and 5 from home.
+
+      How many are blocked? Exactly.
+    given: { total: 14, from_warehouse: 9 }
+    answer: 5
+    mistakes:
+      - id: swapped
+        value: 9
+        why: "That blocks the warehouse sign-ins, the opposite of what's meant. The trusted location is the one left out of the block, through excludeLocations."
+      - id: allowed-all
+        value: 0
+        why: "A location condition still makes the policy apply; it doesn't switch the block off."
+    explanation: |
+      The block should catch everything that is not from the trusted location: 14 - 9 = 5. In Microsoft Graph you write this as a policy that applies everywhere (`includeLocations: ["All"]`) but excludes the trusted location (`excludeLocations`), with a block. Swap include and exclude and you block the one place you meant to allow and let the rest in.

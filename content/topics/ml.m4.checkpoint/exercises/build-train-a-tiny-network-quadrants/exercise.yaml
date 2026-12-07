@@ -1,6 +1,6 @@
 id: build-train-a-tiny-network-quadrants
 stage: build
-rev: 1
+rev: 2
 title: "Train a tiny network: opposite corners"
 prompt: |
   Starting from a blank editor, build a two-layer network and train it with backpropagation and momentum on sixteen labelled points, then report its loss and accuracy.
@@ -19,8 +19,8 @@ prompt: |
 
   - `forward(X, params)` returning `(z1, h, p)`, with `sigmoid` written by you.
   - `loss(p, y)`: the mean cross-entropy, with `p` clipped into `[1e-12, 1 - 1e-12]` first, as a float.
-  - `backward(X, y, params, z1, h, p)` returning a dict of gradients with the same keys, by the chain rule from `dz2 = (p - y) / n` inward.
-  - `train(X, y, params, rate, beta, steps)`: `steps` steps of **momentum**, a velocity per parameter (`v = beta * v + grad`, then `param = param - rate * v`), updating `params` in place and returning the list of losses, one per step, measured before the step.
+  - `backward(X, y, params, z1, h, p)` returning a dict with the same keys: the gradient of that mean loss with respect to each parameter, in the parameter's own shape.
+  - `train(X, y, params, rate, beta, steps)`: `steps` steps of **momentum** as the Optimizers topic defines it (each new gradient joins the velocity whole, with no `1 - beta` in front of it), with a velocity per parameter that starts at zeros, leaving the trained values in the `params` dict it was given and returning the list of losses, one per step, measured before the step.
   - `report(X, y, params)`: trains for 2000 steps at rate 0.1 with `beta = 0.9`, then prints three lines: the losses at steps 0, 500 and the last, rounded to 3; the accuracy, `np.mean((p > 0.5) == (y == 1))`; and the predicted classes, `(p > 0.5).astype(int)`.
 
   **The starting weights**, then the call:

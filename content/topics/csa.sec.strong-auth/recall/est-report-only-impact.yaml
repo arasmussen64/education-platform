@@ -1,6 +1,6 @@
 id: est-report-only-impact
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A new block policy is run in report-only for a week. The sign-in log shows 18600 sign-ins, of which 2.5% are recorded "Report-only: Failure" and another 4% "Report-only: User action required".
 
@@ -22,3 +22,36 @@ mistakes:
 explanation: |
   Report-only tells you what a policy would do without doing it. "Failure" is a sign-in the policy would block; "User action required" is one it would prompt (for MFA, say), not block. So 2.5% of 18,600 = 465 would be blocked outright. Reading these numbers before you enforce is how you avoid locking out a crowd you didn't expect, which is the whole reason report-only exists.
 skills: [rollout-without-lockout]
+variants:
+  - id: b
+    prompt: |
+      A new block policy is run in report-only for a week. The sign-in log shows 24800 sign-ins, of which 1.5% are recorded "Report-only: Failure" and another 6% "Report-only: User action required".
+
+      If the policy were enforced, how many sign-ins would it have blocked outright? Exactly.
+    given: { sign_ins: 24800, failure_pct: 1.5, action_pct: 6 }
+    answer: 372
+    mistakes:
+      - id: both-counted
+        value: 1860
+        why: "\"User action required\" means the person would be prompted, not blocked. Only the failures are blocked outright."
+      - id: action-share
+        value: 1488
+        why: "That is the \"user action required\" share. The ones blocked outright are the failures, 1.5%."
+    explanation: |
+      Report-only tells you what a policy would do without doing it. "Failure" is a sign-in the policy would block; "User action required" is one it would prompt (for MFA, say), not block. So 1.5% of 24,800 = 372 would be blocked outright. Reading these numbers before you enforce is how you avoid locking out a crowd you didn't expect, which is the whole reason report-only exists.
+  - id: c
+    prompt: |
+      A new block policy is run in report-only for a week. The sign-in log shows 9400 sign-ins, of which 3.5% are recorded "Report-only: Failure" and another 2% "Report-only: User action required".
+
+      If the policy were enforced, how many sign-ins would it have blocked outright? Exactly.
+    given: { sign_ins: 9400, failure_pct: 3.5, action_pct: 2 }
+    answer: 329
+    mistakes:
+      - id: both-counted
+        value: 517
+        why: "\"User action required\" means the person would be prompted, not blocked. Only the failures are blocked outright."
+      - id: action-share
+        value: 188
+        why: "That is the \"user action required\" share. The ones blocked outright are the failures, 3.5%."
+    explanation: |
+      Report-only tells you what a policy would do without doing it. "Failure" is a sign-in the policy would block; "User action required" is one it would prompt (for MFA, say), not block. So 3.5% of 9,400 = 329 would be blocked outright. Reading these numbers before you enforce is how you avoid locking out a crowd you didn't expect, which is the whole reason report-only exists.

@@ -1,6 +1,6 @@
 id: est-reconcile-requests
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An HR file lists 1200 people. Since the last run there are 30 joiners, 12 leavers and 50 movers; everyone else is unchanged. A provisioning script first lists every existing account, 100 to a page, and then sends only the changes: one request to create each joiner, one to switch off each leaver, and for each mover one request to take them out of the old group and one to put them into the new one.
 
@@ -28,3 +28,46 @@ explanation: |
 
   Compare that with a script that pushes every person every night: 1200 writes, almost all of them changing nothing. Reading first and writing only the differences is what makes a sync **idempotent**: run it twice and the second run sends 12 requests and changes nothing. It also keeps the server's change log honest: every write in it is a real change.
 skills: [scim-provisioning]
+variants:
+  - id: b
+    prompt: |
+      An HR file lists 800 people. Since the last run there are 14 joiners, 9 leavers and 20 movers; everyone else is unchanged. A provisioning script first lists every existing account, 50 to a page, and then sends only the changes: one request to create each joiner, one to switch off each leaver, and for each mover one request to take them out of the old group and one to put them into the new one.
+
+      How many requests does it send in all? Exactly.
+    given: { people: 800, page: 50, joiners: 14, leavers: 9, movers: 20 }
+    answer: 79
+    mistakes:
+      - id: no-listing
+        value: 63
+        why: "That is the changes alone. The script can't know what to change before it has listed the accounts, which takes 16 requests."
+      - id: one-per-mover
+        value: 59
+        why: "A mover needs two requests, one to leave the old group and one to join the new."
+      - id: lookup-each
+        value: 863
+        why: "That looks each of the 800 people up with a request of their own. Listing them takes 16 requests of 50."
+    explanation: |
+      Listing: 800 / 50 = 16 requests. Changes: 14 + 9 + 2 × 20 = 63. Together 79.
+
+      Compare that with a script that pushes every person every night: 800 writes, almost all of them changing nothing. Reading first and writing only the differences is what makes a sync **idempotent**: run it twice and the second run sends 16 requests and changes nothing. It also keeps the server's change log honest: every write in it is a real change.
+  - id: c
+    prompt: |
+      An HR file lists 2500 people. Since the last run there are 45 joiners, 20 leavers and 80 movers; everyone else is unchanged. A provisioning script first lists every existing account, 100 to a page, and then sends only the changes: one request to create each joiner, one to switch off each leaver, and for each mover one request to take them out of the old group and one to put them into the new one.
+
+      How many requests does it send in all? Exactly.
+    given: { people: 2500, page: 100, joiners: 45, leavers: 20, movers: 80 }
+    answer: 250
+    mistakes:
+      - id: no-listing
+        value: 225
+        why: "That is the changes alone. The script can't know what to change before it has listed the accounts, which takes 25 requests."
+      - id: one-per-mover
+        value: 170
+        why: "A mover needs two requests, one to leave the old group and one to join the new."
+      - id: lookup-each
+        value: 2725
+        why: "That looks each of the 2500 people up with a request of their own. Listing them takes 25 requests of 100."
+    explanation: |
+      Listing: 2500 / 100 = 25 requests. Changes: 45 + 20 + 2 × 80 = 225. Together 250.
+
+      Compare that with a script that pushes every person every night: 2500 writes, almost all of them changing nothing. Reading first and writing only the differences is what makes a sync **idempotent**: run it twice and the second run sends 25 requests and changes nothing. It also keeps the server's change log honest: every write in it is a real change.

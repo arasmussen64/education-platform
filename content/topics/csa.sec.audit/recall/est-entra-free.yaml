@@ -1,6 +1,6 @@
 id: est-entra-free
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A monthly access review looks at the last 30 days of sign-ins to Microsoft Entra ID, the cloud directory the shop's staff sign in to. The shop's directory (its tenant) has the Free licence and exports its logs nowhere. How many of those 30 days can the reviewer not see? Exactly.
 unit: days
@@ -23,3 +23,36 @@ explanation: |
 
   Either way the fix is the same: route the logs to storage of your own through Azure Monitor and keep them as long as the review, and the rules, need.
 skills: [retention, cloud-audit-trails]
+variants:
+  - id: b
+    prompt: |
+      A quarterly access review looks at the last 90 days of sign-ins to Microsoft Entra ID, the cloud directory the shop's staff sign in to. The shop's directory (its tenant) has the Free licence and exports its logs nowhere. How many of those 90 days can the reviewer not see? Exactly.
+    given: { review: 90 }
+    answer: 83
+    mistakes:
+      - id: premium
+        value: 60
+        why: "Thirty days is what the paid P1 and P2 licences keep. This tenant has the Free licence, which keeps 7."
+      - id: the-kept-days
+        value: 7
+        why: "Seven is how many days the reviewer can see. The question asks for the days that are gone."
+    explanation: |
+      Entra ID Free keeps sign-in and audit logs for 7 days, so 90 − 7 = 83 days of the quarter are already deleted when the review starts. P1 and P2 keep 30 days, which would still leave 60 of the 90 missing.
+
+      Either way the fix is the same: route the logs to storage of your own through Azure Monitor and keep them as long as the review, and the rules, need.
+  - id: c
+    prompt: |
+      An access review held every two months looks at the last 60 days of sign-ins to Microsoft Entra ID, the cloud directory the shop's staff sign in to. The shop's directory (its tenant) has the Free licence and exports its logs nowhere. How many of those 60 days can the reviewer not see? Exactly.
+    given: { review: 60 }
+    answer: 53
+    mistakes:
+      - id: premium
+        value: 30
+        why: "Thirty days is what the paid P1 and P2 licences keep. This tenant has the Free licence, which keeps 7."
+      - id: the-kept-days
+        value: 7
+        why: "Seven is how many days the reviewer can see. The question asks for the days that are gone."
+    explanation: |
+      Entra ID Free keeps sign-in and audit logs for 7 days, so 60 − 7 = 53 days of the two months are already deleted when the review starts. P1 and P2 keep 30 days, which would still leave 30 of the 60 missing.
+
+      Either way the fix is the same: route the logs to storage of your own through Azure Monitor and keep them as long as the review, and the rules, need.

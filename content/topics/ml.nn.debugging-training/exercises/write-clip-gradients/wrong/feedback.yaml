@@ -1,0 +1,9 @@
+always-scales:
+  why: "When the norm is already under `max_norm`, your function returns a new list where the prompt asks for `grads` itself. Clipping only ever shrinks: below the limit, nothing should be touched or copied."
+  fingerprint: "17df5054d54481"
+clips-each-alone:
+  why: "Each gradient was clipped on its own, so the first two were left as they were and only the third shrank, which changes the direction of the whole step. The norm is of all the gradients together, and one factor scales every one of them."
+  fingerprint: "045bb79189cdb4"
+typed-in:
+  why: "The printed lines are right, but for other gradients `gradient_norm` is wrong. It has to be worked out from the `grads` it's given: every entry of every array, squared and added."
+  fingerprint: "150dae275d438e"

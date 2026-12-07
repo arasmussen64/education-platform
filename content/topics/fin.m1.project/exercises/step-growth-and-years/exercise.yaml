@@ -1,0 +1,25 @@
+id: step-growth-and-years
+stage: fill_in
+rev: 1
+title: "Step 2: money, years and adjusted closes"
+prompt: |
+  `monthly_returns` is written now. This step is about the three functions that use it: `growth_of`, which follows an amount of money through a list of returns; `returns_by_year`, which chains the months of each calendar year; and `adjusted_closes`, which turns the returns back into a column of prices that ends at the last raw close.
+
+  Replace each `...` in those three functions. Two things from the spec to keep in mind. The first record gives no return, so the return at position 0 belongs to the month of the record at position 1. And returns chain by multiplying growth factors, never by adding.
+
+  As in the last step, every `...` stands where a value goes, so the program runs before they're filled in and stops with an error. Running the finished program should print:
+
+  ```
+  fundcheck: all checks passed
+  Tarn Growth Fund, 2023-12 to 2025-12
+  Raw closes: 80.00 to 52.70, -34.1%
+  Adjusted closes: 38.86 to 52.70, +35.6%
+  2024: +27.0%
+  2025: +6.8%
+  10,000.00 grew to 13,559.85
+  ```
+hints:
+  - "`growth_of` returns a list that starts with the amount itself. Each new value is the last value in the list so far, grown by one return: which position is always the last?"
+  - "In `returns_by_year`, the return at position `i` was earned in the month of record `i + 1`. A month is text like `2024-06`, and its year is its first four characters."
+  - "A year's growth starts at the growth factor that changes nothing, and each month multiplies it by that month's growth factor, `1 +` the return. At the end, a growth factor becomes a return again by taking the same 1 away."
+  - "In `adjusted_closes`, `values` is what 1 grows to through the returns. Scaling every value by the same number keeps the returns between them. Which raw close must the last adjusted price equal, and which value do you divide by to make the last one come out as exactly that?"

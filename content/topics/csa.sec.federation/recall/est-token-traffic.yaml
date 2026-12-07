@@ -1,6 +1,6 @@
 id: est-token-traffic
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A service runs 600 instances. Each holds a Microsoft Entra access token and asks for a new one when the old one expires. Entra gives each access token a lifetime chosen at random between 60 and 90 minutes, 75 minutes on average.
 
@@ -24,3 +24,40 @@ explanation: |
 
   The random lifetime is deliberate. Microsoft's documentation (read 2026-11-22) says the variation "improves service resilience by spreading access token demand over a time, which prevents hourly spikes". If every token lasted exactly an hour, everything that started together would come back together, every hour, for ever.
 skills: [validate-token]
+variants:
+  - id: b
+    prompt: |
+      A service runs 450 instances. Each holds a Microsoft Entra access token and asks for a new one when the old one expires. Entra gives each access token a lifetime chosen at random between 60 and 90 minutes, 75 minutes on average.
+
+      About how many token requests an hour do the 450 instances send between them? Within 10%.
+    given: { instances: 450, average: 75 }
+    answer: 360
+    mistakes:
+      - id: one-an-hour
+        value: 450
+        why: "That is one request an hour each. On average a token lasts 75 minutes, so each instance asks a little less often than hourly."
+      - id: longest
+        value: 300
+        why: "That uses the longest lifetime, 90 minutes. The average is 75."
+    explanation: |
+      Each instance asks once every 75 minutes on average, which is 60 / 75 = 0.8 times an hour. 450 × 0.8 = 360 requests an hour.
+
+      The random lifetime is deliberate. Microsoft's documentation (read 2026-11-22) says the variation "improves service resilience by spreading access token demand over a time, which prevents hourly spikes". If every token lasted exactly an hour, everything that started together would come back together, every hour, for ever.
+  - id: c
+    prompt: |
+      A service runs 1500 instances. Each holds a Microsoft Entra access token and asks for a new one when the old one expires. Entra gives each access token a lifetime chosen at random between 60 and 90 minutes, 75 minutes on average.
+
+      About how many token requests an hour do the 1500 instances send between them? Within 10%.
+    given: { instances: 1500, average: 75 }
+    answer: 1200
+    mistakes:
+      - id: one-an-hour
+        value: 1500
+        why: "That is one request an hour each. On average a token lasts 75 minutes, so each instance asks a little less often than hourly."
+      - id: longest
+        value: 1000
+        why: "That uses the longest lifetime, 90 minutes. The average is 75."
+    explanation: |
+      Each instance asks once every 75 minutes on average, which is 60 / 75 = 0.8 times an hour. 1500 × 0.8 = 1200 requests an hour.
+
+      The random lifetime is deliberate. Microsoft's documentation (read 2026-11-22) says the variation "improves service resilience by spreading access token demand over a time, which prevents hourly spikes". If every token lasted exactly an hour, everything that started together would come back together, every hour, for ever.

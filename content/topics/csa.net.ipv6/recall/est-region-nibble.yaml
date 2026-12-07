@@ -1,6 +1,6 @@
 id: est-region-nibble
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A company has a /40 and gives each region a /44. How many regions can it number? Exactly.
 unit: regions
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   44 − 40 = 4 bits, one hex digit, so 2⁴ = 16 regions, each a /44 holding 16 sites of a /48. The region is the third group's third digit: in `2001:db8:a700::/40`, region 5 is `2001:db8:a750::/44`.
 skills: [v6-plan]
+variants:
+  - id: b
+    prompt: |
+      A company has a /36 and gives each region a /44. How many regions can it number? Exactly.
+    given: { org: 36, region: 44 }
+    answer: 256
+    mistakes:
+      - id: bits-not-regions
+        value: 8
+        why: "That's the number of bits between the two prefixes. 8 bits make 2 to the 8th regions."
+      - id: sites-in-the-40
+        value: 4096
+        why: "That's how many /48 sites the whole /36 holds. The regions are /44s, two hex digits after the /36."
+    explanation: |
+      44 − 36 = 8 bits, two hex digits, so 2⁸ = 256 regions, each a /44 holding 16 sites of a /48. The region is the third group's second and third digits: in `2001:db8:a000::/36`, region 5c is `2001:db8:a5c0::/44`.
+  - id: c
+    prompt: |
+      A company has a /32 and gives each region a /44. How many regions can it number? Exactly.
+    given: { org: 32, region: 44 }
+    answer: 4096
+    mistakes:
+      - id: bits-not-regions
+        value: 12
+        why: "That's the number of bits between the two prefixes. 12 bits make 2 to the 12th regions."
+      - id: sites-in-the-40
+        value: 65536
+        why: "That's how many /48 sites the whole /32 holds. The regions are /44s, three hex digits after the /32."
+    explanation: |
+      44 − 32 = 12 bits, three hex digits, so 2¹² = 4,096 regions, each a /44 holding 16 sites of a /48. The region is the third group's first three digits: in `2001:db8::/32`, region 5c2 is `2001:db8:5c20::/44`.

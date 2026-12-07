@@ -45,7 +45,7 @@ def test_pairs():
 
 
 def test_has_duplicate_scales():
-    """On 3,000 distinct items, has_duplicate compares elements fewer than 60,000 times (a nested loop makes 4,498,500), and still finds a repeat."""
+    """On 3,000 distinct items, has_duplicate compares elements fewer than 60,000 times, and a repeat is still found."""
     has_duplicate = function("has_duplicate")
     Tracked.compared = 0
     assert not has_duplicate(tracked(range(3000)))

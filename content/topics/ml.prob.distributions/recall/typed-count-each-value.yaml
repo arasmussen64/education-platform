@@ -1,0 +1,20 @@
+id: typed-count-each-value
+type: typed
+rev: 1
+prompt: |
+  A sample holds 100,000 whole numbers from 0 to 10. One NumPy function takes the sample and returns an array of counts: how many draws were 0, how many were 1, and so on. Type the function's name.
+kind: text
+answers:
+  - "np.bincount"
+  - "bincount"
+  - "numpy.bincount"
+mistakes:
+  - id: histogram
+    answers: ["np.histogram", "histogram", "numpy.histogram"]
+    why: "That one counts measurements into bins whose edges you choose, and returns the edges too. For whole numbers there's a function that counts each value itself."
+  - id: unique
+    answers: ["np.unique", "unique", "numpy.unique"]
+    why: "That one lists the values that appear, so a value nobody drew gets no slot and the table comes out short. The one wanted keeps a slot for every value from 0 up."
+explanation: |
+  `np.bincount(sample)` returns an array whose entry `k` is how many times `k` appears in the sample. Passing `minlength=n + 1` keeps a slot for every value from 0 to `n`, even one that no draw landed on, and dividing by `len(sample)` turns the counts into the empirical PMF.
+skills: [histogram]

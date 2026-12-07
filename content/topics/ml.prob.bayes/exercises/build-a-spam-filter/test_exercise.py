@@ -15,7 +15,7 @@ def test_the_output():
 
 
 def test_smoothed_probabilities():
-    """With add-one smoothing, 'buy' under spam is (2 + 1) / (5 + 6) and under ham (0 + 1) / (6 + 6)."""
+    """Trained on the spam 'buy now' and 'buy cheap now' and the ham 'see you now' and 'see you soon': 'buy' is 3/11 under spam and 1/12 under ham, and each prior is a half."""
     train = function("train")
     probs, prior = train(SPAM, HAM)
     assert abs(probs["spam"]["buy"] - 3 / 11) < 1e-12

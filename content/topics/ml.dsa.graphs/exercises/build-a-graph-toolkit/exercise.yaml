@@ -1,13 +1,13 @@
 id: build-a-graph-toolkit
 stage: build
-rev: 1
+rev: 2
 title: "A graph toolkit"
 prompt: |
   Starting from a blank editor, write four functions over graphs stored as dicts:
 
-  - `shortest_hops(graph, start)`: a dict from every reachable node to its hops from `start`, by breadth-first search (the graph maps each node to a list, or a dict, of neighbours).
-  - `cheapest_path(graph, start, goal)`: for a weighted graph (each node maps to a dict of neighbour to cost), the tuple `(cost, path)` of a cheapest path from `start` to `goal` by Dijkstra's algorithm with a heap, or `None` if the goal is unreachable.
-  - `topological_order(graph)`: for a directed graph (each node maps to the list it points at), a list in which every edge points forward, by Kahn's algorithm; raise `ValueError` if the graph has a cycle. Take ready nodes in the order they become ready, starting from the dict's order.
+  - `shortest_hops(graph, start)`: a dict from every reachable node to the fewest hops from `start` to it (the graph maps each node to a list, or a dict, of neighbours).
+  - `cheapest_path(graph, start, goal)`: for a weighted graph (each node maps to a dict of neighbour to cost), the tuple `(cost, path)` of a cheapest path from `start` to `goal`, or `None` if the goal is unreachable. No cost is negative.
+  - `topological_order(graph)`: for a directed graph (each node maps to the list it points at), a list in which every edge points forward; raise `ValueError` if the graph has a cycle. Several orders can be right: return the one Kahn's algorithm gives when it takes ready nodes in the order they become ready, starting from the dict's order.
   - `has_cycle(graph)`: whether a directed graph has a cycle.
 
   Then print:
@@ -28,5 +28,5 @@ prompt: |
   True
   ```
 
-  The checks use a 40 by 40 grid, a map where the direct road is dearer than a detour, a chain of 400 steps, and graphs with and without cycles.
+  The checks use a 40 by 40 grid, another road map, a chain of 400 steps, and graphs with and without cycles.
 skills: [search, dijkstra, topo]

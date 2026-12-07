@@ -1,0 +1,85 @@
+id: build-fund-record
+stage: build
+rev: 1
+title: "Stage 1: the record, made honest"
+prompt: |
+  The project is **fundcheck**, a tool that takes a fund's price history and prints the fact sheet its advert leaves out: what a holder really earned, how rough the ride was, what costs took, and how it compares. You build it in stages. This first stage is the part every other number stands on: turning raw month-end prices into returns that can be trusted.
+
+  The fund is the Tarn Growth Fund. It, its prices and every other figure in this project are made up, and nothing here is advice on what to buy.
+
+  > **The record.** One dictionary for each month-end, oldest first, with four keys: `month` (text like `2024-06`), `close` (the price of one share at the end of that month), `dividend` (the cash paid on each share during that month, 0 when there was none) and `split` (how many shares each share became during that month: 2 for a 2-for-1 split, 1 when nothing happened). A dividend in the month of a split was paid on the new shares.
+  >
+  > **A month's return** is what a holder really got. Take one share held at the end of last month. By the end of this month it is `split` shares, each worth this month's close and each paid this month's dividend. The return compares all of that with last month's close. The first record has no month before it, so it has no return.
+  >
+  > **A year's return** is the returns of that calendar year's months, chained.
+
+  Put this at the top of your file, so the program has a record to work on:
+
+  ```python
+  def sample_history():
+      """Return the fund's raw month-end records, oldest first. Every price is made up."""
+      return [
+          {"month": "2023-12", "close": 80.00, "dividend": 0.00, "split": 1},
+          {"month": "2024-01", "close": 83.20, "dividend": 0.00, "split": 1},
+          {"month": "2024-02", "close": 81.50, "dividend": 0.00, "split": 1},
+          {"month": "2024-03", "close": 85.90, "dividend": 0.00, "split": 1},
+          {"month": "2024-04", "close": 88.40, "dividend": 0.00, "split": 1},
+          {"month": "2024-05", "close": 86.10, "dividend": 0.00, "split": 1},
+          {"month": "2024-06", "close": 90.30, "dividend": 0.60, "split": 1},
+          {"month": "2024-07", "close": 93.80, "dividend": 0.00, "split": 1},
+          {"month": "2024-08", "close": 91.20, "dividend": 0.00, "split": 1},
+          {"month": "2024-09", "close": 47.10, "dividend": 0.00, "split": 2},
+          {"month": "2024-10", "close": 48.60, "dividend": 0.00, "split": 1},
+          {"month": "2024-11", "close": 51.20, "dividend": 0.00, "split": 1},
+          {"month": "2024-12", "close": 50.10, "dividend": 0.35, "split": 1},
+          {"month": "2025-01", "close": 52.40, "dividend": 0.00, "split": 1},
+          {"month": "2025-02", "close": 49.80, "dividend": 0.00, "split": 1},
+          {"month": "2025-03", "close": 45.30, "dividend": 0.00, "split": 1},
+          {"month": "2025-04", "close": 46.90, "dividend": 0.00, "split": 1},
+          {"month": "2025-05", "close": 43.70, "dividend": 0.00, "split": 1},
+          {"month": "2025-06", "close": 45.60, "dividend": 0.35, "split": 1},
+          {"month": "2025-07", "close": 47.90, "dividend": 0.00, "split": 1},
+          {"month": "2025-08", "close": 50.20, "dividend": 0.00, "split": 1},
+          {"month": "2025-09", "close": 49.10, "dividend": 0.00, "split": 1},
+          {"month": "2025-10", "close": 51.80, "dividend": 0.00, "split": 1},
+          {"month": "2025-11", "close": 53.90, "dividend": 0.00, "split": 1},
+          {"month": "2025-12", "close": 52.70, "dividend": 0.40, "split": 1},
+      ]
+  ```
+
+  Then write these functions. Each returns unrounded numbers, with returns as decimals (`0.04` for 4%), and none of them changes the list it's given:
+
+  - `monthly_returns(history)` returns the months' returns as a list, one for each record after the first.
+  - `growth_of(amount, returns)` returns a list that starts with `amount` and then holds what it's worth after each return, so it's one longer than `returns`.
+  - `returns_by_year(history)` returns a dictionary of year to that year's return, like `{"2024": 0.27, ...}`, with the year as text and the years in the order they come. Only a year with a return in it gets a key, so the sample's `2023` has none.
+  - `adjusted_closes(history)` returns one price for each record, the kind of column a price table calls its adjusted close: the last one is the last raw close, and from each price to the next the simple return is that month's return.
+  - `test_monthly_returns()` has at least four asserts, on small records you write yourself, that would catch a `monthly_returns` that left out dividends and one that left out splits. It ends with `print("fundcheck: all checks passed")`. A float rarely lands exactly on the number you expect, so compare with `round(value, 6)`.
+  - `main()` prints the report for the sample record.
+
+  Finish with `if __name__ == "__main__":`, calling `test_monthly_returns()` and then `main()`. Running the program should print:
+
+  ```
+  fundcheck: all checks passed
+  Tarn Growth Fund, 2023-12 to 2025-12
+  Raw closes: 80.00 to 52.70, -34.1%
+  Adjusted closes: 38.86 to 52.70, +35.6%
+  2024: +27.0%
+  2025: +6.8%
+  10,000.00 grew to 13,559.85
+  ```
+
+  The second and third lines give the first and last price and the simple return between them. `:+.1%` in an f-string shows a decimal as a percentage with one decimal place and always with its sign. Work from examples: before any code, work out by hand what a month with a dividend, a month with a split and a month with both should give.
+# Every test names the module skills it checks (ADR-0012), so a failed test
+# says which topics to revisit.
+test_skills:
+  test_plain_months: [fin.money.returns/simple-returns]
+  test_dividends: [fin.markets.prices/adjust]
+  test_splits: [fin.markets.prices/adjust]
+  test_split_with_dividend: [fin.markets.prices/adjust]
+  test_growth_of: [fin.money.returns/compound-returns, fin.money.compounding/grow-by-loop]
+  test_returns_by_year: [fin.money.returns/compound-returns]
+  test_year_edges: [fin.money.returns/compound-returns, fin.markets.prices/adjust]
+  test_adjusted_closes: [fin.markets.prices/adjust, fin.money.returns/simple-returns]
+  test_leaves_history_alone: [fin.markets.prices/adjust]
+  test_tests: [fin.markets.prices/adjust, fin.money.returns/simple-returns]
+  test_program: [fin.markets.prices/adjust, fin.money.returns/compound-returns]

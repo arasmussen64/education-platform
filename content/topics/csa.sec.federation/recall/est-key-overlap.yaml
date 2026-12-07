@@ -1,6 +1,6 @@
 id: est-key-overlap
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An identity provider is changing its signing key. The apps that check its tokens keep a copy of the key set for up to 12 hours before fetching it again, and a token lasts 2 hours. The provider publishes the new key, waits until every app must have fetched it, starts signing with it, and then keeps the old key published until the last token it signed has run out.
 
@@ -28,3 +28,46 @@ explanation: |
 
   This is why a key set holds more than one key, why a verifier picks by `kid`, and why a verifier that fetches the set again when it meets an unknown `kid` makes the whole dance much less delicate.
 skills: [validate-token]
+variants:
+  - id: b
+    prompt: |
+      An identity provider is changing its signing key. The apps that check its tokens keep a copy of the key set for up to 24 hours before fetching it again, and a token lasts 4 hours. The provider publishes the new key, waits until every app must have fetched it, starts signing with it, and then keeps the old key published until the last token it signed has run out.
+
+      At least how many hours are both keys in the published key set together? Exactly.
+    given: { cache: 24, token: 4 }
+    answer: 28
+    mistakes:
+      - id: cache-only
+        value: 24
+        why: "That is only the wait before the new key may sign. Tokens signed with the old key just before the switch still have 4 hours to live."
+      - id: token-only
+        value: 4
+        why: "That is only how long the old key is needed after the switch. Before it, the new key has to be published for 24 hours, so that every app's copy has it."
+      - id: difference
+        value: 20
+        why: "The two waits follow one another, so they add."
+    explanation: |
+      Two waits, one after the other. First the new key sits in the set, unused, for the 24 hours an app may go without fetching: only then is it sure that every app can check a token signed with it. Then the provider switches, and the old key stays for the 4 hours that its last token can live. 24 + 4 = 28 hours with both keys published.
+
+      This is why a key set holds more than one key, why a verifier picks by `kid`, and why a verifier that fetches the set again when it meets an unknown `kid` makes the whole dance much less delicate.
+  - id: c
+    prompt: |
+      An identity provider is changing its signing key. The apps that check its tokens keep a copy of the key set for up to 8 hours before fetching it again, and a token lasts 3 hours. The provider publishes the new key, waits until every app must have fetched it, starts signing with it, and then keeps the old key published until the last token it signed has run out.
+
+      At least how many hours are both keys in the published key set together? Exactly.
+    given: { cache: 8, token: 3 }
+    answer: 11
+    mistakes:
+      - id: cache-only
+        value: 8
+        why: "That is only the wait before the new key may sign. Tokens signed with the old key just before the switch still have 3 hours to live."
+      - id: token-only
+        value: 3
+        why: "That is only how long the old key is needed after the switch. Before it, the new key has to be published for 8 hours, so that every app's copy has it."
+      - id: difference
+        value: 5
+        why: "The two waits follow one another, so they add."
+    explanation: |
+      Two waits, one after the other. First the new key sits in the set, unused, for the 8 hours an app may go without fetching: only then is it sure that every app can check a token signed with it. Then the provider switches, and the old key stays for the 3 hours that its last token can live. 8 + 3 = 11 hours with both keys published.
+
+      This is why a key set holds more than one key, why a verifier picks by `kid`, and why a verifier that fetches the set again when it meets an unknown `kid` makes the whole dance much less delicate.

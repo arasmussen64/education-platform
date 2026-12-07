@@ -1,6 +1,6 @@
 id: est-journal-cap
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A server's journal lives on a 120 GB filesystem and journald runs with its default settings. The server writes about 25 MB of journal a day. For about how many days does it keep its journal? Within 10%.
 unit: days
@@ -24,3 +24,36 @@ explanation: |
 
   So a server left on defaults keeps about five months, not the twelve an audit trail needs. Two settings change that: `SystemMaxUse=` raises the size, and `MaxRetentionSec=` sets an age after which files are deleted, which is off unless you set it.
 skills: [retention]
+variants:
+  - id: b
+    prompt: |
+      A server's journal lives on a 250 GB filesystem and journald runs with its default settings. The server writes about 40 MB of journal a day. For about how many days does it keep its journal? Within 10%.
+    given: { disk: 250, daily: 40 }
+    answer: 100
+    mistakes:
+      - id: no-cap
+        value: 625
+        why: "That is 10% of the disk, 25 GB. journald's default is 10% of the filesystem but never more than 4 GB, and here the 4 GB cap is the smaller of the two."
+      - id: whole-disk
+        value: 6250
+        why: "That gives the journal the whole disk. By default it may use 10% of the filesystem, and at most 4 GB."
+    explanation: |
+      By default a journal may grow to 10% of its filesystem, capped at 4 GB. Ten per cent of 250 GB is 25 GB, so the cap decides: 4 GB, about 4,000 MB, at 40 MB a day is 100 days. After that journald deletes the oldest files to make room, quietly.
+
+      So a server left on defaults keeps about three months, not the twelve an audit trail needs. Two settings change that: `SystemMaxUse=` raises the size, and `MaxRetentionSec=` sets an age after which files are deleted, which is off unless you set it.
+  - id: c
+    prompt: |
+      A server's journal lives on an 80 GB filesystem and journald runs with its default settings. The server writes about 16 MB of journal a day. For about how many days does it keep its journal? Within 10%.
+    given: { disk: 80, daily: 16 }
+    answer: 250
+    mistakes:
+      - id: no-cap
+        value: 500
+        why: "That is 10% of the disk, 8 GB. journald's default is 10% of the filesystem but never more than 4 GB, and here the 4 GB cap is the smaller of the two."
+      - id: whole-disk
+        value: 5000
+        why: "That gives the journal the whole disk. By default it may use 10% of the filesystem, and at most 4 GB."
+    explanation: |
+      By default a journal may grow to 10% of its filesystem, capped at 4 GB. Ten per cent of 80 GB is 8 GB, so the cap decides: 4 GB, about 4,000 MB, at 16 MB a day is 250 days. After that journald deletes the oldest files to make room, quietly.
+
+      So a server left on defaults keeps about eight months, not the twelve an audit trail needs. Two settings change that: `SystemMaxUse=` raises the size, and `MaxRetentionSec=` sets an age after which files are deleted, which is off unless you set it.

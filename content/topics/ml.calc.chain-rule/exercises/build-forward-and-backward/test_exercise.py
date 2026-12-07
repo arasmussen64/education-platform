@@ -18,7 +18,7 @@ def test_forward_keeps_every_value():
 
 
 def test_links_are_evaluated_at_their_own_inputs():
-    """For x² then u³ at x = 2 the derivative is 192 (3u² at u = 4, times 2x); a chain of one exp at 0 gives 1."""
+    """For x² then u³ at x = 2 the derivative is 192; a chain of one exp at 0 gives 1."""
     chain_derivative = function("chain_derivative")
     d = chain_derivative([lambda x: x**2, lambda u: u**3], [lambda x: 2 * x, lambda u: 3 * u**2], 2.0)
     assert abs(d - 192.0) < 1e-9

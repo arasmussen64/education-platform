@@ -1,6 +1,6 @@
 id: est-blocked-of-eight
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An app's policy grants access with "compliant device OR phishing-resistant MFA". Of 8 sign-ins, 5 satisfy at least one of the two, and 2 satisfy both.
 
@@ -22,3 +22,36 @@ mistakes:
 explanation: |
   With an OR grant, a sign-in passes if it meets either control. 5 of 8 meet at least one, so 3 are blocked. The common slip is to read OR as AND and demand both: that would block the 6 who don't have both, far more than intended. Entra lets a policy say "require one of the selected controls" exactly so you can choose; the default is to require all.
 skills: [conditional-access]
+variants:
+  - id: b
+    prompt: |
+      An app's policy grants access with "compliant device OR phishing-resistant MFA". Of 12 sign-ins, 7 satisfy at least one of the two, and 3 satisfy both.
+
+      How many are blocked? Exactly.
+    given: { total: 12, satisfy_either: 7, satisfy_both: 3 }
+    answer: 5
+    mistakes:
+      - id: and-for-or
+        value: 9
+        why: "The grant is OR, so satisfying either control is enough. Reading it as AND would block everyone who lacks one."
+      - id: counted-allowed
+        value: 7
+        why: "That is how many got in, not how many were blocked."
+    explanation: |
+      With an OR grant, a sign-in passes if it meets either control. 7 of 12 meet at least one, so 5 are blocked. The common slip is to read OR as AND and demand both: that would block the 9 who don't have both, far more than intended. Entra lets a policy say "require one of the selected controls" exactly so you can choose; the default is to require all.
+  - id: c
+    prompt: |
+      An app's policy grants access with "compliant device OR phishing-resistant MFA". Of 20 sign-ins, 16 satisfy at least one of the two, and 5 satisfy both.
+
+      How many are blocked? Exactly.
+    given: { total: 20, satisfy_either: 16, satisfy_both: 5 }
+    answer: 4
+    mistakes:
+      - id: and-for-or
+        value: 15
+        why: "The grant is OR, so satisfying either control is enough. Reading it as AND would block everyone who lacks one."
+      - id: counted-allowed
+        value: 16
+        why: "That is how many got in, not how many were blocked."
+    explanation: |
+      With an OR grant, a sign-in passes if it meets either control. 16 of 20 meet at least one, so 4 are blocked. The common slip is to read OR as AND and demand both: that would block the 15 who don't have both, far more than intended. Entra lets a policy say "require one of the selected controls" exactly so you can choose; the default is to require all.

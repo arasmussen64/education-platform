@@ -22,7 +22,7 @@ def test_decode_against_struct():
 
 
 def test_close_both_ways():
-    """close is symmetric, accepts a relative gap of 1e-12, rejects one of 1e-6, and needs the absolute tolerance near zero."""
+    """close(1e6, 1e6 + 1e-6) both ways round, close(1.0, 1.000001), and close(0.0, 1e-12) with and without abs_=1e-9."""
     close = function("close")
     assert close(1e6, 1e6 + 1e-6) and close(1e6 + 1e-6, 1e6)
     assert not close(1.0, 1.000001)

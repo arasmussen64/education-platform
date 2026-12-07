@@ -36,7 +36,7 @@ def test_the_output():
 
 
 def test_dropout_modes():
-    """Training drops about p and scales survivors by 1 / (1 - p), backward uses the same mask, eval passes everything through, Sequential flips the modes, and evaluate measures with dropout off, giving the same answer twice."""
+    """Dropout(0.25) on 2,000 rows of ones in training mode, forward and backward; eval mode passes everything through; Sequential flips the modes; and evaluate measures with dropout off, giving the same answer twice."""
     fit = from_solution("fit")
     Dropout, Sequential = (fit.__globals__[name] for name in ("Dropout", "Sequential"))
     layer = Dropout(0.25, seed=2)

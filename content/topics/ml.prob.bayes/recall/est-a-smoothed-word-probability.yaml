@@ -1,0 +1,51 @@
+id: est-a-smoothed-word-probability
+type: estimate
+rev: 1
+prompt: |
+  A naive Bayes spam filter is trained on messages that use 6 different words in all: its vocabulary. The spam messages hold 10 words in total, and 3 of them are "prize". With add-one smoothing, what is the probability of "prize" under spam? Exactly.
+unit: "(a probability)"
+answer: 0.25
+tolerance: { absolute: 0 }
+given: { vocabulary: 6, total: 10, count: 3 }
+working: (count + 1) / (total + vocabulary)
+mistakes:
+  - id: no-smoothing
+    value: 0.3
+    working: count / total
+    why: "That's the plain share, with no smoothing. Add-one smoothing adds 1 to every word's count before dividing."
+  - id: only-the-top-smoothed
+    value: 0.4
+    working: (count + 1) / total
+    why: "That adds 1 to this word's count and divides by the old total. Every word in the vocabulary got an extra 1, so the total went up by the vocabulary's size, 6. Otherwise the probabilities would add up to more than 1."
+explanation: |
+  Add-one smoothing adds 1 to the count of every word in the vocabulary. "prize" goes from 3 to 4, and the class's total goes from 10 to 10 + 6 = 16, one extra for each of the 6 words. The probability is 4 / 16 = 0.25, and the six words' probabilities still add up to 1.
+skills: [naive-bayes]
+variants:
+  - id: b
+    prompt: |
+      A naive Bayes spam filter is trained on messages that use 4 different words in all: its vocabulary. The spam messages hold 16 words in total, and 7 of them are "offer". With add-one smoothing, what is the probability of "offer" under spam? Exactly.
+    given: { vocabulary: 4, total: 16, count: 7 }
+    answer: 0.4
+    mistakes:
+      - id: no-smoothing
+        value: 0.4375
+        why: "That's the plain share, with no smoothing. Add-one smoothing adds 1 to every word's count before dividing."
+      - id: only-the-top-smoothed
+        value: 0.5
+        why: "That adds 1 to this word's count and divides by the old total. Every word in the vocabulary got an extra 1, so the total went up by the vocabulary's size, 4. Otherwise the probabilities would add up to more than 1."
+    explanation: |
+      Add-one smoothing adds 1 to the count of every word in the vocabulary. "offer" goes from 7 to 8, and the class's total goes from 16 to 16 + 4 = 20, one extra for each of the 4 words. The probability is 8 / 20 = 0.4, and the four words' probabilities still add up to 1.
+  - id: c
+    prompt: |
+      A naive Bayes filter sorts messages into spam and ham (not spam). Its training messages use 5 different words in all: its vocabulary. The ham messages hold 20 words in total, and only 1 of them is "meeting". With add-one smoothing, what is the probability of "meeting" under ham? Exactly.
+    given: { vocabulary: 5, total: 20, count: 1 }
+    answer: 0.08
+    mistakes:
+      - id: no-smoothing
+        value: 0.05
+        why: "That's the plain share, with no smoothing. Add-one smoothing adds 1 to every word's count before dividing."
+      - id: only-the-top-smoothed
+        value: 0.1
+        why: "That adds 1 to this word's count and divides by the old total. Every word in the vocabulary got an extra 1, so the total went up by the vocabulary's size, 5. Otherwise the probabilities would add up to more than 1."
+    explanation: |
+      Add-one smoothing adds 1 to the count of every word in the vocabulary. "meeting" goes from 1 to 2, and the class's total goes from 20 to 20 + 5 = 25, one extra for each of the 5 words. The probability is 2 / 25 = 0.08, and the five words' probabilities still add up to 1.

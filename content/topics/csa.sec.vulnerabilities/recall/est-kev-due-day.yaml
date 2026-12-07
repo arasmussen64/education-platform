@@ -1,6 +1,6 @@
 id: est-kev-due-day
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   CISA adds a CVE to its KEV catalog on 9 November. On 10 November your scan finds it on an internet-facing server. It gives total control and can't be automated. Under BOD 26-04's table, on which day of November is the fix due? Exactly.
 unit: November
@@ -24,3 +24,36 @@ explanation: |
 
   You found it a day after the clock started, so you have two days left, not three. Had you found it a year later, it would have been overdue the moment you found it.
 skills: [patch-slas]
+variants:
+  - id: b
+    prompt: |
+      CISA adds a CVE to its KEV catalog on 16 November. On 18 November your scan finds it on an internet-facing server. It gives total control and can't be automated. Under BOD 26-04's table, on which day of November is the fix due? Exactly.
+    given: { listed: 16, found: 18 }
+    answer: 19
+    mistakes:
+      - id: from-found
+        value: 21
+        why: "That counts from the day you found it. The clock starts on the earlier of two days, the day CISA listed the flaw and the day you found it, and CISA listed it on the 16th."
+      - id: fourteen-days
+        value: 30
+        why: "That is 14 days. An exposed asset, a KEV entry and total control is a 3-day row (with forensic triage); 14 days is the row for partial control."
+    explanation: |
+      Exposed, in KEV, not automatable, total control: the table's third row, 3 days and forensic triage. The clock started on the earlier of the two days, the 16th, when CISA listed the flaw. 16 + 3 = 19: due on 19 November, in calendar days, weekend or not. `date -d "2026-11-16 + 3 days" +%F` prints `2026-11-19`.
+
+      You found it two days after the clock started, so you have one day left, not three. Had you found it a year later, it would have been overdue the moment you found it.
+  - id: c
+    prompt: |
+      CISA adds a CVE to its KEV catalog on 4 November. On 5 November your scan finds it on an internet-facing server. It gives total control and can't be automated. Under BOD 26-04's table, on which day of November is the fix due? Exactly.
+    given: { listed: 4, found: 5 }
+    answer: 7
+    mistakes:
+      - id: from-found
+        value: 8
+        why: "That counts from the day you found it. The clock starts on the earlier of two days, the day CISA listed the flaw and the day you found it, and CISA listed it on the 4th."
+      - id: fourteen-days
+        value: 18
+        why: "That is 14 days. An exposed asset, a KEV entry and total control is a 3-day row (with forensic triage); 14 days is the row for partial control."
+    explanation: |
+      Exposed, in KEV, not automatable, total control: the table's third row, 3 days and forensic triage. The clock started on the earlier of the two days, the 4th, when CISA listed the flaw. 4 + 3 = 7: due on 7 November, in calendar days, weekend or not. `date -d "2026-11-04 + 3 days" +%F` prints `2026-11-07`.
+
+      You found it a day after the clock started, so you have two days left, not three. Had you found it a year later, it would have been overdue the moment you found it.

@@ -76,7 +76,7 @@ def test_layer_gradients():
 
 
 def test_loss_and_optimizer():
-    """The loss is the mean negative log-probability and stays finite at 1,000; its gradient is probabilities minus one-hot over the batch; Adam's decay pulls an undefended weight towards zero and no decay leaves it."""
+    """The loss and its gradient on known logits, finite at 1,000; Adam with decay and a zero gradient pulls a weight towards zero, and without decay leaves it."""
     m = module()
     loss = m["SoftmaxCrossEntropy"]()
     logits = np.array([[2.0, 0.0, -1.0], [1000.0, 0.0, 0.0]])
@@ -99,7 +99,7 @@ def test_loss_and_optimizer():
 
 
 def test_dropout_and_modes():
-    """Training drops about p and scales survivors by 1 / (1 - p); eval passes everything; train() and eval() flip every flag; evaluate measures in eval mode without changing a weight."""
+    """Dropout on a block of ones in training mode and in eval mode; train() and eval() flip every flag; evaluate measures in eval mode without changing a weight."""
     m = module()
     layer = m["Dropout"](0.25, seed=2)
     X = np.ones((2000, 8))

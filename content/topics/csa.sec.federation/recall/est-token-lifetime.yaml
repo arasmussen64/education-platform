@@ -1,6 +1,6 @@
 id: est-token-lifetime
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A decoded token's payload has `"iat":1795500000` and `"exp":1795500900`. Both are times in seconds.
 
@@ -24,3 +24,40 @@ explanation: |
 
   Access and ID tokens are kept short on purpose: a bearer token works for whoever holds it, and nothing can call one back once it is out, so its lifetime is the limit on what a stolen one is worth. The app gets a fresh one with its refresh token, without troubling the person.
 skills: [validate-token]
+variants:
+  - id: b
+    prompt: |
+      A decoded token's payload has `"iat":1801200000` and `"exp":1801201800`. Both are times in seconds.
+
+      For how many minutes is the token valid? Exactly.
+    given: { iat: 1801200000, exp: 1801201800 }
+    answer: 30
+    mistakes:
+      - id: seconds
+        value: 1800
+        why: "That is the lifetime in seconds. The question asks for minutes."
+      - id: hours
+        value: 0.5
+        why: "That is the lifetime in hours. Half an hour is 30 minutes."
+    explanation: |
+      `iat` is when the token was issued and `exp` is when it stops being valid, both counted in seconds since the start of 1970. 1801201800 - 1801200000 = 1800 seconds, which is 30 minutes.
+
+      Access and ID tokens are kept short on purpose: a bearer token works for whoever holds it, and nothing can call one back once it is out, so its lifetime is the limit on what a stolen one is worth. The app gets a fresh one with its refresh token, without troubling the person.
+  - id: c
+    prompt: |
+      A decoded token's payload has `"iat":1788000000` and `"exp":1788002700`. Both are times in seconds.
+
+      For how many minutes is the token valid? Exactly.
+    given: { iat: 1788000000, exp: 1788002700 }
+    answer: 45
+    mistakes:
+      - id: seconds
+        value: 2700
+        why: "That is the lifetime in seconds. The question asks for minutes."
+      - id: hours
+        value: 0.75
+        why: "That is the lifetime in hours. Three quarters of an hour is 45 minutes."
+    explanation: |
+      `iat` is when the token was issued and `exp` is when it stops being valid, both counted in seconds since the start of 1970. 1788002700 - 1788000000 = 2700 seconds, which is 45 minutes.
+
+      Access and ID tokens are kept short on purpose: a bearer token works for whoever holds it, and nothing can call one back once it is out, so its lifetime is the limit on what a stolen one is worth. The app gets a fresh one with its refresh token, without troubling the person.

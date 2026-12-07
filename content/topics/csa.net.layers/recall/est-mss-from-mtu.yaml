@@ -1,6 +1,6 @@
 id: est-mss-from-mtu
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A link's MTU is 1500 bytes. A TCP connection over IPv4, with no IP or TCP options, may carry at most how many bytes of data in one packet (its MSS)? Exactly.
 unit: bytes
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   1500 − 20 (IPv4) − 20 (TCP) = 1460, the MSS each side announces in its SYN on an ordinary Ethernet link. Options (timestamps, say) take a few bytes more of the TCP header out of it.
 skills: [encapsulation-mtu]
+variants:
+  - id: b
+    prompt: |
+      A Google Cloud network's default MTU is 1460 bytes. A TCP connection over IPv4, with no IP or TCP options, may carry at most how many bytes of data in one packet (its MSS)? Exactly.
+    given: { mtu: 1460 }
+    answer: 1420
+    mistakes:
+      - id: ip-only
+        value: 1440
+        why: "That takes off the IPv4 header only. The TCP header, another 20 bytes, is inside the packet too."
+      - id: took-off-ethernet
+        value: 1406
+        why: "That takes off Ethernet's 14 bytes as well. The MTU counts the IP packet only; the frame around it is extra."
+      - id: mtu-itself
+        value: 1460
+        why: "The MTU is the whole IP packet, headers included. The MSS is only the data inside it."
+    explanation: |
+      1460 − 20 (IPv4) − 20 (TCP) = 1420, the MSS a VM announces in its SYN on a Google Cloud network left at its default. Options (timestamps, say) take a few bytes more of the TCP header out of it.
+  - id: c
+    prompt: |
+      A WireGuard VPN tunnel's MTU is 1420 bytes. A TCP connection over IPv4, with no IP or TCP options, may carry at most how many bytes of data in one packet (its MSS)? Exactly.
+    given: { mtu: 1420 }
+    answer: 1380
+    mistakes:
+      - id: ip-only
+        value: 1400
+        why: "That takes off the IPv4 header only. The TCP header, another 20 bytes, is inside the packet too."
+      - id: took-off-ethernet
+        value: 1366
+        why: "That takes off Ethernet's 14 bytes as well. The MTU counts the IP packet only; the frame around it is extra."
+      - id: mtu-itself
+        value: 1420
+        why: "The MTU is the whole IP packet, headers included. The MSS is only the data inside it."
+    explanation: |
+      1420 − 20 (IPv4) − 20 (TCP) = 1380, the MSS a machine announces in its SYN when it connects through the tunnel. Options (timestamps, say) take a few bytes more of the TCP header out of it.

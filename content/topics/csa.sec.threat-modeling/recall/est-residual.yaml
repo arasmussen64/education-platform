@@ -1,6 +1,6 @@
 id: est-residual
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A model rates on scales of 1 to 3, a risk is likelihood times impact, and 6 or more is high. An open file link is rated likelihood 3 and impact 3. The team makes the link long and random, which they rate as likelihood 2: it now has to be leaked or forwarded first. The impact is unchanged. What is the residual risk? Exactly.
 unit: points
@@ -22,3 +22,36 @@ explanation: |
 
   A residual risk that is still high needs another control (here, a sign-in on the files), and the model records both. Asking "what is left?" after every control is how a team avoids ticking a risk off because *something* was done about it.
 skills: [respond-to-risk]
+variants:
+  - id: b
+    prompt: |
+      A model rates on scales of 1 to 5, a risk is likelihood times impact, and 15 or more is high. An open file link is rated likelihood 5 and impact 5. The team makes the link long and random, which they rate as likelihood 4: it now has to be leaked or forwarded first. The impact is unchanged. What is the residual risk? Exactly.
+    given: { l_before: 5, impact: 5, l_after: 4, high: 15 }
+    answer: 20
+    mistakes:
+      - id: the-fall
+        value: 5
+        why: "That is how far the risk fell. The residual risk is what is left after the control: the new likelihood times the impact."
+      - id: added
+        value: 9
+        why: "That adds the two ratings. A risk is likelihood times impact."
+    explanation: |
+      The **residual risk** is the risk that remains once the control is in place: 4 x 5 = 20. That is still high. The control helped, from 25 to 20, and didn't finish the job: a random link is still a link that opens for anyone who has it.
+
+      A residual risk that is still high needs another control (here, a sign-in on the files), and the model records both. Asking "what is left?" after every control is how a team avoids ticking a risk off because *something* was done about it.
+  - id: c
+    prompt: |
+      A model rates on scales of 1 to 5, a risk is likelihood times impact, and 15 or more is high. An open file link is rated likelihood 5 and impact 4. The team makes the link long and random, which they rate as likelihood 4: it now has to be leaked or forwarded first. The impact is unchanged. What is the residual risk? Exactly.
+    given: { l_before: 5, impact: 4, l_after: 4, high: 15 }
+    answer: 16
+    mistakes:
+      - id: the-fall
+        value: 4
+        why: "That is how far the risk fell. The residual risk is what is left after the control: the new likelihood times the impact."
+      - id: added
+        value: 8
+        why: "That adds the two ratings. A risk is likelihood times impact."
+    explanation: |
+      The **residual risk** is the risk that remains once the control is in place: 4 x 4 = 16. That is still high. The control helped, from 20 to 16, and didn't finish the job: a random link is still a link that opens for anyone who has it.
+
+      A residual risk that is still high needs another control (here, a sign-in on the files), and the model records both. Asking "what is left?" after every control is how a team avoids ticking a risk off because *something* was done about it.

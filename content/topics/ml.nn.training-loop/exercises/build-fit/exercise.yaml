@@ -1,6 +1,6 @@
 id: build-fit
 stage: build
-rev: 1
+rev: 2
 title: "fit"
 prompt: |
   Starting from a blank editor, paste the module's classes as they stand (`Dense` with its `scale`, `ReLU`, `Sequential`, `SoftmaxCrossEntropy`, `SGD` and `Adam` from the worked example), then write the loop:
@@ -9,7 +9,7 @@ prompt: |
   - `split(X, y, train_fraction=0.8, seed=0)`: one seeded permutation, cut at `int(train_fraction * n)`; returns `(X_train, y_train, X_val, y_val)`.
   - `batches(n, batch_size, rng)`: yields index arrays covering `0..n-1` once in a fresh random order, `batch_size` at a time, the last short.
   - `accuracy(logits, labels)`: the share of rows whose largest logit sits at the label; `evaluate(net, loss, X, y)`: a forward pass and the loss, returning `(loss, accuracy)`, with no update.
-  - `fit(net, loss, optimizer, X_train, y_train, X_val, y_val, epochs, batch_size, seed=0)`: for each epoch, for each batch from `batches` (one generator for the whole run, seeded), one step: forward, loss, backward, `optimizer.step(net.parameters(), net.gradients())`; after each epoch, append the training loss, the validation loss and the validation accuracy to a history dictionary with those three keys (`train_loss`, `val_loss`, `val_accuracy`); return the history.
+  - `fit(net, loss, optimizer, X_train, y_train, X_val, y_val, epochs, batch_size, seed=0)`: mini-batch training for `epochs` epochs, one optimizer step per batch from `batches` (drawn with one `np.random.default_rng(seed)`, made once for the whole run); after each epoch, append `evaluate`'s loss on the whole training set, and its loss and accuracy on the validation set, to a history dictionary with the three keys `train_loss`, `val_loss` and `val_accuracy`; return the history.
   - `read_curve(losses)`: `"diverging"` if the last loss is not finite or more than 1.5 times the first, `"stalled"` if it fell by less than a tenth, else `"converging"`.
 
   Then print:

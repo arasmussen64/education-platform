@@ -1,6 +1,6 @@
 id: est-owasp-impact
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   OWASP's risk rating method scores impact factors from 0 to 9. A team scores the four technical factors (loss of confidentiality, integrity, availability and accountability) as 7, 5, 3 and 1, and the four business factors (financial damage, reputation damage, non-compliance and privacy violation) as 9, 3, 6 and 6. The team knows the business well, so it follows the method's advice on which group to use, and takes that group's average. What impact does it get? Within 0.05.
 unit: out of 9
@@ -23,3 +23,36 @@ explanation: |
 
   The technical average, 4.0, would have been MEDIUM. The same finding is rated differently once you ask what it means for the business, which is why a rating needs someone in the room who knows.
 skills: [rank-risks]
+variants:
+  - id: b
+    prompt: |
+      OWASP's risk rating method scores impact factors from 0 to 9. A team scores the four technical factors (loss of confidentiality, integrity, availability and accountability) as 5, 6, 2 and 1, and the four business factors (financial damage, reputation damage, non-compliance and privacy violation) as 7, 8, 9 and 4. The team knows the business well, so it follows the method's advice on which group to use, and takes that group's average. What impact does it get? Within 0.05.
+    given: { conf: 5, integ: 6, avail: 2, account: 1, money: 7, reputation: 8, compliance: 9, privacy: 4 }
+    answer: 7
+    mistakes:
+      - id: all-eight
+        value: 5.25
+        why: "That averages all eight. For impact the method uses one group: the business factors when you know them, the technical ones when you don't."
+      - id: technical
+        value: 3.5
+        why: "That is the technical impact, the fallback for when nothing is known about the business. This team knows the business, so the business factors decide."
+    explanation: |
+      OWASP's method says the business impact is the one that matters and should be used whenever there is enough information to score it; the technical impact is the next best thing when there isn't. The business factors average (7 + 8 + 9 + 4) / 4 = 7.0, which is HIGH on the bands (from 6 to 9).
+
+      The technical average, 3.5, would have been MEDIUM. The same finding is rated differently once you ask what it means for the business, which is why a rating needs someone in the room who knows.
+  - id: c
+    prompt: |
+      OWASP's risk rating method scores impact factors from 0 to 9. A team scores the four technical factors (loss of confidentiality, integrity, availability and accountability) as 4, 6, 5 and 3, and the four business factors (financial damage, reputation damage, non-compliance and privacy violation) as 8, 9, 6 and 9. The team knows the business well, so it follows the method's advice on which group to use, and takes that group's average. What impact does it get? Within 0.05.
+    given: { conf: 4, integ: 6, avail: 5, account: 3, money: 8, reputation: 9, compliance: 6, privacy: 9 }
+    answer: 8
+    mistakes:
+      - id: all-eight
+        value: 6.25
+        why: "That averages all eight. For impact the method uses one group: the business factors when you know them, the technical ones when you don't."
+      - id: technical
+        value: 4.5
+        why: "That is the technical impact, the fallback for when nothing is known about the business. This team knows the business, so the business factors decide."
+    explanation: |
+      OWASP's method says the business impact is the one that matters and should be used whenever there is enough information to score it; the technical impact is the next best thing when there isn't. The business factors average (8 + 9 + 6 + 9) / 4 = 8.0, which is HIGH on the bands (from 6 to 9).
+
+      The technical average, 4.5, would have been MEDIUM. The same finding is rated differently once you ask what it means for the business, which is why a rating needs someone in the room who knows.

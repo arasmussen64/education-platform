@@ -1,6 +1,6 @@
 id: est-totp-window
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A TOTP code changes every 30 seconds. To forgive clocks that don't quite agree, the server also accepts the code from one step before and one step after the current one.
 
@@ -22,3 +22,36 @@ mistakes:
 explanation: |
   Three 30-second steps are live at once: the current one, the one before and the one after. That is 90 seconds a single code can be used, not 30. For a relay this is generous: it has well over a minute to pass a code it collected on to the real site. The window exists so a slightly wrong clock doesn't reject a valid code, and it is the reason a code is "one-time" but not "one-instant".
 skills: [rollout-without-lockout]
+variants:
+  - id: b
+    prompt: |
+      A TOTP code changes every 60 seconds. To forgive clocks that don't quite agree, the server also accepts the code from one step before and one step after the current one.
+
+      For how many seconds in all can a single code be accepted? Exactly.
+    given: { step: 60 }
+    answer: 180
+    mistakes:
+      - id: one-step
+        value: 60
+        why: "That is one step only. The server also accepts the step before and the step after, so three steps are live."
+      - id: one-neighbour
+        value: 120
+        why: "That counts the current step and one neighbour. The server accepts a neighbour on each side, so three steps in all."
+    explanation: |
+      Three 60-second steps are live at once: the current one, the one before and the one after. That is 180 seconds a single code can be used, not 60. For a relay this is generous: it has up to three minutes to pass a code it collected on to the real site. The window exists so a slightly wrong clock doesn't reject a valid code, and it is the reason a code is "one-time" but not "one-instant".
+  - id: c
+    prompt: |
+      A TOTP code changes every 20 seconds. To forgive clocks that don't quite agree, the server also accepts the code from one step before and one step after the current one.
+
+      For how many seconds in all can a single code be accepted? Exactly.
+    given: { step: 20 }
+    answer: 60
+    mistakes:
+      - id: one-step
+        value: 20
+        why: "That is one step only. The server also accepts the step before and the step after, so three steps are live."
+      - id: one-neighbour
+        value: 40
+        why: "That counts the current step and one neighbour. The server accepts a neighbour on each side, so three steps in all."
+    explanation: |
+      Three 20-second steps are live at once: the current one, the one before and the one after. That is 60 seconds a single code can be used, not 20. For a relay this is generous: it has up to a minute to pass a code it collected on to the real site. The window exists so a slightly wrong clock doesn't reject a valid code, and it is the reason a code is "one-time" but not "one-instant".

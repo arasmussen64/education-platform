@@ -1,0 +1,61 @@
+id: est-mse-gradient-entry
+type: estimate
+rev: 1
+prompt: |
+  A mean squared error loss takes the mean of the squared differences over every entry. A batch's predictions have 8 entries in all. One of them is 2.5 where the target is 1. What is the gradient of the loss for that prediction? Exactly.
+unit: "(the gradient)"
+answer: 0.375
+tolerance: { absolute: 0 }
+given: { entries: 8, pred: 2.5, target: 1 }
+working: 2 * (pred - target) / entries
+mistakes:
+  - id: no-mean
+    value: 3
+    working: 2 * (pred - target)
+    why: "That's the slope of one squared difference. The loss is the mean over all the entries, so divide by how many there are."
+  - id: no-two
+    value: 0.1875
+    working: (pred - target) / entries
+    why: "The 2 is missing. The slope of a square is twice the thing squared: for a difference d, the slope of d times d is 2 times d."
+  - id: wrong-sign
+    value: -0.375
+    working: 2 * (target - pred) / entries
+    why: "The size is right and the sign is flipped. The difference is the prediction minus the target: here the prediction is too high, so the gradient is positive and a step downhill lowers it."
+explanation: |
+  The loss is the mean of the squared differences, so its gradient for one prediction is 2 times that prediction's difference, divided by the number of entries: 2 × (2.5 - 1) / 8 = 0.375. It's positive because the prediction is above its target.
+skills: [loss-layers]
+variants:
+  - id: b
+    prompt: |
+      A network predicts 2 numbers for each of 3 houses, so its predictions have 6 entries in all, and its loss is the mean squared error over every entry. One prediction is 4 where the target is 1. What is the gradient of the loss for that prediction? Exactly.
+    given: { entries: 6, pred: 4, target: 1 }
+    answer: 1
+    mistakes:
+      - id: no-mean
+        value: 6
+        why: "That's the slope of one squared difference. The loss is the mean over all the entries, so divide by how many there are."
+      - id: no-two
+        value: 0.5
+        why: "The 2 is missing. The slope of a square is twice the thing squared: for a difference d, the slope of d times d is 2 times d."
+      - id: wrong-sign
+        value: -1
+        why: "The size is right and the sign is flipped. The difference is the prediction minus the target: here the prediction is too high, so the gradient is positive and a step downhill lowers it."
+    explanation: |
+      The loss is the mean of the squared differences, so its gradient for one prediction is 2 times that prediction's difference, divided by the number of entries: 2 × (4 - 1) / 6 = 1. It's positive because the prediction is above its target.
+  - id: c
+    prompt: |
+      A mean squared error loss averages the squared differences over every entry of a batch, 10 entries here. One prediction is 0.5 where the target is 2. What is the gradient of the loss for that prediction? Exactly.
+    given: { entries: 10, pred: 0.5, target: 2 }
+    answer: -0.3
+    mistakes:
+      - id: no-mean
+        value: -3
+        why: "That's the slope of one squared difference. The loss is the mean over all the entries, so divide by how many there are."
+      - id: no-two
+        value: -0.15
+        why: "The 2 is missing. The slope of a square is twice the thing squared: for a difference d, the slope of d times d is 2 times d."
+      - id: wrong-sign
+        value: 0.3
+        why: "The size is right and the sign is flipped. The difference is the prediction minus the target: here the prediction is too low, so the gradient is negative and a step downhill raises it."
+    explanation: |
+      The loss is the mean of the squared differences, so its gradient for one prediction is 2 times that prediction's difference, divided by the number of entries: 2 × (0.5 - 2) / 10 = -0.3. It's negative because the prediction is below its target.

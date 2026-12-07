@@ -22,7 +22,7 @@ def test_entropies():
 
 
 def test_the_inequality_and_kl():
-    """Cross-entropy equals the entropy for the right belief, exceeds it otherwise, and kl is their gap, asymmetric."""
+    """For the truth [0.2, 0.5, 0.3] and the belief [0.4, 0.4, 0.2]: the cross-entropy is right with the truth as the belief and larger with the other one; kl is the right number, and a different one the other way round."""
     entropy = function("entropy")
     cross_entropy = function("cross_entropy")
     kl = function("kl")

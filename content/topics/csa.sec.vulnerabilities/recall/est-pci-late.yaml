@@ -1,6 +1,6 @@
 id: est-pci-late
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A vendor released a patch for a critical vulnerability on 5 September. PCI DSS requirement 6.3.3 gives such patches one month from release. The patch was installed on 20 October. How many days late was it? Exactly.
 unit: days
@@ -24,3 +24,36 @@ explanation: |
 
   PCI DSS counts from the patch's **release**, not from the day you noticed it, and gives the patches for critical vulnerabilities one month (version 4.0.1, the one in force; version 4.0 included high-risk ones); for the rest it asks for "an appropriate time frame" and offers three months as an example. BOD 26-04 counts differently (from the KEV listing or the day you found the flaw, whichever is earlier). A shop that takes cards and adopts CISA's table has to meet whichever date comes first.
 skills: [patch-slas]
+variants:
+  - id: b
+    prompt: |
+      A vendor released a patch for a critical vulnerability on 12 September. PCI DSS requirement 6.3.3 gives such patches one month from release. The patch was installed on 30 October. How many days late was it? Exactly.
+    given: { released: 12, installed: 30 }
+    answer: 18
+    mistakes:
+      - id: since-release
+        value: 48
+        why: "That is the days since the patch was released. The month it was allowed ended on 12 October, and lateness counts from there."
+      - id: three-months
+        value: 0
+        why: "Three months is PCI DSS's example for other patches. A patch for a critical vulnerability has one month, which ended on 12 October."
+    explanation: |
+      One month from 12 September is 12 October. Installed on 30 October: 18 days late.
+
+      PCI DSS counts from the patch's **release**, not from the day you noticed it, and gives the patches for critical vulnerabilities one month (version 4.0.1, the one in force; version 4.0 included high-risk ones); for the rest it asks for "an appropriate time frame" and offers three months as an example. BOD 26-04 counts differently (from the KEV listing or the day you found the flaw, whichever is earlier). A shop that takes cards and adopts CISA's table has to meet whichever date comes first.
+  - id: c
+    prompt: |
+      A vendor released a patch for a critical vulnerability on 3 September. PCI DSS requirement 6.3.3 gives such patches one month from release. The patch was installed on 12 October. How many days late was it? Exactly.
+    given: { released: 3, installed: 12 }
+    answer: 9
+    mistakes:
+      - id: since-release
+        value: 39
+        why: "That is the days since the patch was released. The month it was allowed ended on 3 October, and lateness counts from there."
+      - id: three-months
+        value: 0
+        why: "Three months is PCI DSS's example for other patches. A patch for a critical vulnerability has one month, which ended on 3 October."
+    explanation: |
+      One month from 3 September is 3 October. Installed on 12 October: 9 days late.
+
+      PCI DSS counts from the patch's **release**, not from the day you noticed it, and gives the patches for critical vulnerabilities one month (version 4.0.1, the one in force; version 4.0 included high-risk ones); for the rest it asks for "an appropriate time frame" and offers three months as an example. BOD 26-04 counts differently (from the KEV listing or the day you found the flaw, whichever is earlier). A shop that takes cards and adopts CISA's table has to meet whichever date comes first.

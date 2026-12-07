@@ -44,7 +44,7 @@ from checks import function, run
 
 
 def test_word_count():
-    """word_count lowercases, splits on any whitespace, and counts repeats."""
+    """word_count is right for 'the cat and The dog', for three words with two spaces and a line break between them, and for the empty string."""
     word_count = function("word_count")
     assert word_count("the cat and The dog") == {"the": 2, "cat": 1, "and": 1, "dog": 1}
     assert word_count("a  a\na") == {"a": 3}
@@ -60,7 +60,7 @@ def test_three_tests_pass():
 
 
 def test_the_tests_catch_broken_versions():
-    """The tests fail for a word_count that keeps case, and for one that counts each word once."""
+    """Your tests catch two broken versions of word_count, each of which breaks one rule in the prompt."""
     module = load_solution()
 
     def keeps_case(text):

@@ -1,6 +1,6 @@
 id: est-crl-traffic
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   5,000 servers each rely on the same CA's CRL, which is 2 MB, and each downloads a fresh copy every 12 hours. How much do they download in a day, all together, in gigabytes (1 GB is 1,000 MB)? Exactly.
 unit: GB
@@ -22,3 +22,36 @@ explanation: |
 
   It is the CA's cost, and the reason a CRL's address is a plain HTTP URL that can sit behind a content delivery network: the list is signed, so it needs no TLS to be trusted, and every client fetches the same bytes. Fetching more often shortens the time a revocation takes to arrive and raises this bill in proportion.
 skills: [revocation]
+variants:
+  - id: b
+    prompt: |
+      8,000 servers each rely on the same CA's CRL, which is 3 MB, and each downloads a fresh copy every 8 hours. How much do they download in a day, all together, in gigabytes (1 GB is 1,000 MB)? Exactly.
+    given: { servers: 8000, size: 3, every: 8 }
+    answer: 72
+    mistakes:
+      - id: once-a-day
+        value: 24
+        why: "That is one download each. Every 8 hours is three times a day."
+      - id: megabytes
+        value: 72000
+        why: "That is megabytes. Divide by 1,000 for gigabytes."
+    explanation: |
+      Each server downloads 3 MB three times a day, 9 MB; 8,000 servers, 72,000 MB, which is 72 GB a day from the CA's CRL address, whether or not anything was revoked.
+
+      It is the CA's cost, and the reason a CRL's address is a plain HTTP URL that can sit behind a content delivery network: the list is signed, so it needs no TLS to be trusted, and every client fetches the same bytes. Fetching more often shortens the time a revocation takes to arrive and raises this bill in proportion.
+  - id: c
+    prompt: |
+      3,000 servers each rely on the same CA's CRL, which is 5 MB, and each downloads a fresh copy every 6 hours. How much do they download in a day, all together, in gigabytes (1 GB is 1,000 MB)? Exactly.
+    given: { servers: 3000, size: 5, every: 6 }
+    answer: 60
+    mistakes:
+      - id: once-a-day
+        value: 15
+        why: "That is one download each. Every 6 hours is four times a day."
+      - id: megabytes
+        value: 60000
+        why: "That is megabytes. Divide by 1,000 for gigabytes."
+    explanation: |
+      Each server downloads 5 MB four times a day, 20 MB; 3,000 servers, 60,000 MB, which is 60 GB a day from the CA's CRL address, whether or not anything was revoked.
+
+      It is the CA's cost, and the reason a CRL's address is a plain HTTP URL that can sit behind a content delivery network: the list is signed, so it needs no TLS to be trusted, and every client fetches the same bytes. Fetching more often shortens the time a revocation takes to arrive and raises this bill in proportion.

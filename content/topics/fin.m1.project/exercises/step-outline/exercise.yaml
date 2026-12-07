@@ -1,0 +1,25 @@
+id: step-outline
+stage: fill_in
+rev: 1
+title: "Step 3: put it all together"
+prompt: |
+  Now write the whole of Stage 1. The sample record, the plan as comments, and the lines at the bottom are given. Write each part under its comment, pressing **Run** after each one. Until `test_monthly_returns` and `main` exist, a Run stops at the bottom lines with a `NameError`; that's expected, and you can put a `#` in front of a line there while you work on the parts above it.
+
+  The spec, once more. A month's return: one share held at the end of last month is now `split` shares, each worth this month's close and each paid this month's dividend, compared with last month's close. A year's return: that calendar year's months, chained. The adjusted closes: one price for each record, ending at the last raw close, moving from each price to the next by that month's return.
+
+  Running the finished program should print:
+
+  ```
+  fundcheck: all checks passed
+  Tarn Growth Fund, 2023-12 to 2025-12
+  Raw closes: 80.00 to 52.70, -34.1%
+  Adjusted closes: 38.86 to 52.70, +35.6%
+  2024: +27.0%
+  2025: +6.8%
+  10,000.00 grew to 13,559.85
+  ```
+hints:
+  - "Under each comment, write what you filled in for that part in the steps before: `monthly_returns`; `growth_of`; `returns_by_year`; `adjusted_closes`."
+  - "`test_monthly_returns` needs at least four asserts and ends by printing `fundcheck: all checks passed`. Make a two-record list for each example: a plain month, a month with a dividend, a month with a split, and a month with both. Compare with `round(value, 6)`."
+  - "`main` prints the fund's name with the first and last month, then the raw closes' first and last price and the simple return between them, then the same for the adjusted closes."
+  - "Then `main` prints a line for each year in `returns_by_year`, and last what 10,000 grew to: the final value in `growth_of(10000, ...)`. Percentages use `:+.1%` and money uses `:,.2f`."

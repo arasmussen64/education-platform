@@ -1,0 +1,51 @@
+id: est-mean-paired-difference
+type: estimate
+rev: 1
+prompt: |
+  Models A and B are scored on the same 200 test examples: 1 for a right answer, 0 for a wrong one. On 30 examples A is right and B is wrong, on 10 B is right and A is wrong, and on the rest they score the same. For each example take A's score minus B's. What is the mean of those differences? Exactly.
+unit: "(the mean difference)"
+answer: 0.1
+tolerance: { absolute: 0 }
+given: { n: 200, a_only: 30, b_only: 10 }
+working: (a_only - b_only) / n
+mistakes:
+  - id: left-out-bs-wins
+    value: 0.15
+    working: a_only / n
+    why: "That counts only the examples A won. Where B is right and A is wrong the difference is −1, and those 10 pull the mean down."
+  - id: over-the-disagreements
+    value: 0.5
+    working: (a_only - b_only) / (a_only + b_only)
+    why: "That divides by the 40 examples where the models disagree. The mean is over all 200: an example they both get right, or both get wrong, is a difference of 0, and it still counts."
+explanation: |
+  Each example's difference is +1 where only A is right, −1 where only B is right, and 0 where they score the same. The differences add up to 30 − 10 = 20, and their mean over all 200 examples is 20 / 200 = 0.1: A's accuracy minus B's. The paired bootstrap resamples these 200 differences, so the examples both models find hard or easy stop adding noise.
+skills: [compare]
+variants:
+  - id: b
+    prompt: |
+      Models A and B are scored on the same 500 test examples: 1 for a right answer, 0 for a wrong one. On 45 examples A is right and B is wrong, on 35 B is right and A is wrong, and on the rest they score the same. For each example take A's score minus B's. What is the mean of those differences? Exactly.
+    given: { n: 500, a_only: 45, b_only: 35 }
+    answer: 0.02
+    mistakes:
+      - id: left-out-bs-wins
+        value: 0.09
+        why: "That counts only the examples A won. Where B is right and A is wrong the difference is −1, and those 35 pull the mean down."
+      - id: over-the-disagreements
+        value: 0.125
+        why: "That divides by the 80 examples where the models disagree. The mean is over all 500: an example they both get right, or both get wrong, is a difference of 0, and it still counts."
+    explanation: |
+      Each example's difference is +1 where only A is right, −1 where only B is right, and 0 where they score the same. The differences add up to 45 − 35 = 10, and their mean over all 500 examples is 10 / 500 = 0.02: A's accuracy minus B's. The paired bootstrap resamples these 500 differences, so the examples both models find hard or easy stop adding noise.
+  - id: c
+    prompt: |
+      An old model, A, and a new one, B, are scored on the same 100 test examples: 1 for a right answer, 0 for a wrong one. On 6 examples A is right and B is wrong, on 14 B is right and A is wrong, and on the rest they score the same. For each example take A's score minus B's. What is the mean of those differences? Exactly.
+    given: { n: 100, a_only: 6, b_only: 14 }
+    answer: -0.08
+    mistakes:
+      - id: left-out-bs-wins
+        value: 0.06
+        why: "That counts only the examples A won. Where B is right and A is wrong the difference is −1, and those 14 outweigh A's 6."
+      - id: over-the-disagreements
+        value: -0.4
+        why: "That divides by the 20 examples where the models disagree. The mean is over all 100: an example they both get right, or both get wrong, is a difference of 0, and it still counts."
+    explanation: |
+      Each example's difference is +1 where only A is right, −1 where only B is right, and 0 where they score the same. The differences add up to 6 − 14 = −8, and their mean over all 100 examples is −8 / 100 = −0.08: A's accuracy minus B's, negative because B is ahead. The paired bootstrap resamples these 100 differences, so the examples both models find hard or easy stop adding noise.

@@ -10,7 +10,7 @@ def test_the_fit():
 
 
 def test_predict_and_error():
-    """predict gives m * x + b, and error is the mean of the squared misses."""
+    """predict(2, 1, 3) is 7; for x from 1 to 5 and y of 3, 5, 7, 9, 11, error is 0 with m = 2, b = 1 and 57 with both at 0."""
     predict = function("predict")
     error = function("error")
     assert predict(2, 1, 3) == 7

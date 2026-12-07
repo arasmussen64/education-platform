@@ -1,6 +1,6 @@
 id: est-decide-seven
 type: estimate
-rev: 1
+rev: 2
 # The decisions were checked against the Cedar tool pinned in the policy
 # lab base (4.14.1) on 2026-11-22: requests A, B, D and G are allowed.
 prompt: |
@@ -55,3 +55,102 @@ explanation: |
 
   Four: A, B, D and G. Putting one role inside another gives the inner role everything the outer one has, which saves writing rules twice, and is worth remembering when you change the outer role.
 skills: [access-models]
+variants:
+  - id: b
+    prompt: |
+      In the shop's order system the `supervisor` role sits inside the `support` role: every supervisor is in support as well. The system has these two Cedar policies and no others:
+
+      ```
+      permit (principal in Role::"support", action == Action::"view", resource)
+      when { principal.store == resource.store };
+
+      permit (principal in Role::"supervisor", action == Action::"refund", resource)
+      when { principal.store == resource.store };
+      ```
+
+      Lea is support staff at the north store. Sam is a supervisor at the north store and Tia a supervisor at the south store. Wes works in the north warehouse. Here are 8 requests:
+
+      | Request | Who | Action | The order's store |
+      | --- | --- | --- | --- |
+      | A | Lea | view | north |
+      | B | Sam | view | north |
+      | C | Sam | view | south |
+      | D | Sam | refund | north |
+      | E | Lea | refund | north |
+      | F | Wes | view | north |
+      | G | Tia | view | south |
+      | H | Tia | refund | south |
+
+      How many of the 8 are allowed? Exactly.
+    given: { requests: 8 }
+    answer: 5
+    mistakes:
+      - id: hierarchy-ignored
+        value: 3
+        why: "That refuses B and G because Sam and Tia's role is supervisor, not support. The supervisor role is inside support, so `principal in Role::\"support\"` is true for them too."
+      - id: hierarchy-both-ways
+        value: 6
+        why: "That counts E. Supervisors are in support; support staff aren't in supervisor. Membership goes up from the inner role to the outer one, never back."
+    explanation: |
+      `in` follows membership upwards: a person in `supervisor` is also in everything `supervisor` is inside.
+
+      - A: support, own store. **Allowed.**
+      - B: a supervisor is in support. **Allowed.**
+      - C: another store. Denied.
+      - D: a supervisor refunding in his own store. **Allowed.**
+      - E: Lea is in support, and support isn't inside supervisor. Denied by default.
+      - F: no permit names the warehouse. Denied by default.
+      - G: a supervisor viewing her own store's order. **Allowed.**
+      - H: a supervisor refunding in her own store. **Allowed.**
+
+      Five: A, B, D, G and H. Putting one role inside another gives the inner role everything the outer one has, which saves writing rules twice, and is worth remembering when you change the outer role.
+  - id: c
+    prompt: |
+      In the shop's order system the `supervisor` role sits inside the `support` role: every supervisor is in support as well. The system has these two Cedar policies and no others:
+
+      ```
+      permit (principal in Role::"support", action == Action::"view", resource)
+      when { principal.store == resource.store };
+
+      permit (principal in Role::"supervisor", action == Action::"refund", resource)
+      when { principal.store == resource.store };
+      ```
+
+      Lea is support staff at the north store. Sam is a supervisor at the north store and Tia a supervisor at the south store. Wes works in the north warehouse. Ola is support staff at the south store. Here are 9 requests:
+
+      | Request | Who | Action | The order's store |
+      | --- | --- | --- | --- |
+      | A | Lea | view | north |
+      | B | Sam | view | north |
+      | C | Sam | view | south |
+      | D | Sam | refund | north |
+      | E | Lea | refund | north |
+      | F | Wes | view | north |
+      | G | Tia | view | south |
+      | H | Tia | refund | south |
+      | I | Ola | view | south |
+
+      How many of the 9 are allowed? Exactly.
+    given: { requests: 9 }
+    answer: 6
+    mistakes:
+      - id: hierarchy-ignored
+        value: 4
+        why: "That refuses B and G because Sam and Tia's role is supervisor, not support. The supervisor role is inside support, so `principal in Role::\"support\"` is true for them too."
+      - id: hierarchy-both-ways
+        value: 7
+        why: "That counts E. Supervisors are in support; support staff aren't in supervisor. Membership goes up from the inner role to the outer one, never back."
+    explanation: |
+      `in` follows membership upwards: a person in `supervisor` is also in everything `supervisor` is inside.
+
+      - A: support, own store. **Allowed.**
+      - B: a supervisor is in support. **Allowed.**
+      - C: another store. Denied.
+      - D: a supervisor refunding in his own store. **Allowed.**
+      - E: Lea is in support, and support isn't inside supervisor. Denied by default.
+      - F: no permit names the warehouse. Denied by default.
+      - G: a supervisor viewing her own store's order. **Allowed.**
+      - H: a supervisor refunding in her own store. **Allowed.**
+      - I: support, own store. **Allowed.**
+
+      Six: A, B, D, G, H and I. Putting one role inside another gives the inner role everything the outer one has, which saves writing rules twice, and is worth remembering when you change the outer role.

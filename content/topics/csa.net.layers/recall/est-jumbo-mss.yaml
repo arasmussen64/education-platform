@@ -1,6 +1,6 @@
 id: est-jumbo-mss
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Two EC2 instances in the same VPC use jumbo frames, with an MTU of 9001 bytes. What MSS does a TCP connection between them get over IPv4, with no IP or TCP options? Exactly.
 unit: bytes
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   9001 − 20 − 20 = 8961. AWS's MTU page (read 2026-11-12): every instance type supports 1500, current generation types support 9001 jumbo frames, and traffic over an internet gateway, a VPN connection, or between Regions without a transit gateway is limited to 1500 (8500 over inter-Region VPC peering). So the same instance gets an MSS of 1460 for a connection to the internet.
 skills: [encapsulation-mtu]
+variants:
+  - id: b
+    prompt: |
+      Two EC2 instances sit in VPCs in different Regions, joined by VPC peering, which carries packets of up to 8500 bytes (its MTU). What MSS does a TCP connection between them get over IPv4, with no IP or TCP options? Exactly.
+    given: { mtu: 8500 }
+    answer: 8460
+    mistakes:
+      - id: ip-only
+        value: 8480
+        why: "That takes off the IPv4 header only. TCP's own 20-byte header is inside the packet too."
+      - id: internet-mss
+        value: 1460
+        why: "1460 is the MSS on a 1500-byte link. Inter-Region VPC peering carries 8500-byte packets, so the MSS is far bigger."
+    explanation: |
+      8500 − 20 − 20 = 8460. AWS's MTU page (read 2026-11-12): every instance type supports 1500, current generation types support 9001 jumbo frames, and traffic over an internet gateway, a VPN connection, or between Regions without a transit gateway is limited to 1500 (8500 over inter-Region VPC peering). So the same instance gets an MSS of 1460 for a connection to the internet.
+  - id: c
+    prompt: |
+      Two VMs share a Google Cloud network whose MTU is set to the largest it allows, 8896 bytes. What MSS does a TCP connection between them get over IPv4, with no IP or TCP options? Exactly.
+    given: { mtu: 8896 }
+    answer: 8856
+    mistakes:
+      - id: ip-only
+        value: 8876
+        why: "That takes off the IPv4 header only. TCP's own 20-byte header is inside the packet too."
+      - id: internet-mss
+        value: 1460
+        why: "1460 is the MSS on a 1500-byte link. This network carries 8896-byte packets, so the MSS is far bigger."
+    explanation: |
+      8896 − 20 − 20 = 8856. Google's VPC networks default to 1460 and allow 1300 to 8896 (Google Cloud's MTU page, read 2026-11-12). In a network left at the default, the same sum gives 1460 − 20 − 20 = 1420.

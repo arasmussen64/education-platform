@@ -25,7 +25,7 @@ def test_edit_distance():
 
 
 def test_knapsack_beats_greedy():
-    """With capacity 10, one item of weight 10 worth 60 loses to two items of weight 5 worth 35 each, and an empty list fits nothing."""
+    """One item of weight 10 worth 60 and two of weight 5 worth 35 each, at capacity 10 and at capacity 4; and an empty list."""
     knapsack = function("knapsack")
     items = [("big", 10, 60), ("left", 5, 35), ("right", 5, 35)]
     assert knapsack(items, 10) == (70, ["left", "right"])
@@ -34,6 +34,6 @@ def test_knapsack_beats_greedy():
 
 
 def test_min_coins():
-    """9, 6, 5 and 1 make 11 with two coins, not five."""
+    """Coins of 9, 6, 5 and 1 for 11; a lone coin of 2 for 3 and for 0."""
     min_coins = function("min_coins")
     assert min_coins([9, 6, 5, 1], 11) == 2 and min_coins([2], 3) == -1 and min_coins([2], 0) == 0

@@ -1,6 +1,6 @@
 id: est-gcp-vms-per-ip
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A Cloud NAT gateway uses static port allocation and gives every VM 256 ports. Each NAT address offers 64512 ports. How many VMs can one NAT address serve? Exactly.
 unit: VMs
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   With static allocation, each VM gets a fixed block of ports, so an address serves as many VMs as there are whole blocks in it: 64512 / 256 = 252. Google's page works the default the same way, "64,512 ports per address / 64 ports per VM = 1,008 VMs" (Cloud NAT's "IP addresses and ports", read 2026-11-12). More ports per VM let each VM hold more connections to one destination and fit fewer VMs on an address: the trade the setting makes.
 skills: [nat-sizing]
+variants:
+  - id: b
+    prompt: |
+      A Cloud NAT gateway uses static port allocation and gives every VM 128 ports. Each NAT address offers 64512 ports. How many VMs can one NAT address serve? Exactly.
+    given: { ports: 64512, per_vm: 128 }
+    answer: 504
+    mistakes:
+      - id: all-65536
+        value: 512
+        why: "That counts all 65536 port numbers. Cloud NAT doesn't use ports 0 to 1023, which leaves the 64512 the question gives."
+      - id: default-64
+        value: 1008
+        why: "That's Google's own example, with the default of 64 ports per VM. This gateway gives each VM 128, twice as many, so half as many VMs fit."
+    explanation: |
+      With static allocation, each VM gets a fixed block of ports, so an address serves as many VMs as there are whole blocks in it: 64512 / 128 = 504. Google's page works the default the same way, "64,512 ports per address / 64 ports per VM = 1,008 VMs" (Cloud NAT's "IP addresses and ports", read 2026-11-12). More ports per VM let each VM hold more connections to one destination and fit fewer VMs on an address: the trade the setting makes.
+  - id: c
+    prompt: |
+      A Cloud NAT gateway uses static port allocation and gives every VM 512 ports. Each NAT address offers 64512 ports. How many VMs can one NAT address serve? Exactly.
+    given: { ports: 64512, per_vm: 512 }
+    answer: 126
+    mistakes:
+      - id: all-65536
+        value: 128
+        why: "That counts all 65536 port numbers. Cloud NAT doesn't use ports 0 to 1023, which leaves the 64512 the question gives."
+      - id: default-64
+        value: 1008
+        why: "That's Google's own example, with the default of 64 ports per VM. This gateway gives each VM 512, eight times as many, so an eighth as many VMs fit."
+    explanation: |
+      With static allocation, each VM gets a fixed block of ports, so an address serves as many VMs as there are whole blocks in it: 64512 / 512 = 126. Google's page works the default the same way, "64,512 ports per address / 64 ports per VM = 1,008 VMs" (Cloud NAT's "IP addresses and ports", read 2026-11-12). More ports per VM let each VM hold more connections to one destination and fit fewer VMs on an address: the trade the setting makes.

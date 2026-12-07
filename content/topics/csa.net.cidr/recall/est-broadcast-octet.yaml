@@ -1,6 +1,6 @@
 id: est-broadcast-octet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A server's address is 172.16.5.200/29. What is the last number of the last address in its block? Exactly.
 unit: the last number
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   A /29 holds 2³ = 8 addresses, so blocks start on multiples of 8. 200 is a multiple of 8 (25 × 8), so the server's address happens to be its block's first, and the block runs from 200 to 207. Its last address is 172.16.5.207.
 skills: [block-math]
+variants:
+  - id: b
+    prompt: |
+      A server's address is 172.16.9.77/28. What is the last number of the last address in its block? Exactly.
+    given: { last: 77, p: 28 }
+    answer: 79
+    mistakes:
+      - id: next-start
+        value: 80
+        why: "That's the next block's first address. A block of 16 from 64 holds 64 to 79."
+      - id: last-usable
+        value: 78
+        why: "That's the last address a machine could be given in the classic count; the block's last address is one more."
+    explanation: |
+      A /28 holds 2⁴ = 16 addresses, so blocks start on multiples of 16. The multiple of 16 at or below 77 is 64 (4 × 16), so the block runs from 64 to 79. Its last address is 172.16.9.79.
+  - id: c
+    prompt: |
+      A server's address is 172.16.20.141/27. What is the last number of the last address in its block? Exactly.
+    given: { last: 141, p: 27 }
+    answer: 159
+    mistakes:
+      - id: next-start
+        value: 160
+        why: "That's the next block's first address. A block of 32 from 128 holds 128 to 159."
+      - id: last-usable
+        value: 158
+        why: "That's the last address a machine could be given in the classic count; the block's last address is one more."
+    explanation: |
+      A /27 holds 2⁵ = 32 addresses, so blocks start on multiples of 32. The multiple of 32 at or below 141 is 128 (4 × 32), so the block runs from 128 to 159. Its last address is 172.16.20.159.

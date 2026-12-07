@@ -1,6 +1,6 @@
 id: est-aws-usable
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An AWS subnet is a /26. How many of its addresses can you give to instances? Exactly.
 unit: addresses
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   A /26 holds 2⁶ = 64 addresses. AWS keeps 5: the network address, `.1` for the VPC's router, `.2` for its DNS server, `.3` for future use, and the last address. 64 − 5 = 59. Azure keeps 5 too; Google Cloud keeps 4. In a small subnet that's a lot: a /28's 16 addresses leave 11 on AWS.
 skills: [block-math, private-and-reserved]
+variants:
+  - id: b
+    prompt: |
+      An AWS subnet is a /24. How many of its addresses can you give to instances? Exactly.
+    given: { p: 24 }
+    answer: 251
+    mistakes:
+      - id: classic-two
+        value: 254
+        why: "That keeps back only the first and last addresses, the classic count. AWS keeps 5 of every subnet."
+      - id: google-four
+        value: 252
+        why: "That's Google Cloud's rule, 4 kept back. AWS keeps 5."
+      - id: all-of-them
+        value: 256
+        why: "That's every address in the block. AWS keeps 5 of them back, whatever the subnet's size."
+    explanation: |
+      A /24 holds 2⁸ = 256 addresses. AWS keeps 5: the network address, `.1` for the VPC's router, `.2` for its DNS server, `.3` for future use, and the last address. 256 − 5 = 251. Azure keeps 5 too; Google Cloud keeps 4. In a small subnet that's a lot: a /28's 16 addresses leave 11 on AWS.
+  - id: c
+    prompt: |
+      An AWS subnet is a /22. How many of its addresses can you give to instances? Exactly.
+    given: { p: 22 }
+    answer: 1019
+    mistakes:
+      - id: classic-two
+        value: 1022
+        why: "That keeps back only the first and last addresses, the classic count. AWS keeps 5 of every subnet."
+      - id: google-four
+        value: 1020
+        why: "That's Google Cloud's rule, 4 kept back. AWS keeps 5."
+      - id: all-of-them
+        value: 1024
+        why: "That's every address in the block. AWS keeps 5 of them back, whatever the subnet's size."
+    explanation: |
+      A /22 holds 2¹⁰ = 1,024 addresses. AWS keeps 5: the network address, `.1` for the VPC's router, `.2` for its DNS server, `.3` for future use, and the last address. 1,024 − 5 = 1,019. Azure keeps 5 too; Google Cloud keeps 4. In a small subnet that's a lot: a /28's 16 addresses leave 11 on AWS.

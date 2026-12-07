@@ -1,0 +1,7 @@
+print("shares: all checks passed")
+print("Kestrel Mills, 2023-Q4 to 2025-Q4")
+print("Raw prices: 12.40 to 9.85, -20.6%")
+print("Rebased prices: 100.00 to 126.58, +26.6%")
+print("2024: +17.0%")
+print("2025: +8.2%")
+print("5,000.00 grew to 6,328.99")

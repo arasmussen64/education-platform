@@ -12,7 +12,7 @@ def test_the_output():
 
 
 def test_dense_by_hand():
-    """A hand-set layer gives X @ W + b for a batch, and parameters() is [W, b]."""
+    """A hand-set layer of 3 inputs and 2 units gives the right output for a batch of two rows, and parameters() is [W, b]."""
     Dense = function("Dense")
     layer = Dense(3, 2)
     layer.W, layer.b = np.array([[1.0, -1.0], [0.0, 2.0], [0.5, 0.5]]), np.array([-0.5, 0.0])

@@ -1,6 +1,6 @@
 id: est-52s-in-48
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A company splits its /48 into one /52 for each of its regions. How many regions can it number this way? Exactly.
 unit: regions
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   52 − 48 = 4 bits number the regions, and 2⁴ = 16. Four bits are exactly one hex digit, so the regions are the first digit of the fourth group, `0` to `f`: region 3's /52 of `2001:db8:abcd::/48` is `2001:db8:abcd:3000::/52`. Plans keep their fields on these 4-bit (nibble) boundaries so a person can read the region off the address.
 skills: [v6-plan]
+variants:
+  - id: b
+    prompt: |
+      A company splits its /44 into one /52 for each of its regions. How many regions can it number this way? Exactly.
+    given: { site: 44, region: 52 }
+    answer: 256
+    mistakes:
+      - id: bits-not-regions
+        value: 8
+        why: "That's the number of bits between the two prefixes. 8 bits make 2 to the 8th values."
+      - id: subnets-in-a-region
+        value: 4096
+        why: "That's how many /64 subnets one region's /52 holds. The question asks how many /52s fit in the /44."
+    explanation: |
+      52 − 44 = 8 bits number the regions, and 2⁸ = 256. Eight bits are exactly two hex digits, so the regions are the last digit of the third group and the first of the fourth, `00` to `ff`: region 3a's /52 of `2001:db8:abc0::/44` is `2001:db8:abc3:a000::/52`. Plans keep their fields on these 4-bit (nibble) boundaries so a person can read the region off the address.
+  - id: c
+    prompt: |
+      A company splits its /36 into one /48 for each of its regions. How many regions can it number this way? Exactly.
+    given: { site: 36, region: 48 }
+    answer: 4096
+    mistakes:
+      - id: bits-not-regions
+        value: 12
+        why: "That's the number of bits between the two prefixes. 12 bits make 2 to the 12th values."
+      - id: subnets-in-a-region
+        value: 65536
+        why: "That's how many /64 subnets one region's /48 holds. The question asks how many /48s fit in the /36."
+    explanation: |
+      48 − 36 = 12 bits number the regions, and 2¹² = 4,096. Twelve bits are exactly three hex digits, so the regions are the last three digits of the third group, `000` to `fff`: region 5c2's /48 of `2001:db8:a000::/36` is `2001:db8:a5c2::/48`. Plans keep their fields on these 4-bit (nibble) boundaries so a person can read the region off the address.

@@ -1,6 +1,6 @@
 id: est-smallest-idle
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An app's database connection crosses an Azure NAT gateway (TCP idle timeout 4 minutes), then a firewall appliance that forgets a flow after 300 seconds of quiet, and arrives at a database in another network whose firewall keeps tracking a flow while it sends at least one packet every 10 minutes. The keepalive's probes must come sooner than every one of them forgets: below how many seconds must the idle time before the first probe be? Exactly.
 unit: seconds
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The timers are 240 seconds (4 minutes), 300 seconds and 600 seconds (10 minutes), and a quiet connection is cut by the first box to forget it, so probes must start below 240 seconds, the smallest. The gap between probes must be below it too: after an answered probe, Linux waits the interval before it checks again. AWS's blog suggests 240 seconds for its 350-second timers; behind an Azure NAT gateway's 4 minutes you'd want comfortably less, 180 say.
 skills: [idle-cuts]
+variants:
+  - id: b
+    prompt: |
+      An app's database connection crosses an Azure NAT gateway (TCP idle timeout set to 5 minutes), then a firewall appliance that forgets a flow after 600 seconds of quiet, and arrives at a database in another network whose firewall keeps tracking a flow while it sends at least one packet every 15 minutes. The keepalive's probes must come sooner than every one of them forgets: below how many seconds must the idle time before the first probe be? Exactly.
+    given: { nat: 5, appliance: 600, far: 15 }
+    answer: 300
+    mistakes:
+      - id: largest
+        value: 900
+        why: "That's the longest timer. Every box on the path must keep the connection, so the shortest timer decides."
+      - id: minutes
+        value: 5
+        why: "That's the answer in minutes. The question asks for seconds."
+    explanation: |
+      The timers are 300 seconds (5 minutes), 600 seconds and 900 seconds (15 minutes), and a quiet connection is cut by the first box to forget it, so probes must start below 300 seconds, the smallest. The gap between probes must be below it too: after an answered probe, Linux waits the interval before it checks again. AWS's blog suggests 240 seconds for its 350-second timers; behind this gateway's 5 minutes you'd want comfortably less, 240 say. An Azure NAT gateway's timeout is 4 minutes unless it's changed, and can be set as high as 120.
+  - id: c
+    prompt: |
+      An app's database connection crosses an Azure NAT gateway (TCP idle timeout set to 8 minutes), then a firewall appliance that forgets a flow after 900 seconds of quiet, and arrives at a database in another network whose firewall keeps tracking a flow while it sends at least one packet every 20 minutes. The keepalive's probes must come sooner than every one of them forgets: below how many seconds must the idle time before the first probe be? Exactly.
+    given: { nat: 8, appliance: 900, far: 20 }
+    answer: 480
+    mistakes:
+      - id: largest
+        value: 1200
+        why: "That's the longest timer. Every box on the path must keep the connection, so the shortest timer decides."
+      - id: minutes
+        value: 8
+        why: "That's the answer in minutes. The question asks for seconds."
+    explanation: |
+      The timers are 480 seconds (8 minutes), 900 seconds and 1200 seconds (20 minutes), and a quiet connection is cut by the first box to forget it, so probes must start below 480 seconds, the smallest. The gap between probes must be below it too: after an answered probe, Linux waits the interval before it checks again. AWS's blog suggests 240 seconds for its 350-second timers; behind this gateway's 8 minutes you'd want comfortably less, 400 say. An Azure NAT gateway's timeout is 4 minutes unless it's changed, and can be set as high as 120.

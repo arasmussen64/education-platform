@@ -12,7 +12,7 @@ def test_the_output():
 
 
 def test_strides_and_offsets_against_numpy():
-    """Strides match NumPy for four shapes and three dtypes, and the offset of an element is its stride-weighted index."""
+    """Strides match NumPy for four shapes and three dtypes, and so does the byte offset of each array's last element."""
     c_strides = function("c_strides")
     byte_offset = function("byte_offset")
     for shape in ((7,), (3, 4), (2, 3, 4), (2, 3, 4, 5)):

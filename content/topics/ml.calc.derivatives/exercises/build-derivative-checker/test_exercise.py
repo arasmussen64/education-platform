@@ -30,7 +30,7 @@ def test_sigmoid_pair():
 
 
 def test_relu_pair():
-    """relu keeps positives and zeroes negatives; d_relu is 1.0 on the right and 0.0 on the left."""
+    """relu is right for [-1, 0, 2.5], and d_relu for [-1, -0.1, 0.1, 2], as floats."""
     relu = function("relu")
     d_relu = function("d_relu")
     assert relu(np.array([-1.0, 0.0, 2.5])).tolist() == [0.0, 0.0, 2.5]
@@ -39,7 +39,7 @@ def test_relu_pair():
 
 
 def test_max_error_is_the_largest_gap():
-    """With a rule that is wrong by exactly x, the max error over 0, 1, 2 is 2 (not the mean, 1)."""
+    """With a rule that is wrong by exactly x, the max error over 0, 1, 2 is 2."""
     max_error = function("max_error")
     xs = np.array([0.0, 1.0, 2.0])
     assert max_error(lambda x: x**2, lambda x: 2 * x, xs) < 1e-6

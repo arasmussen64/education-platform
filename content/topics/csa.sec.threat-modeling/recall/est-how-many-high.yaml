@@ -1,6 +1,6 @@
 id: est-how-many-high
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A model rates likelihood and impact from 1 to 3, a risk is likelihood times impact, and a risk of 6 or more is high. Its four threats are rated, likelihood then impact: 3 and 3, 3 and 2, 2 and 2, 1 and 3. How many of the four are high? Exactly.
 unit: threats
@@ -23,3 +23,36 @@ explanation: |
 
   The last threat is the one to look at twice: its impact is the worst there is, and its risk is 3 because it is rated very unlikely. If that likelihood is wrong, a 9 has been filed as a 3.
 skills: [rank-risks]
+variants:
+  - id: b
+    prompt: |
+      A model rates likelihood and impact from 1 to 3, a risk is likelihood times impact, and a risk of 6 or more is high. Its four threats are rated, likelihood then impact: 2 and 3, 3 and 3, 3 and 2, 1 and 3. How many of the four are high? Exactly.
+    given: { l1: 2, i1: 3, l2: 3, i2: 3, l3: 3, i3: 2, l4: 1, i4: 3, high: 6 }
+    answer: 3
+    mistakes:
+      - id: six-left-out
+        value: 1
+        why: "That counts only the 9. \"6 or more\" includes 6, so the two threats that come to 6, rated 2 and 3 and 3 and 2, are high too."
+      - id: any-three
+        value: 4
+        why: "That counts every threat with a 3 in it. A 3 on one scale isn't high by itself: 1 times 3 is 3."
+    explanation: |
+      The four risks are 6, 9, 6 and 3. Three are 6 or more: the 9 and the two 6s. Those three go on the model's `top` line, highest first, and each needs a control. The 3 needs a control or a written decision to accept it.
+
+      The last threat is the one to look at twice: its impact is the worst there is, and its risk is 3 because it is rated very unlikely. If that likelihood is wrong, a 9 has been filed as a 3.
+  - id: c
+    prompt: |
+      A model rates likelihood and impact from 1 to 3, a risk is likelihood times impact, and a risk of 6 or more is high. Its four threats are rated, likelihood then impact: 2 and 2, 3 and 2, 1 and 2, 1 and 3. How many of the four are high? Exactly.
+    given: { l1: 2, i1: 2, l2: 3, i2: 2, l3: 1, i3: 2, l4: 1, i4: 3, high: 6 }
+    answer: 1
+    mistakes:
+      - id: six-left-out
+        value: 0
+        why: "That counts only risks above 6, and this model has none. \"6 or more\" includes 6, so the threat rated 3 and 2 is high."
+      - id: any-three
+        value: 2
+        why: "That counts every threat with a 3 in it. A 3 on one scale isn't high by itself: 1 times 3 is 3."
+    explanation: |
+      The four risks are 4, 6, 2 and 3. One is 6 or more: the 6. It goes on the model's `top` line, and it needs a control. The 4, the 2 and the 3 need a control or a written decision to accept them.
+
+      The last threat is the one to look at twice: its impact is the worst there is, and its risk is 3 because it is rated very unlikely. If that likelihood is wrong, a 9 has been filed as a 3.

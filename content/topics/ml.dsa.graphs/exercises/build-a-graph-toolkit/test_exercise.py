@@ -25,7 +25,7 @@ def test_hops_on_a_grid():
 
 
 def test_cheapest_takes_the_detour():
-    """A direct road of 10 loses to a detour of 2 + 3 + 4, and an unreachable goal gives None."""
+    """On one-way roads S to T 10, S to A 2, A to B 3 and B to T 4, the cheapest path from S to T costs 9; an unreachable goal gives None."""
     cheapest_path = function("cheapest_path")
     roads = {"S": {"T": 10, "A": 2}, "A": {"B": 3}, "B": {"T": 4}, "T": {}, "X": {}}
     assert cheapest_path(roads, "S", "T") == (9, ["S", "A", "B", "T"])
