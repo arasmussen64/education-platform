@@ -1,6 +1,6 @@
 id: est-azure-snat-ports
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An Azure NAT gateway has 4 public IPv4 addresses. How many SNAT ports does it have in all, for TCP? Exactly.
 unit: ports
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   "Each public IP address for a NAT gateway provides 64,512 SNAT ports" (Azure's "NAT Gateway Resource" page, read 2026-11-12), so 4 × 64512 = 258048, shared on demand by every VM in the subnets the gateway serves. TCP and UDP have separate inventories of the same size. The same page gives a second number to keep beside it: up to 50,000 concurrent connections per public address to the same destination endpoint. A gateway takes up to 16 public IPv4 addresses.
 skills: [nat-sizing]
+variants:
+  - id: b
+    prompt: |
+      An Azure NAT gateway has 2 public IPv4 addresses. How many SNAT ports does it have in all, for TCP? Exactly.
+    given: { ips: 2 }
+    answer: 129024
+    mistakes:
+      - id: all-65536
+        value: 131072
+        why: "That counts all 65536 port numbers on each address. Azure's NAT gateway gives 64512 SNAT ports per public address: ports 0 to 1023 aren't used."
+      - id: one-address
+        value: 64512
+        why: "That's one address's ports. Each of the 2 public addresses adds its own 64512."
+    explanation: |
+      "Each public IP address for a NAT gateway provides 64,512 SNAT ports" (Azure's "NAT Gateway Resource" page, read 2026-11-12), so 2 × 64512 = 129024, shared on demand by every VM in the subnets the gateway serves. TCP and UDP have separate inventories of the same size. The same page gives a second number to keep beside it: up to 50,000 concurrent connections per public address to the same destination endpoint. A gateway takes up to 16 public IPv4 addresses.
+  - id: c
+    prompt: |
+      An Azure NAT gateway has 8 public IPv4 addresses. How many SNAT ports does it have in all, for TCP? Exactly.
+    given: { ips: 8 }
+    answer: 516096
+    mistakes:
+      - id: all-65536
+        value: 524288
+        why: "That counts all 65536 port numbers on each address. Azure's NAT gateway gives 64512 SNAT ports per public address: ports 0 to 1023 aren't used."
+      - id: one-address
+        value: 64512
+        why: "That's one address's ports. Each of the 8 public addresses adds its own 64512."
+    explanation: |
+      "Each public IP address for a NAT gateway provides 64,512 SNAT ports" (Azure's "NAT Gateway Resource" page, read 2026-11-12), so 8 × 64512 = 516096, shared on demand by every VM in the subnets the gateway serves. TCP and UDP have separate inventories of the same size. The same page gives a second number to keep beside it: up to 50,000 concurrent connections per public address to the same destination endpoint. A gateway takes up to 16 public IPv4 addresses.

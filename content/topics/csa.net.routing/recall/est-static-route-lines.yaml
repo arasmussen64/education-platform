@@ -1,6 +1,6 @@
 id: est-static-route-lines
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The shop grows to 9 sites, each with one router and one network of its own, joined so that every router has two ways to reach every other site. Everything is routed with static routes: each router gets 2 `ip route` lines for each of the other sites, a route and a floating backup. How many `ip route` lines is that across all the routers together? Exactly.
 unit: lines
@@ -26,3 +26,42 @@ explanation: |
 
   The number grows with the square of the sites, and every line is typed by a person. A tenth site means 18 lines on its new router and 2 more on each of the other 9, 36 lines on 10 routers, and one wrong next hop among them is a black hole. That is the point where a routing protocol pays for itself: each router announces its own network once and the others work out the routes, and the backups, themselves. A handful of routes that never change is what static routing suits.
 skills: [static-or-dynamic]
+variants:
+  - id: b
+    prompt: |
+      The shop grows to 12 sites, each with one router and one network of its own, joined so that every router has two ways to reach every other site. Everything is routed with static routes: each router gets 2 `ip route` lines for each of the other sites, a route and a floating backup. How many `ip route` lines is that across all the routers together? Exactly.
+    given: { sites: 12, per_site: 2 }
+    answer: 264
+    mistakes:
+      - id: own-site-too
+        value: 288
+        why: "That gives each router lines for all 12 sites, its own among them. A router needs no static route for its own network: the connected route is there by itself. So each router has lines for the 11 other sites."
+      - id: no-backups
+        value: 132
+        why: "That's one line for each other site on every router: the routes without their floating backups. Each other site takes 2 lines, a route and a backup."
+      - id: one-router
+        value: 22
+        why: "That's the lines on one router. The question asks for all 12 routers together."
+    explanation: |
+      Each router has lines for the 11 other sites (its own network needs none: a connected route appears by itself), 2 for each, so 22 lines a router, and 12 routers make 264. The walkthrough's three routers were the same sum with small numbers: 3 routers, 2 other sites each, 2 lines a site, 12 lines.
+
+      The number grows with the square of the sites, and every line is typed by a person. A thirteenth site means 24 lines on its new router and 2 more on each of the other 12, 48 lines on 13 routers, and one wrong next hop among them is a black hole. That is the point where a routing protocol pays for itself: each router announces its own network once and the others work out the routes, and the backups, themselves. A handful of routes that never change is what static routing suits.
+  - id: c
+    prompt: |
+      The shop grows to 6 sites, each with one router and one network of its own, joined so that every router has two ways to reach every other site. Everything is routed with static routes: each router gets 2 `ip route` lines for each of the other sites, a route and a floating backup. How many `ip route` lines is that across all the routers together? Exactly.
+    given: { sites: 6, per_site: 2 }
+    answer: 60
+    mistakes:
+      - id: own-site-too
+        value: 72
+        why: "That gives each router lines for all 6 sites, its own among them. A router needs no static route for its own network: the connected route is there by itself. So each router has lines for the 5 other sites."
+      - id: no-backups
+        value: 30
+        why: "That's one line for each other site on every router: the routes without their floating backups. Each other site takes 2 lines, a route and a backup."
+      - id: one-router
+        value: 10
+        why: "That's the lines on one router. The question asks for all 6 routers together."
+    explanation: |
+      Each router has lines for the 5 other sites (its own network needs none: a connected route appears by itself), 2 for each, so 10 lines a router, and 6 routers make 60. The walkthrough's three routers were the same sum with small numbers: 3 routers, 2 other sites each, 2 lines a site, 12 lines.
+
+      The number grows with the square of the sites, and every line is typed by a person. A seventh site means 12 lines on its new router and 2 more on each of the other 6, 24 lines on 7 routers, and one wrong next hop among them is a black hole. That is the point where a routing protocol pays for itself: each router announces its own network once and the others work out the routes, and the backups, themselves. A handful of routes that never change is what static routing suits.

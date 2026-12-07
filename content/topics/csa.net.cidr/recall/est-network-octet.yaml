@@ -1,6 +1,6 @@
 id: est-network-octet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A VM has the address 10.44.9.150/26. What is the last number of its block's network address, the block's first address? Exactly.
 unit: the last number
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   A /26's mask is `255.255.255.192`, so the interesting octet is the last, and the block size there is 256 − 192 = 64. Blocks start at 0, 64, 128 and 192; 150 is in the one from 128 to 191. The block is 10.44.9.128/26. The rule: divide by the block size, keep the whole part, multiply back.
 skills: [block-math]
+variants:
+  - id: b
+    prompt: |
+      A VM has the address 10.12.3.110/27. What is the last number of its block's network address, the block's first address? Exactly.
+    given: { last: 110, p: 27 }
+    answer: 96
+    mistakes:
+      - id: the-address
+        value: 110
+        why: "That's the VM's own address. The network address has every host bit cleared, so it is the block's start, a multiple of the block size."
+      - id: rounded-up
+        value: 128
+        why: "That's the next block's start. The block an address is in starts at the multiple of 32 at or below it, not above."
+      - id: the-block-size
+        value: 32
+        why: "32 is the block size, and 32 to 63 is a block, but 110 isn't in it. The multiples of 32 are 0, 32, 64, 96, 128, 160, 192, 224, and 110 lies between 96 and 127."
+    explanation: |
+      A /27's mask is `255.255.255.224`, so the interesting octet is the last, and the block size there is 256 − 224 = 32. Blocks start at 0, 32, 64, 96, 128, 160, 192 and 224; 110 is in the one from 96 to 127. The block is 10.12.3.96/27. The rule: divide by the block size, keep the whole part, multiply back.
+  - id: c
+    prompt: |
+      A VM has the address 10.80.2.75/28. What is the last number of its block's network address, the block's first address? Exactly.
+    given: { last: 75, p: 28 }
+    answer: 64
+    mistakes:
+      - id: the-address
+        value: 75
+        why: "That's the VM's own address. The network address has every host bit cleared, so it is the block's start, a multiple of the block size."
+      - id: rounded-up
+        value: 80
+        why: "That's the next block's start. The block an address is in starts at the multiple of 16 at or below it, not above."
+      - id: the-block-size
+        value: 16
+        why: "16 is the block size, and 16 to 31 is a block, but 75 isn't in it. The multiples of 16 are 0, 16, 32, 48, 64, 80 and so on, and 75 lies between 64 and 79."
+    explanation: |
+      A /28's mask is `255.255.255.240`, so the interesting octet is the last, and the block size there is 256 − 240 = 16. Blocks start at every multiple of 16 (0, 16, 32, 48, 64, 80 and so on); 75 is in the one from 64 to 79. The block is 10.80.2.64/28. The rule: divide by the block size, keep the whole part, multiply back.

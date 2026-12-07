@@ -1,6 +1,6 @@
 id: est-summary-prefix
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   These 4 subnets are to be advertised as one route that covers exactly them and nothing else: 172.20.12.0/24, 172.20.13.0/24, 172.20.14.0/24 and 172.20.15.0/24. What prefix length is that route? Exactly.
 unit: "bits: the N in /N"
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   Each bit taken off the prefix doubles the block: a /23 is two /24s, a /22 four. These four start at 12, a multiple of 4, so together they are exactly 172.20.12.0/22 (12 to 15). Had they started at 13, no single /22 would cover exactly them, and the route would take in a neighbour too.
 skills: [split-and-summarise]
+variants:
+  - id: b
+    prompt: |
+      These 4 subnets are to be advertised as one route that covers exactly them and nothing else: 10.8.0.0/16, 10.9.0.0/16, 10.10.0.0/16 and 10.11.0.0/16. What prefix length is that route? Exactly.
+    given: { p: 16, count: 4 }
+    answer: 14
+    mistakes:
+      - id: subtracted-the-count
+        value: 12
+        why: "That takes 4 bits away, which covers 16 /16s. Four /16s are 2², so the summary is 2 bits shorter."
+      - id: one-bit
+        value: 15
+        why: "A /15 covers only two /16s. Four need two more doublings, a /14."
+    explanation: |
+      Each bit taken off the prefix doubles the block: a /15 is two /16s, a /14 four. These four start at 8, a multiple of 4, so together they are exactly 10.8.0.0/14 (8 to 11). Had they started at 9, no single /14 would cover exactly them, and the route would take in a neighbour too.
+  - id: c
+    prompt: |
+      These 4 subnets are to be advertised as one route that covers exactly them and nothing else: 192.168.9.64/28, 192.168.9.80/28, 192.168.9.96/28 and 192.168.9.112/28. What prefix length is that route? Exactly.
+    given: { p: 28, count: 4 }
+    answer: 26
+    mistakes:
+      - id: subtracted-the-count
+        value: 24
+        why: "That takes 4 bits away, which covers 16 /28s. Four /28s are 2², so the summary is 2 bits shorter."
+      - id: one-bit
+        value: 27
+        why: "A /27 covers only two /28s. Four need two more doublings, a /26."
+    explanation: |
+      Each bit taken off the prefix doubles the block: a /27 is two /28s, a /26 four. These four start at 64, a multiple of 64, so together they are exactly 192.168.9.64/26 (64 to 127). Had they started at 80, no single /26 would cover exactly them, and the route would take in a neighbour too.

@@ -1,6 +1,6 @@
 id: est-vpc-usable
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An AWS VPC of /16 is split entirely into /20 subnets. How many addresses can instances use across all of them? Exactly.
 unit: addresses
@@ -26,3 +26,38 @@ mistakes:
 explanation: |
   A /16 holds 2⁴ = 16 /20s, each of 4,096 addresses. AWS keeps 5 of every subnet, so each gives 4,091 and the VPC 16 × 4,091 = 65,456: 80 fewer than its 65,536. More, smaller subnets lose more: split into /24s, the same VPC would lose 256 × 5 = 1,280. AWS's default VPC is built from the same sizes: 172.31.0.0/16, with a /20 default subnet in each zone of its region.
 skills: [split-and-summarise, block-math]
+variants:
+  - id: b
+    prompt: |
+      An AWS VPC of /20 is split entirely into /24 subnets. How many addresses can instances use across all of them? Exactly.
+    given: { vpc: 20, sub: 24 }
+    answer: 4016
+    mistakes:
+      - id: all-of-them
+        value: 4096
+        why: "That's every address in the VPC. AWS keeps 5 of every subnet, and there are 16 subnets."
+      - id: five-once
+        value: 4091
+        why: "That keeps 5 back once, for the whole VPC. AWS keeps 5 in every subnet, so 16 subnets lose 80."
+      - id: classic-two
+        value: 4064
+        why: "That keeps back 2 per subnet, the classic count. AWS keeps 5."
+    explanation: |
+      A /20 holds 2⁴ = 16 /24s, each of 256 addresses. AWS keeps 5 of every subnet, so each gives 251 and the VPC 16 × 251 = 4,016: 80 fewer than its 4,096. More, smaller subnets lose more: split into /26s, the same VPC would lose 64 × 5 = 320.
+  - id: c
+    prompt: |
+      An AWS VPC of /16 is split entirely into /22 subnets. How many addresses can instances use across all of them? Exactly.
+    given: { vpc: 16, sub: 22 }
+    answer: 65216
+    mistakes:
+      - id: all-of-them
+        value: 65536
+        why: "That's every address in the VPC. AWS keeps 5 of every subnet, and there are 64 subnets."
+      - id: five-once
+        value: 65531
+        why: "That keeps 5 back once, for the whole VPC. AWS keeps 5 in every subnet, so 64 subnets lose 320."
+      - id: classic-two
+        value: 65408
+        why: "That keeps back 2 per subnet, the classic count. AWS keeps 5."
+    explanation: |
+      A /16 holds 2⁶ = 64 /22s, each of 1,024 addresses. AWS keeps 5 of every subnet, so each gives 1,019 and the VPC 64 × 1,019 = 65,216: 320 fewer than its 65,536. More, smaller subnets lose more: split into /24s, the same VPC would lose 256 × 5 = 1,280.

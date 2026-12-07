@@ -1,6 +1,6 @@
 id: est-gcp-nat-ips-fleet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fleet of 1520 VMs sits behind one Cloud NAT gateway with static port allocation, at 128 ports per VM. How many NAT addresses does the gateway need, at least? Exactly.
 unit: NAT addresses
@@ -18,3 +18,26 @@ mistakes:
 explanation: |
   Each address holds 64512 / 128 = 504 blocks of 128 ports, so it serves 504 VMs. 1520 / 504 = 3.02, rounded up to 4 addresses. Counting ports gives the same answer: the fleet needs 1520 × 128 = 194560 ports, and three addresses hold only 3 × 64512 = 193536, so the last 8 VMs need a fourth address. A fleet that just tips over a multiple of 504 pays for a whole address more. Cloud NAT charges $0.005 an hour for each external address it uses (its pricing page, read 2026-11-12).
 skills: [nat-sizing]
+variants:
+  - id: b
+    prompt: |
+      A fleet of 2030 VMs sits behind one Cloud NAT gateway with static port allocation, at 64 ports per VM. How many NAT addresses does the gateway need, at least? Exactly.
+    given: { vms: 2030, per_vm: 64 }
+    answer: 3
+    mistakes:
+      - id: all-65536-or-rounded-down
+        value: 2
+        why: "Two addresses aren't enough. Each NAT address has 64512 usable ports (0 to 1023 aren't used), so it serves 64512 / 64 = 1008 VMs, and two serve only 2016 of the 2030. Counting 65536 ports per address, or rounding 2030 / 1008 down, both give 2."
+    explanation: |
+      Each address holds 64512 / 64 = 1008 blocks of 64 ports, so it serves 1008 VMs. 2030 / 1008 = 2.01, rounded up to 3 addresses. Counting ports gives the same answer: the fleet needs 2030 × 64 = 129920 ports, and two addresses hold only 2 × 64512 = 129024, so the last 14 VMs need a third address. A fleet that just tips over a multiple of 1008 pays for a whole address more. Cloud NAT charges $0.005 an hour for each external address it uses (its pricing page, read 2026-11-12).
+  - id: c
+    prompt: |
+      A fleet of 1270 VMs sits behind one Cloud NAT gateway with static port allocation, at 256 ports per VM. How many NAT addresses does the gateway need, at least? Exactly.
+    given: { vms: 1270, per_vm: 256 }
+    answer: 6
+    mistakes:
+      - id: all-65536-or-rounded-down
+        value: 5
+        why: "Five addresses aren't enough. Each NAT address has 64512 usable ports (0 to 1023 aren't used), so it serves 64512 / 256 = 252 VMs, and five serve only 1260 of the 1270. Counting 65536 ports per address, or rounding 1270 / 252 down, both give 5."
+    explanation: |
+      Each address holds 64512 / 256 = 252 blocks of 256 ports, so it serves 252 VMs. 1270 / 252 = 5.04, rounded up to 6 addresses. Counting ports gives the same answer: the fleet needs 1270 × 256 = 325120 ports, and five addresses hold only 5 × 64512 = 322560, so the last 10 VMs need a sixth address. A fleet that just tips over a multiple of 252 pays for a whole address more. Cloud NAT charges $0.005 an hour for each external address it uses (its pricing page, read 2026-11-12).

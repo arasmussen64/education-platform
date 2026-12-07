@@ -1,6 +1,6 @@
 id: est-wildcard-octet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The wildcard mask is the mask with every bit flipped, as `ipcalc` prints it and some firewalls ask for it. A /22's wildcard is `0.0.?.255`. What is the third number? Exactly.
 unit: the wildcard's third number
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   A /22 mask is `255.255.252.0`: the third octet is `11111100`. Flipped, that's `00000011`, which is 3, and the wildcard is `0.0.3.255`. A mask octet and its wildcard octet always add up to 255. OR an address with the wildcard and you get its block's last address.
 skills: [binary-and-masks]
+variants:
+  - id: b
+    prompt: |
+      The wildcard mask is the mask with every bit flipped, as `ipcalc` prints it and some firewalls ask for it. A /20's wildcard is `0.0.?.255`. What is the third number? Exactly.
+    given: { p: 20 }
+    answer: 15
+    mistakes:
+      - id: block-size
+        value: 16
+        why: "That's the block size in the third number. The wildcard sets every host bit, so it's one less than the size, the biggest number those bits can make."
+      - id: the-mask
+        value: 240
+        why: "That's the mask's own third number. The wildcard is its opposite, every bit flipped, so the two always add up to 255."
+    explanation: |
+      A /20 mask is `255.255.240.0`: the third octet is `11110000`. Flipped, that's `00001111`, which is 15, and the wildcard is `0.0.15.255`. A mask octet and its wildcard octet always add up to 255. OR an address with the wildcard and you get its block's last address.
+  - id: c
+    prompt: |
+      The wildcard mask is the mask with every bit flipped, as `ipcalc` prints it and some firewalls ask for it. A /21's wildcard is `0.0.?.255`. What is the third number? Exactly.
+    given: { p: 21 }
+    answer: 7
+    mistakes:
+      - id: block-size
+        value: 8
+        why: "That's the block size in the third number. The wildcard sets every host bit, so it's one less than the size, the biggest number those bits can make."
+      - id: the-mask
+        value: 248
+        why: "That's the mask's own third number. The wildcard is its opposite, every bit flipped, so the two always add up to 255."
+    explanation: |
+      A /21 mask is `255.255.248.0`: the third octet is `11111000`. Flipped, that's `00000111`, which is 7, and the wildcard is `0.0.7.255`. A mask octet and its wildcard octet always add up to 255. OR an address with the wildcard and you get its block's last address.

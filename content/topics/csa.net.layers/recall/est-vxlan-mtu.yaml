@@ -1,6 +1,6 @@
 id: est-vxlan-mtu
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   VXLAN carries a whole Ethernet frame (with its 14-byte header) inside UDP (an 8-byte header), with an 8-byte VXLAN header between them, in a new 20-byte IPv4 packet. Over a network whose MTU is 1500 bytes, what is the largest packet the overlay can carry inside (its MTU)? Exactly.
 unit: bytes
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   1500 − 14 − 8 − 8 − 20 = 1450 bytes, which is exactly what Linux gives a new VXLAN interface over a 1500-byte link. The underlay is the real network the outer packets cross; the overlay is the network inside the tunnels. Underlays in data centres often use jumbo frames so the overlay can keep 1500.
 skills: [encapsulation-mtu]
+variants:
+  - id: b
+    prompt: |
+      VXLAN carries a whole Ethernet frame (with its 14-byte header) inside UDP (an 8-byte header), with an 8-byte VXLAN header between them, in a new 20-byte IPv4 packet. Over a network whose MTU is 9000 bytes, what is the largest packet the overlay can carry inside (its MTU)? Exactly.
+    given: { mtu: 9000, eth: 14, udp: 8, vxlan: 8, ip: 20 }
+    answer: 8950
+    mistakes:
+      - id: forgot-inner-ethernet
+        value: 8964
+        why: "VXLAN carries the inner packet's whole Ethernet frame, so its 14-byte header comes out of the room too."
+      - id: udp-and-ip-only
+        value: 8972
+        why: "That leaves out the VXLAN header and the inner Ethernet header, 22 bytes between them."
+      - id: added
+        value: 9050
+        why: "The headers are added to each packet on the underlying network, so the room left inside is smaller, not bigger."
+    explanation: |
+      9000 − 14 − 8 − 8 − 20 = 8950 bytes. Over a 1500-byte link the same sum gives 1450, which is exactly what Linux gives a new VXLAN interface there. The underlay is the real network the outer packets cross; the overlay is the network inside the tunnels. This underlay uses jumbo frames, as underlays in data centres often do, so the overlay can keep 1500 with room to spare.
+  - id: c
+    prompt: |
+      VXLAN carries a whole Ethernet frame (with its 14-byte header) inside UDP (an 8-byte header), with an 8-byte VXLAN header between them, in a new 20-byte IPv4 packet. Over a network whose MTU is 1600 bytes, what is the largest packet the overlay can carry inside (its MTU)? Exactly.
+    given: { mtu: 1600, eth: 14, udp: 8, vxlan: 8, ip: 20 }
+    answer: 1550
+    mistakes:
+      - id: forgot-inner-ethernet
+        value: 1564
+        why: "VXLAN carries the inner packet's whole Ethernet frame, so its 14-byte header comes out of the room too."
+      - id: udp-and-ip-only
+        value: 1572
+        why: "That leaves out the VXLAN header and the inner Ethernet header, 22 bytes between them."
+      - id: added
+        value: 1650
+        why: "The headers are added to each packet on the underlying network, so the room left inside is smaller, not bigger."
+    explanation: |
+      1600 − 14 − 8 − 8 − 20 = 1550 bytes. Over a 1500-byte link the same sum gives 1450, which is exactly what Linux gives a new VXLAN interface there. The underlay is the real network the outer packets cross; the overlay is the network inside the tunnels. An underlay raised to 1600 like this one lets the overlay keep 1500, with 50 bytes to spare; jumbo frames do the same with more room.

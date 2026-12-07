@@ -1,6 +1,6 @@
 id: est-gcp-vm-bits
 type: estimate
-rev: 1
+rev: 2
 # Google Cloud: "the interface is assigned a /96 IP address range from the
 # interface's subnet" (docs.cloud.google.com/vpc/docs/subnets, last updated
 # 2026-10-26, read 2026-11-12).
@@ -23,3 +23,32 @@ mistakes:
 explanation: |
   An IPv6 address is 128 bits, and the /96 fixes the first 96, so 128 − 96 = 32 bits are left: as many addresses as the whole of IPv4, for one network interface. Google takes each /96 from the subnet's /64 and keeps the first and last /96 of every subnet for itself. It's a different shape from AWS and Azure, where an interface is given single addresses from the subnet.
 skills: [v6-plan]
+variants:
+  - id: b
+    prompt: |
+      An AWS instance that runs containers asks for an IPv6 prefix for its network interface, and AWS gives it a /80. How many bits at the end of the address are the instance's own, to number its containers? Exactly.
+    given: { p: 80 }
+    answer: 48
+    mistakes:
+      - id: a-whole-64
+        value: 64
+        why: "That's a whole /64's interface identifier. The instance gets a /80, which fixes 80 of the 128 bits."
+      - id: the-prefix
+        value: 80
+        why: "That's the prefix, the bits fixed for the instance. The instance's own are the rest of the 128."
+    explanation: |
+      An IPv6 address is 128 bits, and the /80 fixes the first 80, so 128 − 80 = 48 bits are left: 2⁴⁸ addresses, far more than one machine's containers will ever use. AWS calls this prefix delegation: the /80 comes out of the subnet's /64, so the containers' addresses are still the subnet's.
+  - id: c
+    prompt: |
+      A lab's plan gives each container host a /112 of IPv6. How many bits at the end of the address are the host's own, to number its containers? Exactly.
+    given: { p: 112 }
+    answer: 16
+    mistakes:
+      - id: a-whole-64
+        value: 64
+        why: "That's a whole /64's interface identifier. The host gets a /112, which fixes 112 of the 128 bits."
+      - id: the-prefix
+        value: 112
+        why: "That's the prefix, the bits fixed for the host. The host's own are the rest of the 128."
+    explanation: |
+      An IPv6 address is 128 bits, and the /112 fixes the first 112, so 128 − 112 = 16 bits are left: 2¹⁶ = 65,536 addresses for one host's containers, numbered by the address's last group of four hex digits.

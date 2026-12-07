@@ -1,6 +1,6 @@
 id: est-dr-ceiling
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A receiver's SYN-ACK arrives without `wscale`, so window scaling is off for the connection, and its window field reads 65,160 bytes. The round trip is 100 ms. At most how many Mbit/s can it receive on that one connection? Within 3%.
 unit: Mbit/s
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Without scaling, the field is the window: 65,160 bytes at most in flight. One window per round trip is 65,160 × 8 = 521,280 bits every 0.1 s, so 5,212,800 bits a second, about 5.2 Mbit/s. The lab measured about 5 on its 50 Mbit/s link with scaling switched off at the receiver.
 skills: [window-math]
+variants:
+  - id: b
+    prompt: |
+      A receiver's SYN-ACK arrives without `wscale`, so window scaling is off for the connection, and its window field reads 64,240 bytes. The round trip is 50 ms. At most how many Mbit/s can it receive on that one connection? Within 3%.
+    given: { field: 64240, rtt: 50 }
+    answer: 10.2784
+    mistakes:
+      - id: megabytes
+        value: 1.2848
+        why: "That's megabytes a second. Multiply by 8 for megabits."
+      - id: seconds-not-ms
+        value: 0.0103
+        why: "That divides by 50 as if the round trip were 50 seconds. 50 ms is 0.05 s."
+    explanation: |
+      Without scaling, the field is the window: 64,240 bytes at most in flight. One window per round trip is 64,240 × 8 = 513,920 bits every 0.05 s, so 10,278,400 bits a second, about 10.3 Mbit/s. The lab's link had a round trip of 100 ms, and measured about 5 Mbit/s with scaling switched off at the receiver.
+  - id: c
+    prompt: |
+      A receiver's SYN-ACK arrives without `wscale`, so window scaling is off for the connection, and its window field reads 65,160 bytes. The round trip is 200 ms. At most how many Mbit/s can it receive on that one connection? Within 3%.
+    given: { field: 65160, rtt: 200 }
+    answer: 2.6064
+    mistakes:
+      - id: megabytes
+        value: 0.3258
+        why: "That's megabytes a second. Multiply by 8 for megabits."
+      - id: seconds-not-ms
+        value: 0.0026
+        why: "That divides by 200 as if the round trip were 200 seconds. 200 ms is 0.2 s."
+    explanation: |
+      Without scaling, the field is the window: 65,160 bytes at most in flight. One window per round trip is 65,160 × 8 = 521,280 bits every 0.2 s, so 2,606,400 bits a second, about 2.6 Mbit/s. The lab's link had a round trip of 100 ms, and measured about 5 Mbit/s with scaling switched off at the receiver.
