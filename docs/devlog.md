@@ -2,6 +2,30 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 8: security headers
+
+**What changed.** `web/public/_headers`, which Cloudflare reads from the built site, sends five headers with every file. The main one is a content security policy (CSP): the list of places a page may load things from. The sign-in session is kept in the browser's storage, where any script on the page could read it, so a script from anywhere unexpected must not run.
+
+- Scripts: the site, and Pyodide from jsDelivr (`'wasm-unsafe-eval'` lets its WebAssembly start). No inline scripts and no `eval`.
+- Requests: the site, the live Supabase project (https and wss), and jsDelivr for Python's packages.
+- Styles: the site, and inline styles, which the code editor writes as it runs.
+- Pictures: any https address, because a reading copied from another site keeps its pictures' addresses (Wikipedia, OpenStax, the Python docs and others).
+- Frames: YouTube's no-cookie player only. Nobody may frame the site.
+- Also `nosniff`, a referrer policy, a permissions policy (no camera, microphone, location or payment), and `X-Frame-Options: DENY` for old browsers.
+
+**Checked on the pull request's preview** in a real browser, since no test runs against the served site: the headers arrive; the Playground runs Python (so the worker, the CDN script and WebAssembly all pass the policy); a lesson's video plays in the page; a figure draws; the database answers. The console showed nothing refused.
+
+**Tests.** `headers.test.ts` reads the file and checks it against the code: the Supabase host in `supabase/config.ts`, the Pyodide address in `python/constants.ts`, the YouTube address in `content/resources.ts`, and that scripts never get `'unsafe-inline'` or `'unsafe-eval'`.
+
+**Author notes:**
+
+- _Enforced, not report-only._ There is nowhere to send reports yet (item 7), and the preview check covered the paths that load from other hosts.
+- _The local dev server doesn't send these headers,_ so a host added in code shows up as broken only on a preview or the live site; the test is the guard.
+- _No cross-origin isolation headers (COOP and COEP)._ They would let Python be stopped without a reload (item 9) but block the YouTube player unless it's loaded another way; that belongs to item 9.
+- _Not checked on the preview:_ signing in with GitHub (it's a move to another page, which the policy doesn't govern), and a topic that imports NumPy (the same CDN as Python itself).
+
+**Next:** item 9 can drop jsDelivr from the policy once the site serves Python itself.
+
 ## 2026-12-06, item 2: figures in lessons, and the first three
 
 **What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.

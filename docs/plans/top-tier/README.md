@@ -17,7 +17,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 5   | Feedback from the known-wrong solutions                          | M      |        |
 | 6   | Load the history once and keep it; load content a topic at a time | M     |        |
 | 7   | Error reporting, and an "am I remembering?" page                 | M      |        |
-| 8   | Security headers                                                 | S      |        |
+| 8   | Security headers                                                 | S      | Done   |
 | 9   | Python: hosted by the site, loaded only where there's an editor, stopped without a reload | M | |
 | 10  | One practice question at a time                                  | M      |        |
 | 11  | Honest time estimates                                            | S      |        |
