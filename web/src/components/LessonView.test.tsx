@@ -8,7 +8,11 @@ import { AuthProvider } from '../auth/AuthProvider.tsx'
 import type { TopicContent } from '../content/types.ts'
 import { EventLogContext } from '../events/eventLogContext.ts'
 import { fakeAuth } from '../test/fakeAuth.ts'
-import { fakeContent, MCQ } from '../test/fakeContent.tsx'
+import {
+  ESTIMATE_WITH_VARIANTS,
+  fakeContent,
+  MCQ,
+} from '../test/fakeContent.tsx'
 import { recordingEventLog } from '../test/fakeEvents.ts'
 import { LessonView } from './LessonView.tsx'
 
@@ -93,6 +97,56 @@ describe('a question inside the lesson (<Check>)', () => {
     // The intro's third part, after the puzzle and a paragraph.
     expect(check).toHaveAttribute('id', 'place-lesson-3')
     expect(check).toHaveAttribute('data-place', 'place-lesson-3')
+  })
+})
+
+describe('an estimate with other numbers, asked inside the lesson', () => {
+  /** A lesson whose one question is the estimate with three sets of numbers. */
+  function EstimateLesson({ components = {} }: { components?: MDXComponents }) {
+    const Intro = components.Intro as Tag
+    const Check = components.Check as Tag
+    return (
+      <Intro>
+        <Check item={ESTIMATE_WITH_VARIANTS.id} />
+      </Intro>
+    )
+  }
+
+  it('offers "Another one" after an answer, as the practice does', async () => {
+    const base = fakeContent()
+    const content = {
+      ...base,
+      recall: {
+        ...base.recall,
+        [ESTIMATE_WITH_VARIANTS.id]: ESTIMATE_WITH_VARIANTS,
+      },
+    }
+    const { log, events } = recordingEventLog()
+    render(
+      <AuthProvider auth={fakeAuth(null)}>
+        <EventLogContext value={log}>
+          <MemoryRouter>
+            <LessonView Lesson={EstimateLesson} content={content} />
+          </MemoryRouter>
+        </EventLogContext>
+      </AuthProvider>,
+    )
+    const check = screen.getByRole('region', { name: 'Work it out' })
+    expect(within(check).getByText(/0 of 2/)).toBeInTheDocument()
+    expect(
+      within(check).queryByRole('button', { name: 'Another one' }),
+    ).toBeNull()
+    // Whichever numbers today asks with, 1 is wrong: the button comes after
+    // any answer.
+    await userEvent.type(within(check).getByRole('textbox'), '1')
+    await userEvent.click(
+      within(check).getByRole('button', { name: 'Fairly sure' }),
+    )
+    await userEvent.click(
+      within(check).getByRole('button', { name: 'Another one' }),
+    )
+    expect(within(check).getByRole('textbox')).toHaveValue('')
+    expect(events).toHaveLength(1)
   })
 })
 

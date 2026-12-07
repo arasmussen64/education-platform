@@ -188,8 +188,30 @@ function offsetOf(id: string): number {
  * answer and mistakes from the item's workings.
  */
 export function estimateOnDay(item: EstimateItem, day: string): AskedEstimate {
+  return estimateAtTurn(item, turnOnDay(item, day))
+}
+
+/**
+ * Which of an item's sets of numbers is asked on `day`, counted from 0 (the
+ * item's own numbers). An item without variants has one set, so always 0.
+ */
+export function turnOnDay(item: EstimateItem, day: string): number {
+  const sets = (item.variants?.length ?? 0) + 1
+  return (dayNumber(day) + offsetOf(item.id)) % sets
+}
+
+/**
+ * The estimate with one of its sets of numbers: turn 0 is the item's own,
+ * turn 1 its first variant, and so on, going round again after the last.
+ * "Another one" (ADR-0024, amended 2026-12-07) asks for the turn after the
+ * one on screen, so it is never the same numbers twice running.
+ */
+export function estimateAtTurn(
+  item: EstimateItem,
+  turnAsked: number,
+): AskedEstimate {
   const variants = item.variants ?? []
-  const turn = (dayNumber(day) + offsetOf(item.id)) % (variants.length + 1)
+  const turn = turnAsked % (variants.length + 1)
   // Turn 0 is the item's own numbers.
   const variant = variants[turn - 1]
   if (!variant) return { item, variant: null }
