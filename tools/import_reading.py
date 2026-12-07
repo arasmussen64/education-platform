@@ -351,6 +351,7 @@ def main() -> None:
     print('      by: "<the author or publisher, as the source credits itself>"')
     print('      license_url: "<the address of the licence\'s text>"')
     print(f'      retrieved: "{date.today().isoformat()}"')
+    print(f"      words: {total}")
     print('      changes: "<what was left out: which sections, the menus, the links>"')
 
 

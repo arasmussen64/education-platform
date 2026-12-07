@@ -26,6 +26,46 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **Next:** item 9 can drop jsDelivr from the policy once the site serves Python itself.
 
+## 2026-12-06, item 11: honest times for a topic's parts
+
+**What was wrong.** `py.while-loops` said "Part 1 · Learn · about 10 min" over a video clip that runs from 0:28 to 16:13. A lesson's time was never worked out from the lesson: `topicParts.ts` took the topic's total (`estimated_minutes`), took off its guesses for the practice and the proofs, and gave the lesson what was left, or a quarter of the total when less was left. For `py.while-loops` that is a quarter of 45, 11.25 minutes. The learner's pace (ADR-0025's amendment of 2026-11-21) multiplies every time by the same ratio, so it stretched the wrong number.
+
+**How big it was.** A throwaway script (kept outside the repository) measured every ready lesson, 146 of them: the Learn parts' shown minutes against the lesson's own words at 130 a minute, a minute and a half for each question it asks, and its main resource (a clip's `end` minus `start`, or a copied reading's words at 130 a minute).
+
+| The main resource        | Lessons | Shown too short | By 5 minutes or more |
+| ------------------------ | ------- | --------------- | -------------------- |
+| A video clip             | 22      | 17              | 8                    |
+| A reading held as a copy | 55      | 19              | 12                   |
+| Optional (our own text)  | 49      | 24              | 18                   |
+| A whole video, no length | 20      | can't be told   |                      |
+| All                      | 146     | 60              | 38                   |
+
+The middle shortfall was 7 minutes and the largest 27 (`fin.money.annuities`: "about 20 min" for 48 minutes of reading). By track: 31 ML lessons, 21 Python, 8 finance, and no cloud lesson, whose totals were worked out from their words.
+
+**What changed.**
+
+- `web/src/parts/estimates.ts` has `resourceMinutes` (a clip from `start` to `end`; a copy by its words; nothing for an optional page or a length nobody recorded) and `lessonMinutes` (the lesson's words, its questions and its main resource).
+- `topicParts.ts` gives the lesson the largest of three: that honest time, a quarter of the total, and what the guesses leave. The practice and proofs are scaled into the rest, so the parts still add up to the total.
+- Each of the 55 reading copies records its length in topic.yaml (`text.words`), because the page works the parts out before a copy is downloaded. The content model requires it, the validator checks it against the file, and `tools/import_reading.py` prints it.
+- A new rule for totals: `estimated_minutes` must hold the lesson's honest time and at least half the guessed time for the practice and proofs. `lessonParts.content.test.tsx` checks every ready topic and names the least total a failing one needs. 19 totals were raised to the next multiple of 5 that passes: ten Python topics (`py.while-loops` 45 to 50), eight ML (`ml.la.numpy-arrays` and `ml.prob.expectation-and-variance` 50 to 70, `ml.la.systems` 50 to 65) and `fin.money.costs` (60 to 70).
+- [ADR-0025](decisions/0025-topics-in-parts.md) has the rule as a fourth amendment, Proposed, and it's in the owner queue under "Decided for you". `content/README.md` tells authors.
+
+**After.** No ready lesson is shown as shorter than what's in it. 60 lessons' times changed, 51 of them to another "about N min". `py.while-loops` reads "about 20 min" for the lesson. Three lessons now pass 40 minutes and are cut in two at a question: `fin.money.annuities`, `ml.dsa.dynamic-programming` and `ml.nn.debugging-training`. No cloud lesson changed.
+
+**Tests.** `topicParts.test.ts`: a clip, a clip with no start, a copy, an optional page and an unrecorded length; the `py.while-loops` shape (a clip of 15 minutes 45 seconds gives a Learn part of at least 16 minutes, and the parts still add up to 45); the quarter and the leftover still win when they're more; the pace stretches it; a lesson is never longer than its topic. `lessonParts.content.test.tsx`, over every ready lesson: shown at least as long as its contents; the total holds the lesson and half the guesses; no more than 20 main videos without a length. `tools/tests/test_readings.py`: a copy without `words`, and one whose `words` doesn't match its file.
+
+**Author notes:**
+
+- _The total stays the one written in topic.yaml, not the sum of honest parts._ Today, the session page and the map show a topic's total without loading its lesson, so a total worked out on the topic page would disagree with them. One written number, and a test that fails when it can't hold its lesson, keeps every page the same.
+- _The rule for totals lives in a web test, not in `tools/validate_content.py`._ Checking it in Python would mean a second copy of the figures in `estimates.ts` and of the lesson's word count; the web test uses the page's own functions and runs in CI on every pull request. The validator got the part that is its own: a copy's `words` must match its file.
+- _"At least half the guesses" is a judgement._ Before this change the tightest fit was 0.48 (the 40-minute Python topics, whose seven practice items and three proofs are guessed at 62 minutes). Half is the round number beside it. Totals were raised only as far as the rule asks, not to what the guesses add up to: the pace measured from the owner's own topics is what corrects a total that's still low.
+- _41 totals that the lesson no longer fits as before were left alone,_ where the practice still keeps half its guess. Many were worked out from the lesson's words with finer figures than the page's guesses (`ml.prob.distributions` says so in a comment: 82.5), so the total is right and the guesses are what give.
+- _Raised totals lower the measured pace a little,_ since pace is time taken over the estimate. That's the right direction: a truer estimate needs less stretching.
+- _A whole video's length isn't recorded anywhere,_ and nothing was guessed. 20 ready lessons have a main video with no `end`, and more than 80 videos under "More resources" have none either (those aren't part of the lesson's time). `end:` already means "stop here", so writing a whole video's length there records it with no new field.
+- _The reading speed is the authors' 130 words a minute_ for our text and for copies alike. A video is counted at its running time, with nothing added for pausing.
+
+**Next:** look up the 20 main videos' lengths and write each as `end:`, lowering the pinned count to zero. Then item 12, accessibility.
+
 ## 2026-12-06, item 2: figures in lessons, and the first three
 
 **What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.
