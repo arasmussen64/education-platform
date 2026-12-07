@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "Move the API"
 prompt: |
   Tonight the shop's API moves to its new server. Today `api.shop.test` is 203.0.113.41; after the move it is 203.0.113.51, and the office reaches the new server on its private address, 10.0.8.51. `netlab show` lists the machines:
@@ -17,7 +17,7 @@ prompt: |
 
   The TTLs are scaled down so the move takes minutes, not days: here `api.shop.test`'s TTL is 60 seconds, where a real record's is often 86,400 (a day), and the move's 5 seconds stands for a real 300. The move must meet these rules:
 
-  1. During the move `api.shop.test`'s TTL is **5**, and the new address first goes out with that TTL. Nobody may be sent to the old address for longer than that after the switch: switch only once every copy handed out with the old TTL of 60 has expired, counting from when both ns1 and ns2 give out the TTL of 5, not from when you typed the change, and leave a few seconds' margin.
+  1. During the move `api.shop.test`'s TTL is **5**, and the new address first goes out with that TTL. Nobody may be sent to the old address for longer than that after the switch: at the switch, no copy that either of the shop's servers gave out with the old TTL of 60 may still be alive in any resolver. The log's times are whole seconds, so leave a few seconds' margin.
   2. Change only the shop's zone on ns1 (ns2 follows by itself) and the office's resolver. The public resolvers aren't yours: don't change them, restart them or empty their caches. Nothing goes into a hosts file.
   3. After the move, `api.shop.test`'s TTL is **3600** again.
   4. In the office, `api.shop.test` answers 10.0.8.51, and every other name in the zone still resolves as it does from outside.

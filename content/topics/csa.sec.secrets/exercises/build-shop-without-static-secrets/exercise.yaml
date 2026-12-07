@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "A shop with no static password"
 prompt: |
   The shop's order API has used one database password for years. One server, with OpenBao (its basics are in Applied cryptography's first lab) and PostgreSQL. What is here:
@@ -22,7 +22,7 @@ prompt: |
   5. **OpenBao Agent** as `shop-api-agent.service`, running as `shop`: it signs in with the platform token, writes the database credentials as a service file that only `shop` can read, in `/run/shop-api/db.conf`, and keeps them fresh. Point the API at that file. Both services run, and start at boot.
   6. **The old way is gone:** `shop_app` can't log in to the database any more, its old password opens no account under any name, and `/etc/shop/db.conf` and its password are deleted.
 
-  What you need to know of the agent: it is the same program, `bao agent -config=FILE`. Its configuration file has three blocks: `vault { address = "http://127.0.0.1:8200" }`; `auto_auth` with a `method "jwt"` whose `config` names the token file's `path` and the `role`, and says `remove_jwt_after_reading = false` (the platform owns that file); and a `template` with a `destination`, `perms`, and `contents`, in which `{{ with secret "PATH" }} ... {{ .Data.username }} ... {{ .Data.password }} ... {{ end }}` asks OpenBao for the secret at PATH and writes its fields. The lesson has a whole one. A unit doesn't get `BAO_ADDR` from your shell, which is why the address is in the file; `RuntimeDirectory=NAME` in a unit makes `/run/NAME` for the service's user at each start.
+  The agent's configuration file and its unit are yours to write, each from a blank file; the lesson has a whole configuration, for another workload. Two facts about this machine that they depend on: OpenBao answers at `http://127.0.0.1:8200`, and a unit doesn't get `BAO_ADDR` from your shell; and the platform owns its token files, so nothing of yours may remove or change one.
 
   Nothing the API uses may be a credential that somebody has to keep: no OpenBao token in a file or a unit, no password that outlives its lease. Then run the checks. They read what the API answers, ask the database what the API's account may do, and sign platform tokens of their own, for other workloads and other audiences, to see who gets in.
 skills: [dynamic-secrets, secret-zero, keep-secrets-out]

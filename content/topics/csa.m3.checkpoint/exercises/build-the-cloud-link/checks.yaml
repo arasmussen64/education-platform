@@ -174,7 +174,7 @@ checks:
     expect:
       equals: "out over the circuit"
   - id: cloud-prefers-dx
-    description: "The cloud sends its traffic for the data centre over the circuit: of the two paths edge gives it to the data centre's summary, it chooses the circuit's, by AS-path length or MED."
+    description: "The cloud sends its traffic for the data centre over the circuit: of the two paths edge gives it to the data centre's summary, it chooses the circuit's, by something the sheet says it compares and not by its last tie-break."
     command: |
       . /usr/local/lib/netlab/checklib.sh
       summary=$(frr cloud 'show bgp ipv4 unicast neighbors 169.254.100.1 routes json' | json "sorted(d.get('routes', {}))[0] if d.get('routes') else ''")
@@ -249,7 +249,7 @@ checks:
     expect:
       equals: "starts itself"
   - id: kept-safe
-    description: "edge's eBGP sessions still need a policy (FRR's ebgp-requires-policy is on), and every file in edge's /etc/swanctl that holds the pre-shared key belongs to root and can't be read by anyone else."
+    description: "edge's eBGP sessions still need a policy before they accept or send anything, and every file in edge's /etc/swanctl that holds the pre-shared key belongs to root and can't be read by anyone else."
     command: |
       . /usr/local/lib/netlab/checklib.sh
       frr edge 'show running-config' | grep 'no bgp ebgp-requires-policy' > /dev/null && { echo "edge's eBGP sessions no longer need a policy (no bgp ebgp-requires-policy)"; exit 0; }
