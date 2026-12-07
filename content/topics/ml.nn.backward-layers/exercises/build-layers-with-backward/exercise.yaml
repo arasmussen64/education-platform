@@ -1,16 +1,16 @@
 id: build-layers-with-backward
 stage: build
-rev: 1
+rev: 2
 title: "Layers with backward"
 prompt: |
   Starting from a blank editor, write the module's classes with their backward passes and the gradient check:
 
-  - `Dense(n_in, n_out, seed=0)`: `W` of shape `(n_in, n_out)` from `np.random.default_rng(seed).standard_normal` divided by `sqrt(n_in)`, `b` of zeros; `forward(X)` keeps `X` and returns `X @ W + b`; `backward(grad_out)` stores `dW = X.T @ grad_out` and `db = grad_out.sum(axis=0)` and returns `grad_out @ W.T`; `parameters()` is `[W, b]` and `gradients()` is `[dW, db]`.
-  - `ReLU()`: `forward` keeps the mask `X > 0` and returns `np.maximum(X, 0.0)`; `backward(grad_out)` returns `grad_out * mask`; `parameters()` and `gradients()` are empty.
-  - `Sequential(layers)`: `forward` runs the layers in order; `backward(grad)` runs their `backward` in reverse and returns the gradient for the input; `parameters()` and `gradients()` gather the layers' lists in order.
-  - `MSELoss()`: `forward(pred, target)` returns the mean of the squared differences over every entry and keeps the differences; `backward()` returns `2 * diff / diff.size`.
-  - `SoftmaxCrossEntropy()`: `forward(logits, labels)` shifts each row by its maximum, computes log-softmax with log-sum-exp, keeps the probabilities, and returns the mean negative log probability of the true class (labels are integer class indices); `backward()` returns the probabilities with 1 subtracted at each true class, divided by the number of rows.
-  - `numeric_gradient(f, param, h=1e-6)`: the central-difference gradient of `f()` with respect to every entry of `param`, which `f` reads (nudge, call, restore).
+  - `Dense(n_in, n_out, seed=0)`: `W` of shape `(n_in, n_out)` from `np.random.default_rng(seed).standard_normal` divided by `sqrt(n_in)`, `b` of zeros; `forward(X)` as in A network of objects; `backward(grad_out)` takes the loss's gradient for the layer's output, stores the gradients for `W` and `b` as `dW` and `db`, and returns the gradient for the layer's input; `parameters()` is `[W, b]` and `gradients()` is `[dW, db]`.
+  - `ReLU()`: `forward(X)`, and `backward(grad_out)`, which returns the gradient for the layer's input; `parameters()` and `gradients()` are empty.
+  - `Sequential(layers)`: keeps the list as `layers`; `forward` runs the layers in order; `backward(grad)` takes the loss's gradient for the network's output back through every layer and returns the gradient for the network's input; `parameters()` and `gradients()` gather the layers' lists in order.
+  - `MSELoss()`: `forward(pred, target)` returns the mean of the squared differences over every entry; `backward()` returns the gradient of that mean for `pred`.
+  - `SoftmaxCrossEntropy()`: `forward(logits, labels)` returns the mean, over the rows, of the negative log probability that softmax gives the true class (labels are integer class indices), and stays finite for logits in the thousands; `backward()` returns the gradient of that mean for the logits.
+  - `numeric_gradient(f, param, h=1e-6)`: the central-difference gradient of `f()` with respect to every entry of `param`. `f` takes no arguments and reads `param` itself, so change `param` in place and leave it as you found it.
   - `gradient_check(net, loss, X, y)`: run forward and backward, then return the largest gap between any parameter's stored gradient and its numeric one.
 
   Then print:

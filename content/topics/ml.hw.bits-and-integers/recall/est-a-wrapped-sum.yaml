@@ -1,0 +1,61 @@
+id: est-a-wrapped-sum
+type: estimate
+rev: 1
+prompt: |
+  A NumPy `int8` array holds a count of 100. The code adds 60 to it, and nothing warns. What does the array hold now? Exactly.
+unit: "(the value held)"
+answer: -96
+tolerance: { absolute: 0 }
+given: { count: 100, added: 60 }
+working: count + added - 256
+mistakes:
+  - id: no-wrap
+    value: 160
+    working: count + added
+    why: "That's the sum in plain Python, whose `int` grows as needed. An `int8` has only 8 bits and its largest value is 127, so 160 doesn't fit and the value wraps round."
+  - id: stops-at-the-top
+    value: 127
+    working: "127"
+    why: "A fixed-width integer doesn't stop at its largest value. It wraps: one past 127 is -128, and the count carries on from there."
+  - id: half-the-patterns
+    value: 32
+    working: count + added - 128
+    why: "That takes off 128, half the range. Eight bits have 256 patterns, so going once round the range takes off 256."
+explanation: |
+  An `int8` holds -128 to 127: 256 patterns. The true sum, 160, is past 127, so it wraps once round the range: 160 - 256 = -96. You can count it out too: 27 steps take 100 to 127, the next step lands on -128, and the 32 steps left end at -96.
+skills: [fixed-width]
+variants:
+  - id: b
+    prompt: |
+      A step counter is kept in a NumPy `int8` array and reads 120. Another 30 steps are added to it, and nothing warns. What does the array hold now? Exactly.
+    given: { count: 120, added: 30 }
+    answer: -106
+    mistakes:
+      - id: no-wrap
+        value: 150
+        why: "That's the sum in plain Python, whose `int` grows as needed. An `int8` has only 8 bits and its largest value is 127, so 150 doesn't fit and the value wraps round."
+      - id: stops-at-the-top
+        value: 127
+        why: "A fixed-width integer doesn't stop at its largest value. It wraps: one past 127 is -128, and the count carries on from there."
+      - id: half-the-patterns
+        value: 22
+        why: "That takes off 128, half the range. Eight bits have 256 patterns, so going once round the range takes off 256."
+    explanation: |
+      An `int8` holds -128 to 127: 256 patterns. The true sum, 150, is past 127, so it wraps once round the range: 150 - 256 = -106. You can count it out too: 7 steps take 120 to 127, the next step lands on -128, and the 22 steps left end at -106.
+  - id: c
+    prompt: |
+      A NumPy `int8` array holds a sensor's reading of 75. A calibration step adds 90 to it, and nothing warns. What does the array hold now? Exactly.
+    given: { count: 75, added: 90 }
+    answer: -91
+    mistakes:
+      - id: no-wrap
+        value: 165
+        why: "That's the sum in plain Python, whose `int` grows as needed. An `int8` has only 8 bits and its largest value is 127, so 165 doesn't fit and the value wraps round."
+      - id: stops-at-the-top
+        value: 127
+        why: "A fixed-width integer doesn't stop at its largest value. It wraps: one past 127 is -128, and the reading carries on from there."
+      - id: half-the-patterns
+        value: 37
+        why: "That takes off 128, half the range. Eight bits have 256 patterns, so going once round the range takes off 256."
+    explanation: |
+      An `int8` holds -128 to 127: 256 patterns. The true sum, 165, is past 127, so it wraps once round the range: 165 - 256 = -91. You can count it out too: 52 steps take 75 to 127, the next step lands on -128, and the 37 steps left end at -91.

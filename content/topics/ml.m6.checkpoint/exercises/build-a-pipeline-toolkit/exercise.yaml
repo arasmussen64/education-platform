@@ -1,17 +1,17 @@
 id: build-a-pipeline-toolkit
 stage: build
-rev: 1
+rev: 2
 title: "The algorithms behind a pipeline"
 prompt: |
-  Starting from a blank editor, build the pieces a small data pipeline is made of, each with the structure that makes it fast: a set, a heap, a dict, a table and a queue.
+  Starting from a blank editor, build the pieces a small data pipeline is made of, each with the structure that makes it fast.
 
   **Write five functions**, each at the right order of growth:
 
-  - `dedupe(records, key)`: the first record for each value of the `key` field, in order; one pass with a set.
-  - `top_k(records, field, k)`: the `k` records with the largest `field` value, largest first, through a heap that never holds more than `k` entries; ties keep the earlier record first.
-  - `join(left, right, key)`: every left record merged with every right record that has the same `key` value (`{**left_record, **right_record}`), in left order; index the right side in a dict first (a hash join).
-  - `closest_name(query, names)`: the name with the smallest edit distance to `query`, and that distance, as a tuple; ties keep the first name. You will need `edit_distance(a, b)` by the table.
-  - `schedule(steps)`: `steps` maps each step to the list of steps it depends on; return an order that runs every step after its dependencies, taking ready steps in the order they became ready (a queue), and raise `ValueError` if the steps form a cycle.
+  - `dedupe(records, key)`: the first record for each value of the `key` field, in order.
+  - `top_k(records, field, k)`: the `k` records with the largest `field` value, largest first; ties keep the earlier record first.
+  - `join(left, right, key)`: every left record merged with every right record that has the same `key` value (`{**left_record, **right_record}`), in left order.
+  - `closest_name(query, names)`: the name with the smallest edit distance to `query`, and that distance, as a tuple; ties keep the first name. The edit distance is the fewest single-character inserts, deletes and substitutions that turn one into the other.
+  - `schedule(steps)`: `steps` maps each step to the list of steps it depends on; return an order that runs every step after its dependencies, taking ready steps in the order they became ready, and raise `ValueError` if the steps form a cycle.
 
   **Then run them on a week of shop events, some logged twice, and the users they belong to:**
 

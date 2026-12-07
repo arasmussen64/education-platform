@@ -43,7 +43,7 @@ def test_dense_and_relu_backward():
 
 
 def test_sequential_matches_by_hand():
-    """Sequential.backward equals the layers' backward calls in reverse, and the gradients line up with the parameters."""
+    """Sequential.backward on a five-layer stack agrees with its layers called by hand, and the gradients line up with the parameters."""
     Dense = function("Dense")
     ReLU = function("ReLU")
     Sequential = function("Sequential")
@@ -62,7 +62,7 @@ def test_sequential_matches_by_hand():
 
 
 def test_losses():
-    """MSE and its gradient match the formulas; softmax cross-entropy matches a hand computation, its gradient is (p - onehot) / n, and logits of 5,000 stay finite."""
+    """MSE and its gradient on a 2-by-2 prediction; softmax cross-entropy and its gradient on two rows of three logits; and logits of 5,000 stay finite."""
     MSELoss = function("MSELoss")
     SoftmaxCrossEntropy = function("SoftmaxCrossEntropy")
     pred = np.array([[1.0, 2.0], [0.0, -1.0]])
@@ -82,7 +82,7 @@ def test_losses():
 
 
 def test_gradient_check_catches_a_bug():
-    """gradient_check passes a correct network and reports a gap far above 1e-6 for a layer whose backward drops the mask."""
+    """gradient_check passes a correct network and reports a gap far above 1e-6 for a network with a deliberately wrong backward."""
     Dense = function("Dense")
     ReLU = function("ReLU")
     Sequential = function("Sequential")

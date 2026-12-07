@@ -89,7 +89,7 @@ def test_the_output():
 
 
 def test_dedupe_scales():
-    """3,000 records with 1,500 distinct keys dedupe to 1,500, first-seen first, within 30,000 comparisons (a list for seen makes 2,250,000)."""
+    """3,000 records with 1,500 distinct keys dedupe to 1,500, first-seen first, within 30,000 comparisons."""
     dedupe = function("dedupe")
     records = [{"key": key, "n": i} for i, key in enumerate(tracked(i % 1500 for i in range(3000)))]
     Tracked.compared = 0
@@ -99,7 +99,7 @@ def test_dedupe_scales():
 
 
 def test_top_k_scales():
-    """The 5 largest of 20,000 records are right, found within 170,151 comparisons (sorting everything makes about 260,314)."""
+    """The 5 largest of 20,000 records are right, found within 170,151 comparisons."""
     top_k = function("top_k")
     rng = random.Random(7)
     values = [rng.randint(1, 10**9) for _ in range(20_000)]
@@ -111,7 +111,7 @@ def test_top_k_scales():
 
 
 def test_join_scales():
-    """1,000 left records joined with 2,000 right records, each key matching twice, give 2,000 rows in left order within 60,000 comparisons (a scan makes 2 million)."""
+    """1,000 left records joined with 2,000 right records, each key matching twice, give 2,000 rows in left order within 60,000 comparisons."""
     join = function("join")
     keys = tracked(range(1000))
     left = [{"k": key, "left": i} for i, key in enumerate(keys)]

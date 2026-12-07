@@ -1,6 +1,6 @@
 id: build-a-float-toolkit
 stage: build
-rev: 1
+rev: 2
 title: "A float toolkit"
 prompt: |
   Starting from a blank editor, write five functions:
@@ -8,7 +8,7 @@ prompt: |
   - `decode_float32(x)`: the tuple `(sign bit, exponent minus 127, mantissa bits)` of `x` stored as a float32 (`struct.pack(">f", x)` gives the four bytes; `struct.unpack(">I", ...)` reads them as one integer).
   - `close(a, b, rel=1e-9, abs_=0.0)`: whether `abs(a - b)` is at most the larger of `rel` times the larger magnitude and `abs_`.
   - `kahan_sum(values)`: the float32 sum with the carried rounding error, as a float.
-  - `log_sum_exp(xs)`: `log(sum(exp(xs)))` computed without overflow, by pulling the largest value out.
+  - `log_sum_exp(xs)`: `log(sum(exp(xs)))`, computed so that values of 1,000 don't overflow.
   - `softmax(xs)`: the list `exp(xs) / sum(exp(xs))`, computed the stable way, using `math.exp` (which raises `OverflowError` rather than returning infinity, so the naive version fails loudly).
 
   Then print:

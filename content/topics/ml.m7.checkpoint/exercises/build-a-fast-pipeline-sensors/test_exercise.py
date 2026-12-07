@@ -94,7 +94,7 @@ def test_softmax():
 
 
 def test_model_cost():
-    """[4, 3, 2] is 23 parameters; 10 examples cost 1,380 FLOPs; a batch of 2 in float16 needs 23 * 8 + 2 * 9 * 2 bytes."""
+    """[4, 3, 2] is 23 parameters; 10 examples cost 1,380 FLOPs; a batch of 2 in float16 needs 220 bytes."""
     model_cost = function("model_cost")
     assert tuple(model_cost([4, 3, 2], 10, 2, 2)) == (23, 1380, 23 * 8 + 2 * 9 * 2)
     assert tuple(model_cost([5, 1], 1, 1, 4)) == (6, 36, 6 * 16 + 6 * 4)

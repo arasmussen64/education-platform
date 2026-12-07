@@ -1,14 +1,14 @@
 id: build-a-parallel-cost-toolkit
 stage: build
-rev: 1
+rev: 2
 title: "A parallel cost toolkit"
 prompt: |
   Starting from a blank editor, write five functions:
 
   - `amdahl(parallel_fraction, workers)`: the speed-up Amdahl's law allows.
-  - `matmul_cost(m, k, n, itemsize)`: the tuple `(FLOPs, bytes)` of `(m, k) @ (k, n)`: a multiply and an add per term of each output; both inputs read and the output written, `itemsize` bytes per element.
+  - `matmul_cost(m, k, n, itemsize)`: the tuple `(FLOPs, bytes moved)` of `(m, k) @ (k, n)`, counted as the lesson counts a matrix multiply, at `itemsize` bytes per element.
   - `intensity(flops, bytes_moved)`: FLOPs per byte.
-  - `roofline_seconds(flops, bytes_moved, flop_rate, bandwidth)`: the longer of the arithmetic time and the memory time.
+  - `roofline_seconds(flops, bytes_moved, flop_rate, bandwidth)`: the seconds the roofline model gives that work on a machine doing `flop_rate` FLOPs a second with a memory bandwidth of `bandwidth` bytes a second.
   - `transfer_seconds(total_bytes, pieces, bandwidth, latency)`: the time to move `total_bytes` across a bus in that many pieces: the bytes at the bandwidth, plus a fixed latency per piece.
 
   Then print:
