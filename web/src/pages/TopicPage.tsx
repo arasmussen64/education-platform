@@ -49,6 +49,7 @@ import { LessonView } from '../components/LessonView.tsx'
 import { Markdown } from '../components/Markdown.tsx'
 import { PracticeItem } from '../components/PracticeItem.tsx'
 import { ResourceView } from '../components/ResourceView.tsx'
+import { SectionHeading } from '../components/SectionHeading.tsx'
 import {
   CARD,
   PRIMARY_BUTTON,
@@ -61,8 +62,16 @@ import { useRecordEvent } from '../events/useEvents.ts'
 import { ExplainCheck, ExplainClosed } from '../explain/ExplainCheck.tsx'
 import { fetchAttempts, mergeAttempts } from '../followups/history.ts'
 import { SavedGuessNote, StoppingHere } from '../nexttime/TopicEnds.tsx'
+import {
+  firstToShow,
+  partEnd,
+  recallShowAll,
+  rememberShowAll,
+  shownIn,
+} from '../parts/oneAtATime.ts'
 import { BREAK_ID, PartBreak } from '../parts/PartBreak.tsx'
 import { recallPart, rememberPart } from '../parts/partMemory.ts'
+import { PracticePart } from '../parts/PracticePart.tsx'
 import { QuickCheck, QuickCheckOffer } from '../parts/QuickCheck.tsx'
 import {
   isOptional,
@@ -84,14 +93,13 @@ import {
 } from '../parts/topicParts.ts'
 import { recallPlace } from '../place/placeMemory.ts'
 import {
-  itemPlace,
   PLACE_ATTRIBUTE,
   provePlace,
   useCurrentPlace,
 } from '../place/useCurrentPlace.ts'
 import type { Interleaved } from '../practice/interleave.ts'
 import { ReportProblem } from '../reports/ReportProblem.tsx'
-import { type ItemState, itemKey, itemStates } from '../progress/itemStates.ts'
+import { itemKey, itemStates } from '../progress/itemStates.ts'
 import {
   formatRatio,
   type Pace,
@@ -229,13 +237,32 @@ export function TopicView({
   const done = content
     ? partsDone(parts, content, states, passed, optional)
     : null
+  // A practice part shows one item at a time (ADR-0025, amended
+  // 2026-12-06). `asked` is what was last asked for: a place a link pointed
+  // at (the address's "#…" to begin with), an item moved on to, or a part's
+  // end card.
+  const [asked, setAsked] = useState<string | null>(hashAnchor)
+  // The learner's choice to see the whole list instead, kept on this device.
+  const [showAll, setShowAll] = useState(recallShowAll)
+  const settled = progress.status !== 'loading'
   const { currentPart, openPart, goTo, breakAfter, endBreak } = usePartChoice(
     topic.id,
     content,
     parts,
     done,
-    progress.status !== 'loading',
+    settled,
+    setAsked,
   )
+  // What the practice part on screen shows: what was asked for, when that's
+  // in this part. Otherwise its first item still to do, chosen once, when
+  // the part opens and the saved answers are known: answering an item
+  // mustn't swap it for the next one by itself. (Setting state during the
+  // render, as for doneAtLoad above.)
+  const practicePart = currentPart?.kind === 'practice' ? currentPart : null
+  const shown = practicePart ? shownIn(practicePart, asked) : null
+  if (practicePart && shown === null && settled) {
+    setAsked(firstToShow(practicePart, { states, optional }))
+  }
 
   // Moving to another part puts the quick check away.
   if (quickOpenOn !== null && currentPart?.id !== quickOpenOn) {
@@ -246,7 +273,8 @@ export function TopicView({
   const { current, lessonParts } = useCurrentPlace(
     topic.id,
     article,
-    `${progress.status} ${locked} ${currentPart?.id}`,
+    // The item on screen changes too, when a part shows one at a time.
+    `${progress.status} ${locked} ${currentPart?.id} ${shown} ${showAll}`,
   )
   // Read once, before this visit starts remembering places of its own.
   const [resume] = useState(() => recallPlace(topic.id))
@@ -387,11 +415,16 @@ export function TopicView({
                   itemIds={quickItems}
                   onDone={() => {
                     setQuickOpenOn(null)
+                    // Its answers may have finished the item that was on
+                    // screen: find the first one still to do again.
+                    setAsked(null)
                     openPart(currentPart.id)
                   }}
                 />
               ) : (
-                <Practice
+                <PracticePart
+                  // A new one for each part, so nothing carries over.
+                  key={currentPart.id}
                   content={content}
                   part={currentPart}
                   total={items.length}
@@ -399,6 +432,24 @@ export function TopicView({
                   doneAtLoad={doneAtLoad}
                   optional={optional}
                   eyebrow={eyebrow}
+                  showAll={showAll}
+                  onShowAll={(all) => {
+                    setShowAll(all)
+                    rememberShowAll(all)
+                  }}
+                  shown={shown}
+                  onShow={(place) => {
+                    // Drawn straight away, so the caller can focus it.
+                    flushSync(() => setAsked(place))
+                    // A reload opens the same item. The end card isn't a
+                    // place a link can point at, so the part stands in.
+                    setHashAnchor(
+                      place === partEnd(currentPart)
+                        ? partAnchor(currentPart)
+                        : place,
+                    )
+                  }}
+                  nextPart={parts[partNumber]?.title}
                 />
               ))}
             {currentPart.kind === 'prove' && (
@@ -412,6 +463,15 @@ export function TopicView({
               <PartNav
                 parts={parts}
                 current={currentPart}
+                // While one practice item is on screen, its own "Next
+                // question" is the page's forward button; this one waits
+                // for the part's end.
+                quietNext={
+                  practicePart !== null &&
+                  !showAll &&
+                  quickOpenOn !== practicePart.id &&
+                  shown !== partEnd(practicePart)
+                }
                 onOpen={(part) => openPart(part.id)}
                 onNext={(next) =>
                   openPart(
@@ -473,6 +533,8 @@ function usePartChoice(
   parts: TopicPart[],
   done: Map<string, boolean> | null,
   settled: boolean,
+  /** Told each place a link asks for, so a practice part can show its item. */
+  onAsked: (anchor: string) => void,
 ) {
   const [initialAnchor] = useState(hashAnchor)
   const [chosen, setChosen] = useState<string | null>(() => {
@@ -525,12 +587,13 @@ function usePartChoice(
         flushSync(() => {
           setChosen(part.id)
           setBreakAfter(null)
+          onAsked(anchor)
         })
       }
       document.getElementById(anchor)?.scrollIntoView({ block: 'start' })
       setHashAnchor(anchor)
     },
-    [content, parts],
+    [content, parts, onAsked],
   )
 
   // A link in the lesson's own text, or an address changed by hand.
@@ -578,11 +641,17 @@ function usePartChoice(
 function PartNav({
   parts,
   current,
+  quietNext = false,
   onOpen,
   onNext,
 }: {
   parts: TopicPart[]
   current: TopicPart
+  /**
+   * True while something else on the page is the forward button: lime means
+   * "forward" once on a page, so this one is drawn as an ordinary button.
+   */
+  quietNext?: boolean
   onOpen: (part: TopicPart) => void
   /** Moving on to the next part, which may suggest a break first. */
   onNext: (part: TopicPart) => void
@@ -612,7 +681,7 @@ function PartNav({
           type="button"
           onClick={() => onNext(next)}
           // Lime is for moving forward (the Momentum design).
-          className={PRIMARY_BUTTON}
+          className={quietNext ? SECONDARY_BUTTON : PRIMARY_BUTTON}
         >
           Next: Part {index + 2}, {next.title}
           <span aria-hidden="true"> →</span>
@@ -1167,33 +1236,6 @@ function TopicHeader({
   )
 }
 
-function SectionHeading({
-  id,
-  eyebrow,
-  children,
-}: {
-  id: string
-  /** A line above the heading: "Part 2 of 5 · about 30 min" (ADR-0025). */
-  eyebrow?: string
-  children: string
-}) {
-  const heading = (
-    // Focusable, so "Prove it now" and the part buttons can move focus to it.
-    <h2 id={id} tabIndex={-1} className="text-2xl font-bold">
-      {children}
-    </h2>
-  )
-  if (!eyebrow) return heading
-  return (
-    <div>
-      <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-        {eyebrow}
-      </p>
-      {heading}
-    </div>
-  )
-}
-
 /** A further reading held as a copy: its title, and its text once opened. */
 function FoldedReading({
   resource,
@@ -1302,87 +1344,6 @@ function Learn({
           )}
         </div>
       )}
-    </section>
-  )
-}
-
-/**
- * One part of the practice ladder, in order: each step asks a little more
- * (F5). Items are numbered across the whole ladder, as the outline numbers
- * them.
- */
-function Practice({
-  content,
-  part,
-  total,
-  states,
-  doneAtLoad,
-  optional,
-  eyebrow,
-}: {
-  content: TopicContent
-  part: Extract<TopicPart, { kind: 'practice' }>
-  /** How many items the whole ladder has. */
-  total: number
-  /** Each attempted item's state, by itemKey, once known. */
-  states: Map<string, ItemState> | null
-  /** The items already done when the page opened, by itemKey, once known. */
-  doneAtLoad: Set<string> | null
-  /** Items the quick check made optional, by itemKey. */
-  optional: Set<string>
-  eyebrow?: string
-}) {
-  const { items } = part
-  if (items.length === 0) return null
-  const interleaved = items.some((item) => item.content !== content)
-  const anchor = partAnchor(part)
-  return (
-    <section aria-labelledby={anchor} className="space-y-4">
-      <SectionHeading id={anchor} eyebrow={eyebrow}>
-        {part.title}
-      </SectionHeading>
-      <p className="text-muted">
-        Work through these in order. Each one asks a little more of you.
-        {interleaved &&
-          ' One question is from an earlier topic, to keep it fresh.'}
-      </p>
-      {items.map((item, offset) => {
-        const key = itemKey(item.content.topic.id, item.itemId)
-        const number = part.start + offset + 1
-        const card = (
-          <PracticeItem
-            key={key}
-            itemId={item.itemId}
-            content={item.content}
-            context="practice"
-            position={
-              item.content === content
-                ? `Practice ${number} of ${total}`
-                : `Practice ${number} of ${total} · from ${item.content.topic.title}`
-            }
-            status={states?.get(key)}
-            collapsed={doneAtLoad?.has(key) ?? false}
-            placeId={itemPlace(item.content.topic.id, item.itemId)}
-          />
-        )
-        // Practice the quick check showed the learner knows: folded and
-        // quieter, a click away (ADR-0025, amended 2026-11-16). One done
-        // before this visit is folded away anyway. (Not one done during it,
-        // so answering it doesn't move the card out of its fold.)
-        if (!optional.has(key) || doneAtLoad?.has(key)) return card
-        return (
-          <details
-            key={key}
-            className="rounded-lg border border-dashed border-line-strong px-4 py-3"
-          >
-            <summary className="cursor-pointer text-sm text-muted">
-              Practice {number} of {total} · Optional: you seem to know this,
-              from your quick check
-            </summary>
-            <div className="mt-3">{card}</div>
-          </details>
-        )
-      })}
     </section>
   )
 }

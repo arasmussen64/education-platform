@@ -98,6 +98,20 @@ function openAt(anchor: string) {
 }
 
 /**
+ * Makes a practice part list every item at once, as the learner's "Show all
+ * questions" choice does (ADR-0025, amended 2026-12-06). Without it a part
+ * shows one item at a time.
+ */
+function showAllQuestions() {
+  localStorage.setItem('practice:show-all', 'yes')
+}
+
+/** The numbered squares above the one practice item on screen. */
+function squares() {
+  return within(screen.getByRole('list', { name: 'Questions in this part' }))
+}
+
+/**
  * Renders a topic for a signed-in learner (unless `signedIn` is false), with
  * what it builds on already learned, so the whole page shows. `at` opens it
  * at the part holding that place, as a link would.
@@ -343,7 +357,8 @@ describe('the topic page', () => {
     ).toHaveAttribute('href', 'https://example.com/chapter')
   })
 
-  it('lists the practice ladder in order', () => {
+  it('lists the practice ladder in order, when asked for all of it', () => {
+    showAllQuestions()
     renderTopic(fakeTopic(), fakeContent(), { at: 'practice' })
     const practice = screen.getByRole('region', { name: 'Practice' })
     expect(itemHeadings(practice)).toEqual([
@@ -363,6 +378,7 @@ describe('the topic page', () => {
       prerequisites: [],
     })
     const { log, events } = recordingEventLog()
+    showAllQuestions()
     openAt('practice')
     render(
       <AuthProvider auth={fakeAuth(fakeUser())}>
@@ -475,6 +491,10 @@ describe('what the topic page saves', () => {
     const { events } = renderTopic(fakeTopic(), fakeContent(), {
       at: 'practice',
     })
+    // The part shows one item at a time: go to the quick question.
+    await userEvent.click(
+      await squares().findByRole('link', { name: 'Practice 2: not done yet' }),
+    )
     await userEvent.click(screen.getByRole('radio', { name: 'Hi' }))
     await userEvent.click(
       within(screen.getByRole('region', { name: 'Quick check' })).getByRole(
@@ -1701,9 +1721,11 @@ describe('your place on a long topic', () => {
         Promise.resolve([
           ...unlocked(fakeTopic()),
           answered('mcq-print', true),
+          answered('predict-print', false),
         ]),
       ),
-      at: 'practice',
+      // A link to the item shows it, done or not.
+      at: 'place-item-py.values-and-types-mcq-print',
     })
     const quick = screen.getByRole('region', { name: 'Quick check' })
     expect(
@@ -1715,6 +1737,11 @@ describe('your place on a long topic', () => {
     )
     expect(within(quick).getAllByRole('radio').length).toBeGreaterThan(0)
     // An item only tried stays open.
+    await userEvent.click(
+      squares().getByRole('link', {
+        name: 'Practice 3: Tried, not right yet',
+      }),
+    )
     const predict = screen.getByRole('region', { name: 'Predict the output' })
     expect(
       within(predict).getByRole('button', { name: 'Fairly sure' }),
@@ -1741,6 +1768,9 @@ describe('your place on a long topic', () => {
     )
     const nav = outline()
     expect(await within(nav).findByText(/0 of 5 done/)).toBeInTheDocument()
+    await userEvent.click(
+      squares().getByRole('link', { name: 'Practice 2: not done yet' }),
+    )
     const quick = screen.getByRole('region', { name: 'Quick check' })
     await userEvent.click(within(quick).getByRole('radio', { name: 'Hi' }))
     await userEvent.click(
@@ -2079,6 +2109,8 @@ describe('"Check what you know", before the practice', () => {
   it('asks a question per skill, saves the answers as practice, and makes what you knew optional', async () => {
     const content = skilledContent()
     const client = fakeEventsClient()
+    // The whole list, where optional practice is folded away.
+    showAllQuestions()
     openAt('practice')
     render(
       <AuthProvider auth={fakeAuth(fakeUser())}>
@@ -2157,6 +2189,7 @@ describe('"Check what you know", before the practice', () => {
 
   it('reads what was shown from the saved answers on a later visit', async () => {
     const content = skilledContent()
+    showAllQuestions()
     renderTopic(content.topic, content, {
       loadAttempts: vi.fn((_topicId: string) =>
         Promise.resolve([
@@ -2174,6 +2207,38 @@ describe('"Check what you know", before the practice', () => {
     expect(
       screen.queryByRole('complementary', { name: 'Check what you know' }),
     ).toBeNull()
+  })
+
+  it('passes over optional practice when one item shows at a time', async () => {
+    const content = skilledContent()
+    renderTopic(content.topic, content, {
+      loadAttempts: vi.fn((_topicId: string) =>
+        Promise.resolve([
+          ...unlocked(content.topic),
+          passedCheck('example-hello'),
+          quickAnswer('q-b', true),
+          quickAnswer('q-a', true),
+          quickAnswer('q-c', true),
+        ]),
+      ),
+      at: 'practice',
+    })
+    // Every skill was shown, so both exercises are optional: nothing is
+    // left to do, and the part opens at its end.
+    const end = await screen.findByRole('region', { name: 'Part done' })
+    expect(end).toHaveTextContent("You've got 3 of 5 right.")
+    expect(end).toHaveTextContent('2 more are optional, from your quick check.')
+    // An optional item can still be opened, and says why it's optional.
+    await userEvent.click(
+      squares().getByRole('link', {
+        name: 'Practice 5: optional, from your quick check',
+      }),
+    )
+    const practice = screen.getByRole('region', { name: 'Practice' })
+    expect(itemHeadings(practice)).toEqual(['Fill in the gaps: Fill a'])
+    expect(practice).toHaveTextContent(
+      'Optional: you seem to know this, from your quick check.',
+    )
   })
 
   it("isn't offered without three quick questions, or to a signed-out visitor", async () => {

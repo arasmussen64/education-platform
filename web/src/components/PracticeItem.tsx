@@ -51,6 +51,12 @@ type Props = {
   collapsed?: boolean
   /** A place on the page the outline can point at: the card's id. */
   placeId?: string
+  /**
+   * Shown inside the card right after the item's body, so it's the next
+   * thing a keyboard reaches after the feedback: the "Next question" button
+   * of a practice part that shows one item at a time.
+   */
+  after?: ReactNode
   /** Called after each Check of an exercise, with whether every test passed. */
   onCheck?: (passed: boolean) => void
   /**
@@ -237,6 +243,7 @@ export function PracticeItem({
   status,
   collapsed = false,
   placeId,
+  after,
   onCheck,
   onGraded,
 }: Props) {
@@ -383,7 +390,13 @@ export function PracticeItem({
       id={placeId}
       {...(placeId ? { [PLACE_ATTRIBUTE]: placeId } : {})}
       className={CARD}
-      onFocus={timer.start}
+      onFocus={(event) => {
+        // Focus on the heading is the page moving the learner to this item
+        // (a part that shows one item at a time), not the learner touching
+        // it: Tab never stops there. Timing still starts at their first
+        // touch, as it did when every item was on the page.
+        if (event.target.id !== headingId) timer.start()
+      }}
       onPointerDown={timer.start}
     >
       {position && (
@@ -392,7 +405,8 @@ export function PracticeItem({
           {status && ` · ${ITEM_STATE_LABELS[status]}`}
         </p>
       )}
-      <h3 id={headingId} className="text-lg font-semibold">
+      {/* Focusable, so moving on to this item can put keyboard focus here. */}
+      <h3 id={headingId} tabIndex={-1} className="text-lg font-semibold">
         {item.heading}
       </h3>
       {collapsed && !shown ? (
@@ -418,6 +432,7 @@ export function PracticeItem({
           Check to try again.
         </output>
       )}
+      {after}
       <ReportProblem
         about={{ topicId: content.topic.id, itemId, itemRev: rev }}
       />

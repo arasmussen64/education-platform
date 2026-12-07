@@ -249,24 +249,34 @@ export function TopicOutline({
   )
 }
 
-/** A practice part's items, as a grid of numbered squares with their states. */
-function PracticeSquares({
+/**
+ * A practice part's items, as a grid of numbered squares with their states.
+ * The practice part itself shows them too, above the one item on screen
+ * (ADR-0025, amended 2026-12-06), in a row that wraps (`row`).
+ */
+export function PracticeSquares({
   part,
   stateOf,
   isOptional,
   current,
   follow,
+  label = `Practice items, part ${part.id.slice('practice-'.length)}`,
+  row = false,
 }: {
   part: Extract<TopicPart, { kind: 'practice' }>
   stateOf: (item: LadderItem) => ItemState | undefined
   isOptional: (item: LadderItem) => boolean
   current: string | null
   follow: (anchor: string) => (event: MouseEvent) => void
+  /** The list's name, for a screen reader. */
+  label?: string
+  /** Squares of a fixed width in a row that wraps, not a grid of six. */
+  row?: boolean
 }) {
   return (
     <ol
-      className="grid grid-cols-6 gap-1"
-      aria-label={`Practice items, part ${part.id.slice('practice-'.length)}`}
+      className={row ? 'flex flex-wrap gap-1' : 'grid grid-cols-6 gap-1'}
+      aria-label={label}
     >
       {part.items.map((item, offset) => {
         const number = part.start + offset + 1
@@ -288,7 +298,7 @@ function PracticeSquares({
                     : 'not done yet'
               }`}
               aria-current={isCurrent ? 'location' : undefined}
-              className={`flex h-8 items-center justify-center gap-0.5 rounded border text-xs font-medium ${
+              className={`flex h-8 items-center justify-center gap-0.5 rounded border text-xs font-medium ${row ? 'w-10' : ''} ${
                 state === 'done'
                   ? PROGRESS_FILL
                   : optional

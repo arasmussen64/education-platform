@@ -2,6 +2,44 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 10: one practice question at a time
+
+**The gap.** A topic's Practice part was one scrolling list with every item showing: 8 in `py.while-loops`, 7 to 18 in a cloud topic's part. The learner could read ahead, nothing held attention on the item in hand, and finishing one gave no sense of a step forward.
+
+**What changed.** A practice part shows one item at a time ([ADR-0025](decisions/0025-topics-in-parts.md), a fifth amendment, Proposed).
+
+- **Which item** (`web/src/parts/oneAtATime.ts`): the first one still to do when the part opens, chosen once the saved answers are known. Until then the part says "Finding where you are in this part…".
+- **Moving on** (`web/src/parts/PracticePart.tsx`, taken out of `TopicPage.tsx`): inside the item's card, right after the feedback. "Next question", the lime button, once a quick question is answered (right or wrong) or an exercise passes; a quieter "Skip for now" until then. Both go to the next item below that's still to do, and to the part's end card when there's none.
+- **The end card:** "You've got 6 of 8 right", a button for each item still to do, and a word that the next part is the button below. A finished part opens at it.
+- **The row above the item:** "Question 3 of 8" and the part's numbered squares (the outline's own, `PracticeSquares`, now exported), which jump to any item. The outline's squares, "Next not done" and "Continue where you left off" do the same, and a link to an item opens the part at it.
+- **"Show all questions"** brings back the list as it was; the choice is kept on the device.
+- **One lime button:** while an item is on screen, "Next: Part 3, …" at the foot of the page is drawn as an ordinary button.
+- **Focus:** moving on puts keyboard focus on the new item's heading; the "Question 3 of 8" line is an `<output>`, so a screen reader hears it change. The page scrolls only when that line is off the screen. Nothing is animated.
+- **Nothing recorded changed.** Same events, same contexts, same data.
+
+**One thing a test caught.** Putting focus on the new item's heading started its attempt timer, because the timer starts at the first focus inside the item's card. An answer given after ten seconds of reading and two of answering was saved as twelve seconds, where the list would have saved two. Focus on the heading itself no longer starts the clock (`PracticeItem`); a test moves a clock by hand and holds the answer to two seconds.
+
+**One thing the browser showed.** A Python worked example has Run and Step through but no Check, so it is never "done". By the first rule the part would have opened at the example on every visit, with "Skip for now" under a thing there's nothing to pass. Now a worked example moves on with "Next question", isn't counted on the end card, and is passed over once any item below it has been tried. (A lab's worked example has a check and is treated like any lab.)
+
+**Checked by eye.** My own dev server on port 5199 (stopped by its own timer), `/topic/py.while-loops`, signed out, in Chrome, by screenshots and by reading the page. The part opened at "Question 1 of 8" with one card. A link to the third item opened at it. A wrong answer showed its explanation and the lime "Next question"; pressing it showed item 4 with focus on its heading and the item's place in the address. "Skip for now" five times reached the end card ("You got 0 of 7 right on this visit", seven buttons), with the address back at `#practice` and "Next: Part 3, Prove it" lime again, having been plain until then. "Show all questions" showed all eight and stored the choice; "Show one question at a time" removed it. At 390 px wide the row wraps onto three lines and nothing runs off the side. Not looked at: a signed-in learner (the local database wasn't running), a cloud topic with labs, and a screen reader itself.
+
+**Tests.** `TopicPage.oneAtATime.test.tsx` (15: only the current item is drawn; waiting for the saved answers; Next with focus and the address; a wrong answer moves on; Skip for now records nothing; Next after an exercise passes; the squares and the outline jump; a link and a changed address; "Continue where you left off"; the end card, with what's left, and for a finished part; a signed-out visit; "Show all questions" remembered; the timer). `oneAtATime.test.ts` (10, the rules and the storage). In `TopicPage.test.tsx`, seven tests that read the whole list now either ask for the list on purpose (`showAllQuestions()`) or go to their item by its square, and one new test covers optional practice one at a time. `routes.test.tsx` expects "Question 1 of 7".
+
+**Author notes:**
+
+- _"Question 3 of 8" counts within the part; the card still says "Practice 11 of 28"._ The squares and the outline number items across the whole ladder, and links say "Practice 11". A cloud topic's second part therefore shows two numbers. Renumbering the row to match would have made "of 8" untrue.
+- _Next never goes back up to a skipped item._ Otherwise "Skip for now" on the last item would loop to the first skipped one. The end card lists what's left instead.
+- _The item to open at is the first not done, not the remembered place._ The remembered place is one press away ("Continue where you left off"), as before.
+- _"Skip for now" is offered on quick questions too,_ not only exercises: the brief says nobody should be held on an item, and the squares already let anyone past.
+- _The buttons say "Next question" and "Finish this part",_ not a bare "Next", so they can't be confused with "Next: Part 3, …" by a screen reader's list of buttons.
+- _The end card points at the part buttons below rather than holding a second "Next part" button:_ one way forward, and the break suggestion stays attached to it.
+- _Prove it, checkpoints, the quick check and lesson questions are untouched._ The three proof checks are meant to be seen together, and none of them renders through the practice list.
+- _An item answered, left and opened again on the same visit is drawn fresh, marked Done,_ as ADR-0025 already says of parts. Its code is kept by the drafts.
+- _`SectionHeading` moved to its own file_ so the practice part could leave `TopicPage.tsx` (1,672 lines before, about 1,640 after with the new wiring).
+- _Found, not fixed:_ because a Python worked example can never be done, the outline's "7 of 8 done" never reaches 8 and a practice part that holds one never gets its tick (`partsDone`). That was so before this change. The fix is one line (leave ungraded items out of the count) but it changes when a part counts as done, so it wants its own pull request.
+
+**Next:** the `partsDone` fix above; then the plan's next open item.
+
 ## 2026-12-06, item 9: Python from the site itself, only where it's needed
 
 **The gap.** Three things the review found about the browser's Python (Pyodide). It came from another host, jsDelivr, a CDN (a company's network of servers that hands out files). It started downloading on every page, Sign in and the map included, also on mobile data. And a program that ran past its time limit was stopped by throwing the whole worker away (the background thread Python runs in), so after any endless loop Python loaded again from nothing.
