@@ -2,6 +2,10 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, the `client_errors` migration reaches the live database
+
+The owner said to push it. The dry run listed one migration, `20261207161344_client_errors.sql`; `npx supabase db push --remote --yes` applied it; a second dry run said the live database is up to date. Item 7 of the top-tier plan is now whole: a crash while signed in saves a report. Nothing else on the live project was touched.
+
 ## 2026-12-07, item 19: a portfolio project for Python Foundations
 
 **The gap.** The review's words: "No portfolio projects beyond the checkpoints." A checkpoint proves one module. Nothing asked the learner to build something larger, across modules, that they'd be glad to show someone, which is what a job interview asks about. This is the first step of item 19 of [the top-tier plan](plans/top-tier/README.md): the Python track's project. The other tracks' come later.
