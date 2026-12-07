@@ -207,6 +207,22 @@ export type EstimateMistake = {
  * (ADR-0024). The browser works nothing out: the validator proved the
  * answer and every mistake from `given`.
  */
+/**
+ * The same estimate with other numbers (ADR-0024, amended 2026-12-06),
+ * written out in full. Each mistake keeps the item's working and gets the
+ * value it gives with these numbers, and words that use them.
+ */
+export type EstimateVariant = {
+  /** Recorded with the answer, so the log says which numbers were asked. */
+  id: string
+  prompt: string
+  given: Record<string, number>
+  answer: number
+  /** The item's mistakes, by id and in the same order. */
+  mistakes: { id: string; value: number; why: string }[]
+  explanation: string
+}
+
 export type EstimateItem = {
   id: string
   type: 'estimate'
@@ -229,6 +245,8 @@ export type EstimateItem = {
   prices_source?: string
   /** "made-up": the prompt's money is invented for the question, not a price. */
   amounts?: 'made-up'
+  /** The same question with other numbers, asked in turn on other days. */
+  variants?: EstimateVariant[]
 }
 
 /**

@@ -1,6 +1,6 @@
 id: est-rule-of-72
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Money grows at 6% a year, compounded once a year. Using the rule of 72, about how many years does it take to double? Within 5%.
 unit: years
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   72 / 6 = 12 years. The exact answer is `math.log(2) / math.log(1.06)`, 11.9 years, inside the 5%. The rule is close for rates from about 4% to 12%; it's a way to size a number in your head, and the log is the way to get it exactly.
 skills: [doubling]
+variants:
+  - id: b
+    prompt: |
+      Money grows at 4% a year, compounded once a year. Using the rule of 72, about how many years does it take to double? Within 5%.
+    given: { rate: 4 }
+    answer: 18
+    mistakes:
+      - id: simple-doubling
+        value: 25.00
+        why: "That's how long simple interest takes to double money: 4% of the original each year, 100 / 4 years. Compounding is faster."
+      - id: decimal-rate
+        value: 1800
+        why: "The rule divides 72 by the rate in percent, 4, not by the decimal 0.04."
+    explanation: |
+      72 / 4 = 18 years. The exact answer is `math.log(2) / math.log(1.04)`, 17.7 years, inside the 5%. The rule is close for rates from about 4% to 12%; it's a way to size a number in your head, and the log is the way to get it exactly.
+  - id: c
+    prompt: |
+      Money grows at 9% a year, compounded once a year. Using the rule of 72, about how many years does it take to double? Within 5%.
+    given: { rate: 9 }
+    answer: 8
+    mistakes:
+      - id: simple-doubling
+        value: 11.11
+        why: "That's how long simple interest takes to double money: 9% of the original each year, 100 / 9 years. Compounding is faster."
+      - id: decimal-rate
+        value: 800
+        why: "The rule divides 72 by the rate in percent, 9, not by the decimal 0.09."
+    explanation: |
+      72 / 9 = 8 years. The exact answer is `math.log(2) / math.log(1.09)`, 8.04 years, inside the 5%. The rule is close for rates from about 4% to 12%; it's a way to size a number in your head, and the log is the way to get it exactly.
