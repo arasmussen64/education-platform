@@ -1,7 +1,9 @@
+import topicLoaders from 'virtual:topic-loaders'
+import type { BundledExercise } from './topicBundleTypes.ts'
 import type {
   Diagnostic,
   Exercise,
-  LabCheck,
+  FullTopic,
   LessonModule,
   Module,
   RecallItem,
@@ -16,6 +18,12 @@ import type {
 // straight in; lessons, questions and exercises load only when their topic
 // page opens.
 //
+// An outline is topic.yaml without what only the topic's own page reads
+// (`?outline`, see contentYaml in vite.config.ts): its model answer and
+// marking points, its resources and its goals. Those were most of the
+// first download, and come with the topic's questions and exercises instead
+// (virtual:topic-loaders, built by the topicContent plugin).
+//
 // The cloud track's hundreds of outline-only topics would make the first
 // download heavier for everyone, so they're left out here and load as one
 // piece when the map shows that track or one of its topics opens
@@ -28,7 +36,7 @@ const topicFiles = import.meta.glob<Partial<Topic>>(
     '../../../content/topics/*/topic.yaml',
     '!../../../content/topics/csa.*/topic.yaml',
   ],
-  { eager: true, import: 'default' },
+  { eager: true, import: 'default', query: '?outline' },
 )
 const bundledCloudFiles = import.meta.glob<Partial<Topic>>(
   [
@@ -44,7 +52,7 @@ const bundledCloudFiles = import.meta.glob<Partial<Topic>>(
     '../../../content/topics/csa.sec.*/topic.yaml',
     '../../../content/topics/csa.m4.checkpoint/topic.yaml',
   ],
-  { eager: true, import: 'default' },
+  { eager: true, import: 'default', query: '?outline' },
 )
 
 /**
@@ -77,10 +85,6 @@ const diagnosticFiles = import.meta.glob<Diagnostic>(
 const lessonFiles = import.meta.glob<LessonModule>(
   '../../../content/topics/*/lesson.mdx',
 )
-const recallFiles = import.meta.glob<RecallItem>(
-  '../../../content/topics/*/recall/*.yaml',
-  { import: 'default' },
-)
 /** exercise.yaml: the code comes from its own files, and some fields have defaults. */
 type Defaulted =
   | 'time_limit_ms'
@@ -95,48 +99,23 @@ type ExerciseFile = Omit<
   'starter' | 'solution' | 'tests' | 'checks' | Defaulted
 > &
   Partial<Pick<Exercise, Defaulted>>
-const exerciseFiles = import.meta.glob<ExerciseFile>(
-  '../../../content/topics/*/exercises/*/exercise.yaml',
-  { import: 'default' },
-)
-const codeFiles = import.meta.glob<string>(
-  '../../../content/topics/*/exercises/*/{starter,solution,test_exercise}.py',
-  { query: '?raw', import: 'default' },
-)
 // Readings copied in under their licences (ADR-0031), as text.
 const readingFiles = import.meta.glob<string>(
   '../../../content/topics/*/readings/*.html',
   { query: '?raw', import: 'default' },
 )
-// A lab (ADR-0018) has a shell walkthrough and checks instead of Python.
-const shellFiles = import.meta.glob<string>(
-  '../../../content/topics/*/exercises/*/solution.sh',
-  { query: '?raw', import: 'default' },
-)
-// What to say when a Check fails as a known-wrong solution does.
-const feedbackFiles = import.meta.glob<
-  Record<string, { why: string; fingerprint: string }>
->('../../../content/topics/*/exercises/*/wrong/feedback.yaml', {
-  import: 'default',
-})
-const checksFiles = import.meta.glob<{ checks: LabCheck[] }>(
-  '../../../content/topics/*/exercises/*/checks.yaml',
-  { import: 'default' },
-)
-
 /** Fills in the fields an outline may leave out. */
-function withDefaults(raw: Partial<Topic>): Topic {
+function withDefaults<Raw extends Partial<Topic>>(raw: Raw): Topic & Raw {
   const topic = {
     prerequisites: [],
     packages: [],
-    resources: [],
     practice: [],
     prove: {},
     review_pool: [],
     review_labs: [],
     skills: [],
     ...raw,
-  } as Topic
+  } as Topic & Raw
   // A checkpoint being written may leave out parts of its way through.
   const unstuck: Partial<Unstuck> | undefined = raw.unstuck
   if (unstuck) topic.unstuck = { steps: [], versions: [], ...unstuck }
@@ -305,12 +284,20 @@ function inTopic(path: string, topicId: string): boolean {
   return path.includes(`/topics/${topicId}/`)
 }
 
-/** Loads one topic's lesson, questions and exercises. */
+const NO_FEEDBACK: NonNullable<BundledExercise['feedback']> = {}
+
+/**
+ * Loads one topic's lesson, questions and exercises. The questions and
+ * exercises come as one download (virtual:topic-loaders), with the rest of
+ * topic.yaml; the lesson is another.
+ */
 export async function loadTopicContent(
   topicId: string,
 ): Promise<TopicContent | null> {
-  const topic = getTopic(topicId)
-  if (!topic) return null
+  const outline = getTopic(topicId)
+  if (!outline) return null
+  // Asked for now, so it downloads alongside the lesson.
+  const bundleLoad = topicLoaders[topicId]?.()
 
   const lessonLoader = Object.entries(lessonFiles).find(([path]) =>
     inTopic(path, topicId),
@@ -319,56 +306,34 @@ export async function loadTopicContent(
   const Lesson = lesson?.default ?? null
   const lessonChecks = lesson?.checks ?? []
   const lessonShape = lesson?.shape
+  const bundle = (await bundleLoad)?.default
 
   const recall: Record<string, RecallItem> = {}
-  const recallLoads = Object.entries(recallFiles)
-    .filter(([path]) => inTopic(path, topicId))
-    .map(async ([, load]) => {
-      const item = await load()
-      recall[item.id] = withRecallDefaults(item)
-    })
+  for (const item of (bundle?.recall ?? []) as RecallItem[]) {
+    recall[item.id] = withRecallDefaults(item)
+  }
 
   const exercises: Record<string, Exercise> = {}
-  const exerciseLoads = Object.entries(exerciseFiles)
-    .filter(([path]) => inTopic(path, topicId))
-    .map(async ([path, load]) => {
-      const folder = path.slice(0, path.lastIndexOf('/') + 1)
-      const code = (name: string) =>
-        codeFiles[`${folder}${name}`]?.() ?? Promise.resolve('')
-      const [file, starter, pySolution, tests, shSolution, checksFile, slips] =
-        await Promise.all([
-          load(),
-          code('starter.py'),
-          code('solution.py'),
-          code('test_exercise.py'),
-          shellFiles[`${folder}solution.sh`]?.() ?? Promise.resolve(''),
-          checksFiles[`${folder}checks.yaml`]?.() ?? Promise.resolve(null),
-          feedbackFiles[`${folder}wrong/feedback.yaml`]?.() ??
-            Promise.resolve(null),
-        ])
-      const runtime = file.runtime ?? 'python'
-      exercises[file.id] = {
-        time_limit_ms: 5000,
-        hints: [],
-        steps: [],
-        skills: [],
-        test_skills: {},
-        ...file,
-        runtime,
-        // The page shows what each check is for, never its command.
-        checks: (checksFile?.checks ?? []).map(({ id, description }) => ({
-          id,
-          description,
-        })),
-        starter,
-        solution: runtime === 'lab' ? shSolution : pySolution,
-        tests,
-        feedback: Object.entries(slips ?? {}).map(([id, slip]) => ({
-          id,
-          ...slip,
-        })),
-      }
-    })
+  for (const bundled of bundle?.exercises ?? []) {
+    const file = bundled.file as ExerciseFile
+    const runtime = file.runtime ?? 'python'
+    exercises[file.id] = {
+      time_limit_ms: 5000,
+      hints: [],
+      steps: [],
+      skills: [],
+      test_skills: {},
+      ...file,
+      runtime,
+      checks: bundled.checks,
+      starter: bundled.starter,
+      solution: runtime === 'lab' ? bundled.shell : bundled.solution,
+      tests: bundled.tests,
+      feedback: Object.entries(bundled.feedback ?? NO_FEEDBACK).map(
+        ([id, slip]) => ({ id, ...slip }),
+      ),
+    }
+  }
 
   // Named as topic.yaml names them: "readings/<file>".
   const readings: Record<string, () => Promise<string>> = {}
@@ -378,7 +343,14 @@ export async function loadTopicContent(
     }
   }
 
-  await Promise.all([...recallLoads, ...exerciseLoads])
+  const topic: FullTopic = {
+    objectives: [],
+    resources: [],
+    ...withDefaults({
+      ...outline,
+      ...(bundle?.topic as Partial<FullTopic> | undefined),
+    }),
+  }
   return {
     topic,
     Lesson,

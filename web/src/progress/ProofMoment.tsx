@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { PROGRESS_FILL } from '../components/styles.ts'
 import { getTopic, isOpen, placeOf, tracks } from '../content/content.ts'
-import type { Topic } from '../content/types.ts'
+import type { FullTopic } from '../content/types.ts'
 import type { Attempt } from '../followups/followUps.ts'
 import { useTopicContents } from '../followups/useTopicContents.ts'
 import { forgetGuess } from '../nexttime/guesses.ts'
@@ -41,7 +41,7 @@ export function ProofMoment({
   attempts,
   now,
 }: {
-  topic: Topic
+  topic: FullTopic
   /** Everyone's progress, this topic's proof included. */
   progress: Map<string, TopicProgress>
   attempts: Attempt[]
