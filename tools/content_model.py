@@ -427,6 +427,35 @@ class Mistake(Strict):
     why: Text
 
 
+class VariantMistake(Strict):
+    """A known mistake with a variant's numbers: its value there, and what to
+    say. The wrong sum itself is the item's, by the same id."""
+
+    id: ItemId
+    value: Number
+    why: Text
+
+
+class EstimateVariant(Strict):
+    """The same question with other numbers (ADR-0024, amended 2026-12-06).
+
+    A typed number can be memorised, so a review on another day asks the same
+    sum with different givens. A variant is written out in full, its own
+    prompt and explanation, and proved exactly like the item itself: the
+    item's working and each mistake's working, over the variant's `given`.
+    """
+
+    # Recorded with the answer, so the log says which numbers were asked.
+    id: ItemId
+    prompt: Text
+    # The same names as the item's `given`, with other values.
+    given: dict[GivenName, Number] = Field(min_length=1)
+    answer: Number
+    # One for each of the item's mistakes, by id.
+    mistakes: list[VariantMistake] = Field(min_length=1)
+    explanation: Text
+
+
 class EstimateItem(Strict):
     """A number the learner works out and types, checked within a tolerance.
 
@@ -461,12 +490,33 @@ class EstimateItem(Strict):
     # balance, a loan), not a price anyone charges: "made-up" stands in for
     # the two price fields, and the page shows no note about prices.
     amounts: Literal["made-up"] | None = None
+    # The same question with other numbers, asked in turn on other days.
+    variants: list[EstimateVariant] = []
 
     @model_validator(mode="after")
     def fits_together(self) -> EstimateItem:
         ids = [mistake.id for mistake in self.mistakes]
         if len(set(ids)) != len(ids):
             raise ValueError("mistake ids must all be different")
+        variant_ids = [variant.id for variant in self.variants]
+        if len(set(variant_ids)) != len(variant_ids):
+            raise ValueError("variant ids must all be different")
+        for variant in self.variants:
+            where = f"variant {variant.id!r}"
+            if set(variant.given) != set(self.given):
+                raise ValueError(
+                    f"{where}: its given must have the item's names, "
+                    f"{sorted(self.given)}, with other values"
+                )
+            if [mistake.id for mistake in variant.mistakes] != ids:
+                raise ValueError(
+                    f"{where}: its mistakes must be the item's, by id and in "
+                    f"the same order: {ids}"
+                )
+            if self.tolerance.percent is not None and variant.answer == 0:
+                raise ValueError(
+                    f"{where}: a percent tolerance needs an answer that isn't 0"
+                )
         if (self.prices_as_of is None) != (self.prices_source is None):
             raise ValueError("give both prices_as_of and prices_source, or neither")
         if self.amounts is not None and self.prices_as_of is not None:

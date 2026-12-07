@@ -60,6 +60,8 @@ Module 2 is complete without them: every topic is proven locally, for free. Thes
 
 ## Decided for you
 
+- **2026-12-06, questions whose numbers change** ([ADR-0024](decisions/0024-estimate-questions.md), amended, Proposed). A "work it out" question can hold extra sets of numbers. The app shows a different set each day, so on a later review you have to do the sum again and can't type a number you remember. Every set is written out in full and checked by the validator, as each question already is. **Why:** recalling a number isn't the skill; the sum is. Six questions in "Compound interest and growth" have three sets each so far; the rest follow a topic at a time. Say "accept the 0024 amendment" or what to change.
+
 - **2026-12-06, figures in lessons** ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed). A lesson can show a picture with one new tag, `<Figure>`. Each picture is a small piece of the app (a drawing, or a chart you can change), drawn in the page's own colours so it works in light and dark, with a description for screen readers. Nothing in a figure is graded or saved. **Why:** words with a picture are remembered better than words alone, and no lesson had one. Say "accept 0032" or what to change.
 
 - **2026-11-22, cloud Module 4's plan** ([the plan](plans/cloud-module-4/MODULE-4-BRIEF.md), section 10 has all fifteen). The ones you'd most want to know:

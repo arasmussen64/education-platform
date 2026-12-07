@@ -2,6 +2,27 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 3: questions whose numbers change
+
+**What changed.** An estimate question can hold `variants`: the same question with other numbers, each written out in full ([ADR-0024](decisions/0024-estimate-questions.md), amended, Proposed).
+
+- **The content model and the validator** (`tools/content_model.py`, `check_variants` in `tools/validate_content.py`): a variant has its own prompt, givens, answer, each mistake's value and words, and explanation; it keeps the item's given names and mistakes. The validator builds the item as it's asked with the variant's numbers and runs the item's own checks on it, so the working must give the answer exactly and the tolerance must still turn every mistake away. A variant must have an answer of its own. An item with real prices can't have variants.
+- **`tools/make_variant.py`** works out a variant's answer and mistake values and prints the YAML with the item's text to rewrite.
+- **The app** (`estimateOnDay` in `web/src/content/estimates.ts`): the sets take turns, a day each, from a start that differs by item. `PracticeItem` fixes the day when the item opens, asks that day's numbers, and saves `variant` with the answer. Nothing else changed: a variant is the same item to progress, reviews and mistakes coming back.
+- **The first six:** the practice estimates of `fin.money.compounding`, two variants each (their `rev` is now 2).
+
+**Tests.** Eight in `test_estimate_questions.py` (a good variant; a wrong answer; a wrong mistake value; a given missing from the prompt; the item's own answer again; other given names; other mistakes; real prices). `estimates.test.ts` (one set is left alone; three sets take three days; the same all day; a variant in full; two items out of step) and one in `PracticeItem.test.tsx` (asked, graded and saved by the variant).
+
+**Author notes:**
+
+- _Written out, not templated._ The app works nothing out for an estimate, and the validator's exact arithmetic is what makes a grade trustworthy; templates would have moved the sum into the browser's floating point. The ADR has the full reasoning.
+- _By the calendar, not by the learner's history._ It needs nothing loaded and can't change the numbers under an answer. The price, one review in three meeting the same numbers with three sets, is in the ADR.
+- _The placement test rotates too._ It asks an item once, so any set is as good as another.
+- _Each variant keeps what the question tests._ "Four doublings" has variants whose years are still exactly four doublings at their rate (48 years at 6%, 32 at 9%).
+- _The review-pool estimates of the topic have no variants yet;_ they're the ones met most often, so they're next.
+
+**Next:** variants for the rest of the finance track's estimates, then the cloud and ML tracks' (those without real prices), a topic at a time; then predict-the-output questions.
+
 ## 2026-12-06, item 2: figures in lessons, and the first three
 
 **What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.

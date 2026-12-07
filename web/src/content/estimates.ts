@@ -150,3 +150,62 @@ export function formatNear(number: number, answer: number): string {
 export function withUnit(number: string, unit: string): string {
   return unit.startsWith('%') ? `${number}${unit}` : `${number} ${unit}`
 }
+
+/** An estimate as it's asked today, and which of its variants that is. */
+export type AskedEstimate = {
+  item: EstimateItem
+  /** The variant's id, or null for the item's own numbers. */
+  variant: string | null
+}
+
+/** A whole number for a calendar day ("2026-12-06"): days since 1970. */
+function dayNumber(day: string): number {
+  const [year = 1970, month = 1, date = 1] = day.split('-').map(Number)
+  return Math.round(Date.UTC(year, month - 1, date) / 86_400_000)
+}
+
+/** A small number from an id, so items don't all change numbers in step. */
+function offsetOf(id: string): number {
+  let sum = 0
+  for (const letter of id) sum += letter.codePointAt(0) ?? 0
+  return sum
+}
+
+/**
+ * The estimate with the numbers it's asked with on `day` (ADR-0024, amended
+ * 2026-12-06). A typed number can be remembered, so an item may hold
+ * variants, the same sum with other numbers, and takes them in turn, a day
+ * each: a review on another day asks for the working again, not the number.
+ * Within one day the numbers stay put, so trying again after a miss is the
+ * same question, with the explanation just read.
+ *
+ * The turn comes from the calendar and not from the learner's history, so
+ * it needs nothing loaded and is the same on every device. The price: a
+ * review exactly a whole cycle of days after the last meets the same
+ * numbers again.
+ *
+ * Nothing is worked out here. The validator has proved each variant's
+ * answer and mistakes from the item's workings.
+ */
+export function estimateOnDay(item: EstimateItem, day: string): AskedEstimate {
+  const variants = item.variants ?? []
+  const turn = (dayNumber(day) + offsetOf(item.id)) % (variants.length + 1)
+  // Turn 0 is the item's own numbers.
+  const variant = variants[turn - 1]
+  if (!variant) return { item, variant: null }
+  return {
+    variant: variant.id,
+    item: {
+      ...item,
+      prompt: variant.prompt,
+      given: variant.given,
+      answer: variant.answer,
+      explanation: variant.explanation,
+      mistakes: item.mistakes.map((mistake, index) => ({
+        ...mistake,
+        value: variant.mistakes[index]?.value ?? mistake.value,
+        why: variant.mistakes[index]?.why ?? mistake.why,
+      })),
+    },
+  }
+}

@@ -142,6 +142,21 @@ In our own words: what happened, what the operators saw, why it happened in this
 
 Leave a blank line before and after each block, and inside a block that wraps text, as above, so the Markdown inside is read as Markdown. Write attribute values in double quotes; when the text holds a double quote, use single quotes around it instead (`question='Why does "free" lie?'`). Inside quotes, Markdown such as `` `code` `` works in a puzzle's question; an attribute can't hold a line break.
 
+### Variants: an estimate with other numbers
+
+A typed number can be remembered, so an estimate may hold `variants` ([ADR-0024](../docs/decisions/0024-estimate-questions.md), amended 2026-12-06): the same question with other numbers, which the app asks in turn, a day each.
+
+```
+python -m uv run python tools/make_variant.py content/topics/<topic>/recall/<item>.yaml b present=4000 rate=5 years=20
+```
+
+prints a variant with its answer and every mistake's value worked out. Paste it under `variants:` at the end of the item, then rewrite its prompt, each `why` and the explanation so that every number in them is the variant's (the tool copies the item's text for you to change). Add 1 to the item's `rev`.
+
+- Give two variants where you can, with numbers that keep what the question tests: if the point is "four doublings", the variant's years are four doublings at its rate too.
+- Change the story a little as well as the numbers (an aunt for a grandparent), so the prompt doesn't read as the same sentence.
+- The validator proves each variant from the item's workings, checks that its givens are in its own prompt, and refuses one whose answer another set already has.
+- An item with `prices_as_of` asks about real prices, so it can't have variants.
+
 ### `<Check>`: a question inside the lesson
 
 `<Check item="<item id>" />` asks one of the topic's practice quick questions where it stands, right after the part of the lesson it tests. Questions placed between the parts of a lesson keep the reader's mind on it and improve what they learn from it (Szpunar, Khan & Schacter 2013).

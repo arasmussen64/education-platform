@@ -90,3 +90,44 @@ skills: [core-counting]
 ## Amendment (2026-11-17): money made up for the question
 
 The Finance and Markets track's estimates are full of money that is nobody's price: $1,000 saved at 7%, a $300,000 mortgage. The money rule above made each one carry `prices_as_of` and `prices_source`, and the page then told the learner the "prices were read" on a day and linked "the provider's price page", which is untrue for an invented balance. An estimate may now say `amounts: made-up` instead of the two price fields (never beside them). It satisfies the money rule and the page shows no note about prices. The currency sign stays in the prompt, so the learner reads money as money. Real prices (a cloud's hourly rate, a fund's fee taken from its page) still carry their date and source.
+
+## Amendment (2026-12-06): variants, the same question with other numbers
+
+**Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 3), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+
+A review of the whole app found that every question is fixed: by the third review of an estimate, a learner can type the number from memory without doing the sum. The decision above left variants out as "the next step"; this is that step.
+
+**An estimate may hold `variants`:** the same question with other numbers.
+
+```yaml
+variants:
+  - id: b
+    prompt: |
+      An aunt puts $4,000 into an account … 5% a year … for 20 years. …
+    given: { present: 4000, rate: 5, years: 20 }
+    answer: 10613.19
+    mistakes:
+      - id: simple
+        value: 8000
+        why: "That's simple interest: 5% of the original $4,000, $200, for each of 20 years. …"
+    explanation: |
+      …
+```
+
+- **A variant is written out in full:** its own prompt, givens, answer, each mistake's value and words, and explanation. The working, each mistake's working, the tolerance, the unit and the skills are the item's.
+- **The validator proves a variant exactly like the item:** the item's working over the variant's givens gives its answer; each mistake's working gives its value; the tolerance accepts the one and none of the others; every given is in the variant's own prompt. A variant must also have an answer no other set of the item's numbers has, since a remembered number must not be right.
+- **The app takes the sets in turn, a day each** (`estimateOnDay`, `web/src/content/estimates.ts`): the item's own numbers and each variant, starting from a place that differs from item to item. All day the numbers stay the same, so trying again after a miss is the same question. The answer event records which set was asked (`data.variant`, the variant's id; nothing for the item's own numbers). The item's id is unchanged, so progress, reviews and mistakes coming back count a variant as the item.
+- **The browser still works nothing out.** `tools/make_variant.py` works out a variant's answer and mistake values from the workings and prints the YAML to fill in.
+- **An item with real prices (`prices_as_of`) can't have variants:** other numbers would be made up.
+
+**Alternatives considered**
+
+- **Numbers templated into the text** (`{{present}}`, with the app working out the answer). One template serves any numbers, but the app would have to do the arithmetic, in floating point, where `ceil(0.07 * 100)` is 8; the validator's exact fractions would no longer be what the learner is graded by. And the explanations state numbers worked out along the way ("2,500 × 2.854"), which would need a formula language of their own.
+- **The turn taken from the learner's history** (a new set at each new attempt). It guarantees a different set every time, but needs the history loaded wherever a question is shown, and the numbers would change under a learner the moment their answer was saved. By the calendar, a review that falls exactly a whole cycle of days after the last one meets the same numbers; with three sets that is one review in three, and each set is still met a third as often as before.
+
+**Consequences**
+
+- Writing a variant is most of the work of writing an item's text again; the tool does the arithmetic. The first topic with variants is `fin.money.compounding` (six practice estimates, two variants each). The rest of the 400 or so estimates get theirs a topic at a time.
+- Adding variants changes an item, so its `rev` goes up by one.
+- No database change: `variant` is one more field of an answer's data.
+

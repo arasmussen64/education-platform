@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from 'react'
 import type { Confidence } from '../confidence/confidence.ts'
+import { estimateOnDay } from '../content/estimates.ts'
 import { STAGES } from '../content/stages.ts'
 import type { TopicContent } from '../content/types.ts'
+import { type Day, dayOf } from '../days.ts'
 import { checkCorrect } from '../events/checkGrade.ts'
 import {
   checkEventData,
@@ -66,6 +68,8 @@ type Handlers = {
   allowTutor: boolean
   /** Take answers without saying whether they were right (the placement test). */
   quiet: boolean
+  /** The day the item was opened, which picks an estimate's numbers. */
+  day: Day
 }
 
 /**
@@ -90,7 +94,7 @@ function sureIf(confidence: Confidence | null): EventData {
 function describe(
   itemId: string,
   content: TopicContent,
-  { onAnswer, onActivity, allowHints, allowTutor, quiet }: Handlers,
+  { onAnswer, onActivity, allowHints, allowTutor, quiet, day }: Handlers,
 ): { heading: string; body: ReactNode } | null {
   const recall = content.recall[itemId]
   if (recall?.type === 'mcq') {
@@ -155,11 +159,13 @@ function describe(
     }
   }
   if (recall?.type === 'estimate') {
+    // With today's numbers, when the item has more than one set.
+    const asked = estimateOnDay(recall, day)
     return {
       heading: 'Work it out',
       body: (
         <EstimateQuestion
-          item={recall}
+          item={asked.item}
           quiet={quiet}
           onAnswer={(correct, answer, confidence) =>
             onAnswer(correct, {
@@ -168,6 +174,8 @@ function describe(
               number: answer?.number ?? null,
               relative_error: answer?.relativeError ?? null,
               mistake: answer?.mistake ?? null,
+              // Which numbers were asked, so the log can be read later.
+              ...(asked.variant ? { variant: asked.variant } : {}),
               ...unknownIf(answer === null),
               ...sureIf(confidence),
             })
@@ -239,6 +247,9 @@ export function PracticeItem({
       eventData ? { ...event, data: { ...eventData, ...event.data } } : event,
     )
   const timer = useAttemptTimer()
+  // Kept from when the item opened: a page left open past midnight mustn't
+  // swap an estimate's numbers under an answer being typed.
+  const [day] = useState(() => dayOf(Date.now()))
   const [shown, setShown] = useState(false)
   // True after a Check that couldn't run, until the next one that does.
   const [checkNotRun, setCheckNotRun] = useState(false)
@@ -260,6 +271,7 @@ export function PracticeItem({
     // The tutor is on in practice only (ADR-0015): never in proof checks
     // or reviews.
     allowTutor: context === 'practice',
+    day,
     onAnswer(correct, data) {
       const duration = timer.lap()
       record({
