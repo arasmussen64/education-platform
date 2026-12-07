@@ -120,6 +120,7 @@ export function PracticePart({
         collapsed={doneAtLoad?.has(key) ?? false}
         placeId={placeOf(item)}
         after={after}
+        another
         onGraded={(correct) =>
           setAnswered((before) =>
             new Map(before).set(key, correct || before.get(key) === true),

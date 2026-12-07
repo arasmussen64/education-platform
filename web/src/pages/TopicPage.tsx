@@ -100,6 +100,8 @@ import {
 import type { Interleaved } from '../practice/interleave.ts'
 import { ReportProblem } from '../reports/ReportProblem.tsx'
 import { itemKey, itemStates } from '../progress/itemStates.ts'
+import { SavedAnswersContext } from '../anotherone/savedAnswers.ts'
+import { answerMarks } from '../anotherone/streak.ts'
 import {
   formatRatio,
   type Pace,
@@ -172,6 +174,12 @@ export function TopicView({
   )
   const states = useMemo(
     () => (progress.status === 'ready' ? itemStates(progress.attempts) : null),
+    [progress],
+  )
+  // Every saved answer to each question, for the "right twice in a row"
+  // goal under an estimate with more than one set of numbers.
+  const savedAnswers = useMemo(
+    () => (progress.status === 'ready' ? answerMarks(progress.attempts) : null),
     [progress],
   )
   // Items done before this visit are folded away; one done during it stays
@@ -304,201 +312,203 @@ export function TopicView({
       : undefined
 
   return (
-    <article
-      ref={article}
-      className="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-x-10"
-    >
-      <div className="mb-8 lg:col-span-2">
-        <TopicHeader
-          topic={topic}
-          state={state}
-          progress={progress}
-          pace={pace ?? null}
-        />
-        {sentFor && (
-          <SentForNote topic={topic} sentFor={sentFor} progress={progress} />
-        )}
-      </div>
-      {content && showOutline && currentPart && (
-        <aside className="mb-8 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:mb-0 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto">
-          <TopicOutline
-            content={content}
-            parts={parts}
-            currentPart={currentPart.id}
-            done={done}
-            items={items}
-            states={states}
-            optional={optional}
-            passed={passed}
-            current={current}
-            lessonParts={lessonParts}
-            resume={resume}
-            onGoTo={goTo}
-          />
-        </aside>
-      )}
-      <div
-        className={`space-y-10 ${showOutline ? 'lg:col-start-1 lg:row-start-2' : 'lg:col-span-2'}`}
+    <SavedAnswersContext value={savedAnswers}>
+      <article
+        ref={article}
+        className="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-x-10"
       >
-        {justProven && content && progress.status === 'ready' && (
-          <ProofMoment
-            topic={content.topic}
-            progress={progress.progress}
-            attempts={progress.attempts}
-            now={now}
+        <div className="mb-8 lg:col-span-2">
+          <TopicHeader
+            topic={topic}
+            state={state}
+            progress={progress}
+            pace={pace ?? null}
           />
-        )}
-        {content && content.topic.kind === 'checkpoint' && (
-          <>
-            <SignInToSave />
-            <CheckpointView
+          {sentFor && (
+            <SentForNote topic={topic} sentFor={sentFor} progress={progress} />
+          )}
+        </div>
+        {content && showOutline && currentPart && (
+          <aside className="mb-8 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:mb-0 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto">
+            <TopicOutline
               content={content}
-              loadAttempts={loadAttempts}
-              progress={progress}
-              locked={locked}
+              parts={parts}
+              currentPart={currentPart.id}
+              done={done}
+              items={items}
+              states={states}
+              optional={optional}
+              passed={passed}
+              current={current}
+              lessonParts={lessonParts}
+              resume={resume}
+              onGoTo={goTo}
             />
-          </>
+          </aside>
         )}
-        {content && isTopic && currentPart && (
-          <>
-            <SignInToSave />
-            <TopicGoals
-              objectives={content.topic.objectives}
-              learnedOn={learnedAt ? shortDate(learnedAt) : null}
-              // Unfolded where the lesson starts, and when the topic has just
-              // been proven, so the ticks are seen; folded otherwise.
-              open={currentPart.id === 'learn' || justProven}
+        <div
+          className={`space-y-10 ${showOutline ? 'lg:col-start-1 lg:row-start-2' : 'lg:col-span-2'}`}
+        >
+          {justProven && content && progress.status === 'ready' && (
+            <ProofMoment
+              topic={content.topic}
+              progress={progress.progress}
+              attempts={progress.attempts}
+              now={now}
             />
-            {locked && <LockedNotice topic={topic} progress={progress} />}
-            {state === 'available' && currentPart.kind !== 'prove' && (
-              // Moves to the proofs part, with focus on its heading.
-              <ProveItNow onChoose={() => openPart('prove')} />
-            )}
-            {breakAfter && (
-              <PartBreak finished={breakAfter} onDismiss={endBreak} />
-            )}
-            {currentPart.id === 'learn' && !learnedAt && (
-              <SavedGuessNote topic={topic} />
-            )}
-            {currentPart.kind === 'learn' && (
-              <Learn content={content} part={currentPart} eyebrow={eyebrow} />
-            )}
-            {currentPart.id === 'practice-1' &&
-              quickItems.length > 0 &&
-              progress.status === 'ready' &&
-              !quickTaken &&
-              !learnedAt &&
-              quickOpenOn !== currentPart.id && (
-                <QuickCheckOffer
-                  count={quickItems.length}
-                  onStart={() => {
-                    flushSync(() => setQuickOpenOn(currentPart.id))
-                    document.getElementById('quick-check')?.focus()
-                  }}
-                />
-              )}
-            {currentPart.kind === 'practice' &&
-              quickOpenOn !== currentPart.id &&
-              progress.status === 'ready' &&
-              !learnedAt && (
-                <DifficultyNote
-                  topicId={topic.id}
-                  attempts={progress.attempts}
-                  onProve={() => openPart('prove')}
-                  onLesson={() => openPart('learn')}
-                />
-              )}
-            {currentPart.kind === 'practice' &&
-              (quickOpenOn === currentPart.id ? (
-                <QuickCheck
-                  content={content}
-                  itemIds={quickItems}
-                  onDone={() => {
-                    setQuickOpenOn(null)
-                    // Its answers may have finished the item that was on
-                    // screen: find the first one still to do again.
-                    setAsked(null)
-                    openPart(currentPart.id)
-                  }}
-                />
-              ) : (
-                <PracticePart
-                  // A new one for each part, so nothing carries over.
-                  key={currentPart.id}
-                  content={content}
-                  part={currentPart}
-                  total={items.length}
-                  states={states}
-                  doneAtLoad={doneAtLoad}
-                  optional={optional}
-                  eyebrow={eyebrow}
-                  showAll={showAll}
-                  onShowAll={(all) => {
-                    setShowAll(all)
-                    rememberShowAll(all)
-                  }}
-                  shown={shown}
-                  onShow={(place) => {
-                    // Drawn straight away, so the caller can focus it.
-                    flushSync(() => setAsked(place))
-                    // A reload opens the same item. The end card isn't a
-                    // place a link can point at, so the part stands in.
-                    setHashAnchor(
-                      place === partEnd(currentPart)
-                        ? partAnchor(currentPart)
-                        : place,
-                    )
-                  }}
-                  nextPart={parts[partNumber]?.title}
-                />
-              ))}
-            {currentPart.kind === 'prove' && (
-              <ProveIt
+          )}
+          {content && content.topic.kind === 'checkpoint' && (
+            <>
+              <SignInToSave />
+              <CheckpointView
                 content={content}
+                loadAttempts={loadAttempts}
                 progress={progress}
-                eyebrow={eyebrow}
+                locked={locked}
               />
-            )}
-            {parts.length > 1 && (
-              <PartNav
-                parts={parts}
-                current={currentPart}
-                // While one practice item is on screen, its own "Next
-                // question" is the page's forward button; this one waits
-                // for the part's end.
-                quietNext={
-                  practicePart !== null &&
-                  !showAll &&
-                  quickOpenOn !== practicePart.id &&
-                  shown !== partEnd(practicePart)
-                }
-                onOpen={(part) => openPart(part.id)}
-                onNext={(next) =>
-                  openPart(
-                    next.id,
-                    // A break is suggested on moving on from a finished part.
-                    // The lesson has no answers, so reaching its end and
-                    // going on is finishing it.
-                    currentPart.kind === 'learn' || done?.get(currentPart.id)
-                      ? currentPart.title
-                      : null,
-                  )
-                }
+            </>
+          )}
+          {content && isTopic && currentPart && (
+            <>
+              <SignInToSave />
+              <TopicGoals
+                objectives={content.topic.objectives}
+                learnedOn={learnedAt ? shortDate(learnedAt) : null}
+                // Unfolded where the lesson starts, and when the topic has just
+                // been proven, so the ticks are seen; folded otherwise.
+                open={currentPart.id === 'learn' || justProven}
               />
-            )}
-            {progress.status === 'ready' && !learnedAt && !locked && (
-              <StoppingHere content={content} attempts={progress.attempts} />
-            )}
-          </>
-        )}
-        {!content && (
-          <p className={CARD}>
-            This topic is still being written. It's on the map so you can see
-            where it fits.
-          </p>
-        )}
-      </div>
-    </article>
+              {locked && <LockedNotice topic={topic} progress={progress} />}
+              {state === 'available' && currentPart.kind !== 'prove' && (
+                // Moves to the proofs part, with focus on its heading.
+                <ProveItNow onChoose={() => openPart('prove')} />
+              )}
+              {breakAfter && (
+                <PartBreak finished={breakAfter} onDismiss={endBreak} />
+              )}
+              {currentPart.id === 'learn' && !learnedAt && (
+                <SavedGuessNote topic={topic} />
+              )}
+              {currentPart.kind === 'learn' && (
+                <Learn content={content} part={currentPart} eyebrow={eyebrow} />
+              )}
+              {currentPart.id === 'practice-1' &&
+                quickItems.length > 0 &&
+                progress.status === 'ready' &&
+                !quickTaken &&
+                !learnedAt &&
+                quickOpenOn !== currentPart.id && (
+                  <QuickCheckOffer
+                    count={quickItems.length}
+                    onStart={() => {
+                      flushSync(() => setQuickOpenOn(currentPart.id))
+                      document.getElementById('quick-check')?.focus()
+                    }}
+                  />
+                )}
+              {currentPart.kind === 'practice' &&
+                quickOpenOn !== currentPart.id &&
+                progress.status === 'ready' &&
+                !learnedAt && (
+                  <DifficultyNote
+                    topicId={topic.id}
+                    attempts={progress.attempts}
+                    onProve={() => openPart('prove')}
+                    onLesson={() => openPart('learn')}
+                  />
+                )}
+              {currentPart.kind === 'practice' &&
+                (quickOpenOn === currentPart.id ? (
+                  <QuickCheck
+                    content={content}
+                    itemIds={quickItems}
+                    onDone={() => {
+                      setQuickOpenOn(null)
+                      // Its answers may have finished the item that was on
+                      // screen: find the first one still to do again.
+                      setAsked(null)
+                      openPart(currentPart.id)
+                    }}
+                  />
+                ) : (
+                  <PracticePart
+                    // A new one for each part, so nothing carries over.
+                    key={currentPart.id}
+                    content={content}
+                    part={currentPart}
+                    total={items.length}
+                    states={states}
+                    doneAtLoad={doneAtLoad}
+                    optional={optional}
+                    eyebrow={eyebrow}
+                    showAll={showAll}
+                    onShowAll={(all) => {
+                      setShowAll(all)
+                      rememberShowAll(all)
+                    }}
+                    shown={shown}
+                    onShow={(place) => {
+                      // Drawn straight away, so the caller can focus it.
+                      flushSync(() => setAsked(place))
+                      // A reload opens the same item. The end card isn't a
+                      // place a link can point at, so the part stands in.
+                      setHashAnchor(
+                        place === partEnd(currentPart)
+                          ? partAnchor(currentPart)
+                          : place,
+                      )
+                    }}
+                    nextPart={parts[partNumber]?.title}
+                  />
+                ))}
+              {currentPart.kind === 'prove' && (
+                <ProveIt
+                  content={content}
+                  progress={progress}
+                  eyebrow={eyebrow}
+                />
+              )}
+              {parts.length > 1 && (
+                <PartNav
+                  parts={parts}
+                  current={currentPart}
+                  // While one practice item is on screen, its own "Next
+                  // question" is the page's forward button; this one waits
+                  // for the part's end.
+                  quietNext={
+                    practicePart !== null &&
+                    !showAll &&
+                    quickOpenOn !== practicePart.id &&
+                    shown !== partEnd(practicePart)
+                  }
+                  onOpen={(part) => openPart(part.id)}
+                  onNext={(next) =>
+                    openPart(
+                      next.id,
+                      // A break is suggested on moving on from a finished part.
+                      // The lesson has no answers, so reaching its end and
+                      // going on is finishing it.
+                      currentPart.kind === 'learn' || done?.get(currentPart.id)
+                        ? currentPart.title
+                        : null,
+                    )
+                  }
+                />
+              )}
+              {progress.status === 'ready' && !learnedAt && !locked && (
+                <StoppingHere content={content} attempts={progress.attempts} />
+              )}
+            </>
+          )}
+          {!content && (
+            <p className={CARD}>
+              This topic is still being written. It's on the map so you can see
+              where it fits.
+            </p>
+          )}
+        </div>
+      </article>
+    </SavedAnswersContext>
   )
 }
 

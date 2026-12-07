@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ESTIMATE } from '../test/fakeContent.tsx'
+import { ESTIMATE, ESTIMATE_WITH_VARIANTS } from '../test/fakeContent.tsx'
 import {
   acceptedRange,
+  estimateAtTurn,
   estimateOnDay,
   formatNear,
   formatNumber,
@@ -10,6 +11,7 @@ import {
   NOT_A_NUMBER,
   readNumber,
   relativeError,
+  turnOnDay,
   withinTolerance,
   withUnit,
 } from './estimates.ts'
@@ -239,5 +241,37 @@ describe('estimateOnDay', () => {
     expect(estimateOnDay(other, '2026-12-06').variant).not.toBe(
       estimateOnDay(withVariants, '2026-12-06').variant,
     )
+  })
+})
+
+describe('estimateAtTurn, which "Another one" steps through', () => {
+  const item = ESTIMATE_WITH_VARIANTS
+
+  it("takes the item's own numbers, then each variant, then goes round", () => {
+    const asked = [0, 1, 2, 3, 4].map(
+      (turn) => estimateAtTurn(item, turn).variant,
+    )
+    expect(asked).toEqual([null, 'b', 'c', null, 'b'])
+  })
+
+  it('never asks the same numbers twice running, from any day', () => {
+    for (const day of ['2026-12-06', '2026-12-07', '2026-12-08']) {
+      const start = turnOnDay(item, day)
+      expect(estimateAtTurn(item, start)).toEqual(estimateOnDay(item, day))
+      for (let presses = 0; presses < 7; presses += 1) {
+        const before = estimateAtTurn(item, start + presses)
+        const after = estimateAtTurn(item, start + presses + 1)
+        expect(after.variant).not.toBe(before.variant)
+        expect(after.item.answer).not.toBe(before.item.answer)
+      }
+    }
+  })
+
+  it('has nowhere to go for an item with one set of numbers', () => {
+    expect(turnOnDay(ESTIMATE, '2026-12-07')).toBe(0)
+    expect(estimateAtTurn(ESTIMATE, 5)).toEqual({
+      item: ESTIMATE,
+      variant: null,
+    })
   })
 })

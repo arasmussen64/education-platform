@@ -11,6 +11,14 @@ export function useAttemptTimer() {
     start() {
       startedAt.current ??= Date.now()
     },
+    /**
+     * Starts timing from now, whatever came before: the learner asked for a
+     * fresh question, so the time spent reading the last one's feedback
+     * isn't time spent on the new one.
+     */
+    restart() {
+      startedAt.current = Date.now()
+    },
     /** The time since the start, then starts timing the next attempt. */
     lap(): number | null {
       const now = Date.now()
