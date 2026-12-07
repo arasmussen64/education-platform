@@ -1,0 +1,66 @@
+id: build-frost-verdict
+stage: build
+rev: 1
+title: "Stage 4: is it better than the rule of thumb?"
+prompt: |
+  The gardener already has a frost warning, and it costs nothing: a rule of thumb. "If it's cold enough at six in the evening, cover the seedlings." The last stage answers the only question that matters about the model: is it better than that, on nights it has never seen, and are there enough of those nights to say so? This stage starts from nights that are already scored: for each one, whether there was frost, the evening temperature, and the trained model's probability of frost, its **risk**.
+
+  > **What a mistake costs.** A frost with no warning, a **miss**, loses seedlings: it costs 10. A warning with no frost, a **false alarm**, wastes an evening of covering them: it costs 1. A night that goes right costs nothing. A way of warning is judged by its mean cost a night, and the cheaper the better.
+  >
+  > **Two ways of warning.** The **model** warns when a night's risk is at or above a **cutoff**. The **rule of thumb** warns when the evening temperature is at or below a limit, in degrees C. Each has its number chosen on the validation nights, as the one among its candidates that costs least there, and the first such candidate if several cost the same. Then both are judged on the test nights, which had no part in any choice.
+  >
+  > **The verdict.** Take each test night's cost under the model minus its cost under the rule of thumb. The report gives the mean of those differences and a 95% interval for it, from a paired bootstrap. If the whole interval is below 0, the verdict is `the model is cheaper`. If the whole interval is above 0, it is `the rule of thumb is cheaper`. Otherwise, and when an end of the interval is exactly 0, it is `not established`.
+
+  Put this at the top of your file. It stands in for the station and for Stage 3's trained model: it hands over nights that are already scored.
+
+  ```python
+  import numpy as np
+
+
+  def scored_nights(n, seed):
+      """Return n nights no model has seen: frost (1 or 0), the evening temperature in C, and the model's risk."""
+      rng = np.random.default_rng(seed)
+      temp = 6.0 + 3.5 * rng.standard_normal(n)
+      humidity = 40.0 + 60.0 * rng.random(n)
+      wind = 30.0 * rng.random(n) ** 2
+      cloud = rng.random(n)
+      drop = 1.5 + 7.0 * (1.0 - cloud) / (1.0 + wind / 5.0) + 0.04 * (100.0 - humidity)
+      low = temp - drop + 1.5 * rng.standard_normal(n)
+      y = (low < 0.0).astype(int)
+      guess = temp - drop + 0.3 * rng.standard_normal(n)
+      risk = 1.0 / (1.0 + np.exp(guess))
+      return y, np.round(temp, 1), np.round(risk, 3)
+  ```
+
+  Then write these functions. In all of them `y` is an array of 1s and 0s, and `warned` is an array of `True` and `False`, one for each night. You'll want more functions than these; how you split the work beyond them is yours to decide.
+
+  - `night_costs(y, warned, miss=10.0, false_alarm=1.0)` returns an array: what each night cost.
+  - `counts(y, warned)` returns four plain ints, in this order: the frosts that were warned of, the frosts that were missed, the false alarms, and the nights with no frost and no warning.
+  - `costs_at(y, values, cutoffs, below=False)` returns an array with the mean cost a night for each cutoff in `cutoffs`, at a cost of 10 for a miss and 1 for a false alarm. A night is warned when its value is at or above the cutoff, or, with `below=True`, at or below it. There can be years of nights, so this one must not go through the nights one at a time in Python: the checks hand it arrays that count every such read, and expect none.
+  - `cheapest_cutoff(y, values, cutoffs, below=False)` returns the cutoff that costs least, as a plain float.
+  - `paired_bootstrap(rng, cost_a, cost_b, draws=2000)` takes two arrays of night costs for the same nights and returns three plain floats: the mean of `cost_a - cost_b`, then the 2.5th and the 97.5th percentile (`np.percentile`) of that mean over `draws` resamples of the nights. So that your numbers match the checks', draw every resample at once: `rng.integers(0, n, size=(draws, n))` gives one row of night numbers for each resample.
+  - `verdict(low, high)` returns the verdict, as text, for an interval from `low` to `high`.
+  - `main()` makes 160 validation nights with `scored_nights(160, seed=21)` and 200 test nights with `scored_nights(200, seed=22)`. It chooses the rule's limit among `np.arange(-2.0, 12.01, 0.5)` and the model's cutoff among `np.arange(1, 100) / 100`. Then it prints the seven lines below: the two choices; a line each for never warning, always warning, the rule of thumb and the model on the test nights; the difference, with its interval from `paired_bootstrap` given `np.random.default_rng(23)`, the model's costs first; and the verdict. Every cost is shown with three decimal places.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  cutoffs from validation: rule 8.0 C, model 0.1
+  never warn: caught 0 of 71, false alarms 0, cost 3.550
+  always warn: caught 71 of 71, false alarms 129, cost 0.645
+  rule of thumb: caught 69 of 71, false alarms 67, cost 0.435
+  model: caught 71 of 71, false alarms 45, cost 0.225
+  model minus rule: -0.210 a night, 95% interval -0.380 to -0.085
+  verdict: the model is cheaper
+  ```
+
+  Read the `never warn` and `always warn` lines before the two below them. Covering the seedlings every single night costs 0.645 a night, so a warning is only worth having if it beats that, and both do.
+test_skills:
+  test_night_costs: [ml.prob.expectation-and-variance/expectation, ml.la.numpy-arrays/elementwise]
+  test_counts: [ml.prob.evaluating-models/metrics]
+  test_costs_at: [ml.hw.vectorization/broadcasting, ml.prob.expectation-and-variance/expectation]
+  test_costs_at_no_loop: [ml.hw.vectorization/broadcasting, ml.hw.vectorization/interpreter-cost]
+  test_cheapest_cutoff: [ml.prob.evaluating-models/splits, ml.prob.expectation-and-variance/expectation]
+  test_paired_bootstrap: [ml.prob.evaluating-models/compare, ml.prob.sampling-and-confidence/bootstrap]
+  test_verdict: [ml.prob.evaluating-models/compare, ml.prob.sampling-and-confidence/interval]
+  test_program: [ml.prob.evaluating-models/splits, ml.prob.evaluating-models/compare, ml.prob.evaluating-models/metrics]

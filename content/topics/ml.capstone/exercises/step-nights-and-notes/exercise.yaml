@@ -1,0 +1,29 @@
+id: step-nights-and-notes
+stage: fill_in
+rev: 1
+title: "Step 2: every record, and the notes"
+prompt: |
+  `problem` is written now. This step is about the three functions that go through every record: `problem_counts`, which counts the bad ones by their problem; `latest_good`, which keeps one night for each date; and `join_frost`, which puts the gardener's notes beside the nights.
+
+  Replace each `...` in those three functions. Remember what the spec says: when a date has more than one good record, the last one sent counts; the nights come out in date order, each a flat dictionary with float readings; and a night with no note is left out of the join. As in the last step, every `...` stands where a value or a name goes, so the program runs before they're filled in and stops with an error. Running the finished program should print:
+
+  ```
+  frostwatch: all checks passed
+  Records: 18
+  Problem: no humidity, 2
+  Problem: wind_kmh out of range, 1
+  Problem: no cloud, 2
+  Problem: no temp_c, 1
+  Good nights: 11, with a frost note: 10
+  Train 6, validation 2, test 2
+  Frost on 4 of the 6 training nights
+  Training means: [3.75, 67.67, 9.17, 0.38]
+  Training spreads: [2.98, 14.86, 8.11, 0.37]
+  First validation night: [1.76, 1.5, 1.58, 1.66]
+  ```
+hints:
+  - "In `problem_counts`, `counts.get(found, ...)` is the count so far for this problem. What should it be for a problem that hasn't been met yet?"
+  - "In `latest_good`, a record is good when `problem(record)` gives `None`. The reading to turn into a float is inside the record's `evening`: `record[\"evening\"][field]`."
+  - "`by_date` is a dictionary of date to night. Assigning to a date that is already there replaces the night, which is how the last good record wins. To get the nights in date order, sort the dictionary's keys: `sorted(by_date)`."
+  - "In `join_frost`, `frost` is a dictionary of date to that date's note: the value is `note[\"frost\"]`. Then `night[\"date\"] in frost` asks whether there is a note, in one step, and `frost[night[\"date\"]]` is the note."
+  - "A row of `X` holds the night's four readings in the order of `FIELDS`. The label is the note as a number: `int(True)` is 1."

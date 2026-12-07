@@ -1,0 +1,112 @@
+id: build-air-table
+stage: build
+rev: 1
+title: "A fresh version: the air monitor's table"
+prompt: |
+  The same job as Stage 1, in another story and with other rules, so read them closely. A city calls a smog alert on some mornings, and a school on a hill wants to know the evening before whether tomorrow will be one, so it can move sports day indoors. A monitor on the school's roof sends a reading every evening, and the city's bulletin says which days had an alert. Before any model there has to be a table that can be trusted.
+
+  > **The feed.** The monitor sends one record an evening, shaped like `{"date": "2026-01-05", "evening": {"pm25": 18.0, "wind_kmh": 14.0, "temp_c": 6.5}}`. The three **readings** are the fine dust in the air (PM2.5, in micrograms a cubic metre), the wind in km an hour, and the temperature in degrees C. When a sensor is switched off the monitor sends the text `"off"` for its reading; a reading can also be left out, or be `None`, and sometimes the whole `evening` is left out. A sensor can also send nonsense. And the monitor sometimes sends an evening again, as a correction.
+  >
+  > A record is good when neither of these rules is broken, and otherwise it has one **problem**, the first that applies:
+  >
+  > 1. Every reading is there, and is neither `None` nor `"off"`. Problem: `pm25 not reported` (with the name of the first one that isn't, in the order `pm25`, `wind_kmh`, `temp_c`).
+  > 2. Every reading is in its range, ends included: `pm25` from 0 to 500, `wind_kmh` from 0 to 150, `temp_c` from -30 to 45. Problem: `pm25 not between 0 and 500` (with the name and the range of the first one that isn't, in the same order).
+  >
+  > Rule 1 is checked for all three readings before rule 2 is checked for any. A bad record is counted and never used. When a date is sent more than once, only the **last** record sent for it counts, and if that one is bad the date has no evening at all: the correction withdrew it.
+  >
+  > **The bulletin.** The city's bulletin is a list like `{"date": "2026-01-06", "alert": True}`, one entry at most for a date, in no particular order. It doesn't cover every day, and an evening with no entry can't be learned from.
+
+  Put this at the top of your file:
+
+  ```python
+  import numpy as np
+
+
+  def monitor_feed():
+      """Return the sample feed: every record the rooftop monitor sent, in the order it sent them."""
+      return [
+          {"date": "2026-01-05", "evening": {"pm25": 18.0, "wind_kmh": 14.0, "temp_c": 6.5}},
+          {"date": "2026-01-06", "evening": {"pm25": 41.0, "wind_kmh": 3.0, "temp_c": 1.0}},
+          {"date": "2026-01-07", "evening": {"pm25": "off", "wind_kmh": 5.0, "temp_c": 2.0}},
+          {"date": "2026-01-08", "evening": {"pm25": 12.0, "wind_kmh": 22.0, "temp_c": 8.0}},
+          {"date": "2026-01-10", "evening": {"pm25": 55.0, "wind_kmh": 2.0, "temp_c": -1.0}},
+          {"date": "2026-01-09", "evening": {"pm25": 30.0, "wind_kmh": 6.0, "temp_c": 3.5}},
+          {"date": "2026-01-06", "evening": {"pm25": 44.0, "wind_kmh": 3.0, "temp_c": 1.0}},
+          {"date": "2026-01-11", "evening": {"pm25": 72.0, "wind_kmh": 1.0}},
+          {"date": "2026-01-12", "evening": {"pm25": 25.0, "wind_kmh": 9.0, "temp_c": 4.0}},
+          {"date": "2026-01-13", "evening": {"pm25": 900.0, "wind_kmh": "off", "temp_c": 5.0}},
+          {"date": "2026-01-14", "evening": {"pm25": 63.0, "wind_kmh": 2.0, "temp_c": 0.5}},
+          {"date": "2026-01-09", "evening": {"pm25": 30.0, "wind_kmh": 6.0, "temp_c": 99.0}},
+          {"date": "2026-01-15"},
+          {"date": "2026-01-16", "evening": {"pm25": 15.0, "wind_kmh": 18.0, "temp_c": 7.0}},
+          {"date": "2026-01-17", "evening": {"pm25": 48.0, "wind_kmh": 4.0, "temp_c": None}},
+          {"date": "2026-01-18", "evening": {"pm25": 58.0, "wind_kmh": 3.0, "temp_c": 1.5}},
+          {"date": "2026-01-20", "evening": {"pm25": 35.0, "wind_kmh": 7.0, "temp_c": 3.0}},
+          {"date": "2026-01-19", "evening": {"pm25": 21.0, "wind_kmh": 12.0, "temp_c": 5.5}},
+          {"date": "2026-01-21", "evening": {"pm25": 66.0, "wind_kmh": 2.0, "temp_c": 0.0}},
+      ]
+
+
+  def city_bulletin():
+      """Return the city's bulletin: whether a smog alert was called on the day after each date."""
+      return [
+          {"date": "2026-01-06", "alert": True},
+          {"date": "2026-01-05", "alert": False},
+          {"date": "2026-01-08", "alert": False},
+          {"date": "2026-01-10", "alert": True},
+          {"date": "2026-01-09", "alert": False},
+          {"date": "2026-01-12", "alert": False},
+          {"date": "2026-01-14", "alert": True},
+          {"date": "2026-01-18", "alert": True},
+          {"date": "2026-01-19", "alert": False},
+          {"date": "2026-01-21", "alert": True},
+          {"date": "2026-01-20", "alert": False},
+      ]
+  ```
+
+  Then write these functions. None of them changes anything it's given.
+
+  - `problem(record)` returns the record's problem as text, word for word as above, or `None` for a good record.
+  - `problem_counts(feed)` returns a dictionary of problem to how many records have it, in the order the problems are first met.
+  - `last_sent(feed)` returns the **evenings**: one flat dictionary for each date whose last record is good, like `{"date": "2026-01-05", "pm25": 18.0, "wind_kmh": 14.0, "temp_c": 6.5}`, with every reading a float, in date order.
+  - `join_bulletin(evenings, bulletin)` returns three things for the evenings that the bulletin has an entry for, in the evenings' order: `dates`, a list; `X`, a float array with a row for each evening and the three readings as columns, in the order above; and `y`, an int array with 1 for an alert and 0 for none. With no evening to return, `X` has the shape `(0, 3)`. The checks count how often two dates are compared for equality, and allow 5,000 comparisons for 400 evenings and 400 entries.
+  - `split_rows(n)` returns three arrays of row numbers, `(train, validation, test)`, and this time nothing is shuffled: the air one evening is like the air the evening before, so the model is tested on days that come after the ones it learned from. The rows are in date order. The first six tenths of them, rounded down, are for training; the next two tenths of `n`, rounded down, are for validation; the rest, the latest, are the test rows.
+  - `fit_scaler(X)` returns two arrays, `(mean, spread)`: each column's mean, and its **sample** standard deviation, the one that divides by one less than the number of rows. (It needs at least two rows; the checks never give it fewer.)
+  - `scale(X, mean, spread)` returns a new array: `X` in standard units. A column whose spread is 0 comes out as all zeros.
+  - `prepare(feed, bulletin)` does the whole job. It returns a dictionary with the keys `X_train`, `y_train`, `X_val`, `y_val`, `X_test`, `y_test`, `mean` and `spread`: the evenings that have an entry, split by `split_rows`, with all three `X` arrays in standard units by the mean and the spread of the **training** rows.
+  - `test_scale()` has at least three asserts, which between them would catch a `fit_scaler` that got its answers wrong and a `scale` that did. The checks swap your `scale` for one that hands its array back unchanged, and `test_scale` must fail then. It ends with `print("airwatch: all checks passed")`.
+  - `main()` prints what is shown below for the sample feed and bulletin. The means, the spreads and the last test evening are rounded to 2 places with `np.round` and printed as lists (`.tolist()`).
+
+  Finish with `if __name__ == "__main__":`, calling `test_scale()` and then `main()`. Running the program should print:
+
+  ```
+  airwatch: all checks passed
+  Records: 19
+  Problem: pm25 not reported, 2
+  Problem: temp_c not reported, 2
+  Problem: wind_kmh not reported, 1
+  Problem: temp_c not between -30 and 45, 1
+  Good evenings: 11, in the bulletin: 10
+  Train 6, validation 2, test 2
+  Training runs from 2026-01-05 to 2026-01-14
+  Alerts after 3 of the 6 training evenings
+  Training means: [36.17, 8.67, 3.17]
+  Training spreads: [20.86, 8.09, 3.59]
+  Last test evening: [1.43, -0.82, -0.88]
+  ```
+test_skills:
+  test_problem_good: [ml.py.json-and-nested-data/validate]
+  test_problem_missing: [ml.py.json-and-nested-data/safe-walk]
+  test_problem_range: [ml.py.json-and-nested-data/validate]
+  test_problem_order: [ml.py.json-and-nested-data/validate, ml.py.json-and-nested-data/safe-walk]
+  test_problem_counts: [ml.dsa.arrays-and-hashing/patterns]
+  test_last_sent: [ml.dsa.sorting-and-searching/keys, ml.py.comprehensions/dict-set-comp]
+  test_resent: [ml.dsa.arrays-and-hashing/patterns]
+  test_join: [ml.la.numpy-arrays/make, ml.dsa.arrays-and-hashing/patterns]
+  test_join_scales: [ml.dsa.arrays-and-hashing/replace, ml.dsa.complexity/choose]
+  test_split_rows: [ml.prob.evaluating-models/splits, ml.nn.training-loop/validation]
+  test_scaler: [ml.prob.expectation-and-variance/standardize, ml.prob.sampling-and-confidence/standard-error, ml.hw.vectorization/broadcasting]
+  test_prepare: [ml.prob.evaluating-models/splits, ml.la.numpy-arrays/index]
+  test_leaves_alone: [ml.hw.memory-and-caches/layout]
+  test_tests: [ml.py.writing-tests/write-tests, ml.py.writing-tests/edge-cases]
+  test_program: [ml.py.json-and-nested-data/validate, ml.nn.training-loop/validation]

@@ -342,7 +342,7 @@ A capstone is a track's portfolio project (item 19 of [the top-tier plan](../doc
 - **Leave room.** A later stage names only the functions the checks call and says the rest of the plan is the learner's. A message the checks can't pin down ("say why, in your own words") is tested by its fixed start only.
 - **Fresh versions change the rules, not only the names** (another order of checks, a limit at both ends, rounding the other way, another separator), and a `wrong/steps-pasted.py`, the steps' program with the names changed, proves the version can't be passed by pasting.
 - **The brief** is the capstone's `lesson.mdx`: plain Markdown with none of a lesson's tags, shown after the checked parts under the heading "Make it yours". It tells the learner how to take the project out of the app (onto their own machine, joined into one program, in a story of their own), gives three extensions of rising difficulty, a README outline, and the questions an interviewer would ask. Say in its first lines that nothing in it is checked. Only a capstone has one: a module's checkpoint with a `lesson.mdx` would show it under the same heading.
-- **It gates nothing.** No topic lists a capstone that ends a track as a prerequisite.
+- **It gates nothing.** No topic lists a track's portfolio project as a prerequisite, whether it ends the track (`py.capstone`) or sits after the last module that is written, with planned modules after it (`ml.capstone`, after Module 8: Module 9's first topic needs Checkpoint 8, not the capstone).
 - `estimated_minutes` counts the checked parts, the explanation and reading the brief, and not the learner's own extensions.
 
 Tests that point at the right skill (see Checkpoint 1's builds):

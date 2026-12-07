@@ -1,0 +1,62 @@
+id: ml.capstone
+kind: checkpoint
+status: ready
+title: "Capstone: frostwatch, a frost warning built from scratch"
+summary: "Build one machine-learning project in four stages, using Modules 1 to 8: turn a weather station's unreliable feed into arrays, fix a teammate's tools, train a small network with gradients you wrote and checked, and judge it against a rule of thumb with the uncertainty stated. Then take it out of the app and make it yours."
+prerequisites: [ml.m8.checkpoint]
+# Four parts at 50 to 120 minutes each, the explanation, and reading the
+# brief. Making the project your own, on your own machine, isn't counted:
+# it has no end.
+estimated_minutes: 390
+rev: 1
+# ADR-0023: the browser loads NumPy for this topic, and the checker refuses
+# an import the topic doesn't declare.
+packages: [numpy]
+objectives:
+  - "Turn records nobody checked into arrays a model can be given: validate each one, keep the last good record for each night, join two sources by a key at the right cost, split the rows three ways, and put them in standard units without letting the held-out rows leak into the scaler."
+  - "Find and fix bugs in code you didn't write, from what it prints and from what its docstrings promise."
+  - "Write a small neural network from a blank editor: its forward pass, its loss with weight decay, its gradients, a gradient check of your own, and a mini-batch training loop that stops early and hands back its best weights."
+  - "Judge a model the way its user would: by what its mistakes cost, against the baselines that cost nothing, on nights it never saw, with a paired bootstrap interval and a verdict that can be 'not established'."
+  - "Work from a spec to a program at a larger size than a checkpoint, and keep the pieces separate enough to test one at a time."
+prove:
+  build: build-night-table
+  debug: debug-night-tools
+  more:
+    - id: build-frost-model
+      versions: [build-crossing-model]
+    - id: build-frost-verdict
+      versions: [build-air-verdict]
+  explain:
+    prompt: |
+      A friend who is learning machine learning shows you a project of their own. A bike-share dock reports every evening (how many bikes it holds, the temperature, the day's rain), and a log says whether the dock stood empty the next morning, which happens on about one morning in four. They trained a model to predict the empty mornings, and they describe what they did:
+
+      1. "I put all 400 days in standard units first, with the mean and the spread of all 400, and then split them into training, validation and test rows."
+      2. "The model gives a probability, so I needed a cutoff. I tried twenty cutoffs on the test rows and kept the one with the best score there."
+      3. "It gets 78% of the test mornings right, so it works."
+      4. "The dock's staff already use a rule of thumb: fewer than 3 bikes in the evening means empty by morning. On my 80 test days my model beat it by two percentage points, so it's better."
+
+      Take the four statements in turn. For each, explain to your friend what is wrong with it, which way it pushes the number they report (or why the number can't be trusted at all), and what they should do instead. Then one more question: sending a van to a dock that turns out to be fine costs little, and an empty dock at 8 in the morning costs a lot. Is "how many mornings it got right" the number to choose a cutoff by?
+    rubric:
+      - id: scaler-leak
+        required: true
+        description: "The mean and the spread must come from the training rows only, and then be used on every row. Measured on all 400, they carry information from the validation and test rows into what the model is trained on, so those rows are no longer unseen and the reported score flatters the model (a little here, but it is a leak). It also isn't what will happen in use, when a new day arrives after the scaler was fixed."
+      - id: chosen-on-test
+        required: true
+        description: "A cutoff is a choice, and choices are made on the validation rows. Picking the best of twenty on the test rows fits the cutoff to those rows' luck, so the score reported for them is too good. The test rows are used once, after every choice is made."
+      - id: base-rate
+        required: true
+        description: "About three mornings in four are not empty, so a model that always says 'not empty' gets about 75% right while catching nothing. 78% is barely above doing nothing. The number has to be read against that baseline, and by what was caught and what was missed (the counts, recall), not by accuracy alone."
+      - id: not-established
+        required: true
+        description: "Two points on 80 days is one or two days' difference, which is well within what chance gives. They need an interval on the difference, from a paired bootstrap over the same test days (pairing because both were judged on the same days), and the honest verdict when the interval includes zero is 'not established', or more test days."
+      - id: cost-not-accuracy
+        required: false
+        description: "No. The two mistakes cost different amounts, and accuracy counts them the same. The cutoff should be the one with the lowest average cost on the validation rows, which here means a low cutoff: many cheap false alarms to avoid a few expensive misses. The models should be compared by cost too."
+    model_answer: |
+      First, the scaler. The mean and the spread are measured, so they are part of what was fitted, and anything fitted may only see the training rows. By measuring them on all 400 days my friend let the validation and test days shape the numbers the model was trained on. Those days are then not really unseen, and the score on them comes out a little better than it would on days that arrive later. The fix is to split first, measure the mean and spread on the training rows, and use those same two arrays on all three sets. Second, the cutoff. Trying twenty cutoffs on the test rows and keeping the best is choosing on the test rows. The best of twenty is partly luck, and the luck is specific to those rows, so the score they report is too high. Choices belong to the validation rows; the test rows are looked at once, at the end. Third, 78%. The dock is empty on about one morning in four, so a model that never predicts an empty dock is right about 75% of the time and is useless. 78% has to be compared with that, and with the counts: how many empty mornings were caught, how many missed, how many false alarms. Fourth, two points on 80 days is one or two days. Another 80 days could easily reverse it. They should take the per-day difference between the model and the rule on the same test days, resample those days with replacement a couple of thousand times, and report the interval for the mean difference. It is paired because both were judged on the same days, which removes the noise the days have in common. If the interval includes zero, the honest answer is "not established", and the cure is more test days. Last, the cutoff should not be chosen by how many mornings were right, because the two mistakes do not cost the same. A missed empty dock is expensive and a wasted van trip is cheap, so the right cutoff is the one with the lowest average cost on the validation rows, and it will sit low: it accepts many false alarms to avoid a few misses. The model and the rule should be compared by that cost as well.
+# For a learner who's stuck on Stage 1 (ADR-0012): a solved sibling, the
+# stage in steps with hints, then fresh versions.
+unstuck:
+  example: example-dock-table
+  steps: [step-one-record, step-nights-and-notes, step-split-and-scale, step-outline]
+  versions: [build-crossing-table, build-air-table]

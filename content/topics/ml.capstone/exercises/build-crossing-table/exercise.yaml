@@ -1,0 +1,109 @@
+id: build-crossing-table
+stage: build
+rev: 1
+title: "A fresh version: the ferry's table"
+prompt: |
+  The same job as Stage 1, in another story and with other rules, so read them closely. A ferry company wants to predict, each morning, whether the first crossing will be cancelled. A station on the harbour wall sends a reading every morning at six, and the harbour log says which first crossings were cancelled. Before any model there has to be a table that can be trusted.
+
+  > **The feed.** The station sends one record a morning, shaped like `{"day": "2026-10-01", "morning": {"wind_kmh": 18.0, "wave_m": 0.6, "visibility_km": 12.0}}`. The three **readings** are the wind in km an hour, the height of the waves in metres, and how far you can see in km. When a sensor fails the station leaves that reading out or sends `None` for it, and sometimes the whole `morning` is left out. A sensor can also send nonsense. And the station sometimes sends a morning again: the later copies are echoes, and may be garbled.
+  >
+  > The readings are checked one at a time, in the order `wind_kmh`, `wave_m`, `visibility_km`. A reading that isn't there, or is `None`, is the problem `wave_m missing` (with its own name). A reading outside its range, ends included, is the problem `wave_m must be 0 to 12` (with its own name and range): `wind_kmh` from 0 to 150, `wave_m` from 0 to 12, `visibility_km` from 0 to 50. A record's problem is that of the first reading that has one, and a later reading is not looked at. A bad record is counted and never used. When a day has more than one good record, the **first** one sent is the one that counts.
+  >
+  > **The log.** The harbour log is a list like `{"day": "2026-10-05", "cancelled": True}`, one entry at most for a day, in no particular order. Some days were never written up, and a morning with no entry can't be learned from.
+
+  Put this at the top of your file:
+
+  ```python
+  import numpy as np
+
+
+  def harbour_feed():
+      """Return the sample feed: every record the harbour station sent, in the order it sent them."""
+      return [
+          {"day": "2026-10-01", "morning": {"wind_kmh": 18.0, "wave_m": 0.6, "visibility_km": 12.0}},
+          {"day": "2026-10-02", "morning": {"wind_kmh": 52.0, "wave_m": 2.8, "visibility_km": 6.0}},
+          {"day": "2026-10-04", "morning": {"wind_kmh": 30.0, "wave_m": 1.4}},
+          {"day": "2026-10-03", "morning": {"wind_kmh": 9.0, "wave_m": 0.3, "visibility_km": 20}},
+          {"day": "2026-10-05", "morning": {"wind_kmh": 44.0, "wave_m": 2.1, "visibility_km": 0.4}},
+          {"day": "2026-10-02", "morning": {"wind_kmh": 25.0, "wave_m": 2.8, "visibility_km": 6.0}},
+          {"day": "2026-10-06", "morning": {"wind_kmh": 61.0, "wave_m": 31.0, "visibility_km": 9.0}},
+          {"day": "2026-10-07", "morning": {"wind_kmh": 12.0, "wave_m": 0.5, "visibility_km": 15.0}},
+          {"day": "2026-10-08", "morning": {"wind_kmh": None, "wave_m": 99.0, "visibility_km": 3.0}},
+          {"day": "2026-10-09", "morning": {"wind_kmh": 38.0, "wave_m": 1.9, "visibility_km": 7.5}},
+          {"day": "2026-10-10", "morning": {"wind_kmh": 170.0, "visibility_km": 5.0}},
+          {"day": "2026-10-04", "morning": {"wind_kmh": 33.0, "wave_m": 1.5, "visibility_km": 10.0}},
+          {"day": "2026-10-11"},
+          {"day": "2026-10-12", "morning": {"wind_kmh": 70.0, "wave_m": 3.6, "visibility_km": 2.0}},
+          {"day": "2026-10-13", "morning": {"wind_kmh": 22.0, "wave_m": 0.9, "visibility_km": 18.0}},
+          {"day": "2026-10-14", "morning": {"wind_kmh": 47.0, "wave_m": 2.5, "visibility_km": 4.0}},
+          {"day": "2026-10-15", "morning": {"wind_kmh": 5.0, "wave_m": 0.2, "visibility_km": 25.0}},
+          {"day": "2026-10-07", "morning": {"wind_kmh": 14.0, "wave_m": 0.5, "visibility_km": 15.0}},
+      ]
+
+
+  def harbour_log():
+      """Return the harbour log: whether the first crossing of each day was cancelled."""
+      return [
+          {"day": "2026-10-05", "cancelled": True},
+          {"day": "2026-10-01", "cancelled": False},
+          {"day": "2026-10-02", "cancelled": True},
+          {"day": "2026-10-03", "cancelled": False},
+          {"day": "2026-10-06", "cancelled": True},
+          {"day": "2026-10-09", "cancelled": False},
+          {"day": "2026-10-04", "cancelled": False},
+          {"day": "2026-10-12", "cancelled": True},
+          {"day": "2026-10-14", "cancelled": True},
+          {"day": "2026-10-13", "cancelled": False},
+          {"day": "2026-10-15", "cancelled": False},
+      ]
+  ```
+
+  Then write these functions. None of them changes anything it's given.
+
+  - `problem(record)` returns the record's problem as text, word for word as above, or `None` for a good record.
+  - `problem_counts(feed)` returns a dictionary of problem to how many records have it, in the order the problems are first met.
+  - `first_good(feed)` returns the **mornings**: one flat dictionary for each day that has a good record, like `{"day": "2026-10-01", "wind_kmh": 18.0, "wave_m": 0.6, "visibility_km": 12.0}`, with every reading a float, **newest day first**.
+  - `join_log(mornings, log)` returns three things for the mornings that have a log entry, in the mornings' order: `days`, a list; `X`, a float array with a row for each morning and the three readings as columns, in the order above; and `y`, an int array with 1 for cancelled and 0 for not. With no morning to return, `X` has the shape `(0, 3)`. The checks count how often two days are compared for equality, and allow 5,000 comparisons for 400 mornings and 400 log entries.
+  - `split_rows(n, seed)` returns three arrays of row numbers, `(train, validation, test)`. Shuffle the numbers 0 to `n - 1` with `np.random.default_rng(seed).permutation(n)`. The first seven tenths of them, rounded down, are for training. Half of the rows that are left, rounded down, are for validation, and the rest are the test rows.
+  - `fit_scaler(X)` returns two arrays, `(low, high)`: each column's smallest and its largest value.
+  - `scale(X, low, high)` returns a new array in which a column's `low` has become 0 and its `high` has become 1: each value is `(value - low) / (high - low)`. Rows that weren't measured can fall outside, and those are brought back: anything below 0 becomes 0, and anything above 1 becomes 1. A column whose `low` and `high` are the same comes out as all zeros.
+  - `prepare(feed, log, seed)` does the whole job. It returns a dictionary with the keys `X_train`, `y_train`, `X_val`, `y_val`, `X_test`, `y_test`, `low` and `high`: the mornings that have a log entry, split by `split_rows`, with all three `X` arrays scaled by the `low` and `high` of the **training** rows.
+  - `test_scale()` has at least three asserts, which between them would catch a `fit_scaler` that got its answers wrong and a `scale` that did. The checks swap your `scale` for one that hands its array back unchanged, and `test_scale` must fail then. It ends with `print("crossings: all checks passed")`.
+  - `main()` prints what is shown below for the sample feed and log, with a seed of 4. The lows and highs are printed as lists (`.tolist()`), and the first test morning is rounded to 2 places with `np.round` first.
+
+  Finish with `if __name__ == "__main__":`, calling `test_scale()` and then `main()`. Running the program should print:
+
+  ```
+  crossings: all checks passed
+  Records: 18
+  Problem: visibility_km missing, 1
+  Problem: wave_m must be 0 to 12, 1
+  Problem: wind_kmh missing, 2
+  Problem: wind_kmh must be 0 to 150, 1
+  Good mornings: 11, in the log: 10
+  Newest: 2026-10-15, oldest: 2026-10-01
+  Train 7, validation 1, test 2
+  Cancelled on 2 of the 7 training mornings
+  Training lows: [5.0, 0.2, 4.0]
+  Training highs: [52.0, 2.8, 25.0]
+  First test morning: [1.0, 1.0, 0.0]
+  ```
+
+  The first test morning is the storm of the 12th, with more wind and higher waves than any training morning, and less visibility: all three of its readings fell outside what the scaler had measured, and were brought back to 1, 1 and 0.
+test_skills:
+  test_problem_good: [ml.py.json-and-nested-data/validate]
+  test_problem_missing: [ml.py.json-and-nested-data/safe-walk]
+  test_problem_range: [ml.py.json-and-nested-data/validate]
+  test_problem_order: [ml.py.json-and-nested-data/validate, ml.py.json-and-nested-data/safe-walk]
+  test_problem_counts: [ml.dsa.arrays-and-hashing/patterns]
+  test_first_good: [ml.dsa.sorting-and-searching/keys, ml.py.comprehensions/dict-set-comp]
+  test_resent: [ml.dsa.arrays-and-hashing/patterns]
+  test_join: [ml.la.numpy-arrays/make, ml.dsa.arrays-and-hashing/patterns]
+  test_join_scales: [ml.dsa.arrays-and-hashing/replace, ml.dsa.complexity/choose]
+  test_split_rows: [ml.prob.evaluating-models/splits, ml.nn.training-loop/validation]
+  test_scaler: [ml.la.numpy-arrays/elementwise, ml.hw.vectorization/broadcasting]
+  test_scale_limits: [ml.la.numpy-arrays/elementwise, ml.hw.vectorization/broadcasting]
+  test_prepare: [ml.prob.evaluating-models/splits, ml.la.numpy-arrays/index]
+  test_leaves_alone: [ml.hw.memory-and-caches/layout]
+  test_tests: [ml.py.writing-tests/write-tests, ml.py.writing-tests/edge-cases]
+  test_program: [ml.py.json-and-nested-data/validate, ml.nn.training-loop/validation]

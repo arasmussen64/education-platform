@@ -1,0 +1,81 @@
+id: build-frost-model
+stage: build
+rev: 1
+# The app stops a Run or a Check after this long (5 seconds when a file
+# doesn't say). This program trains a network, and the Check trains it
+# twice more, so it needs longer. The prompt's last paragraph states this
+# limit. Keep the solution under 40% of it: npm run time:content, in web/.
+time_limit_ms: 15000
+title: "Stage 3: the model, trained from scratch"
+prompt: |
+  Now the model: a small neural network that reads an evening's four readings and gives the probability of frost by morning. You write all of it, the gradients included, and you prove the gradients before you trust them. This stage starts from nights that have already been through Stage 1: cleaned, joined to the notes, and in standard units.
+
+  > **The network.** Four inputs, one hidden layer of ReLU units, and one sigmoid output: the probability of frost. Its parameters live in a dictionary with the keys `"W1"` (inputs by hidden units), `"b1"` (one for each hidden unit), `"W2"` (one for each hidden unit) and `"b2"` (a single number, kept as an array: `np.array(0.0)`).
+  >
+  > **The loss** is the mean cross-entropy over the nights, with every probability first clipped into the range `1e-12` to `1 - 1e-12`, plus a weight-decay penalty: `decay` times half the sum of the squares of every weight in `W1` and `W2`. The biases aren't penalised.
+  >
+  > **Training** is plain mini-batch gradient descent with early stopping on the validation loss. Epochs are counted from 1. The **best epoch** is the one with the lowest validation loss so far; a later epoch has to be strictly lower to take its place. Training stops after the first epoch that is `patience` epochs past the best one, or after `epochs` epochs if that never happens.
+
+  Put this at the top of your file. It stands in for Stage 1 and the station: it hands over as many prepared nights as you ask for.
+
+  ```python
+  import numpy as np
+
+
+  def prepared_nights(n, seed):
+      """Return n nights, already cleaned, joined and in standard units: X (n by 4) and y (n)."""
+      rng = np.random.default_rng(seed)
+      temp = 6.0 + 3.5 * rng.standard_normal(n)
+      humidity = 40.0 + 60.0 * rng.random(n)
+      wind = 30.0 * rng.random(n) ** 2
+      cloud = rng.random(n)
+      drop = 1.5 + 7.0 * (1.0 - cloud) / (1.0 + wind / 5.0) + 0.04 * (100.0 - humidity)
+      low = temp - drop + 1.5 * rng.standard_normal(n)
+      y = (low < 0.0).astype(int)
+      X = np.column_stack(
+          [(temp - 6.0) / 3.5, (humidity - 70.0) / 17.3, (wind - 10.0) / 8.9, (cloud - 0.5) / 0.29]
+      )
+      return X, y
+  ```
+
+  Then write these functions. You'll want more than these; how you split the work beyond them is yours to decide.
+
+  - `init_params(n_in, n_hidden, seed)` returns the starting parameters. So that your numbers match the checks', draw them this way: make one `np.random.default_rng(seed)`; `W1` is its `standard_normal((n_in, n_hidden))` divided by the square root of `n_in`; then `W2` is its `standard_normal(n_hidden)` divided by the square root of `n_hidden`. The biases start at zero.
+  - `predict(params, X)` returns the probability of frost for each row of `X`, as an array with one number a night.
+  - `loss(params, X, y, decay=0.0)` returns the loss, as a plain float.
+  - `gradients(params, X, y, decay=0.0)` returns the gradient of that loss with respect to every parameter: a dictionary with the same four keys, each array the shape of its parameter.
+  - `gradient_gap(params, X, y, decay=0.0)` is your own check of `gradients`. It returns, as a float, the largest difference between any number in `gradients(params, X, y, decay)` and the central difference of `loss` for that same number, with a step of `1e-6`. It leaves `params` exactly as it found them. The checks swap your `gradients` for others, right and wrong, to see what `gradient_gap` says about them.
+  - `train(params, X_train, y_train, X_val, y_val, rate=0.1, epochs=300, batch_size=32, seed=0, decay=0.0, patience=10)` trains, and returns two things. The first is the parameters as they were at the end of the best epoch. The second is a dictionary, `history`, with the keys `train_loss` and `val_loss` (two lists with one number for each epoch that ran: the loss with no decay penalty, on all the training nights and on all the validation nights, after that epoch's steps), `best_epoch` and `stopped_epoch` (the last epoch that ran). The `params` handed in are never changed. So that your numbers match the checks':
+      - make one `np.random.default_rng(seed)` before the first epoch;
+      - at the start of every epoch take one `rng.permutation(n)` of the training rows;
+      - the batches are that order, `batch_size` rows at a time, the last one shorter when the rows run out;
+      - each batch is one step of gradient descent at `rate`, on the loss with the decay penalty.
+  - `main()` makes 480 training nights with a seed of 1 and 160 validation nights with a seed of 2, starts from `init_params(4, 8, seed=3)`, and prints five lines. The first says `gradient check: passes` if `gradient_gap` on the first 20 training nights, with a decay of 0.01, is under `1e-6`, and `gradient check: fails` if not. The second counts the frosts among the training nights. Then it trains with `train`'s own settings (so with no decay) and reports, in the words shown below and with every loss and the accuracy to two decimal places: when it stopped and which epoch was best; the training loss after the first epoch and at the best epoch; and the validation loss and accuracy of the parameters `train` returned, where a night counts as a frost forecast when its probability is at least 0.5.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  gradient check: passes
+  frost on 164 of 480 training nights
+  stopped after 78 epochs, best at epoch 68
+  training loss 0.65 -> 0.26
+  validation loss 0.22, accuracy 0.91
+  ```
+
+  The checks don't hold you to the last three lines digit for digit: after thousands of steps, two correct programs can differ in the last place. They check each piece on its own instead (a step, an epoch, a stop), and hold the trained model to a bar on nights it has never seen: at least 0.85 of them right.
+
+  The browser stops a Run or a Check after 15 seconds; the reference solution takes a second or two.
+test_skills:
+  test_init_params: [ml.nn.initialization-and-activations/scale, ml.nn.initialization-and-activations/symmetry]
+  test_predict: [ml.nn.neurons-and-layers/compose, ml.calc.backpropagation/forward]
+  test_loss: [ml.calc.loss-functions/cross-entropy, ml.hw.floating-point/special]
+  test_decay: [ml.nn.regularization/decay]
+  test_gradients: [ml.calc.backpropagation/backward, ml.calc.chain-rule/many, ml.nn.regularization/decay]
+  test_gradient_gap: [ml.calc.backpropagation/check, ml.calc.derivatives/numeric-check]
+  test_one_step: [ml.calc.descent-in-many-dimensions/loop, ml.hw.memory-and-caches/layout]
+  test_batches: [ml.nn.training-loop/loop, ml.nn.training-loop/batch]
+  test_history: [ml.nn.training-loop/validation, ml.nn.training-loop/curves]
+  test_early_stopping: [ml.nn.regularization/early-stopping, ml.nn.regularization/overfitting]
+  test_same_seed: [ml.nn.training-loop/loop]
+  test_learns: [ml.calc.backpropagation/train, ml.nn.debugging-training/bug-or-hard]
+  test_program: [ml.nn.training-loop/loop, ml.calc.backpropagation/check]

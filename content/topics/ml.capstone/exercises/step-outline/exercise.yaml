@@ -1,0 +1,30 @@
+id: step-outline
+stage: fill_in
+rev: 1
+title: "Step 4: put it all together"
+prompt: |
+  Now write the whole of Stage 1. The sample feed, the notebook, the plan as comments, and the lines at the bottom are given. Write each part under its comment, pressing **Run** after each one. Until `test_scale` and `main` exist, a Run stops at the bottom lines with a `NameError`; that's expected, and you can put a `#` in front of a line there while you work on the parts above it.
+
+  The rules for a record: every reading (`temp_c`, `humidity`, `wind_kmh`, `cloud`, in that order) is there and isn't `None`, or the problem is `no temp_c` with the first such reading's name; then every reading is in its range, ends included (`temp_c` -40 to 50, `humidity` 0 to 100, `wind_kmh` 0 to 200, `cloud` 0 to 1), or the problem is `wind_kmh out of range` with the first such reading's name. The last good record sent for a date counts. Nights come out flat, with float readings, in date order. A night with no note is left out. The rows are shuffled with `np.random.default_rng(seed).permutation(n)` and cut six tenths, two tenths, the rest, each rounded down. All three sets are scaled by the training rows' mean and spread, and a column with no spread becomes zeros.
+
+  Running the finished program should print:
+
+  ```
+  frostwatch: all checks passed
+  Records: 18
+  Problem: no humidity, 2
+  Problem: wind_kmh out of range, 1
+  Problem: no cloud, 2
+  Problem: no temp_c, 1
+  Good nights: 11, with a frost note: 10
+  Train 6, validation 2, test 2
+  Frost on 4 of the 6 training nights
+  Training means: [3.75, 67.67, 9.17, 0.38]
+  Training spreads: [2.98, 14.86, 8.11, 0.37]
+  First validation night: [1.76, 1.5, 1.58, 1.66]
+  ```
+hints:
+  - "Under each comment, write what you filled in for that part in the steps before: `problem`; `problem_counts` and `latest_good`; `join_frost`; `split_rows`; `fit_scaler` and `scale`; then `prepare`, which calls them in that order."
+  - "No function changes what it's given: `latest_good` builds new dictionaries, and `scale` returns a new array instead of writing into `X`."
+  - "`test_scale` needs at least three asserts and ends by printing `frostwatch: all checks passed`. Work a tiny array out by hand, such as `[[1.0, 5.0], [3.0, 5.0]]`: its means, its spreads, and what `scale` gives. One of its columns has no spread."
+  - "`main` prints `Records:` with the feed's length; a `Problem:` line for each entry of `problem_counts`; the number of good nights and how many have a note; then, from `prepare(feed, notes, seed=7)`, the three sizes, the frosts among the training nights, and the three rounded lists: `np.round(data[\"mean\"], 2).tolist()`."
