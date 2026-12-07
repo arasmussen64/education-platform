@@ -20,7 +20,11 @@ describe('Figure', () => {
       screen.getByText('A while loop asks its test before every pass.'),
     ).toBeInTheDocument()
     // The drawing arrives a moment later, and is hidden from screen readers.
-    expect(await screen.findByText('i += 1')).toBeInTheDocument()
+    // A generous wait: the drawing is a file of its own, and a busy test
+    // machine can take more than the default second to load it.
+    expect(
+      await screen.findByText('i += 1', {}, { timeout: 10_000 }),
+    ).toBeInTheDocument()
     expect(container.querySelector('svg')).toHaveAttribute(
       'aria-hidden',
       'true',

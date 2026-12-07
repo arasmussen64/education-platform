@@ -40,6 +40,12 @@ export type ReadingCopy = {
   retrieved: string
   /** What was left out or altered. */
   changes: string
+  /**
+   * How many words the copy has, so the page can say how long the lesson
+   * takes without downloading it (ADR-0025, amended 2026-12-06). The
+   * validator checks it against the file.
+   */
+  words: number
   /** Words the source asks to be shown with its text. */
   notice?: string
 }
