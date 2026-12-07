@@ -1,0 +1,76 @@
+# A fresh version of Stage 1 (build-hike-log): the same skills on a music
+# practice log. What differs from the build: both numbers are whole, the
+# tempo has a bottom and a top limit that both count as allowed, and the
+# program also adds up the good sessions' minutes. The steps' program pasted
+# in with the names changed fails the checks (wrong/steps-pasted.py).
+id: build-practice-log
+stage: build
+rev: 1
+title: "A fresh version of Stage 1: a practice log"
+prompt: |
+  The same job on another log. A piano student writes down every practice session in a CSV file and wants a tool that loads it, says which rows can't be trusted, and adds up the time. Starting from a blank editor, build this spec into a program.
+
+  > **The log.** Each practice session is a row with the columns `date,piece,minutes,tempo`. The tempo is the speed the piece was played at, in beats per minute. A row is good when all four of these hold, and otherwise it has a **problem**, named by the first rule in this list that it breaks:
+  >
+  > 1. The date is exactly 10 characters long, with a `-` as its 5th and as its 8th character. Problem: `date must look like 2026-03-07`
+  > 2. The piece isn't empty. Problem: `piece is missing`
+  > 3. The minutes are a whole number above 0. Problem: `minutes must be a whole number above 0`
+  > 4. The tempo is a whole number, at least 40 and at most 200. Problem: `tempo must be a whole number from 40 to 200`
+  >
+  > The tool never stops because of a bad row. It keeps the good rows as **sessions** and reports each bad row by its line number in the file, where the header is line 1. A log file that doesn't exist yet is a log with no rows.
+
+  Put this at the top of your file:
+
+  ```python
+  import csv
+
+
+  def write_sample(path):
+      """Write the sample practice log."""
+      with open(path, "w") as f:
+          f.write("date,piece,minutes,tempo\n")
+          f.write("2026-01-05,Scales,15,80\n")
+          f.write("2026-01-05,Minuet in G,30,96\n")
+          f.write("2026-01-06,Minuet in G,half an hour,96\n")
+          f.write("2026-01-07,Scales,10,220\n")
+          f.write("2026/01/08,Minuet in G,25,100\n")
+          f.write("2026-01-09,,20,90\n")
+          f.write("2026-01-10,Gymnopedie,25,66\n")
+  ```
+
+  Then write these functions, each with a docstring. None of them changes what it's given:
+
+  - `read_rows(path)` returns the file's rows as a list of dictionaries of text, or `[]` when there's no such file.
+  - `parse_session(row)` returns a **session** for a good row: a new dictionary with the same four keys, where `minutes` and `tempo` are ints. For a bad row it raises a `ValueError` whose message is the row's problem, word for word as above.
+  - `good_sessions(rows)` returns the sessions of the good rows, in order.
+  - `problems(rows)` returns one line of text for each bad row, in order, like `line 4: minutes must be a whole number above 0`.
+  - `total_minutes(sessions)` returns the minutes of the sessions it's given, added up.
+  - `test_parse_session()` has at least four asserts that would catch a `parse_session` that got its answers wrong, and ends with `print("practice: all checks passed")`.
+  - `main()` writes the sample to `practice.csv`, reads it, and prints how many sessions there are, their total minutes, how many problems there are, then each problem.
+
+  Finish with `if __name__ == "__main__":`, calling `test_parse_session()` and then `main()`. Running the program should print:
+
+  ```
+  practice: all checks passed
+  Sessions: 3
+  Minutes: 70
+  Problems: 4
+  line 4: minutes must be a whole number above 0
+  line 5: tempo must be a whole number from 40 to 200
+  line 6: date must look like 2026-03-07
+  line 7: piece is missing
+  ```
+test_skills:
+  test_read_rows: [py.csv-data/dict-reader, py.files/with-block]
+  test_no_file: [py.files/with-block, py.exceptions/try-except]
+  test_parse_good: [py.strings-and-input/convert, py.nested-data/records]
+  test_parse_bad_numbers: [py.exceptions/raise, py.exceptions/try-except, py.spec-to-program/read-spec]
+  test_parse_bad_text: [py.strings-as-sequences/index, py.exceptions/raise, py.logical-operators/and-or]
+  test_first_problem: [py.if-elif-else/elif-order, py.spec-to-program/read-spec]
+  test_good_sessions: [py.list-algorithms/filter-transform, py.exceptions/try-except]
+  test_problems: [py.lists/loop-lists, py.strings-and-input/fstrings, py.exceptions/try-except]
+  test_total_minutes: [py.accumulator-patterns/running-total, py.nested-data/records]
+  test_leaves_rows_alone: [py.references-and-mutation/mutating-functions]
+  test_docstrings: [py.decomposition/docstrings]
+  test_tests: [py.testing-with-assert/choose-cases, py.spec-to-program/test-first]
+  test_program: [py.modules-and-libraries/own-module, py.decomposition/compose]

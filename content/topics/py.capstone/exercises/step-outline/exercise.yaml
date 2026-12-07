@@ -1,0 +1,25 @@
+id: step-outline
+stage: fill_in
+rev: 1
+title: "Step 3: put it all together"
+prompt: |
+  Now write the whole of Stage 1. The sample log, the plan as comments, and the lines at the bottom are given. Write each part under its comment, pressing **Run** after each one. Until `test_parse_hike` and `main` exist, a Run stops at the bottom lines with a `NameError`; that's expected, and you can put a `#` in front of a line there while you work on the parts above it.
+
+  The rules for a row, in the spec's order: the date is exactly 10 characters long with a `-` as its 5th and 8th character (`date must look like 2026-03-07`); the trail isn't empty (`trail is missing`); the km is a number above 0 (`km must be a number above 0`); the minutes are a whole number above 0 (`minutes must be a whole number above 0`). A bad row is reported by its line in the file, where the header is line 1, and a file that doesn't exist is a log with no rows.
+
+  Running the finished program should print:
+
+  ```
+  hikelog: all checks passed
+  Hikes: 5
+  Problems: 4
+  line 4: km must be a number above 0
+  line 6: trail is missing
+  line 8: date must look like 2026-03-07
+  line 9: minutes must be a whole number above 0
+  ```
+hints:
+  - "Under each comment, write what you filled in for that part in the steps before: `read_rows`; `parse_hike`; `good_hikes` and `problems`; then `test_parse_hike` and `main`."
+  - "Every function gets a docstring, and none of them changes the rows it's given: `parse_hike` returns a new dictionary and leaves the row as text."
+  - "`test_parse_hike` needs at least four asserts and ends by printing `hikelog: all checks passed`. Check a good row's `km` and `minutes`, and check what `good_hikes` and `problems` give for a short list with a bad row in it."
+  - "`main` writes the sample to `hikes.csv`, reads it with `read_rows`, and prints `Hikes:` with the number of good hikes, `Problems:` with the number of problems, then each problem on its own line."

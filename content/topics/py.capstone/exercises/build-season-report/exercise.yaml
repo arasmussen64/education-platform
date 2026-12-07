@@ -1,0 +1,73 @@
+id: build-season-report
+stage: build
+rev: 1
+title: "Stage 3: the season report"
+prompt: |
+  Now the part hikelog's owner asked for in the first place: a report that says what the log adds up to. This stage starts from a log that's already loaded and cleaned, the list of hikes that Stage 1's `good_hikes` gives, so its functions never see a bad row.
+
+  > **The report.** First three lines about the whole log: how many hikes, the total distance, and the longest hike with its trail and date. Then a blank line, the heading `By month`, and a line for each month that has a hike, in calendar order whatever order the hikes were typed in: the month as the first 7 characters of its dates, the km walked in it, and a bar with one `#` for every full 5 km. Then a blank line, the heading `By trail`, and a line for each trail in alphabetical order: how many hikes (`1 hike`, `2 hikes`), the km, and the best pace on that trail. A hike's pace is its minutes per km, and the best pace is the lowest. Every km and every pace is shown with one decimal place. A log with no hikes gets a report of one line: `No hikes yet`.
+
+  One thing you may not have used: `:.1f` in an f-string shows a number with one decimal place, the way `:.2f` shows two.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_hikes():
+      """Return the sample log, already loaded and cleaned: a list of hikes."""
+      return [
+          {"date": "2026-03-07", "trail": "Ridge Loop", "km": 8.4, "minutes": 150},
+          {"date": "2026-03-21", "trail": "Lake Shore", "km": 5.5, "minutes": 80},
+          {"date": "2026-04-04", "trail": "Ridge Loop", "km": 8.4, "minutes": 160},
+          {"date": "2026-04-18", "trail": "Summit Path", "km": 12.5, "minutes": 290},
+          {"date": "2026-04-25", "trail": "Lake Shore", "km": 6.0, "minutes": 95},
+          {"date": "2026-05-02", "trail": "Lake Shore", "km": 5.5, "minutes": 77},
+          {"date": "2026-05-09", "trail": "Mill Lane", "km": 7.2, "minutes": 100},
+          {"date": "2026-05-16", "trail": "Ridge Loop", "km": 8.4, "minutes": 140},
+          {"date": "2026-05-30", "trail": "Mill Lane", "km": 7.2, "minutes": 104},
+      ]
+  ```
+
+  Then write these functions, each with a docstring. None of them changes the list it's given, or the hikes in it. You'll want more functions than these; how you split the work beyond them is yours to decide.
+
+  - `km_by_month(hikes)` returns a dictionary of month to km, like `{"2026-03": 13.9, ...}`, with the months in calendar order.
+  - `bar(km)` returns the bar for that many km, as text.
+  - `month_lines(hikes)` returns the lines under `By month`, as a list.
+  - `trail_lines(hikes)` returns the lines under `By trail`, as a list.
+  - `report_lines(hikes)` returns the whole report as a list of lines, where a blank line is an empty string.
+  - `write_report(path, lines)` writes the lines to the file, one per line, replacing what was there.
+  - `main()` works out the sample log's report, writes it to `report.txt` and prints it.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print the lines below, and leave the same lines in `report.txt`:
+
+  ```
+  Hikes: 9
+  Distance: 69.1 km
+  Longest: 12.5 km on Summit Path, 2026-04-18
+
+  By month
+  2026-03 | 13.9 km | ##
+  2026-04 | 26.9 km | #####
+  2026-05 | 28.3 km | #####
+
+  By trail
+  Lake Shore: 3 hikes, 17.0 km, best pace 14.0 min/km
+  Mill Lane: 2 hikes, 14.4 km, best pace 13.9 min/km
+  Ridge Loop: 3 hikes, 25.2 km, best pace 16.7 min/km
+  Summit Path: 1 hike, 12.5 km, best pace 23.2 min/km
+  ```
+
+  A month with less than 5 km has an empty bar; the checks don't mind whether its line ends with a space.
+test_skills:
+  test_km_by_month: [py.csv-data/summarize, py.dictionaries/lookup-update, py.strings-as-sequences/slice]
+  test_months_in_order: [py.list-algorithms/sort-slice, py.dictionaries/loop-dict]
+  test_bar: [py.arithmetic/div-mod, py.spec-to-program/read-spec]
+  test_month_lines: [py.strings-and-input/fstrings, py.dictionaries/loop-dict]
+  test_trail_lines: [py.nested-data/records, py.list-algorithms/sort-slice, py.decomposition/split-jobs]
+  test_trail_details: [py.accumulator-patterns/best-so-far, py.if-elif-else/if-else, py.accumulator-patterns/running-total]
+  test_report_lines: [py.decomposition/compose, py.lists/change-grow]
+  test_another_log: [py.spec-to-program/decompose-plan, py.decomposition/compose]
+  test_no_hikes: [py.spec-to-program/read-spec, py.if-elif-else/if-else]
+  test_write_report: [py.files/write-file, py.files/with-block]
+  test_leaves_hikes_alone: [py.references-and-mutation/mutating-functions]
+  test_docstrings: [py.decomposition/docstrings]
+  test_program: [py.defining-functions/main-pattern, py.return-values/return-vs-print]

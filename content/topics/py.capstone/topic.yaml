@@ -1,0 +1,98 @@
+id: py.capstone
+kind: checkpoint
+status: ready
+title: "Capstone: hikelog, a tool for a trail log"
+summary: "Build one program in four stages, using all six modules: load and check a hiking log, fix a teammate's statistics, write the season report, and take commands at a prompt. Then take it out of the app and make it yours."
+prerequisites: [py.m6.checkpoint]
+# Four parts at 30 to 75 minutes each, the explanation, and reading the
+# brief. Making the project your own, on your own machine, isn't counted:
+# it has no end.
+estimated_minutes: 300
+rev: 1
+objectives:
+  - "Turn hand-typed rows of text into records you can trust: check each one against a spec's rules, keep the good ones with real numbers in them, and report every bad one by its line and its reason."
+  - "Find and fix bugs in code you didn't write, from what it prints and from what its docstrings promise."
+  - "Group, total, sort and format records into a report, split into functions of your own planning that return values and leave their data alone."
+  - "Run a loop that takes commands until the user is finished, where nothing they type can stop the program."
+  - "Work from a spec to a program at a larger size than a checkpoint: examples first, then a plan, then tests, then small steps."
+prove:
+  build: build-hike-log
+  debug: debug-trail-stats
+  more:
+    - id: build-season-report
+      versions: [build-reading-report]
+    - id: build-hike-commands
+      versions: [build-practice-commands]
+  explain:
+    prompt: |
+      Here's the heart of a log loader like the one you built in Stage 1, for a garden's harvest log:
+
+      ```python
+      def whole_number(text):
+          """Return text as an int, or 0 when it isn't a whole number."""
+          try:
+              return int(text)
+          except ValueError:
+              return 0
+
+
+      def parse_picking(row):
+          """Return the row as a picking with real numbers, or raise ValueError saying what's wrong."""
+          if row["crop"] == "":
+              raise ValueError("crop is missing")
+          grams = whole_number(row["grams"])
+          if grams <= 0:
+              raise ValueError("grams must be a whole number above 0")
+          bed = whole_number(row["bed"])
+          if bed < 1 or bed > 4:
+              raise ValueError("bed must be 1 to 4")
+          return {"date": row["date"], "crop": row["crop"], "grams": grams, "bed": bed}
+
+
+      def good_pickings(rows):
+          """Return a picking for every row that has nothing wrong with it, in order."""
+          pickings = []
+          for row in rows:
+              try:
+                  pickings.append(parse_picking(row))
+              except ValueError:
+                  continue
+          return pickings
+
+
+      def problems(rows):
+          """Return a line of text for every bad row: its line in the file, and what's wrong."""
+          found = []
+          for i in range(len(rows)):
+              try:
+                  parse_picking(rows[i])
+              except ValueError as error:
+                  found.append(f"line {i + 2}: {error}")
+          return found
+      ```
+
+      Explain the design to a friend who is learning to program. Why does `parse_picking` raise an error for a bad row, instead of printing a message itself or carrying on? What happens to that error in `good_pickings`, and what happens to it in `problems`? A row has no crop and its grams are `lots`: what gets reported, and why only that? Where does the `2` in `i + 2` come from? And `parse_picking` builds a new dictionary instead of putting the numbers into `row`: what does that protect?
+    rubric:
+      - id: raise-to-caller
+        required: true
+        description: "Raising hands the decision to the caller: parse_picking knows the rules for one row but not what the program wants done about a bad one. It stops at once, so no half-made picking is returned, and it prints nothing, so it can be used and tested by code that wants no output."
+      - id: two-callers
+        required: true
+        description: "The same error is used two ways. good_pickings catches it and skips the row (continue), keeping only what was returned. problems ignores what was returned and keeps the error's message, with the row's line number in front."
+      - id: first-rule-wins
+        required: true
+        description: "Only 'crop is missing' is reported: the rules are checked in order and raise leaves the function at the first one that's broken, so the grams are never looked at."
+      - id: line-number
+        required: true
+        description: "i is the row's position in the list, which starts at 0, and the header took line 1 of the file, so the row at position 0 is line 2: add 1 for counting from 1 and 1 for the header."
+      - id: new-dictionary
+        required: false
+        description: "The rows belong to the caller. Changing them in place would be a hidden side effect: after one call the values would no longer be text, so code that reads the rows again, or compares them with the file, would see different data depending on what had been called before. Returning a new dictionary leaves the argument alone."
+    model_answer: |
+      parse_picking knows one thing: the rules for a single row. It doesn't know what the program wants to happen when a row breaks them, and that differs from caller to caller, so it raises a ValueError with a message and lets the caller decide. Raising also stops the function on the spot, so a bad row can never come back half converted, and because the function prints nothing it can be called by tests and by loops that want no output. good_pickings and problems are the two callers, and they treat the same error in opposite ways. good_pickings appends whatever parse_picking returns, and when it raises instead, the except catches the ValueError and continue moves on to the next row, so bad rows are simply left out. problems calls parse_picking only to see whether it raises: it throws the picking away, and when there is an error it keeps the error's message with the line number in front. For a row with no crop and grams of "lots", only "crop is missing" is reported. The rules are checked in the order the spec lists them, and raise leaves the function at the first one that fails, so the line that looks at the grams never runs. The 2 in i + 2 is two separate ones: positions in a list count from 0 but people count lines from 1, and the header is line 1 of the file, so the row at position 0 is the file's second line. Last, parse_picking returns a new dictionary and leaves row alone because the rows belong to whoever called it. If it wrote the numbers into row, then after a call the row would hold ints where it held text, and anything that looked at the rows afterwards would see different data depending on which functions had already run. A function that returns a new value and leaves its argument untouched is easier to test and can't surprise its caller.
+# For a learner who's stuck on Stage 1 (ADR-0012): a solved sibling, the
+# stage in steps with hints, then fresh versions.
+unstuck:
+  example: example-harvest-log
+  steps: [step-parse, step-good-and-problems, step-outline]
+  versions: [build-reading-log, build-practice-log]

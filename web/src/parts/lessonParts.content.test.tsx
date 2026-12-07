@@ -40,9 +40,13 @@ async function loadLessons(): Promise<TopicContent[]> {
     .flatMap((track) => topicIdsOf(track))
     .filter((id) => getTopic(id)?.status === 'ready')
   const loaded = await Promise.all(ids.map((id) => loadTopicContent(id)))
+  // A capstone's lesson.mdx is its brief, shown whole after its checks: it
+  // isn't a lesson in parts, so only topics are read here.
   return loaded.filter(
     (content): content is TopicContent =>
-      content !== null && content.Lesson !== null,
+      content !== null &&
+      content.Lesson !== null &&
+      content.topic.kind === 'topic',
   )
 }
 

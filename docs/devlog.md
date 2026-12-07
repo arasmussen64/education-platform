@@ -2,6 +2,56 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 19: a portfolio project for Python Foundations
+
+**The gap.** The review's words: "No portfolio projects beyond the checkpoints." A checkpoint proves one module. Nothing asked the learner to build something larger, across modules, that they'd be glad to show someone, which is what a job interview asks about. This is the first step of item 19 of [the top-tier plan](plans/top-tier/README.md): the Python track's project. The other tracks' come later.
+
+**What already existed.** More than expected. A track's module can name a `capstone` (the cloud track's outline has three): a checkpoint that stands on every module before it. The validator lets its tests name skills from any earlier module and wants every earlier topic ready; the map draws it under its own "Capstone" heading, in the list and in the picture; the topic page says "Capstone, after module 6"; Today leaves the module count off for it. And since 2026-11-11 a checkpoint can have further parts after its build and debug. So a project in stages needed no new kind of content. No capstone had been written until now, so none of this had been seen with a ready one.
+
+**What was missing,** and is the only change to the app (`web/src/pages/TopicPage.tsx`):
+
+- A checkpoint's page had nowhere to put text that isn't a check. It now shows the checkpoint's `lesson.mdx`, when there is one, after the proof and the way through, under "Make it yours", with a line saying it isn't checked. The file was already loaded and already validated for any topic; the checkpoint page just never drew it.
+- The page's own words were a module checkpoint's: "About this checkpoint", "everything in this module", "for the whole checkpoint". For a capstone they now say "capstone" and "the track so far".
+
+**The project: hikelog,** a command-line tool (one you use by typing, with no windows or buttons) for someone who keeps a log of their hikes in a CSV file. `py.capstone`, about five hours, after Checkpoint 6. Four stages, which the page shows as Parts 1 to 4:
+
+1. **Load the log** (a build). Read the file. Check each row against four rules, in the spec's order: the date's shape, a trail that isn't empty, km a number above 0, minutes a whole number above 0. Keep the good rows as records with real numbers in them. Report each bad row as `line 4: km must be a number above 0`, where the header is line 1. A file that doesn't exist yet is an empty log. The learner writes its tests as well.
+2. **The statistics somebody else wrote** (a debug). Four functions from a "teammate", a bug in each: a comparison with `None` that stops the program, a pace worked out upside down, one dictionary shared by every trail (the aliasing of Module 5), and a function that turns the caller's list round. The prompt gives the symptom and the count, never what or where.
+3. **The season report** (a build). How many hikes, the distance, the longest; km by month in calendar order with a bar of `#` signs; a line per trail in alphabetical order with its best pace; `1 hike` but `2 hikes`; one line for an empty log.
+4. **The commands** (a build). A loop that reads `count`, `total`, `trail NAME`, `add DATE,TRAIL,KM,MINUTES` and `help` until `quit`, that nothing typed can stop, and that saves the log in the shape Stage 1 reads.
+
+Then **Explain it back** (why the function that checks a row raises an error and what its two callers do with it), and the brief.
+
+**"Make it yours"** is the part no checkpoint has. It tells the learner how to get the program onto their own computer, join the four stages into one file, change the story to a log they'd really keep, and extend it: one more command with its tests; then command-line arguments, real date checking and a test file of its own; then something the track never taught (streaks and goals, a chart with `matplotlib`, a report as a web page). It ends with a README outline and eight questions an interviewer would ask. None of it is checked, and it says so in its first line.
+
+**Twelve exercises.** The four parts; a solved example in another story (a garden's harvest log); Stage 1 in three steps with hints; two fresh versions of Stage 1 (a reading log, a music practice log) and one each of Stages 3 and 4 (a reading report, practice commands). 63 known-wrong solutions.
+
+**How it was checked.**
+
+- _Every output came from running the code_ under CPython, and was then pasted into the prompt and the tests.
+- _Each known-wrong solution fails for the reason in its name._ A script ran every `wrong/*.py` through the harness and listed the tests it failed: `crashes-without-a-file` fails only the missing-file test, `checks-numbers-first` only the first-problem test, `zero-km-allowed` only the bad-numbers test, `starts-with-is-enough` only the test that tries `totals`, and so on. Where a mistake shows in several tests (a wrong bar is in the month lines, the report and the program's output) it fails those and no others.
+- _A correct solution written another way still passes._ For each of the three builds, a second solution was written differently from the reference (a file split by hand instead of `csv.DictReader`, a helper that returns a message instead of raising, list comprehensions, `csv.DictWriter` for saving, a `while` that tests the line instead of `while True`). All three pass every test, so the tests check what the spec asks and not how the reference does it.
+- _The stages join._ A script loaded the four reference solutions together: Stage 1 read the sample, Stage 4's commands and Stage 3's report ran on those hikes, and what Stage 4 saved, Stage 1 loaded back unchanged with no problems.
+- _In the browser's Python:_ `npm run time:content -- py.capstone` gives 0% to 4% of the five-second limit for all twelve.
+- _In a real browser,_ on a dev server of its own (port 5231, stopped by the script) with a headless Chrome of its own, signed out: the capstone's page, the brief, the map's "Capstone" heading, and Stage 1's reference solution typed into the editor and checked by real Python: 12 of 12. At a phone's width (390 px) the page doesn't scroll sideways.
+
+**Author notes:**
+
+- _The stages are four files, not one growing file._ A checkpoint part is its own editor, and every part's prompt is on the page from the start. If Stage 3's prompt held Stage 1's code, Stage 1 could be passed by copying it. So Stages 3 and 4 start from a log "already loaded and cleaned" that a function in the prompt returns. Joining the four into one program is real work, and the brief makes it the learner's first step outside the app.
+- _The fresh versions change rules, not only names,_ as the lab checkpoints do: the reading log checks the date last, limits minutes at both ends and numbers rows from 1 without the header; the practice log has a tempo that must be from 40 to 200; the reading report puts the newest month first and rounds its bar up; the practice commands take semicolons and show time as hours and minutes. `wrong/steps-pasted.py` in both Stage 1 versions is the steps' program with the names changed, and fails.
+- _Prompts say what, not how_ (item 4's rule). They give names, inputs, outputs, exact messages and an example. They don't say `try`, `csv.DictReader`, `sorted`, or how to turn "far" into a problem. Two things are given because no lesson teaches them: `:.1f`, and that a month is the first seven characters of a date, which is the spec's definition and not a trick.
+- _Stages 3 and 4 name only the functions the checks call_ and say the rest of the plan is the learner's, so the project has some of their own shape even inside the app. "Say why, in your own words" after `Not added: ` is checked by its start only.
+- _Only what the track taught._ No `strip`, `join`, `enumerate`, `lower`, tuples or sorting with `key=`: none is taught (a search of the thirty topics). The reference solutions use none. A learner who knows them may use them: the other-way solutions do.
+- _A debug's hints are never shown,_ so Stage 2 has none.
+- _Checkpoint 6 was called "the track capstone"_ in the spec. That line now says it was, until the track got one.
+- _The brief's headings are small_ (the lesson style's `h3`), under a section heading of the usual size. Left as the lesson style draws them.
+- _Not done:_ the map's note on a checkpoint in progress still lists only build, debug and explain (ADR-0012 said so when further parts were added). The capstone has four parts, so that note can read as complete with Parts 3 and 4 to go. The topic page itself counts all the parts.
+- _Not done:_ a validator rule that only a capstone may have a `lesson.mdx` among checkpoints. content/README.md says so; nothing enforces it.
+
+**Decided for the owner** ([owner queue](owner-queue.md), "Decided for you"; [ADR-0012](decisions/0012-checkpoint-support.md), a fourth amendment, Proposed): the capstone gates nothing, and the brief is never checked and never counts.
+
+**What's next.** The other tracks' projects: Finance and Markets (one module so far, so probably after Module 2), ML (Module 8's network that reads digits is close to one already), and the cloud track, whose three capstones are in its spec.
+
 ## 2026-12-07, tests that failed at random
 
 **The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.

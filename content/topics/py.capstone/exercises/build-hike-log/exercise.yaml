@@ -1,0 +1,72 @@
+id: build-hike-log
+stage: build
+rev: 1
+title: "Stage 1: load the log"
+prompt: |
+  The project is **hikelog**, a tool for someone who keeps a log of their hikes in a CSV file and wants to know what's in it. You build it in stages. This first stage is the part every tool like it stands on: reading the file and deciding which rows can be trusted.
+
+  > **The log.** Each hike is a row with the columns `date,trail,km,minutes`. People type this file by hand, so some rows are wrong. A row is good when all four of these hold, and otherwise it has a **problem**, named by the first rule in this list that it breaks:
+  >
+  > 1. The date is exactly 10 characters long, with a `-` as its 5th and as its 8th character. Problem: `date must look like 2026-03-07`
+  > 2. The trail isn't empty. Problem: `trail is missing`
+  > 3. The km is a number above 0, with or without decimals. Problem: `km must be a number above 0`
+  > 4. The minutes are a whole number above 0. Problem: `minutes must be a whole number above 0`
+  >
+  > The tool never stops because of a bad row. It keeps the good rows as **hikes** and reports each bad row by its line number in the file, where the header is line 1. A log file that doesn't exist yet isn't an error either: it's a log with no rows.
+
+  Put this at the top of your file, so the program has a log to work on:
+
+  ```python
+  import csv
+
+
+  def write_sample(path):
+      """Write the sample hiking log."""
+      with open(path, "w") as f:
+          f.write("date,trail,km,minutes\n")
+          f.write("2026-03-07,Ridge Loop,8.4,150\n")
+          f.write("2026-03-21,Lake Shore,5.5,80\n")
+          f.write("2026-04-04,Ridge Loop,far,160\n")
+          f.write("2026-04-18,Summit Path,12.5,290\n")
+          f.write("2026-04-25,,6.0,95\n")
+          f.write("2026-05-02,Lake Shore,5.5,77\n")
+          f.write("26-05-09,Mill Lane,7.2,100\n")
+          f.write("2026-05-16,Ridge Loop,8.4,2h20\n")
+          f.write("2026-05-30,Mill Lane,7.2,104\n")
+  ```
+
+  Then write these functions, each with a docstring. None of them changes the rows it's given:
+
+  - `read_rows(path)` returns the file's rows as a list of dictionaries of text, or `[]` when there's no such file.
+  - `parse_hike(row)` takes one of those dictionaries. For a good row it returns a **hike**: a new dictionary with the same four keys, where `km` is a float and `minutes` is an int. For a bad row it raises a `ValueError` whose message is the row's problem, word for word as above.
+  - `good_hikes(rows)` returns the hikes of the good rows, in order.
+  - `problems(rows)` returns one line of text for each bad row, in order, like `line 4: km must be a number above 0`.
+  - `test_parse_hike()` has at least four asserts that would catch a `parse_hike` that got its answers wrong, and ends with `print("hikelog: all checks passed")`.
+  - `main()` writes the sample to `hikes.csv`, reads it, and prints how many hikes and how many problems there are, then each problem.
+
+  Finish with `if __name__ == "__main__":`, calling `test_parse_hike()` and then `main()`. Running the program should print:
+
+  ```
+  hikelog: all checks passed
+  Hikes: 5
+  Problems: 4
+  line 4: km must be a number above 0
+  line 6: trail is missing
+  line 8: date must look like 2026-03-07
+  line 9: minutes must be a whole number above 0
+  ```
+
+  Work the way From spec to program taught: examples first, then the plan, then tests, then small steps with a Run after each.
+test_skills:
+  test_read_rows: [py.csv-data/dict-reader, py.files/with-block]
+  test_no_file: [py.files/with-block, py.exceptions/try-except]
+  test_parse_good: [py.strings-and-input/convert, py.nested-data/records]
+  test_parse_bad_numbers: [py.exceptions/raise, py.exceptions/try-except, py.spec-to-program/read-spec]
+  test_parse_bad_text: [py.strings-as-sequences/index, py.exceptions/raise, py.logical-operators/and-or]
+  test_first_problem: [py.if-elif-else/elif-order, py.spec-to-program/read-spec]
+  test_good_hikes: [py.list-algorithms/filter-transform, py.exceptions/try-except]
+  test_problems: [py.lists/loop-lists, py.strings-and-input/fstrings, py.exceptions/try-except]
+  test_leaves_rows_alone: [py.references-and-mutation/mutating-functions]
+  test_docstrings: [py.decomposition/docstrings]
+  test_tests: [py.testing-with-assert/choose-cases, py.spec-to-program/test-first]
+  test_program: [py.modules-and-libraries/own-module, py.decomposition/compose]

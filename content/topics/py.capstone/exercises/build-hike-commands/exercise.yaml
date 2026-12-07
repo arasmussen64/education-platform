@@ -1,0 +1,77 @@
+id: build-hike-commands
+stage: build
+rev: 1
+title: "Stage 4: the commands"
+prompt: |
+  The last stage turns hikelog into something a person uses: it waits for a command, answers, and waits again, until they type `quit`. Tools that work this way are called **interactive**.
+
+  > **The commands.** The tool shows the prompt `> ` and reads a line. What it does depends on the line:
+  >
+  > - `count` shows how many hikes the log has, like `Hikes: 9`.
+  > - `total` shows the distance of all the hikes, like `Distance: 69.1 km`.
+  > - `trail` followed by a space and a trail's name shows a line for each hike on that trail, in the log's order, like `2026-03-21: 5.5 km in 80 min`. A name with no hikes gets one line, like `No hikes on Nowhere`.
+  > - `add` followed by a space and a hike written the way the log file writes it, `date,trail,km,minutes`, puts that hike at the end of the log and shows a line like `Added: Mill Lane, 7.2 km`. The km must be a number above 0 and the minutes a whole number above 0, and all four parts must be there. If not, the log stays exactly as it was, and the tool shows one line that starts `Not added: ` and then says why, in your own words.
+  > - `help` shows `Commands: count, total, trail NAME, add DATE,TRAIL,KM,MINUTES, help, quit`.
+  > - An empty line shows nothing.
+  > - Any other line isn't a command, however close it comes: `totals` gets `Unknown command: totals`.
+  > - `quit` saves the log to `hikes.csv`, in the same CSV shape Stage 1 reads, shows a line like `Saved 10 hikes to hikes.csv`, and ends the program.
+  >
+  > Every km is shown with one decimal place. Nothing the user types makes the tool stop, except `quit`.
+
+  Put this at the top of your file. It's the log Stage 3 used, already loaded and cleaned:
+
+  ```python
+  def sample_hikes():
+      """Return the sample log, already loaded and cleaned: a list of hikes."""
+      return [
+          {"date": "2026-03-07", "trail": "Ridge Loop", "km": 8.4, "minutes": 150},
+          {"date": "2026-03-21", "trail": "Lake Shore", "km": 5.5, "minutes": 80},
+          {"date": "2026-04-04", "trail": "Ridge Loop", "km": 8.4, "minutes": 160},
+          {"date": "2026-04-18", "trail": "Summit Path", "km": 12.5, "minutes": 290},
+          {"date": "2026-04-25", "trail": "Lake Shore", "km": 6.0, "minutes": 95},
+          {"date": "2026-05-02", "trail": "Lake Shore", "km": 5.5, "minutes": 77},
+          {"date": "2026-05-09", "trail": "Mill Lane", "km": 7.2, "minutes": 100},
+          {"date": "2026-05-16", "trail": "Ridge Loop", "km": 8.4, "minutes": 140},
+          {"date": "2026-05-30", "trail": "Mill Lane", "km": 7.2, "minutes": 104},
+      ]
+  ```
+
+  The checks call three functions, each with a docstring. Every other function is yours to plan, and a tool with this many commands needs a plan.
+
+  - `run_command(hikes, line)` carries out one line the user typed, other than `quit`, and **returns** the lines to show as a list of text. It prints nothing. `add` is the only command that changes `hikes`, which is the point of it; a hike that's added has `km` as a float and `minutes` as an int, like the rest.
+  - `save_log(path, hikes)` writes the log to the file: the header `date,trail,km,minutes`, then a line for each hike, replacing what was there.
+  - `main()` starts from `sample_hikes()`, reads lines with `input("> ")` and shows what `run_command` returns for each, until `quit`.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Here's a session, with what the user typed after each `> `:
+
+  ```
+  > count
+  Hikes: 9
+  > add 2026-06-06,Mill Lane,7.2,98
+  Added: Mill Lane, 7.2 km
+  > count
+  Hikes: 10
+  > trail Mill Lane
+  2026-05-09: 7.2 km in 100 min
+  2026-05-30: 7.2 km in 104 min
+  2026-06-06: 7.2 km in 98 min
+  > wat
+  Unknown command: wat
+  > quit
+  Saved 10 hikes to hikes.csv
+  ```
+
+  When you press **Run**, the page asks you for each line the program wants.
+test_skills:
+  test_count_and_total: [py.accumulator-patterns/running-total, py.strings-and-input/fstrings, py.nested-data/records]
+  test_trail: [py.strings-as-sequences/slice, py.nested-data/records, py.list-algorithms/filter-transform]
+  test_add: [py.lists/change-grow, py.strings-and-input/convert, py.csv-data/split-rows]
+  test_add_refused: [py.exceptions/try-except, py.exceptions/validate-loop, py.spec-to-program/read-spec]
+  test_other_lines: [py.if-elif-else/elif-order, py.booleans-and-comparisons/compare]
+  test_only_add_changes_the_log: [py.references-and-mutation/mutating-functions]
+  test_returns_not_prints: [py.return-values/return-vs-print, py.scope-and-call-stack/pass-dont-reach]
+  test_save_log: [py.files/write-file, py.csv-data/split-rows]
+  test_session: [py.while-loops/while-condition, py.strings-and-input/input-text, py.decomposition/compose]
+  test_quit: [py.accumulator-patterns/break-continue, py.while-loops/while-condition]
+  test_saved_file: [py.files/write-file, py.defining-functions/main-pattern]
+  test_docstrings: [py.decomposition/docstrings]

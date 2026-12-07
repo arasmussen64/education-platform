@@ -73,6 +73,8 @@ A module may also name a **capstone**: a bigger checkpoint that ends a stage. It
   capstone: csa.capstone-1 # kind: checkpoint, like any checkpoint
 ```
 
+A capstone may also end a whole track, as its portfolio project (`py.capstone`, after Python Foundations' last module). It is the one kind of checkpoint that may have a `lesson.mdx`: its brief, shown after its checked parts under "Make it yours" and never checked ([ADR-0012](../decisions/0012-checkpoint-support.md), amended 2026-12-07).
+
 The app shows the first track at `/map` and the others at `/map/<track id>`.
 
 ### Topic

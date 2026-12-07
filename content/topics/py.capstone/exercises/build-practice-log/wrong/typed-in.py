@@ -1,0 +1,8 @@
+print("practice: all checks passed")
+print("Sessions: 3")
+print("Minutes: 70")
+print("Problems: 4")
+print("line 4: minutes must be a whole number above 0")
+print("line 5: tempo must be a whole number from 40 to 200")
+print("line 6: date must look like 2026-03-07")
+print("line 7: piece is missing")

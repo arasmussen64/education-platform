@@ -24,7 +24,9 @@ describe('the content the app loads', () => {
     const track = mainTrack()
     expect(track.id).toBe('python-foundations')
     expect(track.modules).toHaveLength(6)
-    expect(topicIdsOf(track)).toHaveLength(36)
+    // 30 topics, 6 checkpoints and the capstone.
+    expect(topicIdsOf(track)).toHaveLength(37)
+    expect(topicIdsOf(track).at(-1)).toBe('py.capstone')
   })
 
   it('lists the tracks in order, and knows every topic they name', () => {
@@ -129,8 +131,13 @@ describe('the content the app loads', () => {
     async (checkpointId) => {
       const content = await loadTopicContent(checkpointId)
       if (!content) throw new Error(`${checkpointId} should load`)
-      // No lesson: a checkpoint brings a module's topics together.
-      expect(content.Lesson).toBeNull()
+      // No lesson: a checkpoint brings a module's topics together. Only a
+      // capstone has a lesson file, its brief, shown after its checks.
+      if (placeOf(checkpointId)?.role === 'capstone') {
+        expect(content.Lesson).not.toBeNull()
+      } else {
+        expect(content.Lesson).toBeNull()
+      }
 
       const { prove, unstuck } = content.topic
       expect(unstuck?.versions.length).toBeGreaterThanOrEqual(2)
