@@ -1,0 +1,31 @@
+# Security headers for every file the site serves (Cloudflare reads this
+# file from the built site: docs/setup.md, "Cloudflare").
+#
+# The Content-Security-Policy is a list of where the page may load things
+# from. If a script from anywhere else ever got into a page, the browser
+# would refuse to run it. That matters here because the sign-in session is
+# kept in the browser's storage, where any script on the page can read it.
+#
+# One line per kind of thing:
+#   default-src   anything not listed below: this site only
+#   script-src    scripts: this site, and Python (Pyodide) from its CDN;
+#                 'wasm-unsafe-eval' lets Python's WebAssembly start
+#   worker-src    the background thread that runs Python
+#   connect-src   requests: Supabase (the database and sign-in, also over a
+#                 live connection, wss:) and the Python CDN (its packages)
+#   style-src     styles: this site; the code editor writes styles into the
+#                 page as it runs, which 'unsafe-inline' allows
+#   img-src       pictures: readings copied from other sites keep their
+#                 pictures' addresses, so any https picture
+#   frame-src     embedded video: YouTube's no-cookie player only
+#   frame-ancestors 'none'   no other site may show this one inside a frame
+#   base-uri, form-action, object-src   closed: the app uses none of them
+#
+# web/src/headers.test.ts checks this file against the addresses the app
+# uses, so a new host can't be added in code and forgotten here.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://fretenazxzmfakjxvtwd.supabase.co wss://fretenazxzmfakjxvtwd.supabase.co https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Frame-Options: DENY

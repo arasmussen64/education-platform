@@ -1,6 +1,6 @@
 id: est-simple-interest
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An account pays simple interest: 3% a year on the original $800 only. What does it hold after 12 years? Exactly.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Simple interest is the same amount every year: 3% of $800 is $24, and 12 years of it is $288, so the account holds 800 + 288 = $1,088. Compounded once a year, the same 3% would give $1,140.61: the $52.61 difference is interest earned on interest.
 skills: [simple-vs-compound]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      An account pays simple interest: 4% a year on the original $1,200 only. What does it hold after 10 years? Exactly.
+    given: { principal: 1200, rate: 4, years: 10 }
+    answer: 1680
+    mistakes:
+      - id: compounded
+        value: 1776.29
+        why: "That compounds the interest. Simple interest pays 4% of the original $1,200, $48, every year, and nothing on earlier interest."
+      - id: interest-only
+        value: 480
+        why: "That's the interest alone. The account holds the $1,200 as well."
+    explanation: |
+      Simple interest is the same amount every year: 4% of $1,200 is $48, and 10 years of it is $480, so the account holds 1,200 + 480 = $1,680. Compounded once a year, the same 4% would give $1,776.29: the $96.29 difference is interest earned on interest.
+  - id: c
+    prompt: |
+      An account pays simple interest: 6% a year on the original $500 only. What does it hold after 15 years? Exactly.
+    given: { principal: 500, rate: 6, years: 15 }
+    answer: 950
+    mistakes:
+      - id: compounded
+        value: 1198.28
+        why: "That compounds the interest. Simple interest pays 6% of the original $500, $30, every year, and nothing on earlier interest."
+      - id: interest-only
+        value: 450
+        why: "That's the interest alone. The account holds the $500 as well."
+    explanation: |
+      Simple interest is the same amount every year: 6% of $500 is $30, and 15 years of it is $450, so the account holds 500 + 450 = $950. Compounded once a year, the same 6% would give $1,198.28: the $248.28 difference is interest earned on interest.

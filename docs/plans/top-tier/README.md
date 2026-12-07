@@ -12,15 +12,15 @@ This is the list, in the order it's being built, one pull request an item or a s
 | --- | ---------------------------------------------------------------- | ------ | ------ |
 | 1   | Say so when the server can't be reached                          | S      | Done   |
 | 2   | Figures in lessons, then the first interactive widgets           | M to L | Begun  |
-| 3   | Questions whose numbers change, starting with estimate questions | M      |        |
+| 3   | Questions whose numbers change, starting with estimate questions | M      | Begun  |
 | 4   | Proofs that give less away                                       | S to M | Begun  |
-| 5   | Feedback from the known-wrong solutions                          | M      |        |
+| 5   | Feedback from the known-wrong solutions                          | M      | Begun  |
 | 6   | Load the history once and keep it; load content a topic at a time | M     |        |
 | 7   | Error reporting, and an "am I remembering?" page                 | M      |        |
-| 8   | Security headers                                                 | S      |        |
+| 8   | Security headers                                                 | S      | Done   |
 | 9   | Python: hosted by the site, loaded only where there's an editor, stopped without a reload | M | |
 | 10  | One practice question at a time                                  | M      |        |
-| 11  | Honest time estimates                                            | S      |        |
+| 11  | Honest time estimates                                            | S      | Done   |
 | 12  | Accessibility: page titles, a skip link, focus, leaving the editor | S    | Done   |
 | 13  | Installable, and opens offline                                   | M      |        |
 | 14  | A test in a real browser, and a size budget                      | M      |        |

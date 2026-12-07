@@ -1,6 +1,6 @@
 id: est-compound-extra
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   $10,000 is left for 20 years at 5% a year. How much more does it end with if the interest is compounded once a year than if it's simple interest on the $10,000? Within 2%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Compounded: 10,000 × 1.05 ** 20 = $26,532.98. Simple: 10,000 + 500 × 20 = $20,000. The difference, $6,532.98, is interest earned on earlier interest. It's small in the first years (just $25 after two) and grows faster every year.
 skills: [simple-vs-compound, grow-by-formula]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      $5,000 is left for 25 years at 6% a year. How much more does it end with if the interest is compounded once a year than if it's simple interest on the $5,000? Within 2%.
+    given: { principal: 5000, rate: 6, years: 25 }
+    answer: 8959.35
+    mistakes:
+      - id: compound-total
+        value: 21459.35
+        why: "That's the compounded balance itself. The question asks how much more it is than the simple-interest balance, $12,500."
+      - id: simple-interest
+        value: 7500
+        why: "That's the simple interest earned, $300 a year for 25 years. Subtract the whole simple balance from the compounded one."
+    explanation: |
+      Compounded: 5,000 × 1.06 ** 25 = $21,459.35. Simple: 5,000 + 300 × 25 = $12,500. The difference, $8,959.35, is interest earned on earlier interest. It's small in the first years (just $18 after two) and grows faster every year.
+  - id: c
+    prompt: |
+      $20,000 is left for 15 years at 4% a year. How much more does it end with if the interest is compounded once a year than if it's simple interest on the $20,000? Within 2%.
+    given: { principal: 20000, rate: 4, years: 15 }
+    answer: 4018.87
+    mistakes:
+      - id: compound-total
+        value: 36018.87
+        why: "That's the compounded balance itself. The question asks how much more it is than the simple-interest balance, $32,000."
+      - id: simple-interest
+        value: 12000
+        why: "That's the simple interest earned, $800 a year for 15 years. Subtract the whole simple balance from the compounded one."
+    explanation: |
+      Compounded: 20,000 × 1.04 ** 15 = $36,018.87. Simple: 20,000 + 800 × 15 = $32,000. The difference, $4,018.87, is interest earned on earlier interest. It's small in the first years (just $32 after two) and grows faster every year.

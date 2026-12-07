@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ESTIMATE } from '../test/fakeContent.tsx'
 import {
   acceptedRange,
+  estimateOnDay,
   formatNear,
   formatNumber,
   isPercentUnit,
@@ -147,5 +148,96 @@ describe('showing numbers', () => {
     expect(formatNear(87.6 * 0.9, 87.6)).toBe('78.84')
     expect(withUnit('28', 'core licences')).toBe('28 core licences')
     expect(withUnit('20', '%')).toBe('20%')
+  })
+})
+
+describe('estimateOnDay', () => {
+  const withVariants: EstimateItem = {
+    ...ESTIMATE,
+    variants: [
+      {
+        id: 'b',
+        prompt: 'A VM costs $0.20 an hour, and its disk $0.05. 730 hours.',
+        given: { vm: 0.2, disk: 0.05, hours: 730 },
+        answer: 182.5,
+        mistakes: [
+          { id: 'vm-only', value: 146, why: 'The VM alone, at $0.20.' },
+          { id: 'one-day', value: 6, why: 'One day, at $0.25 an hour.' },
+        ],
+        explanation: '(0.20 + 0.05) × 730 = 182.50 dollars.',
+      },
+      {
+        id: 'c',
+        prompt: 'A VM costs $0.30 an hour, and its disk $0.10. 730 hours.',
+        given: { vm: 0.3, disk: 0.1, hours: 730 },
+        answer: 292,
+        mistakes: [
+          { id: 'vm-only', value: 219, why: 'The VM alone, at $0.30.' },
+          { id: 'one-day', value: 9.6, why: 'One day, at $0.40 an hour.' },
+        ],
+        explanation: '(0.30 + 0.10) × 730 = 292 dollars.',
+      },
+    ],
+  }
+  const days = ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']
+
+  it('leaves an item with one set of numbers as it is', () => {
+    for (const day of days) {
+      expect(estimateOnDay(ESTIMATE, day)).toEqual({
+        item: ESTIMATE,
+        variant: null,
+      })
+    }
+  })
+
+  it('takes the sets in turn, a day each, then starts again', () => {
+    const asked = days.map((day) => estimateOnDay(withVariants, day).variant)
+    // Three days running hold all three sets, in some order.
+    expect(new Set(asked.slice(0, 3))).toEqual(new Set([null, 'b', 'c']))
+    expect(asked[3]).toBe(asked[0])
+  })
+
+  it('asks the same numbers all day', () => {
+    expect(estimateOnDay(withVariants, '2026-12-06')).toEqual(
+      estimateOnDay(withVariants, '2026-12-06'),
+    )
+  })
+
+  it("asks a variant in full: its prompt, numbers and answer, the item's workings", () => {
+    const day = days.find(
+      (each) => estimateOnDay(withVariants, each).variant === 'b',
+    )
+    const { item } = estimateOnDay(withVariants, day ?? '')
+    expect(item.id).toBe(ESTIMATE.id)
+    expect(item.prompt).toContain('$0.20')
+    expect(item.given).toEqual({ vm: 0.2, disk: 0.05, hours: 730 })
+    expect(item.answer).toBe(182.5)
+    expect(item.working).toBe(ESTIMATE.working)
+    expect(item.tolerance).toEqual(ESTIMATE.tolerance)
+    expect(item.explanation).toContain('182.50')
+    expect(item.mistakes).toEqual([
+      {
+        id: 'vm-only',
+        value: 146,
+        working: 'vm * hours',
+        why: 'The VM alone, at $0.20.',
+      },
+      {
+        id: 'one-day',
+        value: 6,
+        working: '(vm + disk) * 24',
+        why: 'One day, at $0.25 an hour.',
+      },
+    ])
+    // And it's graded by those numbers.
+    expect(withinTolerance(182.5, item)).toBe(true)
+    expect(withinTolerance(87.6, item)).toBe(false)
+  })
+
+  it("doesn't change every item's numbers on the same day", () => {
+    const other = { ...withVariants, id: 'estimate-cosu' }
+    expect(estimateOnDay(other, '2026-12-06').variant).not.toBe(
+      estimateOnDay(withVariants, '2026-12-06').variant,
+    )
   })
 })

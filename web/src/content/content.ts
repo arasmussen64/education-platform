@@ -83,7 +83,13 @@ const recallFiles = import.meta.glob<RecallItem>(
 )
 /** exercise.yaml: the code comes from its own files, and some fields have defaults. */
 type Defaulted =
-  'time_limit_ms' | 'hints' | 'steps' | 'skills' | 'test_skills' | 'runtime'
+  | 'time_limit_ms'
+  | 'hints'
+  | 'steps'
+  | 'skills'
+  | 'test_skills'
+  | 'runtime'
+  | 'feedback'
 type ExerciseFile = Omit<
   Exercise,
   'starter' | 'solution' | 'tests' | 'checks' | Defaulted
@@ -107,6 +113,12 @@ const shellFiles = import.meta.glob<string>(
   '../../../content/topics/*/exercises/*/solution.sh',
   { query: '?raw', import: 'default' },
 )
+// What to say when a Check fails as a known-wrong solution does.
+const feedbackFiles = import.meta.glob<
+  Record<string, { why: string; fingerprint: string }>
+>('../../../content/topics/*/exercises/*/wrong/feedback.yaml', {
+  import: 'default',
+})
 const checksFiles = import.meta.glob<{ checks: LabCheck[] }>(
   '../../../content/topics/*/exercises/*/checks.yaml',
   { import: 'default' },
@@ -323,7 +335,7 @@ export async function loadTopicContent(
       const folder = path.slice(0, path.lastIndexOf('/') + 1)
       const code = (name: string) =>
         codeFiles[`${folder}${name}`]?.() ?? Promise.resolve('')
-      const [file, starter, pySolution, tests, shSolution, checksFile] =
+      const [file, starter, pySolution, tests, shSolution, checksFile, slips] =
         await Promise.all([
           load(),
           code('starter.py'),
@@ -331,6 +343,8 @@ export async function loadTopicContent(
           code('test_exercise.py'),
           shellFiles[`${folder}solution.sh`]?.() ?? Promise.resolve(''),
           checksFiles[`${folder}checks.yaml`]?.() ?? Promise.resolve(null),
+          feedbackFiles[`${folder}wrong/feedback.yaml`]?.() ??
+            Promise.resolve(null),
         ])
       const runtime = file.runtime ?? 'python'
       exercises[file.id] = {
@@ -349,6 +363,10 @@ export async function loadTopicContent(
         starter,
         solution: runtime === 'lab' ? shSolution : pySolution,
         tests,
+        feedback: Object.entries(slips ?? {}).map(([id, slip]) => ({
+          id,
+          ...slip,
+        })),
       }
     })
 

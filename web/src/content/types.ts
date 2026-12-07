@@ -40,6 +40,12 @@ export type ReadingCopy = {
   retrieved: string
   /** What was left out or altered. */
   changes: string
+  /**
+   * How many words the copy has, so the page can say how long the lesson
+   * takes without downloading it (ADR-0025, amended 2026-12-06). The
+   * validator checks it against the file.
+   */
+  words: number
   /** Words the source asks to be shown with its text. */
   notice?: string
 }
@@ -201,6 +207,22 @@ export type EstimateMistake = {
  * (ADR-0024). The browser works nothing out: the validator proved the
  * answer and every mistake from `given`.
  */
+/**
+ * The same estimate with other numbers (ADR-0024, amended 2026-12-06),
+ * written out in full. Each mistake keeps the item's working and gets the
+ * value it gives with these numbers, and words that use them.
+ */
+export type EstimateVariant = {
+  /** Recorded with the answer, so the log says which numbers were asked. */
+  id: string
+  prompt: string
+  given: Record<string, number>
+  answer: number
+  /** The item's mistakes, by id and in the same order. */
+  mistakes: { id: string; value: number; why: string }[]
+  explanation: string
+}
+
 export type EstimateItem = {
   id: string
   type: 'estimate'
@@ -223,6 +245,8 @@ export type EstimateItem = {
   prices_source?: string
   /** "made-up": the prompt's money is invented for the question, not a price. */
   amounts?: 'made-up'
+  /** The same question with other numbers, asked in turn on other days. */
+  variants?: EstimateVariant[]
 }
 
 /**
@@ -306,6 +330,16 @@ export type Runtime = 'python' | 'lab'
 /** One check of a lab, as the learner sees it; the command stays in content/. */
 export type LabCheck = { id: string; description: string }
 
+/** A known mistake in an exercise: how its Check fails, and what to say. */
+export type WrongFeedback = {
+  /** The wrong solution's name: "simple-interest". */
+  id: string
+  /** The code of a Check that fails this way (python/fingerprint.ts). */
+  fingerprint: string
+  /** Said to the learner: what went wrong, without the fix. */
+  why: string
+}
+
 export type Exercise = {
   id: string
   stage: Stage
@@ -323,6 +357,11 @@ export type Exercise = {
    * Empty for other exercises.
    */
   test_skills: Record<string, string[]>
+  /**
+   * What to say when a Check fails the way a known-wrong solution does
+   * (wrong/feedback.yaml). Empty for most exercises, and for proofs.
+   */
+  feedback: WrongFeedback[]
   /** A lab's checks, in order. Empty for a Python exercise. */
   checks: LabCheck[]
   /** Empty for exercises that start from a blank file, and for labs. */

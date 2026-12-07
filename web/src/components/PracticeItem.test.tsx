@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { AuthProvider } from '../auth/AuthProvider.tsx'
+import { estimateOnDay } from '../content/estimates.ts'
 import { EventLogContext } from '../events/eventLogContext.ts'
 import type { CheckOutcome } from '../python/runner.ts'
 import { fakeAuth } from '../test/fakeAuth.ts'
@@ -94,6 +95,62 @@ describe('an estimate as a practice item (ADR-0024)', () => {
     return { content, events }
   }
   const box = () => screen.getByRole('textbox', { name: 'Your answer' })
+
+  it("asks a variant's numbers on its day, grades by them, and saves which", async () => {
+    // An item with a second set of numbers (ADR-0024, amended 2026-12-06).
+    const item = {
+      ...ESTIMATE,
+      variants: [
+        {
+          id: 'b',
+          prompt: 'A VM costs $0.20 an hour, and its disk $0.05. 730 hours.',
+          given: { vm: 0.2, disk: 0.05, hours: 730 },
+          answer: 182.5,
+          mistakes: [
+            { id: 'vm-only', value: 146, why: 'The VM alone, at $0.20.' },
+            { id: 'one-day', value: 6, why: 'One day, at $0.25 an hour.' },
+          ],
+          explanation: '(0.20 + 0.05) × 730 = 182.50 dollars.',
+        },
+      ],
+    }
+    // A day on which it's the variant's turn: one of any two days running.
+    const day = ['2026-12-06', '2026-12-07'].find(
+      (each) => estimateOnDay(item, each).variant === 'b',
+    )
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${day}T12:00:00`) })
+    try {
+      const base = fakeContent()
+      const content = { ...base, recall: { ...base.recall, [item.id]: item } }
+      const { log, events } = recordingEventLog()
+      render(
+        <AuthProvider auth={fakeAuth(null)}>
+          <EventLogContext value={log}>
+            <MemoryRouter>
+              <PracticeItem
+                itemId={item.id}
+                content={content}
+                context="review"
+              />
+            </MemoryRouter>
+          </EventLogContext>
+        </AuthProvider>,
+      )
+      expect(screen.getByText(/\$0\.20 an hour/)).toBeInTheDocument()
+      await userEvent.type(box(), '182.5')
+      await userEvent.click(screen.getByRole('button', { name: 'Certain' }))
+      expect(events).toEqual([
+        expect.objectContaining({
+          type: 'answer',
+          item_id: item.id,
+          correct: true,
+          data: expect.objectContaining({ number: 182.5, variant: 'b' }),
+        }),
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it('has its own heading, and saves what was typed and the number it was read as', async () => {
     const { content, events } = renderEstimate()

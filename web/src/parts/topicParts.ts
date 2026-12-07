@@ -18,6 +18,7 @@ import { type ItemState, itemKey } from '../progress/itemStates.ts'
 import { type Proof, PROOFS } from '../progress/progress.ts'
 import {
   itemMinutes,
+  lessonMinutes,
   proofMinutes,
   QUESTION_MINUTES,
   READING_WORDS_A_MINUTE,
@@ -77,12 +78,22 @@ const LONGEST_MINUTES = 40
  */
 const SHORTEST_OWN_PART = 15
 /**
- * The lesson is at least this share of the topic's total. Where the guesses
- * for the practice and the proofs leave less than that (short Python topics,
+ * The lesson is at least this share of the topic's total, and never less
+ * than what's in it (lessonMinutes, in estimates.ts). Where the guesses for
+ * the practice and the proofs leave less than that (short Python topics,
  * whose exercises are quicker than the figures assume), those guesses are
  * scaled down to fit instead.
  */
 const LESSON_SHARE = 0.25
+/**
+ * The guesses for the practice and the proofs may be scaled down to fit a
+ * topic's total, but a total that leaves them less than this share of
+ * themselves is too low: the lesson's honest time has pushed the practice
+ * out. Nothing on the page enforces it (the page shows whatever total the
+ * topic has). A test over every ready topic does, and fails until the
+ * topic's estimated_minutes is raised (lessonParts.content.test.tsx).
+ */
+export const TIGHTEST_FIT = 0.5
 /**
  * What it costs, in squared minutes, to cut between two quick questions
  * rather than where the kind of work changes (a question, then an exercise).
@@ -123,7 +134,13 @@ export function topicParts(
   const proveRaw = hasProofs ? proofMinutes(content) * stretch : 0
   // Scale the guesses so the parts add up to the topic's own total.
   const rest = practiceTotal + proveRaw
-  const lessonFloor = total * LESSON_SHARE
+  // The lesson's time is never less than its clip or reading plus its own
+  // words (amended 2026-12-06). It can't be more than the whole topic, so a
+  // total written too low squeezes the practice instead: see TIGHTEST_FIT.
+  const lessonFloor = Math.min(
+    Math.max(total * LESSON_SHARE, lessonMinutes(content) * stretch),
+    total,
+  )
   const scale =
     rest === 0 || total - rest >= lessonFloor
       ? 1

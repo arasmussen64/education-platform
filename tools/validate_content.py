@@ -71,6 +71,7 @@ import mcq_lengths
 import parsons_orders
 import reading_html
 import typed_answers
+import wrong_feedback
 import yaml
 from content_model import (
     FOLLOW_UP_STAGES,
@@ -78,6 +79,7 @@ from content_model import (
     STAGES_WITH_HIDDEN_TESTS,
     Diagnostic,
     EstimateItem,
+    EstimateVariant,
     Exercise,
     Glossary,
     GlossaryEntry,
@@ -745,6 +747,14 @@ def check_readings(folder: TopicFolder, report: Report) -> None:
             report.add(copy, problem)
         if words == 0:
             report.add(copy, "the reading is empty")
+        elif words != resource.text.words:
+            # The app works the lesson's time out from this number, so a
+            # copy that grew or shrank must say so.
+            report.add(
+                topic_file,
+                f"text: says words: {resource.text.words}, but "
+                f"{resource.text.file} has {words}",
+            )
     readings = folder.path / "readings"
     if readings.is_dir():
         for copy in sorted(readings.iterdir()):
@@ -857,6 +867,61 @@ def run_harness(command: str, files: dict[str, str], *extra: str) -> dict[str, A
     if completed.returncode != 0:
         raise RunFailed(completed.stderr.strip() or "the harness crashed")
     return json.loads(completed.stdout)
+
+
+def check_wrong_feedback(
+    folder: Path,
+    exercise: Exercise,
+    failures: dict[str, dict[str, Any]],
+    report: Report,
+) -> None:
+    """wrong/feedback.yaml (tools/wrong_feedback.py): what the page says when
+    a learner's Check fails the way a known-wrong solution's does. Each entry
+    names a wrong solution, its fingerprint is what that solution gives now,
+    and no two share one, or the page couldn't tell which mistake it was."""
+    path = folder / "wrong" / "feedback.yaml"
+    if not path.exists():
+        return
+    if exercise.stage in STAGES_WITH_HIDDEN_TESTS:
+        report.add(
+            path,
+            f"a {exercise.stage} exercise is a proof with hidden tests, where "
+            "naming the mistake would be help; only practice exercises have "
+            "feedback",
+        )
+        return
+    try:
+        entries = wrong_feedback.load(path).root
+    except (ValidationError, yaml.YAMLError) as exc:
+        report.add(path, f"can't be read: {exc}")
+        return
+    first_with: dict[str, str] = {}
+    for name, entry in entries.items():
+        if name not in failures:
+            report.add(path, f"{name!r}: there's no failing wrong/{name}.py")
+            continue
+        count = len(entry.why.split())
+        if count > wrong_feedback.WHY_WORDS_MAX:
+            report.add(
+                path,
+                f"{name!r}: its why has {count} words; keep it to "
+                f"{wrong_feedback.WHY_WORDS_MAX}",
+            )
+        now = wrong_feedback.fingerprint(failures[name])
+        if entry.fingerprint != now:
+            report.add(
+                path,
+                f"{name!r}: its fingerprint is {entry.fingerprint or 'missing'}, "
+                f"but wrong/{name}.py now gives {now}; run "
+                "tools/wrong_feedback.py for this topic",
+            )
+        if now in first_with:
+            report.add(
+                path,
+                f"{first_with[now]!r} and {name!r} fail in exactly the same way, "
+                "so the page can't tell which mistake a learner made; keep one",
+            )
+        first_with.setdefault(now, name)
 
 
 def all_pass(report: dict[str, Any]) -> bool:
@@ -1025,10 +1090,15 @@ def check_exercise(
         if result is not None and all_pass(result):
             report.add(starter, "the starter must fail the tests, but it passes")
 
+    # How each known-wrong solution fails, for wrong/feedback.yaml below.
+    failures: dict[str, dict[str, Any]] = {}
     for wrong in sorted(folder.glob("wrong/*.py")):
         result = check_file(wrong)
         if result is not None and all_pass(result):
             report.add(wrong, "a known-wrong solution must fail a test, but it passes")
+        elif result is not None:
+            failures[wrong.stem] = result
+    check_wrong_feedback(folder, exercise, failures, report)
 
     if exercise.stage in STAGES_WITH_HIDDEN_TESTS:
         # The page hides why a hidden test failed, but shows a crash, which
@@ -1412,6 +1482,65 @@ def check_estimate(path: Path, item: EstimateItem, report: Report) -> None:
             "shows today's (or amounts: made-up, when the money is invented "
             "for the question and isn't anyone's price)",
         )
+    check_variants(path, item, report)
+
+
+def with_variant(item: EstimateItem, variant: EstimateVariant) -> EstimateItem:
+    """The item as it's asked with a variant's numbers: the variant's prompt,
+    givens, answer and explanation, and each mistake's value and words, with
+    the item's own workings. The app builds the same thing
+    (web/src/content/estimates.ts)."""
+    mistakes = [
+        mistake.model_copy(update={"value": other.value, "why": other.why})
+        for mistake, other in zip(item.mistakes, variant.mistakes, strict=True)
+    ]
+    return item.model_copy(
+        update={
+            "prompt": variant.prompt,
+            "given": variant.given,
+            "answer": variant.answer,
+            "mistakes": mistakes,
+            "explanation": variant.explanation,
+            "variants": [],
+        }
+    )
+
+
+def check_variants(path: Path, item: EstimateItem, report: Report) -> None:
+    """Each variant is proved like the item (ADR-0024, amended 2026-12-06):
+    the item's working gives the variant's answer from the variant's givens,
+    each mistake's working gives its value there, and the tolerance still
+    tells them apart. And a variant must be another question: other givens,
+    and another answer, or a learner who remembers the number is right."""
+    if not item.variants:
+        return
+    if item.prices_as_of is not None:
+        report.add(
+            path,
+            "an item with prices_as_of asks about real prices read on a day; "
+            "other numbers would be made up, so it can't have variants",
+        )
+    seen = {arithmetic.exact(item.answer): "the item itself"}
+    for variant in item.variants:
+        asked = with_variant(item, variant)
+        found = Report(root=report.root)
+        given = {name: arithmetic.exact(value) for name, value in asked.given.items()}
+        answer = arithmetic.exact(asked.answer)
+        check_given(path, asked, given, found)
+        check_working(path, asked, given, answer, found)
+        check_mistakes(path, asked, given, answer, found)
+        where = f"variant {variant.id!r}"
+        for problem in found.problems:
+            # A problem reads "<file>: <message>"; the message is what's new.
+            report.add(path, f"{where}: {problem.partition(': ')[2]}")
+        if answer in seen:
+            report.add(
+                path,
+                f"{where} has the same answer as {seen[answer]}, "
+                f"{arithmetic.show(answer)}; a learner who remembers the number "
+                "would be right without working it out, so change the givens",
+            )
+        seen.setdefault(answer, where)
 
 
 def check_given(

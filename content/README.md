@@ -49,7 +49,7 @@ content/
 
    Record each resource's license as its own source states it, read on the day you add it. Two licenses were recorded wrongly before, and one kind of link led to the wrong page. OpenStax books are CC BY-NC-SA 4.0: each book's preface says so, and the record reads `CC BY-NC-SA 4.0 (linked, not copied)`. Chapters of Python for Everybody are CC BY-NC-SA 3.0 by the book's copyright page, whatever the site's footer says. A video plays inside the lesson whenever YouTube allows it (`use: embed`), so the learner doesn't have to leave the page: record it by its YouTube address (`youtube.com/watch?v=...`), one record for each video, and check that it may be embedded by asking YouTube's oEmbed address for it (`https://www.youtube.com/oembed?format=json&url=<the video's address>` answers 200 when it may, 401 when its owner has switched embedding off; such a video stays `use: link`). A video under the standard YouTube licence is recorded as `Standard YouTube licence (official embed)`: YouTube's own player shows it, and nothing is copied. Videos beyond the main one play under "More resources". A 3Blue1Brown series page (`/topics/...`) redirects to the homepage, so never record one.
 
-   Before a topic goes `ready`, fetch each resource and check that its title says what the page covers: a title is a claim the learner acts on (one Shell essentials resource was titled as covering `iostat` and `vmstat`, and mentioned neither). Work out `estimated_minutes` rather than guessing: the lesson and the assigned parts of each reading at about 130 words a minute, more where the learner types along, about a minute and a half for each recall item, and each lab and the explain check on top.
+   Before a topic goes `ready`, fetch each resource and check that its title says what the page covers: a title is a claim the learner acts on (one Shell essentials resource was titled as covering `iostat` and `vmstat`, and mentioned neither). Work out `estimated_minutes` rather than guessing: the lesson and the assigned parts of each reading at about 130 words a minute, more where the learner types along, about a minute and a half for each recall item, and each lab and the explain check on top. The app never shows a lesson as shorter than what's in it (its words, its questions, and its main resource: a clip from `start` to `end`, a copy by its `words`), so the total must hold that and at least half of what the app guesses for the practice and proofs ([ADR-0025](../docs/decisions/0025-topics-in-parts.md), amended 2026-12-06). A test in `web/` (`lessonParts.content.test.tsx`) fails when it doesn't, and says the least total the topic needs. For a main video played whole, write `end:` (its length in seconds), or its time counts for nothing.
 
    **Bring the resource into the lesson** ([ADR-0031](../docs/decisions/0031-lessons-inside-the-app.md)), in this order: a video that plays in the page (above); else a copy of the reading's text; else a link, with the lesson's own text carrying the topic. A reading may be copied only under a licence on the list in `tools/reading_html.py` (Creative Commons BY, BY-SA, BY-NC and BY-NC-SA, the Python docs' licence, BSD, MIT, Apache, the GPL family, US government work). "No derivatives" and "all rights reserved" stay links. To make a copy:
 
@@ -57,7 +57,7 @@ content/
    python -m uv run python tools/import_reading.py <topic id> <resource number> --name <file name> --from "<heading or #id>" --to "<heading or #id>"
    ```
 
-   It writes `readings/<name>.html` and prints the `text:` lines to add to the resource, with `use: embed`. Copy exactly the part the title assigns (`--from` and `--to`; `--url` with `--append` adds a book's next section). Then read the file: the words must be the source's, in order, with no menus, adverts or "edit" links left in. Fill in `by` as the source credits itself, `license_url`, and `changes` (which sections, and anything the importer altered). Some sources ask for set words: OpenStax's "Access for free at ..." goes in `notice`. Drop "linked, not copied" from the licence. A site the importer hasn't met needs a line in its `SITES` table saying where the article is and what to leave out.
+   It writes `readings/<name>.html` and prints the `text:` lines to add to the resource, with `use: embed`. Copy exactly the part the title assigns (`--from` and `--to`; `--url` with `--append` adds a book's next section). Then read the file: the words must be the source's, in order, with no menus, adverts or "edit" links left in. Fill in `by` as the source credits itself, `license_url`, and `changes` (which sections, and anything the importer altered). `words` is the copy's length, which the importer prints and the validator checks against the file: after `--append` or an edit, write the new number. Some sources ask for set words: OpenStax's "Access for free at ..." goes in `notice`. Drop "linked, not copied" from the licence. A site the importer hasn't met needs a line in its `SITES` table saying where the article is and what to leave out.
 
    When a topic's reading can be neither played nor copied, the lesson's own text has to teach everything the topic's items ask (ADR-0031, step 3). Mark each linked page `optional: true`: the app then offers the main one under "Go deeper (optional)". Leave optional pages out of `estimated_minutes`, and have the lesson say what each adds instead of telling the learner to go and read it.
 
@@ -143,6 +143,39 @@ In our own words: what happened, what the operators saw, why it happened in this
 ```
 
 Leave a blank line before and after each block, and inside a block that wraps text, as above, so the Markdown inside is read as Markdown. Write attribute values in double quotes; when the text holds a double quote, use single quotes around it instead (`question='Why does "free" lie?'`). Inside quotes, Markdown such as `` `code` `` works in a puzzle's question; an attribute can't hold a line break.
+
+### Feedback from a known-wrong solution
+
+A practice exercise (`fill_in`, `write`) can tell a learner what went wrong when their code fails the way one of its known-wrong solutions does. Add `wrong/feedback.yaml` beside the wrong solutions:
+
+```yaml
+simple-interest:
+  why: "Every year adds the same amount, which is simple interest: the rate on the starting savings only. Compound interest works each year's interest out on the balance so far."
+  fingerprint: ""
+```
+
+- The key is the wrong solution's file name without `.py`. Not every wrong solution needs an entry.
+- `why` says what went wrong, to the learner, in at most 60 words, and stops short of the fix: it's a hint, not the answer.
+- Then run `python -m uv run python tools/wrong_feedback.py <topic id>`, which runs each wrong solution and writes its `fingerprint`. Run it again after changing the exercise's tests; the validator says when a fingerprint is stale.
+- Two wrong solutions that fail in exactly the same way can't both have an entry, since the page couldn't tell them apart.
+- Proofs (`build`, and anything under hidden tests) can't have feedback: naming the mistake there would be help.
+
+The page shows the `why` only when a learner's Check gives the same result, test for test, as the wrong solution's.
+
+### Variants: an estimate with other numbers
+
+A typed number can be remembered, so an estimate may hold `variants` ([ADR-0024](../docs/decisions/0024-estimate-questions.md), amended 2026-12-06): the same question with other numbers, which the app asks in turn, a day each.
+
+```
+python -m uv run python tools/make_variant.py content/topics/<topic>/recall/<item>.yaml b present=4000 rate=5 years=20
+```
+
+prints a variant with its answer and every mistake's value worked out. Paste it under `variants:` at the end of the item, then rewrite its prompt, each `why` and the explanation so that every number in them is the variant's (the tool copies the item's text for you to change). Add 1 to the item's `rev`.
+
+- Give two variants where you can, with numbers that keep what the question tests: if the point is "four doublings", the variant's years are four doublings at its rate too.
+- Change the story a little as well as the numbers (an aunt for a grandparent), so the prompt doesn't read as the same sentence.
+- The validator proves each variant from the item's workings, checks that its givens are in its own prompt, and refuses one whose answer another set already has.
+- An item with `prices_as_of` asks about real prices, so it can't have variants.
 
 ### `<Check>`: a question inside the lesson
 

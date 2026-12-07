@@ -51,6 +51,119 @@ The rest, by track:
 
 **Next:** the same audit for the cloud track and the rest of the ML track. A rough pattern search (not a reading) over the other ready builds: of the ML track's 70 builds outside Module 3, about 50 have a prompt with a formula or code in it and 6 a description that explains itself; of the cloud track's 67 build labs, about 17 and 29. The cloud ones are labs, whose check descriptions are on the page before the first attempt.
 
+## 2026-12-06, item 5: what went wrong, from the known-wrong solutions
+
+**The gap.** When a learner's code failed a practice exercise, the page said which tests failed and what they expected. Every exercise also has known-wrong solutions (`wrong/simple-interest.py`, `wrong/a-row-short.py`): 1,567 of them, each a named mistake, read only by the validator.
+
+**What changed.** An exercise may add `wrong/feedback.yaml`: for a wrong solution, a `why` (what went wrong, without the fix) and a `fingerprint`.
+
+- **The fingerprint** is a 14-digit code worked out from a Check's result: every test's name, whether it passed, and its message. Two programs that fail in exactly the same way get the same code. `tools/wrong_feedback.py <topic>` runs each wrong solution and writes its code into the file.
+- **The app** (`web/src/python/fingerprint.ts`) works out the same code from the learner's result. When it matches one in the file, the results end with "A common slip" and the `why` (`CodeRunner`). The wrong solutions themselves never reach the browser; only the codes and the sentences do.
+- **Only in practice.** Never under hidden tests (a build or a review of code) and never where hints are off (proofs, reviews): naming the mistake is help. The validator refuses a feedback file on a proof exercise.
+- **The validator** checks that each entry names a wrong solution that fails, that its fingerprint is what that solution gives now (so a changed test can't leave a stale one), that no two entries fail the same way, and that a `why` is at most 60 words.
+- **The first seven:** `fill-growth-table` (a row short, no commas, simple interest, typed in) and `write-doubling-table` (log of the rate, the rule on the decimal, simple-interest doubling) in `fin.money.compounding`.
+
+**Two things the tests caught.**
+
+- _The two Pythons must agree._ The codes are written by the Python on the author's machine and matched in the browser's Python. `content.pyodide.test.ts` now runs each wrong solution that has feedback in the browser's Python and holds it to the code in the file. All seven agree.
+- _A code of digits only is a number to YAML._ About one code in 700 has no letters, and would have been read back as a number and never matched. The tool writes every code in quotes, and an unquoted one is refused.
+
+**Tests.** `fingerprint.test.ts` and `test_wrong_feedback.py` share four examples of the hash, so the JavaScript and the Python can't drift apart; three cases in `CodeRunner.test.tsx` (the slip is named; another failure isn't; never under hidden tests); eight validator cases.
+
+**Author notes:**
+
+- _An exact match only._ A learner whose output differs by one character from the wrong solution's gets no note. A wrong "you did this" misleads, so the rule errs on saying nothing (the same choice as an estimate's mistakes, ADR-0024).
+- _A wrong solution that never ends can't have feedback:_ the app stops it at the time limit and there's no result to match.
+- _The slip isn't saved with the Check event._ The code and the result are already saved, so it can be worked out later.
+- _No ADR:_ it adds an optional file beside files that exist and changes no rule; it's described in content/README.md.
+
+**Next:** feedback for the practice exercises of the rest of the finance track, then Python Foundations, a topic at a time.
+
+## 2026-12-06, item 3: questions whose numbers change
+
+**What changed.** An estimate question can hold `variants`: the same question with other numbers, each written out in full ([ADR-0024](decisions/0024-estimate-questions.md), amended, Proposed).
+
+- **The content model and the validator** (`tools/content_model.py`, `check_variants` in `tools/validate_content.py`): a variant has its own prompt, givens, answer, each mistake's value and words, and explanation; it keeps the item's given names and mistakes. The validator builds the item as it's asked with the variant's numbers and runs the item's own checks on it, so the working must give the answer exactly and the tolerance must still turn every mistake away. A variant must have an answer of its own. An item with real prices can't have variants.
+- **`tools/make_variant.py`** works out a variant's answer and mistake values and prints the YAML with the item's text to rewrite.
+- **The app** (`estimateOnDay` in `web/src/content/estimates.ts`): the sets take turns, a day each, from a start that differs by item. `PracticeItem` fixes the day when the item opens, asks that day's numbers, and saves `variant` with the answer. Nothing else changed: a variant is the same item to progress, reviews and mistakes coming back.
+- **The first six:** the practice estimates of `fin.money.compounding`, two variants each (their `rev` is now 2).
+
+**Tests.** Eight in `test_estimate_questions.py` (a good variant; a wrong answer; a wrong mistake value; a given missing from the prompt; the item's own answer again; other given names; other mistakes; real prices). `estimates.test.ts` (one set is left alone; three sets take three days; the same all day; a variant in full; two items out of step) and one in `PracticeItem.test.tsx` (asked, graded and saved by the variant).
+
+**Author notes:**
+
+- _Written out, not templated._ The app works nothing out for an estimate, and the validator's exact arithmetic is what makes a grade trustworthy; templates would have moved the sum into the browser's floating point. The ADR has the full reasoning.
+- _By the calendar, not by the learner's history._ It needs nothing loaded and can't change the numbers under an answer. The price, one review in three meeting the same numbers with three sets, is in the ADR.
+- _The placement test rotates too._ It asks an item once, so any set is as good as another.
+- _Each variant keeps what the question tests._ "Four doublings" has variants whose years are still exactly four doublings at their rate (48 years at 6%, 32 at 9%).
+- _The review-pool estimates of the topic have no variants yet;_ they're the ones met most often, so they're next.
+
+**Next:** variants for the rest of the finance track's estimates, then the cloud and ML tracks' (those without real prices), a topic at a time; then predict-the-output questions.
+
+## 2026-12-06, item 8: security headers
+
+**What changed.** `web/public/_headers`, which Cloudflare reads from the built site, sends five headers with every file. The main one is a content security policy (CSP): the list of places a page may load things from. The sign-in session is kept in the browser's storage, where any script on the page could read it, so a script from anywhere unexpected must not run.
+
+- Scripts: the site, and Pyodide from jsDelivr (`'wasm-unsafe-eval'` lets its WebAssembly start). No inline scripts and no `eval`.
+- Requests: the site, the live Supabase project (https and wss), and jsDelivr for Python's packages.
+- Styles: the site, and inline styles, which the code editor writes as it runs.
+- Pictures: any https address, because a reading copied from another site keeps its pictures' addresses (Wikipedia, OpenStax, the Python docs and others).
+- Frames: YouTube's no-cookie player only. Nobody may frame the site.
+- Also `nosniff`, a referrer policy, a permissions policy (no camera, microphone, location or payment), and `X-Frame-Options: DENY` for old browsers.
+
+**Checked on the pull request's preview** in a real browser, since no test runs against the served site: the headers arrive; the Playground runs Python (so the worker, the CDN script and WebAssembly all pass the policy); a lesson's video plays in the page; a figure draws; the database answers. The console showed nothing refused.
+
+**Tests.** `headers.test.ts` reads the file and checks it against the code: the Supabase host in `supabase/config.ts`, the Pyodide address in `python/constants.ts`, the YouTube address in `content/resources.ts`, and that scripts never get `'unsafe-inline'` or `'unsafe-eval'`.
+
+**Author notes:**
+
+- _Enforced, not report-only._ There is nowhere to send reports yet (item 7), and the preview check covered the paths that load from other hosts.
+- _The local dev server doesn't send these headers,_ so a host added in code shows up as broken only on a preview or the live site; the test is the guard.
+- _No cross-origin isolation headers (COOP and COEP)._ They would let Python be stopped without a reload (item 9) but block the YouTube player unless it's loaded another way; that belongs to item 9.
+- _Not checked on the preview:_ signing in with GitHub (it's a move to another page, which the policy doesn't govern), and a topic that imports NumPy (the same CDN as Python itself).
+
+**Next:** item 9 can drop jsDelivr from the policy once the site serves Python itself.
+
+## 2026-12-06, item 11: honest times for a topic's parts
+
+**What was wrong.** `py.while-loops` said "Part 1 · Learn · about 10 min" over a video clip that runs from 0:28 to 16:13. A lesson's time was never worked out from the lesson: `topicParts.ts` took the topic's total (`estimated_minutes`), took off its guesses for the practice and the proofs, and gave the lesson what was left, or a quarter of the total when less was left. For `py.while-loops` that is a quarter of 45, 11.25 minutes. The learner's pace (ADR-0025's amendment of 2026-11-21) multiplies every time by the same ratio, so it stretched the wrong number.
+
+**How big it was.** A throwaway script (kept outside the repository) measured every ready lesson, 146 of them: the Learn parts' shown minutes against the lesson's own words at 130 a minute, a minute and a half for each question it asks, and its main resource (a clip's `end` minus `start`, or a copied reading's words at 130 a minute).
+
+| The main resource        | Lessons | Shown too short | By 5 minutes or more |
+| ------------------------ | ------- | --------------- | -------------------- |
+| A video clip             | 22      | 17              | 8                    |
+| A reading held as a copy | 55      | 19              | 12                   |
+| Optional (our own text)  | 49      | 24              | 18                   |
+| A whole video, no length | 20      | can't be told   |                      |
+| All                      | 146     | 60              | 38                   |
+
+The middle shortfall was 7 minutes and the largest 27 (`fin.money.annuities`: "about 20 min" for 48 minutes of reading). By track: 31 ML lessons, 21 Python, 8 finance, and no cloud lesson, whose totals were worked out from their words.
+
+**What changed.**
+
+- `web/src/parts/estimates.ts` has `resourceMinutes` (a clip from `start` to `end`; a copy by its words; nothing for an optional page or a length nobody recorded) and `lessonMinutes` (the lesson's words, its questions and its main resource).
+- `topicParts.ts` gives the lesson the largest of three: that honest time, a quarter of the total, and what the guesses leave. The practice and proofs are scaled into the rest, so the parts still add up to the total.
+- Each of the 55 reading copies records its length in topic.yaml (`text.words`), because the page works the parts out before a copy is downloaded. The content model requires it, the validator checks it against the file, and `tools/import_reading.py` prints it.
+- A new rule for totals: `estimated_minutes` must hold the lesson's honest time and at least half the guessed time for the practice and proofs. `lessonParts.content.test.tsx` checks every ready topic and names the least total a failing one needs. 19 totals were raised to the next multiple of 5 that passes: ten Python topics (`py.while-loops` 45 to 50), eight ML (`ml.la.numpy-arrays` and `ml.prob.expectation-and-variance` 50 to 70, `ml.la.systems` 50 to 65) and `fin.money.costs` (60 to 70).
+- [ADR-0025](decisions/0025-topics-in-parts.md) has the rule as a fourth amendment, Proposed, and it's in the owner queue under "Decided for you". `content/README.md` tells authors.
+
+**After.** No ready lesson is shown as shorter than what's in it. 60 lessons' times changed, 51 of them to another "about N min". `py.while-loops` reads "about 20 min" for the lesson. Three lessons now pass 40 minutes and are cut in two at a question: `fin.money.annuities`, `ml.dsa.dynamic-programming` and `ml.nn.debugging-training`. No cloud lesson changed.
+
+**Tests.** `topicParts.test.ts`: a clip, a clip with no start, a copy, an optional page and an unrecorded length; the `py.while-loops` shape (a clip of 15 minutes 45 seconds gives a Learn part of at least 16 minutes, and the parts still add up to 45); the quarter and the leftover still win when they're more; the pace stretches it; a lesson is never longer than its topic. `lessonParts.content.test.tsx`, over every ready lesson: shown at least as long as its contents; the total holds the lesson and half the guesses; no more than 20 main videos without a length. `tools/tests/test_readings.py`: a copy without `words`, and one whose `words` doesn't match its file.
+
+**Author notes:**
+
+- _The total stays the one written in topic.yaml, not the sum of honest parts._ Today, the session page and the map show a topic's total without loading its lesson, so a total worked out on the topic page would disagree with them. One written number, and a test that fails when it can't hold its lesson, keeps every page the same.
+- _The rule for totals lives in a web test, not in `tools/validate_content.py`._ Checking it in Python would mean a second copy of the figures in `estimates.ts` and of the lesson's word count; the web test uses the page's own functions and runs in CI on every pull request. The validator got the part that is its own: a copy's `words` must match its file.
+- _"At least half the guesses" is a judgement._ Before this change the tightest fit was 0.48 (the 40-minute Python topics, whose seven practice items and three proofs are guessed at 62 minutes). Half is the round number beside it. Totals were raised only as far as the rule asks, not to what the guesses add up to: the pace measured from the owner's own topics is what corrects a total that's still low.
+- _41 totals that the lesson no longer fits as before were left alone,_ where the practice still keeps half its guess. Many were worked out from the lesson's words with finer figures than the page's guesses (`ml.prob.distributions` says so in a comment: 82.5), so the total is right and the guesses are what give.
+- _Raised totals lower the measured pace a little,_ since pace is time taken over the estimate. That's the right direction: a truer estimate needs less stretching.
+- _A whole video's length isn't recorded anywhere,_ and nothing was guessed. 20 ready lessons have a main video with no `end`, and more than 80 videos under "More resources" have none either (those aren't part of the lesson's time). `end:` already means "stop here", so writing a whole video's length there records it with no new field.
+- _The reading speed is the authors' 130 words a minute_ for our text and for copies alike. A video is counted at its running time, with nothing added for pausing.
+
+**Next:** look up the 20 main videos' lengths and write each as `end:`, lowering the pinned count to zero. Then item 12, accessibility.
+
 ## 2026-12-06, item 2: figures in lessons, and the first three
 
 **What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.
