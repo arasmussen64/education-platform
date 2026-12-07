@@ -1,6 +1,6 @@
 id: build-loan-schedule
 stage: build
-rev: 1
+rev: 2
 title: "The loan and the portfolio"
 prompt: |
   Two reports in one program, from a blank editor. Begin with these four lines (the prices are made up):
@@ -12,16 +12,16 @@ prompt: |
   prices = [100.0, 104.0, 99.0, 106.0, 97.0, 103.0, 112.0]
   ```
 
-  **The loan.** A loan of 15,000 at 7.2% a year, repaid in 18 equal monthly payments. The monthly rate is the yearly rate divided by 12. Write:
+  **The loan.** A loan of 15,000 at 7.2% a year, repaid in 18 equal monthly payments, with interest charged monthly. Write:
 
-  - `payment(principal, rate, periods)`, the level payment for a rate per period: `principal * rate / (1 - (1 + rate) ** -periods)`.
-  - `print_schedule(principal, annual_rate, months)`, which prints one line per month: the interest that month (the balance owed times the monthly rate), the part of the payment that repays the loan (the payment minus the interest), and the balance left. Then the payment, the total paid over the loan and the total interest.
+  - `payment(principal, rate, periods)`, the level payment that repays `principal` in `periods` equal payments at `rate` per period.
+  - `print_schedule(principal, annual_rate, months)`, which prints one line per month: the interest that month, the part of the payment that repays the loan, and the balance left. Then the payment, the total paid over the loan and the total interest.
 
   **The portfolio.** `prices` is a made-up stock's closing price at the end of each month, so six months of returns. Write:
 
-  - `simple_returns(prices)`, each price divided by the one before, minus 1.
-  - `annualized_return(prices, periods_per_year)`, the growth from the first price to the last turned into a yearly rate: `(last / first) ** (1 / years) - 1`, where `years` is the number of periods divided by `periods_per_year`.
-  - `volatility(returns)`, the sample standard deviation of the returns (the squared distances from their mean, added up, divided by one less than the number of returns, then the square root). The report annualizes it by multiplying by the square root of 12.
+  - `simple_returns(prices)`, the list of simple returns, as decimals: one for each price after the first.
+  - `annualized_return(prices, periods_per_year)`, the growth from the first price to the last turned into a yearly rate, as a decimal, for prices taken `periods_per_year` times a year.
+  - `volatility(returns)`, the sample standard deviation of the returns, for one period. The report annualizes it: these returns are monthly.
   - `max_drawdown(prices)`, the largest fall from the highest price so far, as a decimal (0.25 for a fall of 25%), together with the positions in the list of the peak it fell from and of the low it reached: `return fall, peak, low`. On a tie, keep the first.
 
   Keep every number as it comes out and round only when printing, money to the cent with commas and percentages to one decimal place. The program prints:

@@ -49,7 +49,7 @@ def test_largest():
 
 
 def test_last_number():
-    """The last number counts too, even though no space follows it: 1 2 10 has 3 numbers and 10 is the largest."""
+    """Counts the numbers and finds the largest in two more lines: 1 2 10, and 2 5."""
     assert stats("1 2 10")[0] == 3
     assert stats("1 2 10")[2] == 10
     assert stats("2 5")[2] == 5

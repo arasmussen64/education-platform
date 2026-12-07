@@ -1,0 +1,22 @@
+id: est-r-squared
+type: estimate
+rev: 1
+prompt: |
+  A fitted line leaves residuals whose squares add up to 6. The squared differences between the targets and their mean add up to 120. What is the fit's R²? Exactly.
+unit: "(R squared)"
+answer: 0.95
+tolerance: { absolute: 0 }
+given: { ss_res: 6, ss_tot: 120 }
+working: 1 - ss_res / ss_tot
+mistakes:
+  - id: share-left-over
+    value: 0.05
+    working: ss_res / ss_tot
+    why: "That's the share of the spread the fit leaves unexplained. R² is the rest of it: 1 minus that."
+  - id: upside-down
+    value: -19
+    working: 1 - ss_tot / ss_res
+    why: "That divides the wrong way round. The residuals' sum of squares goes on top: 6 / 120."
+explanation: |
+  `R² = 1 - SS_res / SS_tot`. `SS_res` is the sum of the squared residuals, 6: what the fit gets wrong. `SS_tot` is the sum of the squared differences between the targets and their mean, 120: what there was to explain. The fit leaves 6 / 120 = 0.05 unexplained, so R² is 0.95. A perfect fit has no residuals and an R² of 1.
+skills: [lstsq]

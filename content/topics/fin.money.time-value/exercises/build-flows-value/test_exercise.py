@@ -10,7 +10,7 @@ def test_the_project():
 
 
 def test_a_flow_today():
-    """A flow at time 0 isn't discounted: [250] is worth 250 at any rate."""
+    """A list of one flow: [250] is worth 250 at any rate."""
     present_value_of_flows = function("present_value_of_flows")
     assert abs(present_value_of_flows([250], 0.09) - 250) < 0.005
 

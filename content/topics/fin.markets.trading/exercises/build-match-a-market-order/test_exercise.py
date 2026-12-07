@@ -30,7 +30,7 @@ def test_the_report():
 
 
 def test_best_ask():
-    """best_ask picks the lowest price, the earlier order on a tie, and None for an empty book."""
+    """best_ask picks the order a buyer is matched with first in three other books, and None for an empty book."""
     best_ask = function("best_ask")
     book = other_book()
     assert best_ask(book) == {"id": "B", "price": 7.40, "shares": 60}
@@ -40,7 +40,7 @@ def test_best_ask():
 
 
 def test_fills_in_price_and_time_order():
-    """match_market_buy fills best price first, then the earlier order on a tie."""
+    """match_market_buy fills an order for 150 shares from another book, in the right order."""
     match_market_buy = function("match_market_buy")
     fills = match_market_buy(other_book(), 150)
     assert fills == [

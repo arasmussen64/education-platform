@@ -49,7 +49,7 @@ def test_streak():
 
 
 def test_last_streak():
-    """A streak at the very end counts too: LWWWW has a longest streak of 4."""
+    """Finds the longest streak in two more sets of results: LWWWW and WLWW."""
     assert stats("LWWWW")[2] == 4
     assert stats("WLWW")[2] == 2
 

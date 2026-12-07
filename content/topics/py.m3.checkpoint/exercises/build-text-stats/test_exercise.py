@@ -50,7 +50,7 @@ def test_longest():
 
 
 def test_last_word():
-    """The last word counts too, even though no space follows it: far, here."""
+    """Counts the words and finds the longest in two more sentences: we go far, and to be or not to be here."""
     assert stats("we go far")[2] == "far"
     assert stats("to be or not to be here")[2] == "here"
     assert stats("we go far")[0] == 3

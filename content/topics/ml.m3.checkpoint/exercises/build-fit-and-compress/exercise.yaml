@@ -1,6 +1,6 @@
 id: build-fit-and-compress
 stage: build
-rev: 1
+rev: 2
 title: "Fit and compress"
 prompt: |
   Starting from a blank editor, do Module 3 in one program: fit a plane to six points with the normal equations, check it against `lstsq`, then compress the same points with PCA and say how much was kept.
@@ -18,9 +18,9 @@ prompt: |
   ])
   ```
 
-  **Fit a plane.** `fit_plane(points)` treats the third column as the target, roughly `z = 2x - y + 3` with a little noise: it builds the design matrix (the first two columns and a column of ones), solves the normal equations `AᵀA x = Aᵀz`, and returns `[a, b, c]` for `z ≈ a x + b y + c`.
+  **Fit a plane.** `fit_plane(points)` treats the third column as the target, roughly `z = 2x - y + 3` with a little noise: it fits the plane by least squares with the normal equations (not `lstsq`: the report checks one against the other) and returns `[a, b, c]` for `z ≈ a x + b y + c`.
 
-  **Compress.** `compress(points, k)` runs PCA on all three columns: center, covariance with `n - 1`, `np.linalg.eigh`, components ordered by eigenvalue (largest first), scores along the top `k`, and the points rebuilt from those scores. It returns two things: every component's share of the variance (largest first), and the rebuilt points.
+  **Compress.** `compress(points, k)` runs PCA on all three columns and keeps the top `k` components. It returns two things: every component's share of the variance (largest first), and the points rebuilt from their scores along those `k` components.
 
   **Report.** `report(points)` prints four lines: the plane's coefficients rounded to 3 places; whether `np.linalg.lstsq` agrees with them (`np.allclose`); the share of variance the top two components keep, rounded to 4; and the size of the compression error with two components, `np.linalg.norm(points - rebuilt)`, rounded to 3. Then call it on the points:
 
