@@ -1,12 +1,121 @@
 <Intro>
 
-Every number a model is judged by (an accuracy, a mean error, a median response time) is computed from a **sample**, and a different sample would give a different number. This topic is about how different: the spread of a statistic over repeated samples, called its **standard error**; the surprising fact that averages are nearly normal whatever the data looks like, the **central limit theorem**; the **confidence interval** that turns a standard error into a range with a promise attached; and the **bootstrap**, which gets an interval for any statistic by resampling. All of it is watched in simulation, with a deliberately lopsided population.
+<Puzzle question="One model answers 85 of 100 test questions correctly. A second model, on 100 questions of the same kind, answers 88 correctly. How sure can you be that the second model is really the better one?">
 
-The main resource is **3Blue1Brown's _But what is the Central Limit Theorem?_**, 30 minutes that build the bell curve out of a Galton board; OpenStax _Introductory Statistics 2e_ chapter 7 and section 8.1 have the standard error and the interval as text; and StatQuest's _Bootstrapping Main Ideas_ is ten minutes on resampling. Watch for:
+Not sure at all. A score on 100 questions is a sample, and a different 100 questions would give a different score. For a model that is right 85 percent of the time in the long run, scores on 100 questions typically land about 3.6 points away from 85, and the usual range drawn round such a score runs from 78 to 92. A gap of 3 points sits well inside that. The size of this wobble is called the standard error, and it shrinks slowly: halving it takes four times as many questions.
 
-- **The sampling distribution:** not the data's shape, but the shape of a statistic over many samples.
-- **`σ / sqrt(n)`:** the average of `n` draws is less spread than one draw, by the square root.
-- **What "95 percent" is a property of:** the procedure, repeated.
+</Puzzle>
+
+Every number a model is judged by (an accuracy, a mean error, a median response time) is computed from a **sample**, and a different sample would give a different number. This topic is about how different: the spread of a statistic over repeated samples, called its **standard error**; the surprising fact that averages are nearly normal whatever the data looks like, the **central limit theorem**; the **confidence interval** that turns a standard error into a range with a promise attached; and the **bootstrap**, which gets an interval for any statistic by resampling. All of it is watched in simulation: with dice here, and with a deliberately lopsided population in the worked example.
+
+**A statistic changes from sample to sample.** The **population** is everything you could have measured; the sample is what you did measure. A **statistic** is a number computed from a sample, such as its mean or its median. Because the sample was a matter of chance, the statistic is a random variable too, and its distribution over repeated samples is its **sampling distribution**.
+
+In real life you get one sample. In a simulation you can have 20,000. Take a population you already know, rolls of a fair die, with mean 3.5 and standard deviation 1.708. `rng.integers(1, 7, size=(20000, n))` makes a table of 20,000 rows of `n` rolls each, and `.mean(axis=1)` averages along each row, giving 20,000 sample means.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(5)
+for n in (4, 16, 64):
+    means = rng.integers(1, 7, size=(20000, n)).mean(axis=1)
+    print(n, round(float(means.mean()), 2), round(float(means.std()), 3), round(1.708 / np.sqrt(n), 3))
+```
+
+```
+4 3.5 0.852 0.854
+16 3.5 0.428 0.427
+64 3.5 0.215 0.214
+```
+
+Each row shows the sample size, the average of the 20,000 sample means, their spread, and the population's 1.708 divided by `sqrt(n)`. The sample means centre on the true mean, 3.5, at every size. Their spread shrinks as the samples grow, and the last column predicts it.
+
+**The standard error.** The spread of a statistic over repeated samples is its **standard error**. For a mean it is `σ / sqrt(n)`, where `σ` (sigma) is the population's standard deviation and `n` is the sample size. This is the last topic's rule that the variance of an average is `Var[X] / n`, with the square root taken. The square root is the part to remember. Going from 4 rolls to 16, four times the data, only halves the standard error (0.852 to 0.428), and it takes four times as much again to halve it once more. The other way to shrink it is a smaller `σ`: a population that varies less.
+
+With one real sample you don't know `σ`, so you estimate it from the sample: `sample.std(ddof=1) / np.sqrt(n)`. The `ddof=1` makes NumPy divide by `n - 1` instead of `n` when it averages the squared distances, which is the convention when a sample stands in for the population it came from.
+
+<Check item="mcq-what-shrinks-the-standard-error" />
+
+**The central limit theorem.** The simulation gave the centre and the spread of the sample means. Now look at their shape. One roll of a die is as flat as a distribution gets: six values, equally likely. Here are the means of 16 rolls, counted into bins a quarter wide with `np.histogram` and drawn with one `#` for every 100 samples:
+
+```python
+means = rng.integers(1, 7, size=(20000, 16)).mean(axis=1)
+counts, edges = np.histogram(means, bins=np.arange(2.25, 4.76, 0.25))
+for count, left in zip(counts, edges[:-1]):
+    print(f"{left:4.2f} {'#' * round(count / 100)}")
+```
+
+```
+2.25 #
+2.50 #####
+2.75 ###############
+3.00 #############################
+3.25 ###########################################
+3.50 ############################################
+3.75 ##################################
+4.00 ##################
+4.25 #######
+4.50 ##
+```
+
+A bell, centred on 3.5, made from a population with no bell in it. This is the **central limit theorem**: the mean of `n` independent draws is approximately normal, centred on the population's mean with spread `σ / sqrt(n)`, whatever shape the population has, once `n` is moderately large. The theorem is about the average. The rolls themselves never become normal; a million of them are still flat. How large `n` must be depends on how lopsided the population is. People often quote 30, which is a rule of thumb and not a law. The worked example does the same with a badly lopsided population and gets a bell again.
+
+That is why the normal's numbers can be used on an average of anything: a normal variable lands within 1.96 standard deviations of its centre 95 percent of the time, so a sample mean lands within 1.96 standard errors of the true mean 95 percent of the time.
+
+<Check item="mcq-why-a-normal-for-an-average" />
+
+**A confidence interval.** Turn that last sentence round. If the sample mean is within 1.96 standard errors of the true mean, then the true mean is within 1.96 standard errors of the sample mean. So from one sample you can draw a range, `mean ± 1.96 * standard error`, called a 95 percent **confidence interval**. For 100 rolls:
+
+```python
+sample = rng.integers(1, 7, size=100)
+mean = sample.mean()
+se = sample.std(ddof=1) / np.sqrt(100)
+print(round(float(mean), 2), round(float(se), 3))
+print(round(float(mean - 1.96 * se), 2), round(float(mean + 1.96 * se), 2))
+```
+
+```
+3.72 0.169
+3.39 4.05
+```
+
+This sample's mean is 3.72, not 3.5, and its interval, 3.39 to 4.05, does contain 3.5. What does "95 percent" promise? Repeat the whole procedure many times and count. In the loop below, `covered` goes up by 1 each time the sample's mean is closer to 3.5 than its margin, which is when the interval contains 3.5.
+
+```python
+covered = 0
+for trial in range(2000):
+    s = rng.integers(1, 7, size=100)
+    margin = 1.96 * s.std(ddof=1) / np.sqrt(100)
+    covered += abs(s.mean() - 3.5) < margin
+print(covered / 2000)
+```
+
+```
+0.945
+```
+
+Of 2,000 fresh samples, each with its own interval, a fraction 0.945 contained the true mean. That fraction is the procedure's **coverage**, and it is what the 95 percent describes: the procedure, repeated. It says nothing else. It doesn't say that 95 percent of the data lies in the interval: the rolls run from 1 to 6, and this interval is less than one wide. It doesn't give the sample mean a 95 percent chance of being inside: the sample mean is always exactly in the middle. And more data narrows an interval, because the standard error shrinks. For 99 percent confidence, use 2.58 in place of 1.96.
+
+<Check item="mcq-what-ninety-five-percent-promises" />
+
+**The bootstrap: an interval when there is no formula.** A mean has `σ / sqrt(n)`. A median has no such simple formula, and neither does the difference between two models' scores. The **bootstrap** gets an interval anyway. The sample is the best picture of the population you have, so draw new samples from it: pick as many values as the sample holds, **with replacement** (each value is put back after it is drawn, so one can come up twice and another not at all), and compute the statistic again. Do that a couple of thousand times and take the middle 95 percent of the results, from the 2.5th **percentile** to the 97.5th: the values that 2.5 and 97.5 percent of the results fall below.
+
+Below, `rng.exponential(200, size=40)` stands in for 40 measured response times in milliseconds, most of them short and a few very long. `rng.choice(times, size=40)` draws 40 of them with replacement.
+
+```python
+times = rng.exponential(200, size=40)
+print(round(float(np.median(times)), 1))
+medians = np.array([np.median(rng.choice(times, size=40)) for _ in range(2000)])
+print(np.round(np.percentile(medians, [2.5, 97.5]), 1))
+```
+
+```
+105.1
+[ 63.5 236.2]
+```
+
+The sample's median is 105.1 milliseconds, and the bootstrap interval for it runs from 63.5 to 236.2: forty measurements pin a median down only loosely. The replacement is essential. Drawing 40 values out of 40 without putting any back returns the same sample every time, the same median every time, and an interval of zero width.
+
+**Watch now:** 3Blue1Brown's _But what is the Central Limit Theorem?_, below: 30 minutes that build the bell curve out of a Galton board, a board of pegs that balls bounce down. Watch for the difference between the shape of the data and the shape of an average of it. StatQuest's _Bootstrapping Main Ideas_, ten minutes on resampling, plays under **More resources**, and OpenStax _Introductory Statistics 2e_ chapter 7 and section 8.1, also listed there, have the standard error and the interval as text.
 
 </Intro>
 

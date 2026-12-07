@@ -1,12 +1,112 @@
 <Intro>
 
+<Puzzle question="A model learns from 60,000 examples. Method A looks at all 60,000 and then adjusts the model once. Method B adjusts it after every 32 examples. When each method has seen every example once, how many adjustments has each made, and which model is probably better?">
+
+A has made 1 adjustment and B has made 1,875. B's model is almost always better. Thirty-two examples give only a rough idea of which way to adjust, but a fair one, and 1,875 rough steps travel much further than one careful step. This lesson's small example shows it on 160 examples: five passes over the data bring the error from 4.11 down to 0.544 when the model adjusts once per pass, and down to 0.0095 when it adjusts after every 16. Training in small random groups is how nearly every network is trained.
+
+</Puzzle>
+
 Layers that carry their gradient gave every layer a `backward` and every loss a gradient; this one turns "forward, loss, backward, update" into the loop every library calls `fit`. The loop walks the training rows in shuffled **mini-batches**, takes one optimizer step per batch, and after each pass over the data (an **epoch**) measures the loss and the accuracy on rows it has never trained on. The topic ends by reading the curve that loop produces, converging, stalled or diverging, and by changing the two knobs that shape it, the learning rate and the batch size.
 
-The main resource is **Wikipedia's _Stochastic gradient descent_ page**, whose Background and Iterative method sections say why one mini-batch's gradient is a fair stand-in for the whole set's; about 15 minutes. The _Training, validation, and test data sets_ page explains the split, and Nielsen's chapter 1 has the same mini-batch loop written out in code. Watch for:
+**Epochs, mini-batches and steps.** One **step** of training is the four moves from Layers that carry their gradient: forward, loss, backward, update. The question is which rows a step uses. Using every row gives the exact gradient, once, at the price of a pass over the whole set. A **mini-batch** is a small group of rows, often 32. Its gradient is a noisy estimate of the whole set's, but it points roughly the same way and costs a fraction as much, so the loop takes one step per mini-batch. One pass over all the training rows is an **epoch**. With 160 rows and a **batch size** of 16, an epoch is 160 / 16 = 10 steps, and 5 epochs are 50 steps. When the rows don't divide evenly, the last batch is short: 10 rows in batches of 4 make batches of 4, 4 and 2, which is 3 steps.
 
-- **Stochastic**: a random subset's gradient points roughly the right way, far more cheaply.
-- **Held-out rows**: why the validation set is never trained on.
-- **The learning rate** in the update rule, and what happens on either side of the right value.
+<Check item="mcq-epoch-and-step" />
+
+**Shuffled batches in code.** A generator function (from Iterators and generators) hands out the batches. `rng.permutation(n)` returns the numbers 0 to `n - 1` in a random order, and each `yield` gives the next slice of that order: the row numbers of one batch.
+
+```python
+import numpy as np
+
+
+def batches(n, batch_size, rng):
+    order = rng.permutation(n)
+    for start in range(0, n, batch_size):
+        yield order[start : start + batch_size]
+
+
+rng = np.random.default_rng(3)
+for epoch in range(2):
+    print([index.tolist() for index in batches(10, 4, rng)])
+```
+
+```
+[[9, 6, 0, 2], [1, 4, 7, 5], [3, 8]]
+[[7, 4, 3, 5], [0, 8, 9, 6], [1, 2]]
+```
+
+Each line is one epoch. Every row number from 0 to 9 appears exactly once in it, so an epoch really is one pass. The second epoch calls `batches` again, which shuffles again, so its batches hold different rows. That is the reason to shuffle every epoch: no group of rows always travels together, the short last batch isn't always the same leftovers, and an order in the stored data (sorted by date, or all of one class first) can't repeat itself in every epoch's steps. Because the generator `rng` is seeded, the run is still repeatable: a new generator with the same seed gives the same shuffles. To get the batches back as one array, `np.concatenate` joins a list of arrays end to end.
+
+<Check item="predict-batches" />
+
+**Rows the model never trains on.** A network can score well on rows it has trained on by remembering them, so the training loss says partly what it has learned and partly what it has memorized. To find out what **generalizes** (works on rows it hasn't seen), shuffle the rows once before training and cut them in two: most to train on, and the rest held out as the **validation set**, which is only ever measured, never trained on. Here are 200 made-up rows where `y` is close to `2 * x0 - x1 + 0.5`, cut 80/20:
+
+```python
+rng = np.random.default_rng(0)
+X = rng.standard_normal((200, 2))
+y = X @ np.array([[2.0], [-1.0]]) + 0.5 + 0.1 * rng.standard_normal((200, 1))
+order = rng.permutation(200)
+train, val = order[:160], order[160:]
+X_train, y_train, X_val, y_val = X[train], y[train], X[val], y[val]
+print(X_train.shape, X_val.shape)
+```
+
+```
+(160, 2) (40, 2)
+```
+
+`order` holds every row number once, so the two parts share no row, and together they are all 200.
+
+<Check item="mcq-why-a-validation-set" />
+
+**The loop.** Now the whole of `fit`, on the smallest network there is: one layer, written as plain arrays so that every move shows. The loss is the mean squared error. After each epoch it measures the loss on the validation rows and records it; that list is the **history**.
+
+```python
+def loss(W, b, X, y):
+    return float(((X @ W + b - y) ** 2).mean())
+
+
+def fit(rate, batch_size, epochs=5):
+    rng = np.random.default_rng(1)
+    W, b = np.zeros((2, 1)), 0.0
+    history = []
+    for epoch in range(epochs):
+        for index in batches(len(X_train), batch_size, rng):
+            xb, yb = X_train[index], y_train[index]
+            grad = 2 * (xb @ W + b - yb) / len(xb)
+            W = W - rate * (xb.T @ grad)
+            b = b - rate * float(grad.sum())
+        history.append(f"{loss(W, b, X_val, y_val):.3g}")
+    return " ".join(history)
+
+
+print(fit(0.1, 16))
+print(fit(0.0001, 16))
+print(fit(1.2, 16))
+```
+
+```
+0.0724 0.011 0.0098 0.0101 0.00951
+4.1 4.08 4.07 4.05 4.04
+909 2.84e+06 2.57e+09 1.78e+12 1.29e+15
+```
+
+The outer loop is the epochs, the inner loop the steps. Inside a step, `xb @ W + b` is the forward pass, `grad` is the loss's gradient, the next two lines are the backward pass and the update together, and `rate` is the **learning rate**, the size of each step. The `.3g` format keeps three significant digits, and `2.84e+06` means 2.84 million. Before any training the validation loss is 4.11.
+
+**Reading the curve.** The three lines are the three shapes a loss curve takes.
+
+- At a rate of 0.1 the loss drops sharply and then levels off near 0.01, which is as low as the noise in the data allows: **converging**. A small wobble at the bottom (0.0098, then 0.0101) is the noise of mini-batches, not trouble.
+- At 0.0001 it creeps from 4.1 to 4.04 in five epochs: **stalled**. The steps are too small. Usually the rate is too low; sometimes the starting weights or the data are broken.
+- At 1.2 it is 909 after one epoch and about a thousand times larger after every epoch: **diverging**. Each step overshoots the bottom by more than the last, so the rate is too high. Left to run, a diverging loss ends as `inf` or `nan`.
+
+The first fix for a stalled or a diverging curve is the learning rate, changed by a factor of ten.
+
+<Check item="mcq-reading-the-curve" />
+
+**What the batch size trades.** `fit(0.1, 160)` puts all 160 rows in one batch: one smooth, exact step per epoch. After 5 epochs its loss is 0.544, against 0.0095 for batches of 16, because 5 steps of the same size cover far less ground than 50. It gets there within about 50 epochs, or sooner with a larger rate. Small batches mean many noisy steps; large ones mean few smooth steps and better use of a GPU. So changing the batch size means tuning the learning rate again.
+
+**Accuracy.** For a classifier the history also records **accuracy**, the share of validation rows whose largest output is the true class: `(logits.argmax(axis=1) == labels).mean()`. The worked example adds it, with a network of several layers and an optimizer object in place of the two update lines.
+
+**Read now:** two sections of Wikipedia's _Stochastic gradient descent_ article, below; about 15 minutes. Its Background and Iterative method sections say why one mini-batch's gradient is a fair stand-in for the whole set's; read for what "stochastic" means here, and for the learning rate in the update rule. Listed after the lesson, the _Training, validation, and test data sets_ article explains the split, Nielsen's chapter 1 has the same mini-batch loop written out in code, and a StatQuest video explains what stochastic gradient descent adds to plain gradient descent.
 
 </Intro>
 

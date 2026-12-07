@@ -1,12 +1,55 @@
 <Intro>
 
+<Puzzle question="A language model has 7 billion adjustable numbers and is trained on a trillion pieces of text. Each piece costs about 6 calculations for every adjustable number. One graphics card does 10 trillion calculations a second. Roughly how long would training take on that one card?">
+
+About 133 years. Multiply it out: 6 × 7 billion × a trillion is 4.2 × 10²² calculations, a 42 with 21 zeros. At 10 trillion a second that is 4.2 billion seconds, and a year has only about 31.5 million. This is why large models are trained on thousands of cards at once: a thousand of them, each managing 40 percent of its top speed (a good run), need about 122 days. All of it comes from arithmetic you can do before buying anything, which is this lesson.
+
+</Puzzle>
+
 Before a model is trained, three numbers say whether it can be: how many **parameters** it has, how many **FLOPs** (floating-point operations, one add or one multiply each) a training step costs, and how many **bytes** it needs. All three come from the layer sizes with arithmetic you can do on paper, and from them follows an estimate of time on a given machine, which is always optimistic in ways this topic names. The network here is a small one (784 inputs, two hidden layers, 10 outputs) so that every count can be checked by hand; the same counting, done on a transformer, is how the cost of a large language model is estimated.
 
-The main resource is **Wikipedia's _Neural scaling law_ page**, in particular its Cost of training section and its Chinchilla scaling example, where the rule that training costs about 6 FLOPs per parameter per token comes from; about 15 minutes. The _Mixed-precision arithmetic_ page says what is kept in float32 and what runs in float16. The Chinchilla paper's Appendix F is the layer-by-layer count for a transformer, for when you want to see the rule derived. Watch for:
+**Parameters.** A network's **parameters** are the numbers training adjusts. In a **dense layer** every output is a sum of every input times its own **weight**, plus one **bias** for that output. So a layer from `i` inputs to `o` outputs has `i * o` weights and `o` biases. A network is written as its list of layer sizes, and each neighbouring pair of sizes is one layer:
 
-- **6 × N × D**: parameters times tokens, times six.
-- **The master copy**: why mixed precision keeps float32 weights.
-- **Utilization**: the fraction of a GPU's peak that a real training loop reaches.
+```python
+def parameter_count(layers):
+    return sum(i * o + o for i, o in zip(layers, layers[1:]))
+
+
+def forward_flops(layers):
+    return sum(2 * i * o for i, o in zip(layers, layers[1:]))
+
+
+layers = [784, 256, 128, 10]
+print(list(zip(layers, layers[1:])))
+print(parameter_count(layers), forward_flops(layers))
+```
+
+```
+[(784, 256), (256, 128), (128, 10)]
+235146 469504
+```
+
+`layers[1:]` is the list without its first item, so `zip` pairs each size with the next one: three pairs, three layers. Their parameters are 784 × 256 + 256 = 200,960, then 32,896, then 1,290: 235,146 in all. Nearly all of them are in the first layer, because a layer's cost is its two widths multiplied together. Width is expensive.
+
+**FLOPs of a forward pass.** The **forward pass** runs one example through the network to get its output. Each weight is used once: one multiply (input times weight) and one add (into the sum). That is `2 * i * o` FLOPs per layer, and 469,504 for this network: about **2 FLOPs per parameter**. The biases and the activation functions add a little more, too little to count. A batch of 64 examples costs 64 times as much.
+
+**The backward pass and the rule of 6.** Training needs more than the output. The **backward pass** works out how the loss, the number that says how wrong the output was, changes with every weight, so each weight can be nudged. For each layer it does two matrix multiplies the size of the forward one: one to get the gradient for the layer's weights, and one to get the gradient for its inputs, which the layer before needs. So the backward pass costs about twice the forward pass, 4 FLOPs per parameter, and one training step costs about **6 FLOPs per parameter for each example**: `6 * 235146` is 1,410,876 for this network. A whole training run is `6 * N * D`: parameters, times examples seen, times six. For a language model the examples are **tokens**, the pieces its text is cut into, and that is the puzzle's sum.
+
+<Check item="predict-parameters-and-flops" />
+
+**Bytes.** Memory is counted the same way. A float32 takes 4 bytes and a float16 takes 2, so this network's weights are 235,146 × 4 = 940,584 bytes in float32. Training keeps more than the weights. The **optimizer** is the rule that turns gradients into weight updates, and the usual one, Adam, keeps four numbers for every parameter: the weight, its gradient, and two running averages of the gradient. That is 4 + 4 + 4 + 4 = **16 bytes per parameter** in float32, 3,762,336 bytes here, whatever the batch size.
+
+The **activations** are the other part: every layer's outputs, kept from the forward pass because the backward pass needs them. This network keeps 784 + 256 + 128 + 10 = 1,178 values for each example, so a batch of 64 is 1,178 × 64 × 4 = 301,568 bytes. The weights and the optimizer's numbers are one copy each; the activations are one copy **per example**. Double the batch and only the activations double, so at large batches they are most of the memory.
+
+**Mixed precision** does the matrix multiplies and stores the activations in float16, and keeps a float32 master copy of the weights so that small updates aren't rounded away. Count its bytes per parameter: float16 weights and gradients, float32 master weights and Adam's two averages, 2 + 2 + 4 + 4 + 4, which is 16 again. It saves nothing there. What it halves is the activations (150,784 bytes for the batch of 64), and the multiplies run faster.
+
+<Check item="predict-bytes" />
+
+**Time, and why the estimate is optimistic.** Time is FLOPs divided by FLOPs per second. Twenty **epochs** (passes over the training set) of 60,000 examples is `6 * 235146 * 60000 * 20`, about 1.7 trillion FLOPs. A GPU with a peak rate of 10 trillion FLOPs a second would need 0.17 seconds. It won't manage that. The peak rate assumes every arithmetic unit is busy all the time, and a real training loop also has memory-bound steps that wait for bytes, multiplies too small to fill the GPU, data to load and move across the bus, Python running between the GPU's operations, and, on several GPUs, gradients to exchange. The fraction of the peak that a run sustains is its **utilization**, and 30 to 50 percent is a good one. At 40 percent the twenty epochs take 0.42 seconds. Always divide by the sustained rate, and expect the true time to be longer than the peak says.
+
+<Check item="mcq-why-the-estimate-is-optimistic" />
+
+**Read now:** two sections of Wikipedia's _Neural scaling law_ article, below; about 15 minutes. Its Cost of training section and its Chinchilla scaling example are where the rule of 6 FLOPs per parameter per token comes from; read for `6 × N × D` and for what it says about growing a model and its data together. Listed after the lesson, the _Mixed-precision arithmetic_ article says what is kept in float32 and what runs in float16, and Appendix F of the Chinchilla paper is the layer-by-layer count for a transformer, for when you want to see the rule derived.
 
 </Intro>
 

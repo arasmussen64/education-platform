@@ -1,12 +1,120 @@
 <Intro>
 
+<Puzzle question="A fraud alarm catches 99% of fraudulent card payments and wrongly flags only 2% of honest ones. One payment in 1,000 is fraudulent. The alarm goes off on a payment. Guess the chance that this payment really is fraud.">
+
+About 5 percent (0.047). Take 100,000 payments. One in 1,000 is fraud: 100 payments, and the alarm catches 99 of them. The other 99,900 are honest, and the alarm wrongly flags 2 percent of those: 1,998 payments. So 2,097 alarms go off, and only 99 of them are fraud. Honest payments are so common that their small error rate produces twenty times as many alarms as the fraud does. The 99 percent answers another question: how often fraud sets the alarm off, not how often an alarm means fraud.
+
+</Puzzle>
+
 Module 1 put 1,000 people in a table and discovered that a positive test for a rare condition is usually a false alarm. This topic turns that table into a rule, **Bayes' rule**, applies it twice in a row to see evidence compound, keeps a whole belief in an array and updates it flip by flip, and finishes with the rule's most famous application in software: a **naive Bayes** spam filter, built from scratch in twenty lines.
 
-The main resource is **3Blue1Brown's _Bayes theorem_** (the geometry of changing beliefs) and its sequel **_The medical test paradox_**; about 35 minutes, and the second one is this topic's worked example drawn as rectangles. The video here is the first; the second plays first under **More resources**, below the lesson. OpenStax _Introductory Statistics 2e_ sections 3.3 and 3.4 have the rules and contingency tables as text. Watch for:
+**A joint table, and what "given" means.** Sort 400 emails two ways at once: is it spam, and does it contain the word "free"?
 
-- **Conditional probability as restricting attention:** "given a positive test" means looking only at the positive column.
-- **The base rate** (how common the thing is to begin with) deciding the answer.
-- **Evidence multiplies in**, and the posterior becomes the next prior.
+|          | Says "free" | Doesn't | Total |
+| -------- | ----------- | ------- | ----- |
+| Spam     | 60          | 40      | 100   |
+| Not spam | 30          | 270     | 300   |
+
+A table that counts every combination like this is a **joint table** (statistics books say **contingency table**). A **conditional probability** is a chance worked out inside one row or one column of it. It is written `P(A | B)` and read "the probability of A given B": look only at the cases where B happened, and ask how many of those are A.
+
+```python
+import numpy as np
+
+# rows: spam, not spam; columns: says "free", doesn't
+table = np.array([[60, 40], [30, 270]])
+spam = table[0].sum()
+free = table[:, 0].sum()
+print(table.sum(), spam, free)
+print(round(table[0, 0] / spam, 2))
+print(round(table[0, 0] / free, 2))
+```
+
+```
+400 100 90
+0.6
+0.67
+```
+
+`table[0]` is the first row, the spam, and `table[:, 0]` is the first column, the emails that say "free". The second line of output is `P(free | spam)`: of the 100 spam emails, 60 say "free", so 0.6. The third is `P(spam | free)`: of the 90 emails that say "free", 60 are spam, so 0.67. Both start from the same cell and divide by different totals, because they answer different questions. Swapping one for the other is the most common mistake in probability.
+
+<Check item="predict-a-joint-table" />
+
+**Bayes' rule: turning a conditional round.** Usually you know one direction and want the other. The puzzle's alarm was measured on known fraud and known honest payments, so you know `P(alarm | fraud)`. The person looking at an alarm wants `P(fraud | alarm)`. **Bayes' rule** gets there:
+
+`P(fraud | alarm) = P(fraud) * P(alarm | fraud) / P(alarm)`
+
+Each part has a name:
+
+- The **prior** is `P(fraud)`, what you believed before the evidence. Here it is the **base rate**: how common fraud is to begin with, 0.001.
+- The **likelihood** is `P(alarm | fraud)`, how probable the evidence is if the thing is true: 0.99. For a medical test this is called the **sensitivity**.
+- The **evidence** is `P(alarm)`, how often the alarm goes off at all. Alarms come from both groups, so it is `prior * 0.99 + (1 - prior) * 0.02`. The 0.02 is the **false-positive rate**, and a test that wrongly flags 2 percent of the healthy is said to have a **specificity** of 0.98.
+- The **posterior** is the answer, `P(fraud | alarm)`: the belief after the evidence.
+
+```python
+prior, hit, false_alarm = 0.001, 0.99, 0.02
+evidence = prior * hit + (1 - prior) * false_alarm
+posterior = prior * hit / evidence
+print(round(evidence, 5), round(posterior, 4))
+```
+
+```
+0.02097 0.0472
+```
+
+About 2.1 percent of all payments set the alarm off, and 4.7 percent of those are fraud, the same answer as counting 99 out of 2,097. The alarm did its job: it moved the chance of fraud from 0.1 percent to 4.7 percent, 47 times higher. It can't make fraud likely on its own, because the base rate was so low. Leaving the base rate out is what makes people answer "99 percent".
+
+<Check item="mcq-ninety-five-percent-accurate" />
+
+**Evidence compounds.** Once the evidence is in, the posterior is your belief, so it is the prior for the next piece of evidence. Suppose a second and a third alarm, each as good as the first and independent of it (a different kind of check, not the same one run again), also go off:
+
+```python
+belief = 0.001
+for alarm in (1, 2, 3):
+    evidence = belief * hit + (1 - belief) * false_alarm
+    belief = belief * hit / evidence
+    print(alarm, round(belief, 4))
+```
+
+```
+1 0.0472
+2 0.7104
+3 0.9918
+```
+
+The same alarm that moved the belief to 4.7 percent moves it to 71 percent the second time and 99 percent the third. The alarm is no better. The prior it starts from is.
+
+The same loop can track many possibilities at once. Keep an array with one probability for each candidate answer, multiply each by how likely the new evidence is under that candidate, and divide by the sum so the probabilities add to 1 again. The worked example does this for a coin whose chance of heads is unknown.
+
+**Naive Bayes: the words of a message as evidence.** A spam filter is the same update with words as the evidence. To train it, count how often each word appears in known spam and in known good mail (called **ham**), and turn the counts into probabilities. To classify a message, start from each class's prior and multiply in the probability of each of its words under that class. Here is a filter that knows three words, "win", "cash" and "meeting", in a mailbox where 40 percent of mail is spam, judging the message "win cash":
+
+```python
+spam_counts = np.array([8, 6, 0]) + 1
+ham_counts = np.array([1, 2, 9]) + 1
+p_spam = spam_counts / spam_counts.sum()
+p_ham = ham_counts / ham_counts.sum()
+print(np.round(p_spam, 3), np.round(p_ham, 3))
+spam_score = np.log(0.4) + np.log(p_spam[0]) + np.log(p_spam[1])
+ham_score = np.log(0.6) + np.log(p_ham[0]) + np.log(p_ham[1])
+print(round(float(spam_score), 3), round(float(ham_score), 3))
+both = np.exp(spam_score) + np.exp(ham_score)
+print(round(float(np.exp(spam_score) / both), 3))
+```
+
+```
+[0.529 0.412 0.059] [0.133 0.2   0.667]
+-2.44 -4.135
+0.845
+```
+
+Three things in it need a word each.
+
+- **The `+ 1`** is **add-one smoothing**. "meeting" never appeared in spam, and a count of 0 would give it probability 0. One zero in a product makes the whole product zero, so a single unseen word would rule spam out whatever the other words said. Adding 1 to every count gives it a small probability, 0.059, instead.
+- **The logs.** The score is a product of probabilities, and a long message multiplies hundreds of small numbers, which **underflows**: the result is too small for a float and becomes exactly `0.0`. The log of a product is the sum of the logs, so the code adds `np.log` of each factor and gets an ordinary negative number. The higher score wins, and `np.exp` turns the two scores back into a probability: 0.845 for spam.
+- **"Naive"** is the multiplying itself. Multiplying the words' probabilities is right only if the words are independent once you know the class, as if seeing "win" in a spam message told you nothing about whether "cash" is there too. That is false, since words come in phrases, so two words that travel together get counted as two separate clues and the 0.845 is more confident than it should be. The filter still works, because a decision only needs the right class to come out ahead, and it usually does.
+
+<Check item="mcq-what-naive-means" />
+
+**Watch now:** 3Blue1Brown's _Bayes theorem_ (the geometry of changing beliefs), below. It draws the rule as a picture; watch for how "given" narrows attention to one part of the picture, and for the base rate deciding the answer. Its sequel, _The medical test paradox_, is this topic's worked example drawn as rectangles and plays first under **More resources**; the two take about 35 minutes together. OpenStax _Introductory Statistics 2e_ sections 3.3 and 3.4, also listed there, have the rules and contingency tables as text.
 
 </Intro>
 

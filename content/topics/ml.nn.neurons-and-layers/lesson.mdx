@@ -1,12 +1,107 @@
 <Intro>
 
+<Puzzle question="A machine multiplies its input by one number and adds another: 3 times the input, plus 1. You connect a hundred such machines in a row, each with its own two numbers, each feeding the next. Can the chain turn its input into a curve, such as the input squared?">
+
+No. Two machines already show why. Feed 3x + 1 into a machine that doubles and adds 5: you get 2 × (3x + 1) + 5, which is 6x + 7. That is still one multiply and one add. A hundred machines collapse the same way into a single one, and its graph is a straight line. The layers of a neural network are these machines, with a matrix in place of each number. Stacking them buys nothing until something bends the line between one layer and the next. That bend is the activation function, and it is why networks with many layers work at all.
+
+</Puzzle>
+
 Module 4 built a two-layer network as four arrays and three functions, to learn the calculus. This module builds networks the way libraries do: as **layers**, each an object that knows its own weights and its own forward pass, stacked in a list. This first topic is the forward direction only: what a single neuron computes, how a layer of them is one matrix multiply, how a batch flows through a stack of layers and what shape it has at every step, how many numbers the network can learn, and why the activation function between the layers is the whole point of having more than one. The backward pass comes in the next topic, Layers that carry their gradient.
 
-The main resource is **3Blue1Brown's first neural-network video**, _But what is a neural network?_, which draws a layer of neurons reading a digit and shows the weights as a picture; about 20 minutes. Nielsen's first chapter covers the same ground in prose, from perceptrons to the architecture of a network, and Wikipedia's _Multilayer perceptron_ page is the reference for the names. Watch for:
+**A neuron.** A **neuron** turns a list of numbers into one number. It holds one **weight** for each input and one extra number, the **bias**. It multiplies each input by its weight, adds the products up, and adds the bias: a **weighted sum**, written `z = x @ w + b`, where `@` between two vectors is the dot product from Module 3. Then it passes `z` through an **activation function**. The usual one is **ReLU**, which keeps a positive number and turns a negative one into 0: `max(z, 0)`.
 
-- **A neuron as a weighted sum**: every weight is a vote on one input.
-- **Layers as matrices**: why a whole layer is one multiplication.
-- **The activation function**: what it adds, and what a network without one can't do.
+```python
+import numpy as np
+
+w = np.array([2.0, -4.0])
+b = -1.0
+for x in (np.array([3.0, 1.0]), np.array([1.0, 2.0])):
+    z = x @ w + b
+    print(float(z), float(max(z, 0.0)))
+```
+
+```
+1.0 1.0
+-7.0 0.0
+```
+
+For the first input the sum is 2 × 3 + (-4) × 1 - 1 = 1, and ReLU keeps it. For the second it is 2 - 8 - 1 = -7, and ReLU gives 0: the neuron is silent. Read the weights as votes. The first input pushes this neuron up by 2 for every unit, and the second pushes it down by 4. The bias is where the sum starts before any input has voted, so it sets how much the inputs must add before a ReLU neuron gives anything but 0.
+
+<Check item="predict-one-neuron" />
+
+**A layer is one matrix multiply.** A **layer** is several neurons that all read the same inputs. Stand their weight vectors side by side as the columns of a matrix `W` with shape `(inputs, outputs)`: column `k` is neuron `k`'s weights, so `W[j, k]` is the weight from input `j` to neuron `k`, and `b[k]` is neuron `k`'s bias. Then `x @ W + b` works out every neuron at once. It also takes a whole **batch**, a matrix `X` with one example in each row:
+
+```python
+W = np.array([[2.0, 0.0, -1.0], [-4.0, 0.5, 1.0]])
+b = np.array([-1.0, 0.0, 0.5])
+X = np.array([[3.0, 1.0], [1.0, 2.0], [0.0, 0.0], [-1.0, 4.0]])
+z = X @ W + b
+print(z.shape)
+print(z.tolist())
+print(np.maximum(z, 0.0).tolist())
+```
+
+```
+(4, 3)
+[[1.0, 0.5, -1.5], [-7.0, 1.0, 1.5], [-1.0, 0.0, 0.5], [-19.0, 2.0, 5.5]]
+[[1.0, 0.5, 0.0], [0.0, 1.0, 1.5], [0.0, 0.0, 0.5], [0.0, 2.0, 5.5]]
+```
+
+This layer has 2 inputs and 3 neurons, and its first column is the neuron from above: the first number in each row of `z` is that neuron's sum, 1 and -7 for the two inputs it saw before. Four examples in, four rows out, one column for each neuron. `b` is broadcast: added to every row. The third example is all zeros, so its row of `z` is just the biases. `np.maximum(z, 0.0)` is ReLU on a whole array: it compares every entry with 0 and keeps the larger.
+
+<Check item="mcq-what-a-weight-means" />
+
+**Shapes through a network.** A **network** is layers in a row, each one's output being the next one's input. The rule for `@` decides what fits: `(rows, a) @ (a, c)` gives `(rows, c)`, and the two inner sizes must be equal. So a layer's input width must be the width the layer before it puts out. Here `np.ones`, `np.zeros` and `np.full` make arrays of a given shape filled with 1, with 0, and with a number you choose:
+
+```python
+X = np.ones((5, 3))
+W1, b1 = np.full((3, 4), 0.5), np.zeros(4)
+W2, b2 = np.full((4, 2), -1.0), np.ones(2)
+h = np.maximum(X @ W1 + b1, 0.0)
+out = h @ W2 + b2
+print(X.shape, h.shape, out.shape)
+print(h[0].tolist(), out[0].tolist())
+print(W1.size, b1.size, W2.size, b2.size)
+```
+
+```
+(5, 3) (5, 4) (5, 2)
+[1.5, 1.5, 1.5, 1.5] [-5.0, -5.0]
+12 4 8 2
+```
+
+Five examples stay five rows all the way through; only the width changes, from 3 to 4 to 2. The batch size is nowhere in the weights, which is why the same network runs on one row or ten thousand. Each value in the middle, **hidden** layer is three inputs of 1 times 0.5, which is 1.5; each output is four of those times -1, plus the bias of 1, which is -5. Build `W1` as `(4, 3)` by mistake and NumPy stops with an error that starts `matmul:` and names the two sizes that don't match. When a new network fails, print the shape after every layer.
+
+**Counting parameters.** `.size` is how many numbers an array holds. A network's **parameters** are all the numbers it can learn: `inputs * outputs` weights plus `outputs` biases for each layer, and nothing for an activation. This one has 12 + 4 + 8 + 2 = 26. A network that reads 784 pixels with 128 hidden neurons and 10 outputs has 784 × 128 + 128 + 128 × 10 + 10 = 101,770.
+
+<Check item="predict-shapes-and-counts" />
+
+**Layers as objects.** Libraries wrap these arrays in classes, and so does this module. `Dense(n_in, n_out)` owns a `W` and a `b`, with a `forward(X)` method that returns `X @ W + b` and a `parameters()` method that returns them as a list. `ReLU` has a `forward` and no parameters. `Sequential(layers)` calls each layer's `forward` in turn. The worked example builds all three.
+
+**Why the activation is the point.** Take the ReLU out, and two layers are the puzzle's chain of machines:
+
+```python
+rng = np.random.default_rng(0)
+X = rng.standard_normal((5, 3))
+W1, b1 = rng.standard_normal((3, 4)), rng.standard_normal(4)
+W2, b2 = rng.standard_normal((4, 2)), rng.standard_normal(2)
+two_layers = (X @ W1 + b1) @ W2 + b2
+one_layer = X @ (W1 @ W2) + (b1 @ W2 + b2)
+print(np.allclose(two_layers, one_layer))
+with_relu = np.maximum(X @ W1 + b1, 0.0) @ W2 + b2
+print(np.allclose(with_relu, one_layer))
+```
+
+```
+True
+False
+```
+
+`rng.standard_normal` fills the arrays with random numbers, and `np.allclose` asks whether two arrays are equal to within rounding. Multiply out `(X @ W1 + b1) @ W2 + b2` and you get `X @ (W1 @ W2)` plus `b1 @ W2 + b2`: one matrix and one bias, so one layer. A function made only of multiplying and adding is called **linear**, and a linear function of a linear function is linear: its graph is always a straight line or a flat sheet, however many layers are stacked. With ReLU between the layers the output is no longer any single layer's, as the `False` shows. Each hidden neuron bends the function where its sum crosses 0, and many bends can follow a curve.
+
+<Check item="mcq-why-no-activation-collapses" />
+
+**Watch now:** 3Blue1Brown's _But what is a neural network?_, below; about 20 minutes. It draws a layer of neurons reading a handwritten digit and shows the weights as a picture; watch for a neuron as a weighted sum, for why a whole layer is one matrix multiplication, and for what the activation function adds. Listed after the lesson, Nielsen's first chapter covers the same ground in prose, from perceptrons to the architecture of a network, and Wikipedia's _Multilayer perceptron_ article is the reference for the names.
 
 </Intro>
 

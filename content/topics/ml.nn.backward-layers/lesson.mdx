@@ -1,12 +1,112 @@
 <Intro>
 
+<Puzzle question="A network has 101,770 weights. Training needs, for each one, how much the loss would change if that weight moved a little. Running the network with one weight nudged gives one of those numbers. About how many runs' worth of work does the best method need for all of them?">
+
+About three. Nudging is the slow way: each weight needs two runs, one with it nudged up and one down, which is 203,540 runs for a single training step. The fast way runs the network forwards once, with each layer keeping what it saw, then makes one pass backwards from the loss: each layer works out the numbers for its own weights and passes a gradient to the layer before it. That backward pass costs about two forward runs, however many weights there are. This lesson builds it, one layer at a time.
+
+</Puzzle>
+
 Module 4 derived backpropagation for one small network, with every gradient written out by hand. This topic packages it so that it never has to be written out again: each layer gets a `backward` that turns the gradient at its output into the gradient at its input and stores the gradients for its own parameters, a loss becomes a layer with a `backward` of its own, and `Sequential` runs the chain rule by calling the layers in reverse. The price of the convenience is discipline: every `backward` is checked against a numeric derivative before it is trusted, and the topic ends with the first training steps taken by the new machinery.
 
-The main resource is **3Blue1Brown's chapters 3 and 4** on backpropagation, the intuition and then the calculus, about 25 minutes together. Nielsen's chapter 2 states the same thing as four equations and an algorithm, which is what the classes below implement, and Wikipedia's _Backpropagation_ page has the matrix form. Watch for:
+**What `backward` takes and gives back.** First a reminder. The **gradient** of the loss with respect to an array is another array of the same shape: each entry says how much the loss would rise if that one entry of the array rose by a little, per unit of rise. Training needs that gradient for every weight and bias.
 
-- **The gradient at a layer's output** becoming the gradient at its input: the chain rule as a hand-off.
-- **Summing over the batch**: why a weight's gradient adds up contributions from every example.
-- **The four equations**: error at the output, error passed back, bias gradient, weight gradient.
+Every layer already has `forward(X)`. It now gets a second method, `backward(grad_out)`, and a rule both methods keep:
+
+- `forward(X)` computes the layer's output and **remembers** whatever `backward` will need later.
+- `backward(grad_out)` is handed the loss's gradient with respect to the layer's **output**: one row per example, one column per output. It does two jobs. It **stores** the gradients for the layer's own parameters, if it has any, and it **returns** the gradient with respect to the layer's **input**, in the input's shape.
+
+The returned gradient is the chain rule applied at the edge of the layer: how the loss changes with the input is how it changes with the output, times how the output changes with the input. A layer doesn't need to know what comes after it; `grad_out` sums all of that up. And `backward` changes no weights and never sees the learning rate. It only reports gradients; the update is a separate step.
+
+<Check item="mcq-what-backward-returns" />
+
+**ReLU: the gradient passes where the unit was on.** ReLU's output is `max(x, 0)`. Where the input was positive, the output moves exactly as the input does, so the gradient passes through unchanged. Where the input was zero or negative, the output is stuck at 0 whatever the input does, so the gradient there is 0. All `forward` has to remember is which entries were positive: the **mask**.
+
+```python
+import numpy as np
+
+X = np.array([[3.0, -2.0], [0.0, 0.5]])
+mask = X > 0
+grad_out = np.array([[10.0, 20.0], [30.0, 40.0]])
+print(mask.astype(int).tolist())
+print((grad_out * mask).tolist())
+```
+
+```
+[[1, 0], [0, 1]]
+[[10.0, 0.0], [0.0, 40.0]]
+```
+
+`X > 0` is an array of `True` and `False`, and `.astype(int)` shows it as 1s and 0s. An input of exactly 0 is not above 0, so it counts as off. Multiplying by the mask keeps the incoming gradient where the mask is 1 (the 10 and the 40) and drops it where the mask is 0, however big it was. Note that the mask comes from the **input** `X` that `forward` saw, not from `grad_out`.
+
+<Check item="predict-relu-backward" />
+
+**Dense: three products.** A dense layer computes `X @ W + b`. Its `backward` is three lines, and each result has the shape of the thing it is the gradient of:
+
+```python
+X = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+W = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+grad_out = np.array([[1.0, 0.0], [0.0, 2.0]])
+dW = X.T @ grad_out
+db = grad_out.sum(axis=0)
+grad_in = grad_out @ W.T
+print(dW.shape, db.shape, grad_in.shape)
+print(dW.tolist())
+print(db.tolist())
+print(grad_in.tolist())
+```
+
+```
+(3, 2) (2,) (2, 3)
+[[1.0, 8.0], [2.0, 10.0], [3.0, 12.0]]
+[1.0, 2.0]
+[[1.0, 0.0, 1.0], [0.0, 2.0, 2.0]]
+```
+
+Here the batch is two examples with three inputs each, and the layer has two outputs.
+
+- `dW = X.T @ grad_out` is the gradient for the weights, shaped `(3, 2)` like `W`. Weight `W[j, k]` multiplies input `j` on its way to output `k`, so its gradient is input `j` times the gradient at output `k`, **added up over the examples**, because every example in the batch went through the same weight. Take `dW[0, 1]`, which is 8: input 0 is 1 in the first example and 4 in the second, the gradient at output 1 is 0 and 2, and 1 × 0 + 4 × 2 = 8. The transpose and the `@` do that sum for all six weights at once.
+- `db = grad_out.sum(axis=0)` is the gradient for the biases: each bias is added straight onto its output in every example, so its gradient is that output's column of `grad_out` summed down the rows.
+- `grad_in = grad_out @ W.T` is what the layer returns, shaped `(2, 3)` like `X`: each example's output gradient is spread back over the inputs through the weights that carried them forward.
+
+Two things follow. `dW` needs `X`, and `backward` runs long after `forward` has returned, so **`forward` must keep it**: `self.X = X`. And the forward pass is one matrix multiply while the backward pass is two of the same size, which is why a backward pass costs about twice a forward one: the puzzle's "about three runs" for both together.
+
+<Check item="predict-dense-backward-shapes" />
+
+**A loss is a layer too.** The very first `grad_out` has to come from somewhere, and it comes from the loss. A loss layer's `forward(pred, target)` returns the loss as one number, and its `backward()` returns the gradient of that number with respect to the predictions, which becomes the last layer's `grad_out`. Both gradients are Module 4's:
+
+- **Mean squared error** is the mean of `(pred - target) ** 2` over every entry, so its gradient is `2 * (pred - target) / size`, where `size` is the number of entries.
+- **Softmax cross-entropy** takes the network's raw scores, the **logits**, turns each row into probabilities `p` with softmax, and charges minus the log of the probability given to the true class, averaged over the `n` examples. Its gradient with respect to the logits is `(p - onehot) / n`, where `onehot` has a 1 in the true class's slot and 0 elsewhere. For probabilities `[0.6, 0.3, 0.1]` with true class 1, `p - onehot` is `[0.6, -0.7, 0.1]`: negative at the true class (push that logit up), positive at the others (push them down). The loss has a log and an exp in it, yet they cancel when you take the derivative, and this subtraction is all that's left.
+
+**Sequential runs the chain in reverse.** `Sequential.forward` calls each layer in order. `Sequential.backward(grad)` calls each layer's `backward` in **reverse** order, giving each one the gradient the layer after it returned. It has to be reverse: a layer needs the gradient at its output, and that is exactly what the next layer's `backward` returns as the gradient at its input. The loss supplies the first one. When the loop ends, every layer holds its own `dW` and `db`, and no layer had to know about any other.
+
+**Check every gradient before trusting it.** A wrong `backward` doesn't crash; it trains badly, and you can't see why. So each one is tested against the slow method from the puzzle: nudge one weight up and down by a tiny `h`, measure the loss both times, and divide the difference by `2 * h`. That slope should equal the stored gradient. Carrying on with the `X` and `W` above and a mean squared error loss:
+
+```python
+y = np.array([[10.0, 0.0], [0.0, 10.0]])
+
+def loss():
+    return float(np.mean((X @ W - y) ** 2))
+
+grad_out = 2 * (X @ W - y) / y.size
+dW = X.T @ grad_out
+h = 1e-6
+W[0, 0] += h
+up = loss()
+W[0, 0] -= 2 * h
+down = loss()
+W[0, 0] += h
+print(round(float(dW[0, 0]), 4), round((up - down) / (2 * h), 4))
+```
+
+```
+17.0 17.0
+```
+
+The two agree, so the chain of `backward` formulas matches the loss this code computes. Leave out the 2 in the loss's gradient and the first number becomes 8.5 while the second stays 17.0: bugs make gaps you can't miss, while a correct `backward` differs from the numeric slope only by rounding, under about a millionth. Be clear about what a pass means, though. It shows that `backward` computes the true gradient of **this** loss. It can't tell you whether this loss, this network or this learning rate is a good choice for the task.
+
+<Check item="mcq-what-the-check-proves" />
+
+**Watch now:** 3Blue1Brown's chapter 3, _What is backpropagation really doing?_, below. It shows the backward pass as a picture, with no formulas; chapter 4, _Backpropagation calculus_, is the next video in the same series, and the two are about 25 minutes together. Watch for the gradient at a layer's output becoming the gradient at its input, and for why a weight's gradient adds up what every example asks of it. Nielsen's chapter 2 and Wikipedia's _Backpropagation_ page, listed after the lesson, state the same thing as four equations and in matrix form.
 
 </Intro>
 
