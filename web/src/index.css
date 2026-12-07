@@ -64,6 +64,14 @@
      often with a see-through background, and dark lines vanish on dark. */
   --picture: #fdfcf8;
 
+  /* The lines and bars of a figure's chart (ADR-0032): blue, orange, aqua,
+     always in this order, so a colour keeps its meaning. Checked for
+     colour-blind readers against a card in each theme. A series is also
+     named beside its line, never told apart by colour alone. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+
   /* A memory that has faded below its target: amber, the same in both
      themes, always a fill beside words that say the same, never text. */
   --fading: #e0a52b;
@@ -83,6 +91,9 @@
     --muted: #9a9a88;
     --line: #28322b;
     --line-strong: #3b443b;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
     --code: #111914;
     /* At night a shadow hardly shows, so the card also gets a faint light
        edge along its top. */
@@ -110,6 +121,9 @@
   --color-on-code: var(--on-code);
   --color-on-code-muted: var(--on-code-muted);
   --color-picture: var(--picture);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
   --color-fading: var(--fading);
   --shadow-card: var(--card-shadow);
 }
@@ -165,6 +179,14 @@
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+
+  /* A page's main heading takes the focus when the page opens (so a screen
+     reader announces it: components/useFocusOnNewPage.ts). Tab never stops
+     on it, and a ring round a heading would look like a mistake to someone
+     who only clicked a link, so it has none. */
+  h1[tabindex='-1']:focus {
+    outline: none;
   }
 
   ::selection {
@@ -271,4 +293,24 @@
    twice, so it is the stronger rule and wins. */
 .cm-editor.cm-editor .cm-scroller {
   font-family: var(--font-mono);
+}
+
+/* Less motion, for a learner whose system asks for it (a setting people
+   with motion sickness or vestibular disorders turn on): nothing eases,
+   slides or fades, and a jump within a page is instant. It sits outside the
+   layers and uses !important so that it beats every rule in the app,
+   Tailwind's `transition-*` classes and CodeMirror's own styles included.
+   The times are almost zero, not zero, so code waiting for a transition or
+   animation to end still hears that it did. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth.ts'
 import { Markdown } from '../components/Markdown.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import {
   BAR_FILL,
   BAR_TRACK,
@@ -113,6 +114,7 @@ import {
 // relearned (ADR-0011), then the topic to work on.
 export function TodayPage() {
   const auth = useAuth()
+  usePageTitle('Today')
   // "Sunday, November 22", on the learner's own clock.
   const [day] = useState(() =>
     new Date().toLocaleDateString('en-US', {

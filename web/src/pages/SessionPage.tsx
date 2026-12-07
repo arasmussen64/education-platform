@@ -7,6 +7,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../components/styles.ts'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import { dayOf } from '../days.ts'
 import { type Card, dueCards, keyOf } from '../followups/cards.ts'
 import { FollowUpCard } from '../followups/FollowUpCard.tsx'
@@ -40,12 +41,12 @@ export function SessionPage() {
   const auth = useAuth()
   const [params] = useSearchParams()
   const quick = params.get('minutes') === '5'
+  const title = quick ? 'Just 5 minutes' : "Today's session"
+  usePageTitle(title)
   return (
     <section className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold sm:text-4xl">
-          {quick ? 'Just 5 minutes' : "Today's session"}
-        </h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
         <p className="text-muted">
           {quick
             ? 'Only the reviews you are closest to forgetting. They count exactly like any other review.'

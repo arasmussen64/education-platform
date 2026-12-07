@@ -68,7 +68,7 @@ const UNSEEN = new Set([
 ])
 
 /** Attributes that are ids and addresses, not text a learner reads. */
-const NOT_READ = new Set(['item', 'source', 'id', 'index'])
+const NOT_READ = new Set(['item', 'source', 'id', 'index', 'name', 'alt'])
 
 function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => word !== '').length

@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
-import { CodeEditor } from './CodeEditor.tsx'
+import { CodeEditor, LEAVE_HINT } from './CodeEditor.tsx'
 
 /**
  * A stand-in for the browser's answer to "is the system in dark mode?",
@@ -80,4 +80,55 @@ test('without matchMedia (some test browsers) the editor is light', () => {
   vi.stubGlobal('matchMedia', undefined)
   const { container } = renderEditor()
   expect(editor(container)).toHaveAttribute('data-theme', 'morning-trail')
+})
+
+// --- Leaving the editor by keyboard ---
+
+const content = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('.cm-content')!
+
+/** Presses a key in the editor; true if the editor used it itself. */
+function press(target: HTMLElement, key: string, keyCode: number): boolean {
+  const event = new KeyboardEvent('keydown', {
+    key,
+    keyCode,
+    bubbles: true,
+    cancelable: true,
+  })
+  target.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+test('a visible line says how to leave, and the editor points at it', () => {
+  fakeColourScheme(false)
+  const { container, getByText } = renderEditor()
+  const hint = getByText(LEAVE_HINT)
+  expect(hint.id).not.toBe('')
+  expect(content(container)).toHaveAttribute('aria-describedby', hint.id)
+  expect(content(container)).toHaveAccessibleDescription(LEAVE_HINT)
+})
+
+test('Tab indents the code', () => {
+  fakeColourScheme(false)
+  const onChange = vi.fn()
+  const { container } = render(
+    <CodeEditor initialCode="x = 1" onChange={onChange} label="Your code" />,
+  )
+  expect(press(content(container), 'Tab', 9)).toBe(true)
+  expect(onChange).toHaveBeenLastCalledWith('  x = 1')
+})
+
+test('after Esc, Tab is left to the browser, which moves on', () => {
+  fakeColourScheme(false)
+  const onChange = vi.fn()
+  const { container } = render(
+    <CodeEditor initialCode="x = 1" onChange={onChange} label="Your code" />,
+  )
+  press(content(container), 'Escape', 27)
+  // Not used by the editor: the browser does what Tab always does.
+  expect(press(content(container), 'Tab', 9)).toBe(false)
+  expect(onChange).not.toHaveBeenCalled()
+  // Only that one Tab: after any other key, Tab indents again.
+  press(content(container), 'ArrowRight', 39)
+  expect(press(content(container), 'Tab', 9)).toBe(true)
 })
