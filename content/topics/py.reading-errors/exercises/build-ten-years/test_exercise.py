@@ -4,11 +4,16 @@ from checks import run
 # not the failure messages (v1 spec, F7).
 
 
-def test_ada():
-    """Typing Ada and 36 prints Hello, Ada! In 10 years you'll be 46."""
-    assert run("Ada\n36\n") == "Hello, Ada! In 10 years you'll be 46.\n"
+def test_oslo():
+    """Typing Oslo, 4 and 11 prints Oslo warmed up by 7 degrees."""
+    assert run("Oslo\n4\n11\n") == "Oslo warmed up by 7 degrees.\n"
 
 
-def test_someone_else():
-    """Works for any name and age: Sam and 9 gives 19."""
-    assert run("Sam\n9\n") == "Hello, Sam! In 10 years you'll be 19.\n"
+def test_other_values():
+    """Works for another city and other temperatures: Lima, 18 and 21 gives 3."""
+    assert run("Lima\n18\n21\n") == "Lima warmed up by 3 degrees.\n"
+
+
+def test_below_zero():
+    """Works for a morning of -6 and an afternoon of 2: Nuuk gives 8."""
+    assert run("Nuuk\n-6\n2\n") == "Nuuk warmed up by 8 degrees.\n"

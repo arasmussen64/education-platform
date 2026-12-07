@@ -1,11 +1,70 @@
 <Intro>
 
-Most data you'll ever be handed arrives as a CSV: *comma-separated values*, a plain text file with one record per line and commas between the fields. Spreadsheets export it; databases import it; the machine-learning track lives on it. In this clip David has a file of students and their homes and reads it with Python's `csv` module. Watch for:
+<Puzzle question='A file lists people one per line, with commas between the facts, like `Ada,London,36`. A program splits each line at its commas to get three pieces. Then this line arrives: `Bob,"Leeds, UK",41`. How many pieces does it split into, and why does that matter?'>
 
-- **`import csv`** and **`csv.reader(file)`**, which splits each line into a list of fields for you, correctly even when a field has a comma inside quotes.
-- **`csv.DictReader(file)`**, which uses the first line, the **header**, as the field names and gives you **one dictionary per row**: `row["name"]`, `row["home"]`. That's the one you'll use most.
+Four. The comma inside "Leeds, UK" is part of the city, but a plain split can't know that and cuts there too. Now the third piece is ` UK"` where the age should be, and every program that trusted the positions is wrong. The quotes are the file's way of saying "this comma is data". Python's `csv` module knows that rule, which is why you use it instead of splitting by hand.
+
+</Puzzle>
+
+Most data you'll ever be handed arrives as a **CSV** file: *comma-separated values*. It's plain text, one record per line, with commas between the fields. Spreadsheets save it, databases load it, and the machine-learning track lives on it.
+
+**The shape of a CSV.** The first line is usually a **header**: the names of the fields, not a record. Every line after it is one record, with its fields in the same order:
+
+```
+name,city,age
+Ada,London,36
+```
+
+For a simple line, splitting at the commas gives a list of the fields. Here `rstrip()` removes the line break, then `.split(",")` cuts what's left at each comma. Every field comes back as a **string**, numbers included, so convert before doing maths:
+
+```python
+line = "tea,2.50,3\n"
+fields = line.rstrip().split(",")
+print(fields)
+print(float(fields[1]) * int(fields[2]))
+```
+
+```
+['tea', '2.50', '3']
+7.5
+```
+
+<Check item="predict-split" />
+
+**`csv.DictReader`: one dictionary per row.** The `csv` module comes with Python; the line `import csv` at the top of a program makes it available. `csv.DictReader(f)` reads an open file, takes the header's names as keys, and gives one dictionary for each record. It handles quoted commas correctly. This program writes a small file, the puzzle's line included, and reads it back. (That line is written in single quotes, which make a string just as double quotes do, so the double quotes inside it are plain characters.)
+
+```python
+import csv
+
+with open("people.csv", "w") as f:
+    f.write("name,city,age\n")
+    f.write("Ada,London,36\n")
+    f.write('Bob,"Leeds, UK",41\n')
+
+total = 0
+with open("people.csv") as f:
+    for row in csv.DictReader(f):
+        print(row["name"], "lives in", row["city"])
+        total += int(row["age"])
+print(total)
+```
+
+```
+Ada lives in London
+Bob lives in Leeds, UK
+77
+```
+
+The header never shows up as a row: it became the keys. Bob's city came through whole, comma and all. And `row["age"]` is the text `"36"` until `int()` converts it. From here, summarising a file is the patterns you already know, run over the rows: a running total, a filter, or a count for each group kept in a dictionary.
+
+<Check item="mcq-dictreader-row" />
+
+**Now watch.** In this clip David has a file of students and their homes and reads it with the `csv` module. Watch for:
+
+- **`csv.reader(file)`**, which gives each line as a list of fields.
+- **`csv.DictReader(file)`**, the one you'll use most.
 - **Writing** with `csv.writer` and `csv.DictWriter`, the mirror image.
-- From the start of the clip, and for as long as David is reading the file, the last lines of his program sort the students by name with `sorted(..., key=lambda ...)`, which he wrote earlier in the lecture. A `lambda` is a tiny function written in place; it's a shortcut for later. Read past it.
+- For as long as David is reading the file, the last lines of his program sort the students with `sorted(..., key=lambda ...)`, which he wrote earlier in the lecture. A `lambda` is a tiny function written in place; it's a shortcut for later. Read past it.
 
 Before the `csv` module, David splits lines by hand with `split(",")` (the second resource, if you want to see why the module exists). Then skim the **`csv.DictReader`** entry in the standard library docs; it's short.
 

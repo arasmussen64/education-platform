@@ -1,11 +1,71 @@
 <Intro>
 
-A list can hold anything, including other lists and dictionaries. That one fact gives you the two shapes most real data comes in: a **grid** (a list of lists: rows, each a list of cells) and a set of **records** (a list of dictionaries: things, each with named fields). A spreadsheet is both at once. In this clip David gives each Hogwarts student a name, a house and a patronus, and ends up with a list of dictionaries. Watch for:
+<Puzzle question="The line `seats = [[1, 2, 3], [4, 5, 6]]` makes a list that holds two lists of three numbers each. What do you think `len(seats)` is: 2 or 6?">
+
+It's 2. The outer list has two items, and each item happens to be a whole list. `len` counts the items of the list you give it and doesn't look inside them. To count the numbers you'd add up the length of each inner list. You read nested data the same way, from the outside in: `seats[0]` is the first inner list, and `seats[0][2]` is that list's third item, 3.
+
+</Puzzle>
+
+A list can hold anything, including other lists and dictionaries. Data inside data is called **nested**, and it gives you the two shapes most real data comes in.
+
+**A grid: a list of lists.** Each inner list is a row, and each of its items is a cell. Two indexes reach one cell: first the row, then the position in that row. A nested loop visits every cell.
+
+```python
+seats = [
+    ["A1", "A2", "A3"],
+    ["B1", "B2", "B3"],
+]
+print(seats[1])
+print(seats[1][0])
+for row in seats:
+    for seat in row:
+        print(seat, end=" ")
+    print()
+```
+
+```
+['B1', 'B2', 'B3']
+B1
+A1 A2 A3 
+B1 B2 B3 
+```
+
+`len(seats)` is the number of rows, and `len(seats[0])` the number of cells in the first row.
+
+<Check item="mcq-grid-index" />
+
+**Records: a list of dictionaries.** A **record** is one thing with named parts, called **fields**: a book with a title and a page count. Each record is a dictionary, and the list holds them all. Again read from the outside in: an index picks the record, then a key picks the field.
+
+```python
+books = [
+    {"title": "Dune", "pages": 600},
+    {"title": "Emma", "pages": 450},
+]
+print(books[1]["title"])
+long_books = []
+for book in books:
+    if book["pages"] > 500:
+        long_books.append(book["title"])
+print(long_books)
+```
+
+```
+Emma
+['Dune']
+```
+
+The loop is the filter from *List algorithms*, with the test made on a field. Every list pattern you know works on a list of records.
+
+**Choosing a shape.** Values of the same kind, reached by position, such as the cells of a table: a list of lists. Things with named parts, where each thing's facts must stay together: a list of dictionaries. There's rarely one right answer; pick the shape that makes the loops you need simplest to write.
+
+<Check item="mcq-choose-shape" />
+
+**Now watch.** In this clip David gives each Hogwarts student a name, a house and a patronus, and ends up with a list of dictionaries. Watch for:
 
 - **One dictionary per student**, and then **a list of them**. Each student's facts travel together.
-- **Reading a field:** `student["name"]` inside a loop over the list. Outside in: the loop picks a dictionary, the key picks a field.
+- **Reading a field:** `student["name"]` inside a loop over the list.
 
-Grids aren't in the clip, so they're in the recap and the example below. Then open the Python Tutor link and press **Next >**: it draws a grid as boxes inside a box, and records as dictionaries inside a list.
+Grids aren't in the clip. Afterwards, open the Python Tutor link and press **Next >**: it draws a grid as boxes inside a box, and records as dictionaries inside a list.
 
 </Intro>
 

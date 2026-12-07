@@ -1,13 +1,80 @@
 <Intro>
 
-So far every variable has held one value. A **list** holds many, in order: the students in a class, the prices on a receipt, the scores in a game. Module 3 already touched lists ("these values" in a `for` loop); this module makes them the main event. In this clip David keeps a list of students and works out how to get at them. Watch for:
+<Puzzle question='A program keeps a to-do list of two tasks, "wash" and "cook", under the name `tasks`. It adds a third with the line `tasks = tasks.append("shop")`, then prints `tasks`. Three tasks were expected. What do you think it prints?'>
 
-- **Making a list**: square brackets with the values inside, separated by commas. A list of three strings is still one value, held by one name.
-- **Indexing**: `students[0]` is the first item, because positions count from **0**, exactly as in a string. `students[2]` is the third.
-- **Looping over the items**: `for student in students:` visits each item in turn, however many there are.
-- **`len`** and **`range(len(students))`**: when you need the *positions* (0, 1, 2) rather than the items, loop over a range as long as the list and index with it.
+It prints `None`. `append` does its work on the list itself: it adds "shop" to the end, and hands back nothing, which in Python is `None`. The `tasks =` in front then points the name at that `None`, and the list with three tasks is lost. The right line is just `tasks.append("shop")`. A list is a value you can change, which no value you've met so far could do.
 
-The clip stops where David moves on to dictionaries, which is three topics from now. Then read the tutorial's **Lists** section, which adds what the clip leaves out: changing an item, `append`, and slices, which work on lists just as they did on strings.
+</Puzzle>
+
+So far every variable has held one value. A **list** holds many, in order: the students in a class, the prices on a receipt, the scores in a game.
+
+**Making a list and reading from it.** Write the values in square brackets, with commas between them. Each value is an **item**. The whole list is one value with one name, and you reach an item by its position, its **index**, exactly as with the characters of a string: from 0, with `-1` for the last.
+
+```python
+tasks = ["wash", "cook", "shop"]
+print(tasks[0])
+print(tasks[-1])
+print(len(tasks))
+print(tasks)
+```
+
+```
+wash
+shop
+3
+['wash', 'cook', 'shop']
+```
+
+Printing a whole list shows it the way Python writes it, with brackets and quotes. As with strings, the last index is `len(tasks) - 1`, and `tasks[3]` here is an `IndexError`.
+
+<Check item="mcq-index-list" />
+
+**Changing a list.** This is where lists part from strings: a list can be changed after it's made. Assigning to a position replaces that item, `append` adds an item to the end, and `del` removes the item at a position. `in` asks whether a value is one of the items.
+
+```python
+tasks = ["wash", "cook"]
+tasks.append("shop")
+tasks[0] = "iron"
+del tasks[1]
+print(tasks)
+print("shop" in tasks)
+```
+
+```
+['iron', 'shop']
+True
+```
+
+After the `append` the list was wash, cook, shop. Then "wash" became "iron", and "cook", at index 1, was removed. `append` is written with a dot after the list's name because it's a **method**: a function that belongs to a value and works on it.
+
+<Check item="predict-append" />
+
+**Looping over a list.** `for` visits the items in order, however many there are. When you need the positions as well, loop over `range(len(...))` and use each number as an index.
+
+```python
+prices = [4, 10, 6]
+for price in prices:
+    print(price * 2)
+for i in range(len(prices)):
+    print(i, prices[i])
+```
+
+```
+8
+20
+12
+0 4
+1 10
+2 6
+```
+
+**Now watch.** In this clip David keeps a list of students and works out how to get at them. Watch for:
+
+- **Making a list**, and **indexing** it from 0.
+- **Looping over the items**: `for student in students:`.
+- **`len`** and **`range(len(students))`**, for when the positions matter.
+
+The clip stops where David moves on to dictionaries, which is three topics from now. Then read the tutorial's **Lists** section, which also shows slices: they work on lists just as they did on strings.
 
 </Intro>
 
