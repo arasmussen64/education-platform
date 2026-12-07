@@ -60,6 +60,7 @@ Module 2 is complete without them: every topic is proven locally, for free. Thes
 
 ## Decided for you
 
+- **2026-12-06, a lesson's time is never less than what's in it** ([ADR-0025](decisions/0025-topics-in-parts.md), a fourth amendment, marked Proposed: say "accept it" or what to change). "Part 1 · Learn · about 10 min" sat over a 16-minute video in `py.while-loops`, because a lesson's time was whatever the topic's total had left over, never what the lesson holds. Now a Learn part counts its video clip (from its start to its end), its reading (by its words) and its own text, and is never shown as less. The parts still add up to the topic's total, so the extra minutes come out of the practice and proofs; where a total was too small to hold both, it was raised: 19 topics, by 5 to 20 minutes (`py.while-loops` from 45 to 50, `ml.la.numpy-arrays` from 50 to 70). 60 of 146 lessons were shown too short; none is now. One gap is left: 20 lessons whose main video plays whole have no length written down, so the video still counts for nothing there.
 - **2026-11-22, cloud Module 4's plan** ([the plan](plans/cloud-module-4/MODULE-4-BRIEF.md), section 10 has all fifteen). The ones you'd most want to know:
   - _Order:_ strong authentication is taught after single sign-on, because its labs read sign-in tokens.
   - _One identity provider, Keycloak,_ for every sign-in lab, run locally and free. No real-cloud lab and no cost anywhere in the module; the clouds' paid identity features are taught from their documentation.

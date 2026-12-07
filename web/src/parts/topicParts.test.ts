@@ -3,7 +3,14 @@ import type { TopicContent } from '../content/types.ts'
 import { itemKey, type ItemState } from '../progress/itemStates.ts'
 import { fakeContent, fakeTopic } from '../test/fakeContent.tsx'
 import { fakeLongContent, LONG_QUESTIONS } from '../test/fakeLongTopic.ts'
-import { itemMinutes, proofMinutes, QUESTION_MINUTES } from './estimates.ts'
+import {
+  itemMinutes,
+  lessonMinutes,
+  proofMinutes,
+  QUESTION_MINUTES,
+  READING_WORDS_A_MINUTE,
+  resourceMinutes,
+} from './estimates.ts'
 import {
   aboutMinutes,
   describeItems,
@@ -43,6 +50,116 @@ describe('how long things take', () => {
     expect(aboutMinutes(28.4)).toBe('about 30 min')
     expect(aboutMinutes(1.5)).toBe('about 5 min')
     expect(aboutMinutes(102.5)).toBe('about 105 min')
+  })
+})
+
+// The shape of py.while-loops, where the problem was seen: 45 minutes for
+// the topic, and a main resource that is a clip from 0:28 to 16:13.
+const CLIP = { start: 28, end: 973 }
+const CLIP_MINUTES = (973 - 28) / 60
+
+function whileLoops(estimated_minutes = 45): TopicContent {
+  const topic = fakeTopic({ estimated_minutes })
+  topic.resources[0] = { ...topic.resources[0]!, ...CLIP }
+  return {
+    ...fakeContent(topic),
+    // 260 words of intro and 130 of recap: three minutes of reading.
+    lessonShape: {
+      sections: [{ words: 260, blocks: 4, check: null }],
+      recapWords: 130,
+    },
+  }
+}
+
+describe('how long a lesson honestly takes', () => {
+  const video = fakeTopic().resources[0]!
+  const page = fakeTopic().resources[1]!
+  const copy = {
+    file: 'readings/page.html',
+    by: 'the Example Foundation',
+    license_url: 'https://example.com/license',
+    retrieved: '2026-11-21',
+    changes: 'Only section 2.',
+    words: 1300,
+  }
+
+  it('counts a video clip from its start to its end', () => {
+    expect(resourceMinutes({ ...video, ...CLIP })).toBeCloseTo(15.75)
+    // An end with no start: the video plays from the beginning.
+    expect(resourceMinutes({ ...video, start: undefined, end: 600 })).toBe(10)
+  })
+
+  it('counts a reading held as a copy by its words', () => {
+    expect(resourceMinutes({ ...page, use: 'embed', text: copy })).toBe(
+      1300 / READING_WORDS_A_MINUTE,
+    )
+  })
+
+  it('counts nothing for a resource whose length nothing records', () => {
+    // A whole video, a page that is only linked, and no resource at all.
+    expect(
+      resourceMinutes({ ...video, start: undefined, end: undefined }),
+    ).toBe(0)
+    expect(resourceMinutes(page)).toBe(0)
+    expect(resourceMinutes(undefined)).toBe(0)
+  })
+
+  it('leaves out an optional resource, as the topic’s total does', () => {
+    expect(resourceMinutes({ ...video, ...CLIP, optional: true })).toBe(0)
+  })
+
+  it('adds the lesson’s own words and a question’s time for each it asks', () => {
+    const content = whileLoops()
+    expect(lessonMinutes(content)).toBeCloseTo(CLIP_MINUTES + 3)
+    expect(
+      lessonMinutes({
+        ...content,
+        lessonChecks: ['mcq-print', 'predict-print'],
+      }),
+    ).toBeCloseTo(CLIP_MINUTES + 3 + 2 * QUESTION_MINUTES)
+    // A lesson the build didn't measure still has its clip.
+    expect(lessonMinutes({ ...content, lessonShape: undefined })).toBeCloseTo(
+      CLIP_MINUTES,
+    )
+  })
+})
+
+describe('a lesson is never shown shorter than what is in it', () => {
+  it('gives a 16-minute clip a Learn part of at least 16 minutes', () => {
+    const content = whileLoops()
+    const parts = topicParts(content, ladder(content))
+    // A quarter of 45 minutes is 11.25, which read "about 10 min" over a
+    // clip of nearly 16.
+    expect(parts[0]!.minutes).toBeGreaterThanOrEqual(16)
+    expect(parts[0]!.minutes).toBeCloseTo(CLIP_MINUTES + 3)
+    expect(aboutMinutes(parts[0]!.minutes)).toBe('about 20 min')
+    // The practice and the proofs are fitted into what's left, so the parts
+    // still add up to the topic's total.
+    expect(total(parts)).toBeCloseTo(45)
+  })
+
+  it('keeps what the practice and proofs leave it when that is more', () => {
+    const content = whileLoops(100)
+    const parts = topicParts(content, ladder(content))
+    // The guesses for the practice and proofs come to 59, which leaves 41.
+    expect(parts[0]!.minutes).toBeCloseTo(41)
+    expect(total(parts)).toBeCloseTo(100)
+  })
+
+  it('stretches with the learner’s pace like every other time', () => {
+    const content = whileLoops()
+    const parts = topicParts(content, ladder(content), { pace: 2 })
+    expect(parts[0]!.minutes).toBeCloseTo(2 * (CLIP_MINUTES + 3))
+    expect(total(parts)).toBeCloseTo(90)
+  })
+
+  it('never makes the lesson longer than the whole topic', () => {
+    // A total written far too low: the lesson takes all of it. The test
+    // over every ready topic is what stops this from shipping.
+    const content = whileLoops(10)
+    const parts = topicParts(content, ladder(content))
+    expect(parts[0]!.minutes).toBeCloseTo(10)
+    expect(total(parts)).toBeCloseTo(10)
   })
 })
 

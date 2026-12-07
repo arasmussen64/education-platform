@@ -13,7 +13,13 @@ import {
 import { practiceOutsideLesson } from '../content/lessonChecks.ts'
 import type { TopicContent } from '../content/types.ts'
 import { LESSON_PLACE_PREFIX } from '../place/useCurrentPlace.ts'
-import { type LearnPart, topicParts } from './topicParts.ts'
+import {
+  itemMinutes,
+  lessonMinutes,
+  proofMinutes,
+  resourceMinutes,
+} from './estimates.ts'
+import { type LearnPart, TIGHTEST_FIT, topicParts } from './topicParts.ts'
 
 // Every written lesson, as the app ships it: a long one is cut into parts at
 // its questions (ADR-0025, amended 2026-11-21). The cuts are worked out from
@@ -132,5 +138,63 @@ describe('every written lesson, in parts', () => {
       }
     }
     expect(tooLong).toEqual([])
+  }, 120_000)
+})
+
+// Honest times (ADR-0025, amended 2026-12-06). The page never shows a lesson
+// as shorter than what's in it, so a topic whose total is too low has its
+// practice squeezed instead. These fail until its estimated_minutes is
+// raised: to at least the lesson's honest time plus half the guesses for
+// the practice and the proofs.
+describe('every written lesson, in honest minutes', () => {
+  it('is shown at least as long as its clip or reading plus its own words', async () => {
+    for (const content of await writtenLessons()) {
+      const shown = learnPartsOf(content).reduce(
+        (total, part) => total + part.minutes,
+        0,
+      )
+      // A hair of room for the rounding of adding fractions up.
+      expect(shown, content.topic.id).toBeGreaterThanOrEqual(
+        lessonMinutes(content) - 1e-6,
+      )
+    }
+  }, 120_000)
+
+  it('leaves the practice and the proofs at least half their guessed time', async () => {
+    const tooLow: string[] = []
+    for (const content of await writtenLessons()) {
+      const guesses =
+        practiceOutsideLesson(content).reduce(
+          (total, itemId) => total + itemMinutes(content, itemId),
+          0,
+        ) + proofMinutes(content)
+      const needed = lessonMinutes(content) + TIGHTEST_FIT * guesses
+      if (content.topic.estimated_minutes < needed) {
+        tooLow.push(
+          `${content.topic.id}: estimated_minutes is ` +
+            `${content.topic.estimated_minutes}, and needs at least ` +
+            `${Math.ceil(needed)} (a lesson of ` +
+            `${Math.ceil(lessonMinutes(content))} and half of ` +
+            `${Math.round(guesses)} for the practice and proofs)`,
+        )
+      }
+    }
+    expect(tooLow).toEqual([])
+  }, 120_000)
+
+  it('knows how long the main resource is, wherever the content says', async () => {
+    // Whole videos have no length written down, so they count for nothing
+    // yet. This pins how many, so the number can only be brought down: give
+    // a video an `end:` (its length in seconds) and lower it here.
+    const unknown = (await writtenLessons()).filter((content) => {
+      const main = content.topic.resources[0]
+      return (
+        main !== undefined &&
+        !main.optional &&
+        main.type === 'video' &&
+        resourceMinutes(main) === 0
+      )
+    })
+    expect(unknown.length).toBeLessThanOrEqual(20)
   }, 120_000)
 })

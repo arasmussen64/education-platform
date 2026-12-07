@@ -744,6 +744,14 @@ def check_readings(folder: TopicFolder, report: Report) -> None:
             report.add(copy, problem)
         if words == 0:
             report.add(copy, "the reading is empty")
+        elif words != resource.text.words:
+            # The app works the lesson's time out from this number, so a
+            # copy that grew or shrank must say so.
+            report.add(
+                topic_file,
+                f"text: says words: {resource.text.words}, but "
+                f"{resource.text.file} has {words}",
+            )
     readings = folder.path / "readings"
     if readings.is_dir():
         for copy in sorted(readings.iterdir()):
