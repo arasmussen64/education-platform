@@ -1,6 +1,6 @@
 id: est-back-in-service
 type: estimate
-rev: 1
+rev: 2
 # AWS's ALB health-check defaults, read 2026-11-12:
 # https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
 prompt: |
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   The checks after the fix come at 30, 60, 90, 120 and 150 seconds, and the fifth good one in a row puts the target back: 5 × 30 = 150 seconds, two and a half minutes of a working server getting no traffic. AWS's defaults are slow to trust a target (5 good checks) and quicker to drop one (2 failures). HAProxy's `rise 2` trusts sooner; Google's healthy threshold is 2 as well.
 skills: [failover-math]
+variants:
+  - id: b
+    prompt: |
+      A target behind an AWS Application Load Balancer was out of service, and was fixed just after a check it failed. Its target group has its health check set to: a check every 10 seconds, 2 failed checks in a row to take a target out, and 3 good checks in a row to put it back. How many seconds after it was fixed does the target get traffic again? Exactly.
+    given: { interval: 10, unhealthy: 2, healthy: 3 }
+    answer: 30
+    mistakes:
+      - id: unhealthy-threshold
+        value: 20
+        why: "That's the unhealthy threshold, 2, used for coming back. Going back into service takes the healthy threshold, 3 good checks in a row."
+      - id: one-check
+        value: 10
+        why: "One good check isn't enough for the Application Load Balancer: it waits for 3 in a row."
+    explanation: |
+      The checks after the fix come at 10, 20 and 30 seconds, and the third good one in a row puts the target back: 3 × 10 = 30 seconds of a working server getting no traffic. AWS's defaults are slower to trust a target: 5 good checks 30 seconds apart, two and a half minutes, against 2 failures to drop one. HAProxy's `rise 2` trusts sooner; Google's healthy threshold is 2 as well.
+  - id: c
+    prompt: |
+      A target behind an AWS Application Load Balancer was out of service, and was fixed just after a check it failed. Its target group has its health check set to: a check every 15 seconds, 3 failed checks in a row to take a target out, and 4 good checks in a row to put it back. How many seconds after it was fixed does the target get traffic again? Exactly.
+    given: { interval: 15, unhealthy: 3, healthy: 4 }
+    answer: 60
+    mistakes:
+      - id: unhealthy-threshold
+        value: 45
+        why: "That's the unhealthy threshold, 3, used for coming back. Going back into service takes the healthy threshold, 4 good checks in a row."
+      - id: one-check
+        value: 15
+        why: "One good check isn't enough for the Application Load Balancer: it waits for 4 in a row."
+    explanation: |
+      The checks after the fix come at 15, 30, 45 and 60 seconds, and the fourth good one in a row puts the target back: 4 × 15 = 60 seconds of a working server getting no traffic. AWS's defaults are slower to trust a target: 5 good checks 30 seconds apart, two and a half minutes, against 2 failures to drop one. HAProxy's `rise 2` trusts sooner; Google's healthy threshold is 2 as well.

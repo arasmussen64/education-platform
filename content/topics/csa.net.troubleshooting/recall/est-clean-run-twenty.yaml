@@ -1,6 +1,6 @@
 id: est-clean-run-twenty
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The branch's calls failed 1 in 5, at random. After a change, 20 calls in a row succeed. If the change had done nothing and the fault were still there, what is the chance, as a percentage, of those 20 clean calls anyway? Within 0.2.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Each call is clean with chance 0.8 if the fault is still there, so 20 in a row happen with chance 0.8²⁰ ≈ 0.0115: about one run in 87. That's good evidence the change worked. Ten clean calls would be much weaker: 0.8¹⁰ ≈ 0.107, about one run in nine.
 skills: [measure-intermittent]
+variants:
+  - id: b
+    prompt: |
+      The warehouse's scans failed 1 in 4, at random. After a change, 12 scans in a row succeed. If the change had done nothing and the fault were still there, what is the chance, as a percentage, of those 12 clean scans anyway? Within 0.2.
+    given: { rate: 4, run: 12 }
+    answer: 3.17
+    mistakes:
+      - id: one-call
+        value: 75
+        why: "That's the chance of one clean scan. Each of the 12 has to come out clean, so the chances multiply: 0.75 to the power 12."
+      - id: twenty-failures
+        value: 0
+        why: "That's the chance of 12 failures in a row, next to nothing. The question asks how often a fault that is still there would hide for all 12."
+    explanation: |
+      Each scan is clean with chance 0.75 if the fault is still there, so 12 in a row happen with chance 0.75¹² ≈ 0.0317: about one run in 32. That's good evidence the change worked. Six clean scans would be much weaker: 0.75⁶ ≈ 0.178, about one run in six.
+  - id: c
+    prompt: |
+      The depot's uploads failed 1 in 8, at random. After a change, 30 uploads in a row succeed. If the change had done nothing and the fault were still there, what is the chance, as a percentage, of those 30 clean uploads anyway? Within 0.2.
+    given: { rate: 8, run: 30 }
+    answer: 1.82
+    mistakes:
+      - id: one-call
+        value: 87.5
+        why: "That's the chance of one clean upload. Each of the 30 has to come out clean, so the chances multiply: 0.875 to the power 30."
+      - id: twenty-failures
+        value: 0
+        why: "That's the chance of 30 failures in a row, next to nothing. The question asks how often a fault that is still there would hide for all 30."
+    explanation: |
+      Each upload is clean with chance 0.875 if the fault is still there, so 30 in a row happen with chance 0.875³⁰ ≈ 0.0182: about one run in 55. That's good evidence the change worked. Fifteen clean uploads would be much weaker: 0.875¹⁵ ≈ 0.135, about one run in seven.

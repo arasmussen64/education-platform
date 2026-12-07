@@ -1,6 +1,6 @@
 id: est-loss-ceiling
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A loss-based TCP connection's average window is about 1.2 ÷ √p segments, where p is the share of packets lost, and it sends one window per round trip. With 1,460-byte segments, an 80 ms round trip and 1% loss, about how many Mbit/s can one connection carry? Within 10%.
 unit: Mbit/s
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   √0.01 = 0.1, so the average window is 1.2 ÷ 0.1 = 12 segments, 17,520 bytes, 140,160 bits every 0.08 s: about 1.75 Mbit/s, on any link speed. That's Reno's shape; CUBIC does somewhat better on the same path (this topic's lab got about 5 Mbit/s at a 50 ms round trip, where this formula gives 2.8), but it falls the same way with distance and loss. BBR, which doesn't slow down for random loss, got about 45 there.
 skills: [loss-latency-math]
+variants:
+  - id: b
+    prompt: |
+      A loss-based TCP connection's average window is about 1.2 ÷ √p segments, where p is the share of packets lost, and it sends one window per round trip. With 1,460-byte segments, a 60 ms round trip and 4% loss, about how many Mbit/s can one connection carry? Within 10%.
+    given: { factor: 1.2, mss: 1460, rtt: 60, loss: 4 }
+    answer: 1.17
+    mistakes:
+      - id: no-root
+        value: 5.84
+        why: "That divides by the loss rate itself. The ceiling falls with its square root, and √0.04 is 0.2, not 0.04."
+      - id: bytes
+        value: 0.15
+        why: "That's megabytes a second. Multiply by 8 for megabits."
+    explanation: |
+      √0.04 = 0.2, so the average window is 1.2 ÷ 0.2 = 6 segments, 8,760 bytes, 70,080 bits every 0.06 s: about 1.17 Mbit/s, on any link speed. That's Reno's shape; CUBIC does somewhat better (this topic's lab got about 5 Mbit/s at a 50 ms round trip with 1% loss, where this formula gives 2.8), but it falls the same way with distance and loss. BBR, which doesn't slow down for random loss, got about 45 there.
+  - id: c
+    prompt: |
+      A loss-based TCP connection's average window is about 1.2 ÷ √p segments, where p is the share of packets lost, and it sends one window per round trip. With 1,448-byte segments, a 120 ms round trip and 0.25% loss, about how many Mbit/s can one connection carry? Within 10%.
+    given: { factor: 1.2, mss: 1448, rtt: 120, loss: 0.25 }
+    answer: 2.32
+    mistakes:
+      - id: no-root
+        value: 46.34
+        why: "That divides by the loss rate itself. The ceiling falls with its square root, and √0.0025 is 0.05, not 0.0025."
+      - id: bytes
+        value: 0.29
+        why: "That's megabytes a second. Multiply by 8 for megabits."
+    explanation: |
+      √0.0025 = 0.05, so the average window is 1.2 ÷ 0.05 = 24 segments, 34,752 bytes, 278,016 bits every 0.12 s: about 2.32 Mbit/s, on any link speed. That's Reno's shape; CUBIC does somewhat better (this topic's lab got about 5 Mbit/s at a 50 ms round trip with 1% loss, where this formula gives 2.8), but it falls the same way with distance and loss. BBR, which doesn't slow down for random loss, got about 45 there.

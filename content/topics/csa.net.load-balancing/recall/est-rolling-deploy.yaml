@@ -1,6 +1,6 @@
 id: est-rolling-deploy
 type: estimate
-rev: 1
+rev: 2
 # AWS's deregistration delay, 300 s by default, read 2026-11-12:
 # https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html
 prompt: |
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   Each server's turn is 300 + 60 = 360 seconds, 6 minutes, and twelve turns one after another make 72 minutes. The deregistration delay is most of it, which is why teams set it to the longest request they really have: a shorter delay cuts the deploy, at the risk of cutting a download that runs longer. Taking two servers out at a time halves the deploy if the other ten can carry the peak (N+1 again, with a bigger N).
 skills: [failover-math]
+variants:
+  - id: b
+    prompt: |
+      A rolling deploy replaces 8 servers behind an AWS Application Load Balancer one at a time. Each server is deregistered and waits out the full deregistration delay of 120 seconds (its long downloads keep it busy to the end), then its replacement takes 30 seconds to start and pass its checks before the next server begins. How many minutes does the deploy take? Exactly.
+    given: { servers: 8, delay: 120, start: 30 }
+    answer: 20
+    mistakes:
+      - id: no-start-time
+        value: 16
+        why: "That leaves out each replacement's 30 seconds to start, which come before the next server can be taken out."
+      - id: one-server
+        value: 2.5
+        why: "That's one server's turn. One at a time means eight turns, one after another."
+    explanation: |
+      Each server's turn is 120 + 30 = 150 seconds, 2.5 minutes, and eight turns one after another make 20 minutes. The deregistration delay is most of it, which is why teams set it to the longest request they really have: a shorter delay cuts the deploy, at the risk of cutting a download that runs longer. Taking two servers out at a time halves the deploy if the other six can carry the peak (N+1 again, with a bigger N).
+  - id: c
+    prompt: |
+      A rolling deploy replaces 10 servers behind an AWS Application Load Balancer one at a time. Each server is deregistered and waits out the full deregistration delay of 180 seconds (its long downloads keep it busy to the end), then its replacement takes 60 seconds to start and pass its checks before the next server begins. How many minutes does the deploy take? Exactly.
+    given: { servers: 10, delay: 180, start: 60 }
+    answer: 40
+    mistakes:
+      - id: no-start-time
+        value: 30
+        why: "That leaves out each replacement's 60 seconds to start, which come before the next server can be taken out."
+      - id: one-server
+        value: 4
+        why: "That's one server's turn. One at a time means ten turns, one after another."
+    explanation: |
+      Each server's turn is 180 + 60 = 240 seconds, 4 minutes, and ten turns one after another make 40 minutes. The deregistration delay is most of it, which is why teams set it to the longest request they really have: a shorter delay cuts the deploy, at the risk of cutting a download that runs longer. Taking two servers out at a time halves the deploy if the other eight can carry the peak (N+1 again, with a bigger N).

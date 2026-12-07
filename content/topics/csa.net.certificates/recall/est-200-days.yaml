@@ -1,6 +1,6 @@
 id: est-200-days
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A public CA issued a site's certificate on 1 April 2026, with the longest lifetime the CA/Browser Forum's rules allowed on that day. The site's team plans the next one 30 days before it expires. How many days after the first was issued is that? Exactly.
 unit: days after issue
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   200 − 30 = 170. The CA/Browser Forum's Baseline Requirements (version 2.3.1) cap a public server certificate at 200 days if it's issued from 15 March 2026, 100 days from 15 March 2027 and 47 days from 15 March 2029; before 15 March 2026 the cap was 398 days. The dates are when a certificate is issued, so a 200-day certificate issued on 14 March 2027 still lasts its 200 days.
 skills: [acme-and-rotation]
+variants:
+  - id: b
+    prompt: |
+      A public CA issued a site's certificate on 2 June 2026, with the longest lifetime the CA/Browser Forum's rules allowed on that day. The site's team plans the next one 20 days before it expires. How many days after the first was issued is that? Exactly.
+    given: { before: 20 }
+    answer: 180
+    mistakes:
+      - id: old-limit
+        value: 378
+        why: "398 days was the limit until 15 March 2026. A certificate issued on 2 June 2026 may last 200 days at most."
+      - id: next-limit
+        value: 80
+        why: "100 days is the limit from 15 March 2027. On 2 June 2026 it was 200."
+    explanation: |
+      200 − 20 = 180. The CA/Browser Forum's Baseline Requirements (version 2.3.1) cap a public server certificate at 200 days if it's issued from 15 March 2026, 100 days from 15 March 2027 and 47 days from 15 March 2029; before 15 March 2026 the cap was 398 days. The dates are when a certificate is issued, so a 200-day certificate issued on 14 March 2027 still lasts its 200 days.
+  - id: c
+    prompt: |
+      A public CA issued a site's certificate on 10 September 2026, with the longest lifetime the CA/Browser Forum's rules allowed on that day. The site's team plans the next one 45 days before it expires. How many days after the first was issued is that? Exactly.
+    given: { before: 45 }
+    answer: 155
+    mistakes:
+      - id: old-limit
+        value: 353
+        why: "398 days was the limit until 15 March 2026. A certificate issued on 10 September 2026 may last 200 days at most."
+      - id: next-limit
+        value: 55
+        why: "100 days is the limit from 15 March 2027. On 10 September 2026 it was 200."
+    explanation: |
+      200 − 45 = 155. The CA/Browser Forum's Baseline Requirements (version 2.3.1) cap a public server certificate at 200 days if it's issued from 15 March 2026, 100 days from 15 March 2027 and 47 days from 15 March 2029; before 15 March 2026 the cap was 398 days. The dates are when a certificate is issued, so a 200-day certificate issued on 14 March 2027 still lasts its 200 days.

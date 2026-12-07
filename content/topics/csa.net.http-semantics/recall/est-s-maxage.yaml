@@ -1,6 +1,6 @@
 id: est-s-maxage
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The shop's category pages are sent with `Cache-Control: max-age=60, s-maxage=3600`. For how many seconds may the CDN serve its copy without asking the origin? Exactly.
 unit: seconds
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   RFC 9111: for a shared cache, the maximum age given by `s-maxage` "overrides the maximum age specified by either the max-age directive or the Expires header field". So the CDN keeps its copy an hour, sparing the origin, while each browser asks again after a minute (and gets the CDN's copy). It's the usual way to let the shop purge one place, the CDN, after a change, while browsers, which no purge reaches, keep copies for only a minute.
 skills: [caching]
+variants:
+  - id: b
+    prompt: |
+      The shop's product pages are sent with `Cache-Control: max-age=120, s-maxage=1800`. For how many seconds may the CDN serve its copy without asking the origin? Exactly.
+    given: { max_age: 120, s_maxage: 1800 }
+    answer: 1800
+    mistakes:
+      - id: max-age-for-everyone
+        value: 120
+        why: "That's the lifetime for browsers. s-maxage overrides max-age for shared caches, and a CDN is one."
+      - id: added
+        value: 1920
+        why: "The two aren't added: each kind of cache uses one of them. A shared cache uses s-maxage, a browser max-age."
+    explanation: |
+      RFC 9111: for a shared cache, the maximum age given by `s-maxage` "overrides the maximum age specified by either the max-age directive or the Expires header field". So the CDN keeps its copy half an hour, sparing the origin, while each browser asks again after 2 minutes (and gets the CDN's copy). It's the usual way to let the shop purge one place, the CDN, after a change, while browsers, which no purge reaches, keep copies for only 2 minutes.
+  - id: c
+    prompt: |
+      The shop's help pages are sent with `Cache-Control: max-age=300, s-maxage=86400`. For how many seconds may the CDN serve its copy without asking the origin? Exactly.
+    given: { max_age: 300, s_maxage: 86400 }
+    answer: 86400
+    mistakes:
+      - id: max-age-for-everyone
+        value: 300
+        why: "That's the lifetime for browsers. s-maxage overrides max-age for shared caches, and a CDN is one."
+      - id: added
+        value: 86700
+        why: "The two aren't added: each kind of cache uses one of them. A shared cache uses s-maxage, a browser max-age."
+    explanation: |
+      RFC 9111: for a shared cache, the maximum age given by `s-maxage` "overrides the maximum age specified by either the max-age directive or the Expires header field". So the CDN keeps its copy a day, sparing the origin, while each browser asks again after 5 minutes (and gets the CDN's copy). It's the usual way to let the shop purge one place, the CDN, after a change, while browsers, which no purge reaches, keep copies for only 5 minutes.
