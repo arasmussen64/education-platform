@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../auth/AuthProvider.tsx'
 import { fetchStepsOpened } from '../checkpoints/stepsOpened.ts'
-import { getTopic, placeOf } from '../content/content.ts'
+import { capstoneWord, getTopic, placeOf } from '../content/content.ts'
 import type { TopicContent } from '../content/types.ts'
 import { EventLogContext } from '../events/eventLogContext.ts'
 import type { Attempt } from '../followups/followUps.ts'
@@ -161,5 +161,22 @@ describe('a capstone page', () => {
     expect(screen.getByRole('region', { name: 'Prove it' })).toHaveTextContent(
       'Three checks show you can use everything in this module on your own',
     )
+  })
+})
+
+describe('a project that is not one of its track’s capstones', () => {
+  // Finance and Markets plans "Capstone 1" for after Module 6. Its Module 1
+  // project is attached the same way and must not borrow that name.
+  it('is called a project by its id', () => {
+    expect(capstoneWord('fin.m1.project')).toBe('project')
+    expect(capstoneWord('py.capstone')).toBe('capstone')
+    expect(capstoneWord('ml.capstone')).toBe('capstone')
+  })
+
+  it('has a place after Module 1 of the finance track', () => {
+    expect(placeOf('fin.m1.project')).toMatchObject({
+      number: 1,
+      role: 'capstone',
+    })
   })
 })

@@ -85,6 +85,12 @@ describe('ServerNotice', () => {
     const reach = vi.fn(async () => false)
     const { reload } = renderNotice(fakeAuth(), reach)
     await screen.findByRole('alert')
+    // The notice starts listening for "online" in an effect, which React runs
+    // a moment after the notice is drawn. findByRole can return in between, so
+    // let that effect run first. Without this the event was sometimes sent
+    // before anything was listening, and the test failed at random (it did on
+    // CI, 2026-12-07).
+    await act(async () => {})
 
     reach.mockResolvedValue(true)
     await act(async () => {

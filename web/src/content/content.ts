@@ -249,6 +249,19 @@ export function placeOf(topicId: string): Place | undefined {
   return placeIn(tracks(), topicId)
 }
 
+/**
+ * What the app calls a module's `capstone`: "capstone", or "project" when the
+ * topic's id ends in `.project`.
+ *
+ * A track's spec can plan numbered capstones for later (Finance and Markets
+ * has "Capstone 1: value a real company" after Module 6). A smaller project
+ * written before then is attached the same way, and calling it a capstone
+ * would promise the wrong thing (`fin.m1.project`, 2026-12-07).
+ */
+export function capstoneWord(topicId: string): 'capstone' | 'project' {
+  return topicId.endsWith('.project') ? 'project' : 'capstone'
+}
+
 export function getTopic(id: string): Topic | undefined {
   return TOPICS_BY_ID.get(id)
 }
