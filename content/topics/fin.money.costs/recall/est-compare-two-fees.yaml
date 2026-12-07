@@ -1,6 +1,6 @@
 id: est-compare-two-fees
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Two funds hold the same things and grow the same before fees. One charges 0.2% of the balance a year and the other 1%, each taken after the year's growth. After 25 years, how far behind is the dearer fund, as a share of the cheaper fund's amount, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Both funds grow alike, so the growth cancels when you compare them. Each year the dearer fund keeps 0.99 of its balance and the cheaper 0.998, so after 25 years the dearer one has (0.99 / 0.998) ** 25, about 0.8177, of the cheaper one's amount: about 18.2% behind. Choosing the cheaper of two otherwise identical funds is worth almost a fifth of the result.
 skills: [costs-compare]
+variants:
+  - id: b
+    prompt: |
+      Two funds hold the same things and grow the same before fees. One charges 0.1% of the balance a year and the other 0.9%, each taken after the year's growth. After 30 years, how far behind is the dearer fund, as a share of the cheaper fund's amount, in percent? Within 2%.
+    given: { cheap: 0.1, dear: 0.9, years: 30 }
+    answer: 21.43
+    mistakes:
+      - id: fee-gap-times-years
+        value: 24
+        why: "That adds the 0.8% gap up 30 times without compounding. The two funds keep 0.991 and 0.999 of their balances each year; compare those, raised to the 30th power."
+      - id: just-the-dear-fee
+        value: 23.76
+        why: "That compares the dearer fund with no fee at all. The cheaper fund pays 0.1% a year too, which narrows the gap."
+    explanation: |
+      Both funds grow alike, so the growth cancels when you compare them. Each year the dearer fund keeps 0.991 of its balance and the cheaper 0.999, so after 30 years the dearer one has (0.991 / 0.999) ** 30, about 0.7857, of the cheaper one's amount: about 21.4% behind. Choosing the cheaper of two otherwise identical funds is worth more than a fifth of the result.
+  - id: c
+    prompt: |
+      Two funds hold the same things and grow the same before fees. One charges 0.4% of the balance a year and the other 1.2%, each taken after the year's growth. After 15 years, how far behind is the dearer fund, as a share of the cheaper fund's amount, in percent? Within 2%.
+    given: { cheap: 0.4, dear: 1.2, years: 15 }
+    answer: 11.39
+    mistakes:
+      - id: fee-gap-times-years
+        value: 12
+        why: "That adds the 0.8% gap up 15 times without compounding. The two funds keep 0.988 and 0.996 of their balances each year; compare those, raised to the 15th power."
+      - id: just-the-dear-fee
+        value: 16.56
+        why: "That compares the dearer fund with no fee at all. The cheaper fund pays 0.4% a year too, which narrows the gap."
+    explanation: |
+      Both funds grow alike, so the growth cancels when you compare them. Each year the dearer fund keeps 0.988 of its balance and the cheaper 0.996, so after 15 years the dearer one has (0.988 / 0.996) ** 15, about 0.8861, of the cheaper one's amount: about 11.4% behind. Choosing the cheaper of two otherwise identical funds is worth more than a tenth of the result.

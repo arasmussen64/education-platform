@@ -1,6 +1,6 @@
 id: est-true-return-after-split
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   You bought shares of a made-up company at $120 each. Later it split 2-for-1, and now each share is $66. What is your true return, in percent? Exactly.
 unit: "%"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   Each share bought at $120 became two shares, so in today's shares you paid $60 each. They're now $66: 66 ÷ 60 − 1 = 10%. Another way to see it: one old share is now two shares worth $66 each, $132 in all, and $132 against $120 is 10% up. A price list that isn't adjusted for the split shows a 45% fall that never happened.
 skills: [adjust]
+variants:
+  - id: b
+    prompt: |
+      You bought shares of a made-up company at $90 each. Later it split 2-for-1, and now each share is $54. What is your true return, in percent? Exactly.
+    given: { bought: 90, ratio: 2, now: 54 }
+    answer: 20
+    mistakes:
+      - id: raw
+        value: -40
+        why: "That compares $54 with $90 as if nothing had happened. Each share you bought is now two shares, worth $108 together."
+      - id: doubled-the-wrong-way
+        value: -70
+        why: "That doubles the old price instead of halving it. In today's shares, $90 for one old share is $45 a share."
+    explanation: |
+      Each share bought at $90 became two shares, so in today's shares you paid $45 each. They're now $54: 54 ÷ 45 − 1 = 20%. Another way to see it: one old share is now two shares worth $54 each, $108 in all, and $108 against $90 is 20% up. A price list that isn't adjusted for the split shows a 40% fall that never happened.
+  - id: c
+    prompt: |
+      You bought shares of a made-up company at $200 each. Later it split 2-for-1, and now each share is $115. What is your true return, in percent? Exactly.
+    given: { bought: 200, ratio: 2, now: 115 }
+    answer: 15
+    mistakes:
+      - id: raw
+        value: -42.5
+        why: "That compares $115 with $200 as if nothing had happened. Each share you bought is now two shares, worth $230 together."
+      - id: doubled-the-wrong-way
+        value: -71.25
+        why: "That doubles the old price instead of halving it. In today's shares, $200 for one old share is $100 a share."
+    explanation: |
+      Each share bought at $200 became two shares, so in today's shares you paid $100 each. They're now $115: 115 ÷ 100 − 1 = 15%. Another way to see it: one old share is now two shares worth $115 each, $230 in all, and $230 against $200 is 15% up. A price list that isn't adjusted for the split shows a 42.5% fall that never happened.

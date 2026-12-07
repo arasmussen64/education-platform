@@ -1,6 +1,6 @@
 id: est-fee-drag-forty-years
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Someone saves for 40 years in a fund that charges 2% of the balance a year, taken after each year's growth. What share of the no-fee amount does the fee take, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   0.98 ** 40 is about 0.4457, so the fee leaves under half: it takes about 55.4% of what there would have been. A 2% fee over a working life costs more than half the result, which is why long horizons make small-sounding fees large.
 skills: [fee-drag]
+variants:
+  - id: b
+    prompt: |
+      Someone saves for 30 years in a fund that charges 1.5% of the balance a year, taken after each year's growth. What share of the no-fee amount does the fee take, in percent? Within 2%.
+    given: { fee: 1.5, years: 30 }
+    answer: 36.45
+    mistakes:
+      - id: simple
+        value: 45
+        why: "That's 1.5% of the starting amount thirty times. The fee is a share of a balance it keeps shrinking, so it compounds to 1 - 0.985 ** 30, not 30 × 1.5%."
+      - id: one-year
+        value: 1.5
+        why: "That's one year's fee. Over 30 years it compounds."
+    explanation: |
+      0.985 ** 30 is about 0.6355, so the fee leaves under two thirds: it takes about 36.5% of what there would have been. A 1.5% fee over thirty years costs more than a third of the result, which is why long horizons make small-sounding fees large.
+  - id: c
+    prompt: |
+      Someone saves for 35 years in a fund that charges 1% of the balance a year, taken after each year's growth. What share of the no-fee amount does the fee take, in percent? Within 2%.
+    given: { fee: 1, years: 35 }
+    answer: 29.66
+    mistakes:
+      - id: simple
+        value: 35
+        why: "That's 1% of the starting amount thirty-five times. The fee is a share of a balance it keeps shrinking, so it compounds to 1 - 0.99 ** 35, not 35 × 1%."
+      - id: one-year
+        value: 1
+        why: "That's one year's fee. Over 35 years it compounds."
+    explanation: |
+      0.99 ** 35 is about 0.7034, so the fee leaves about seven tenths: it takes about 29.7% of what there would have been. A 1% fee over thirty-five years costs nearly three tenths of the result, which is why long horizons make small-sounding fees large.

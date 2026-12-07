@@ -1,6 +1,6 @@
 id: review-est-family-loan
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   You borrow $600 from a relative at 5% a year simple interest, and pay it all back in one go after 4 years. How much do you pay back? Exactly.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Simple interest is $30 a year (5% of $600), so 4 years add $120 and you pay back $720. Compounded once a year it would be 600 × 1.05 ** 4 = $729.30.
 skills: [simple-vs-compound]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      You borrow $800 from a friend at 4% a year simple interest, and pay it all back in one go after 3 years. How much do you pay back? Exactly.
+    given: { principal: 800, rate: 4, years: 3 }
+    answer: 896
+    mistakes:
+      - id: compounded
+        value: 899.8912
+        why: "That compounds the interest. Simple interest is 4% of the $800 borrowed, $32, each year."
+      - id: interest-only
+        value: 96
+        why: "That's the interest alone. You pay back the $800 as well."
+    explanation: |
+      Simple interest is $32 a year (4% of $800), so 3 years add $96 and you pay back $896. Compounded once a year it would be 800 × 1.04 ** 3 = $899.89.
+  - id: c
+    prompt: |
+      You borrow $1,500 from a neighbour at 6% a year simple interest, and pay it all back in one go after 5 years. How much do you pay back? Exactly.
+    given: { principal: 1500, rate: 6, years: 5 }
+    answer: 1950
+    mistakes:
+      - id: compounded
+        value: 2007.34
+        why: "That compounds the interest. Simple interest is 6% of the $1,500 borrowed, $90, each year."
+      - id: interest-only
+        value: 450
+        why: "That's the interest alone. You pay back the $1,500 as well."
+    explanation: |
+      Simple interest is $90 a year (6% of $1,500), so 5 years add $450 and you pay back $1,950. Compounded once a year it would be 1,500 × 1.06 ** 5 = $2,007.34.

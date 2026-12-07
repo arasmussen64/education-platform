@@ -1,6 +1,6 @@
 id: est-after-tax-growth
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An ordinary account earns 6% a year, and a made-up flat tax of 25% is taken from each year's gain as it happens. What does the balance grow by each year after the tax, in percent? Exactly.
 unit: "% a year"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The tax takes a quarter of each year's 6% gain, 1.5%, leaving 4.5%: the after-tax return. The balance then compounds at 4.5% a year instead of 6%, which over decades is a big difference: over 30 years 1.045 ** 30 is about 3.7, against 1.06 ** 30, about 5.7.
 skills: [tax-deferral]
+variants:
+  - id: b
+    prompt: |
+      An ordinary account earns 8% a year, and a made-up flat tax of 20% is taken from each year's gain as it happens. What does the balance grow by each year after the tax, in percent? Exactly.
+    given: { growth: 8, tax: 20 }
+    answer: 6.4
+    mistakes:
+      - id: subtracted
+        value: -12
+        why: "The tax is 20% of the gain, not 20 points off the rate. A fifth of 8% is 1.6%, which leaves 6.4%."
+      - id: the-tax-part
+        value: 1.6
+        why: "That's the part the tax takes. What the balance grows by is what's left: 8% - 1.6%."
+    explanation: |
+      The tax takes a fifth of each year's 8% gain, 1.6%, leaving 6.4%: the after-tax return. The balance then compounds at 6.4% a year instead of 8%, which over decades is a big difference: over 30 years 1.064 ** 30 is about 6.4, against 1.08 ** 30, about 10.1.
+  - id: c
+    prompt: |
+      An ordinary account earns 10% a year, and a made-up flat tax of 30% is taken from each year's gain as it happens. What does the balance grow by each year after the tax, in percent? Exactly.
+    given: { growth: 10, tax: 30 }
+    answer: 7
+    mistakes:
+      - id: subtracted
+        value: -20
+        why: "The tax is 30% of the gain, not 30 points off the rate. Three tenths of 10% is 3%, which leaves 7%."
+      - id: the-tax-part
+        value: 3
+        why: "That's the part the tax takes. What the balance grows by is what's left: 10% - 3%."
+    explanation: |
+      The tax takes three tenths of each year's 10% gain, 3%, leaving 7%: the after-tax return. The balance then compounds at 7% a year instead of 10%, which over decades is a big difference: over 30 years 1.07 ** 30 is about 7.6, against 1.1 ** 30, about 17.4.

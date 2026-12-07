@@ -1,6 +1,6 @@
 id: est-quarterly-savings
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A savings account pays 6% APR, with interest added quarterly (4 times a year). What is its effective annual rate, as a percentage? Within 0.01 of a percentage point.
 unit: "%"
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   Each quarter adds 6% ÷ 4 = 1.5%. Four quarters: 1.015 to the power 4 is 1.06136, so the effective annual rate is 6.14%. With small rates the extra from compounding is small, here 0.14 of a point, but on a big balance over many years it adds up. A US bank would advertise this account's APY as 6.14%.
 skills: [effective-rate]
+variants:
+  - id: b
+    prompt: |
+      A fixed-term deposit account pays 8% APR, with interest added quarterly (4 times a year). What is its effective annual rate, as a percentage? Within 0.01 of a percentage point.
+    given: { apr: 8, per_year: 4 }
+    answer: 8.243216
+    mistakes:
+      - id: the-apr
+        value: 8
+        why: "That's the APR. Each quarter's 2% earns interest in the quarters after it, so a year adds a little more than 8%."
+      - id: full-rate-each-quarter
+        value: 36.048896
+        why: "That adds the whole 8% every quarter. Quarterly means a quarter of the APR each time: 2%."
+      - id: one-quarter
+        value: 2
+        why: "That's one quarter's rate. A year is four of them, compounding."
+    explanation: |
+      Each quarter adds 8% ÷ 4 = 2%. Four quarters: 1.02 to the power 4 is 1.08243, so the effective annual rate is 8.24%. With small rates the extra from compounding is small, here 0.24 of a point, but on a big balance over many years it adds up. A US bank would advertise this account's APY as 8.24%.
+  - id: c
+    prompt: |
+      An online savings account pays 5% APR, with interest added quarterly (4 times a year). What is its effective annual rate, as a percentage? Within 0.01 of a percentage point.
+    given: { apr: 5, per_year: 4 }
+    answer: 5.09
+    mistakes:
+      - id: the-apr
+        value: 5
+        why: "That's the APR. Each quarter's 1.25% earns interest in the quarters after it, so a year adds a little more than 5%."
+      - id: full-rate-each-quarter
+        value: 21.550625
+        why: "That adds the whole 5% every quarter. Quarterly means a quarter of the APR each time: 1.25%."
+      - id: one-quarter
+        value: 1.25
+        why: "That's one quarter's rate. A year is four of them, compounding."
+    explanation: |
+      Each quarter adds 5% ÷ 4 = 1.25%. Four quarters: 1.0125 to the power 4 is 1.05095, so the effective annual rate is 5.09%. With small rates the extra from compounding is small, here 0.09 of a point, but on a big balance over many years it adds up. A US bank would advertise this account's APY as 5.09%.

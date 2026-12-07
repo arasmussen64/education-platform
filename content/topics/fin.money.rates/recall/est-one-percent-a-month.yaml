@@ -1,6 +1,6 @@
 id: est-one-percent-a-month
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A lender charges 1.25% interest a month on what's owed, so its APR is 15%. Over 12 months with nothing paid, by what percentage does the debt grow? Within 0.1 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Each month multiplies the debt by 1.0125. Twelve months: 1.0125 to the power 12 is 1.1608, so the debt grows 16.08% in a year, against an APR of 15%. Lenders' APRs are the per-period rate times the periods; the effective rate is what the borrower actually feels.
 skills: [effective-rate]
+variants:
+  - id: b
+    prompt: |
+      A furniture shop's payment plan charges 0.75% interest a month on what's owed, so its APR is 9%. Over 12 months with nothing paid, by what percentage does the debt grow? Within 0.1 of a percentage point.
+    given: { monthly: 0.75, apr: 9, months: 12 }
+    answer: 9.38
+    mistakes:
+      - id: the-apr
+        value: 9
+        why: "9% is the APR, 0.75% times 12, with no compounding counted. Each month's interest is owed on the interest before it."
+      - id: one-month
+        value: 0.75
+        why: "That's one month. A year is twelve months, each multiplying the debt by 1.0075."
+    explanation: |
+      Each month multiplies the debt by 1.0075. Twelve months: 1.0075 to the power 12 is 1.0938, so the debt grows 9.38% in a year, against an APR of 9%. Lenders' APRs are the per-period rate times the periods; the effective rate is what the borrower actually feels.
+  - id: c
+    prompt: |
+      An overdraft charges 1.75% interest a month on what's owed, so its APR is 21%. Over 12 months with nothing paid, by what percentage does the debt grow? Within 0.1 of a percentage point.
+    given: { monthly: 1.75, apr: 21, months: 12 }
+    answer: 23.14
+    mistakes:
+      - id: the-apr
+        value: 21
+        why: "21% is the APR, 1.75% times 12, with no compounding counted. Each month's interest is owed on the interest before it."
+      - id: one-month
+        value: 1.75
+        why: "That's one month. A year is twelve months, each multiplying the debt by 1.0175."
+    explanation: |
+      Each month multiplies the debt by 1.0175. Twelve months: 1.0175 to the power 12 is 1.2314, so the debt grows 23.14% in a year, against an APR of 21%. Lenders' APRs are the per-period rate times the periods; the effective rate is what the borrower actually feels.

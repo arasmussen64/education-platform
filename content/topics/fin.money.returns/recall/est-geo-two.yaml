@@ -1,6 +1,6 @@
 id: est-geo-two
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A technology fund returned +40% one year and −30% the next. Its arithmetic mean return is +5%. What is its geometric mean return, as a percentage (a fall is negative)? Within 0.01 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   1.40 × 0.70 = 0.98: the money shrank 2% over two years, though the arithmetic mean says +5% a year. The square root of 0.98 is 0.9899, a geometric mean of −1.01% a year. The bigger the swings, the bigger the gap between the two averages.
 skills: [means, compound-returns]
+variants:
+  - id: b
+    prompt: |
+      A biotech fund returned +50% one year and −40% the next. Its arithmetic mean return is +5%. What is its geometric mean return, as a percentage (a fall is negative)? Within 0.01 of a percentage point.
+    given: { rise: 50, fall: 40, arithmetic: 5 }
+    answer: -5.13
+    mistakes:
+      - id: arithmetic
+        value: 5
+        why: "That's the arithmetic mean, given in the question. The geometric mean multiplies the growth factors: 1.50 × 0.60 = 0.90."
+      - id: total
+        value: -10
+        why: "That's the total over the two years. The geometric mean is the yearly rate: the square root of 0.90, minus 1."
+    explanation: |
+      1.50 × 0.60 = 0.90: the money shrank 10% over two years, though the arithmetic mean says +5% a year. The square root of 0.90 is 0.9487, a geometric mean of −5.13% a year. The bigger the swings, the bigger the gap between the two averages.
+  - id: c
+    prompt: |
+      A mining share returned +20% one year and −18% the next. Its arithmetic mean return is +1%. What is its geometric mean return, as a percentage (a fall is negative)? Within 0.01 of a percentage point.
+    given: { rise: 20, fall: 18, arithmetic: 1 }
+    answer: -0.8
+    mistakes:
+      - id: arithmetic
+        value: 1
+        why: "That's the arithmetic mean, given in the question. The geometric mean multiplies the growth factors: 1.20 × 0.82 = 0.984."
+      - id: total
+        value: -1.6
+        why: "That's the total over the two years. The geometric mean is the yearly rate: the square root of 0.984, minus 1."
+    explanation: |
+      1.20 × 0.82 = 0.984: the money shrank 1.6% over two years, though the arithmetic mean says +1% a year. The square root of 0.984 is 0.9920, a geometric mean of −0.80% a year. The bigger the swings, the bigger the gap between the two averages.
