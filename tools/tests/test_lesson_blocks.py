@@ -222,3 +222,34 @@ def test_the_validator_reports_lesson_problems_with_their_line(tmp_path: Path) -
         p.startswith(f"{TOPIC_DIR}/lesson.mdx: line 9: <Check item='nope'>")
         for p in report.problems
     ), report.problems
+
+
+FIGURE = (
+    '<Figure name="while-loop" alt="A flowchart of a loop." '
+    'caption="How a loop runs." />'
+)
+
+
+def test_a_figure_names_one_of_the_apps_figures() -> None:
+    text = lesson(intro=f"Watch for print.\n\n{FIGURE}")
+    assert problems(text, QUICK, EXERCISES, PRACTICE, figures={"while-loop"}) == []
+    # Left out, the names aren't checked (a caller with no app beside it).
+    assert problems(text, QUICK, EXERCISES, PRACTICE) == []
+
+
+@pytest.mark.parametrize(
+    ("figure", "message"),
+    [
+        (FIGURE.replace("while-loop", "no-such"), "the app has no such figure"),
+        (FIGURE.replace(' alt="A flowchart of a loop."', ""), 'needs alt="..."'),
+        (FIGURE.replace(' caption="How a loop runs."', ""), 'needs caption="..."'),
+        (FIGURE.replace('alt="A', 'alt="' + "word " * 81 + "A"), "keep it to 80"),
+        (FIGURE.replace(" />", ">"), "stands alone"),
+        (FIGURE.replace(" />", ' width="3" />'), "has no width"),
+        ("Text before " + FIGURE, "line of its own"),
+    ],
+)
+def test_a_figure_written_wrongly_is_refused(figure: str, message: str) -> None:
+    text = lesson(intro=f"Watch for print.\n\n{figure}")
+    found = problems(text, QUICK, EXERCISES, PRACTICE, figures={"while-loop"})
+    assert any(message in problem for problem in found), found

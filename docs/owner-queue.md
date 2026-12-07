@@ -60,6 +60,8 @@ Module 2 is complete without them: every topic is proven locally, for free. Thes
 
 ## Decided for you
 
+- **2026-12-06, figures in lessons** ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed). A lesson can show a picture with one new tag, `<Figure>`. Each picture is a small piece of the app (a drawing, or a chart you can change), drawn in the page's own colours so it works in light and dark, with a description for screen readers. Nothing in a figure is graded or saved. **Why:** words with a picture are remembered better than words alone, and no lesson had one. Say "accept 0032" or what to change.
+
 - **2026-11-22, cloud Module 4's plan** ([the plan](plans/cloud-module-4/MODULE-4-BRIEF.md), section 10 has all fifteen). The ones you'd most want to know:
   - _Order:_ strong authentication is taught after single sign-on, because its labs read sign-in tokens.
   - _One identity provider, Keycloak,_ for every sign-in lab, run locally and free. No real-cloud lab and no cost anywhere in the module; the clouds' paid identity features are taught from their documentation.

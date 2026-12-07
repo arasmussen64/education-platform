@@ -35,7 +35,8 @@ It checks:
 - that a lesson uses only the tags the app can draw, each written as
   content/README.md says (ADR-0026, lesson_blocks.py): a <Check> names one of
   the topic's practice quick questions, once; a <Puzzle> comes first in the
-  intro; a <Story> links an https source and records its licence.
+  intro; a <Story> links an https source and records its licence; a <Figure>
+  names one of the app's figures and says what it shows (ADR-0032).
 - every topic's glossary.yaml (ADR-0026): its shape, that no term or alias is
   defined by two topics (ignoring case), and that a ready topic's lesson uses
   each term it defines.
@@ -751,6 +752,16 @@ def check_readings(folder: TopicFolder, report: Report) -> None:
                 report.add(copy, "no resource's text: names this file")
 
 
+def figure_names() -> set[str]:
+    """The figures a lesson's <Figure name="…" /> may name (ADR-0032): one
+    file each in the app, web/src/figures/<name>.tsx. Tests aren't figures."""
+    return {
+        path.stem
+        for path in (ROOT / "web" / "src" / "figures").glob("*.tsx")
+        if not path.name.endswith(".test.tsx")
+    }
+
+
 def check_lesson_blocks(folder: TopicFolder, report: Report) -> None:
     """The tags in a topic's lesson, and the building blocks' rules (ADR-0026)."""
     lesson = folder.path / "lesson.mdx"
@@ -761,6 +772,7 @@ def check_lesson_blocks(folder: TopicFolder, report: Report) -> None:
         quick_questions=set(folder.recall),
         exercises=set(folder.exercises),
         practice=list(folder.topic.practice),
+        figures=figure_names(),
     ):
         report.add(lesson, problem)
 

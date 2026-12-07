@@ -43,3 +43,7 @@ Only `Intro`, `Resource`, `Recap`, `Check`, `Puzzle` and `Story` may appear in a
 - Stories add a source to keep alive, like resources (ADR-0004): a moved postmortem is a broken link to check for.
 - Glossary definitions are copied into each lesson that uses them when the app is built. A changed definition reaches every lesson at the next build; on the dev server, after a restart.
 - Each block's word limit is a judgement call to revisit after the owner has read lessons that use them.
+
+## Amendment, 2026-12-06: a fifth block
+
+[ADR-0032](0032-figures-in-lessons.md) adds `<Figure>`, a drawing or a chart to try, to the tags a lesson may use.

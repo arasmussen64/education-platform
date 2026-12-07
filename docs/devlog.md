@@ -2,6 +2,34 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 2: figures in lessons, and the first three
+
+**What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.
+
+- `components/Figure.tsx` draws the frame: the words a screen reader hears (`alt`), the drawing (hidden from screen readers, downloaded only when shown), and the caption. `components/figureFiles.ts` lists the figures from the folder.
+- `LessonView` knows the tag; `remarkLessonShape` doesn't count `name` and `alt` as words to read; `tools/lesson_blocks.py` checks the tag, and `validate_content.py` gives it the figures' names from the folder.
+- Three colours for a chart's lines, `series-1` to `series-3` in `index.css`, a light and a dark value each, checked by script for colour-blind readers against a card in each theme.
+
+**The first three figures.**
+
+- `while-loop`, a flowchart, at the top of the recap of "while loops": the test, True round again, False out.
+- `name-tags`, in "Variables", after the paragraph that corrects the video's "container" picture: `a` and `b` on one 5, then `a` moved to 8.
+- `compound-growth`, in "Compound interest and growth", after "Simple and compound": two lines, a rate (1 to 12%) and a time (5 to 40 years) to move, the year under the pointer said in words, and the numbers as a table. It opens on the lesson's own $1,000 at 7% for 30 years: $7,612 against $3,100.
+
+**Checked by eye** on a local server, dark theme: all three draw as meant. One thing found and fixed: a caption's backticks showed as backticks; they now mark code.
+
+**Tests.** `Figure.test.tsx` (the frame, an unknown name, the place, every figure draws), `compound-growth.test.tsx` (the lesson's numbers, the sliders, the table), seven refused spellings of the tag in `test_lesson_blocks.py`. All 2,600 web tests pass.
+
+**Author notes:**
+
+- _A figure is code in the app, not a file in the topic._ An image file can't follow the theme or be changed by the learner; see the ADR's alternatives.
+- _One tag for drawings and charts to try,_ since the lesson writes both the same way.
+- _The while-loop figure sits in the recap,_ after the video, where it sums up what was watched; the name tags sit in the intro, because the paragraph there is the one that needs the picture.
+- _The chart's start is fixed at $1,000,_ the lesson's number; two sliders are enough to see the point.
+- _Not looked at in the light theme or at phone width._ The drawings scale to their box and use theme colours throughout.
+
+**Next:** more figures (a subnet explorer, a vector projection, gradient descent, a packet's path), each its own pull request; item 3, questions whose numbers change.
+
 ## 2026-12-06, item 12: titles, a skip link, focus and the editor's way out
 
 Item 12 of [the top-tier plan](plans/top-tier/README.md): four things a learner using a keyboard or a screen reader (a program that reads the page aloud) was missing, and one for a learner who has asked their system for less motion.

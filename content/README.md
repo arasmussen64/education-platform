@@ -170,6 +170,16 @@ Leave a blank line before and after each block, and inside a block that wraps te
 - At most 200 words. A good story says what users saw, what happened underneath in this topic's terms, how it was found and fixed, and the one lesson worth keeping.
 - Place it where the topic has taught enough to understand it: inside `<Intro>` after the idea it illustrates, or between `<Resource>` and `<Recap>`.
 
+### `<Figure>`: a drawing, or a chart to try
+
+`<Figure name="while-loop" alt="..." caption="..." />` shows one of the app's figures ([ADR-0032](../docs/decisions/0032-figures-in-lessons.md)). Words with a picture are remembered better than words alone, and a chart whose values the learner can change shows what a formula does.
+
+- `name` is a file in `web/src/figures`, without `.tsx`. The figures so far: `while-loop`, `name-tags`, `compound-growth`. A new picture is built there first, as a React component that takes nothing and is drawn with the page's own colours; a chart's lines use `series-1` to `series-3`, in order.
+- `alt` says what the figure shows to someone who can't see it, in at most 80 words. Screen readers hear it in place of the drawing.
+- `caption` is the line under the figure, for everyone. Backticks mark code.
+- Put it right after the paragraph it pictures, inside `<Intro>` or `<Recap>`, on a line of its own. A question about it is a `<Check>` after it.
+- Show the lesson's own example and numbers, so the picture and the words say one thing.
+
 ### `glossary.yaml`: the terms a topic teaches
 
 A topic lists the terms it teaches in `content/topics/<id>/glossary.yaml`. Where a lesson of another topic in the same track (topic IDs starting the same way: `csa.`, `ml.`, `fin.`) first uses one, the page marks the word with a dotted underline, and pressing it (or hovering with a mouse) shows the definition and "Taught in: <this topic>", with a link here. A learner who has forgotten a word from three topics ago gets it back without leaving the page. `/glossary` lists every term.
@@ -197,11 +207,12 @@ A topic lists the terms it teaches in `content/topics/<id>/glossary.yaml`. Where
 
 ### What the validator checks
 
-- Only `Intro`, `Resource`, `Recap`, `Check`, `Puzzle` and `Story`; every tag finished, every wrapping tag closed. `<Term>` is never written by hand.
+- Only `Intro`, `Resource`, `Recap`, `Check`, `Puzzle`, `Story` and `Figure`; every tag finished, every wrapping tag closed. `<Term>` is never written by hand.
 - Each `<Check>`, `<Puzzle>`, `</Puzzle>`, `<Story>` and `</Story>` on a line of its own: in the middle of a line of text, MDX would put the box inside a paragraph.
 - `<Check>`: stands alone (`/>`), has only `item`, in quotes; the item exists in this topic, is a quick question and not an exercise, is listed in `practice:`, and isn't placed twice.
 - `<Puzzle>`: has `question`, in quotes, and an answer between its tags; first inside `<Intro>`; one per lesson; at most 50 and 150 words; nothing placed inside it.
 - `<Story>`: has `title`, `source`, `sourceTitle` and `license`, none empty, in quotes; `source` is an `https://` link; the story is between its tags, at most 200 words; nothing placed inside it.
+- `<Figure>`: stands alone (`/>`), on a line of its own; has only `name`, `alt` and `caption`, none empty, in quotes; `name` is a file in `web/src/figures`; `alt` is at most 80 words; not inside a `<Puzzle>` or `<Story>`.
 - Each problem names the lesson's line.
 - `glossary.yaml`: its shape and limits, as above; no term or alias defined twice across all content (ignoring case); a ready topic's lesson uses each of its terms; a checkpoint has none.
 

@@ -48,3 +48,4 @@ When a choice is hard to reverse, affects many parts of the platform, or would m
 | [0029](0029-starting-a-track-over.md)        | Starting a track over, as one more event                                 | Accepted (2026-11-21), amended 2026-11-22  |
 | [0030](0030-reasons-to-come-back.md)         | Reasons to come back: a question, a moment, memory, difficulty           | Accepted                                   |
 | [0031](0031-lessons-inside-the-app.md) | Lessons inside the app: play the video, show the reading, or write our own | Accepted |
+| [0032](0032-figures-in-lessons.md) | Figures in lessons: drawings, and charts to try | Proposed |
