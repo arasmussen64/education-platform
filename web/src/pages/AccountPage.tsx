@@ -14,11 +14,12 @@ import { DifficultySummary } from '../progress/DifficultyParts.tsx'
 import { useProgress } from '../progress/useProgress.ts'
 import { StartOver } from '../resets/StartOver.tsx'
 import { describeCurve } from '../reviews/personal.ts'
+import { RememberingSummary } from '../reviews/RememberingSummary.tsx'
 import { StudyPlanSection } from '../studyplan/StudyPlanParts.tsx'
 import { useStudyPlan } from '../studyplan/useStudyPlan.ts'
 
 // The learner's own page: who's signed in, whether any of their work is
-// still only on this device, their study plan, a copy of everything they've
+// still only on this device, their study plan, whether their reviews are well timed, a copy of everything they've
 // done here ("Export my data", v1 spec, F16), and starting a track over
 // (ADR-0029).
 export function AccountPage() {
@@ -47,6 +48,7 @@ export function AccountPage() {
           <Difficulty />
 
           <StudyPlanOnAccount />
+          <Remembering />
           <ForgettingCurve />
           <ExportData userId={auth.user.id} />
           <StartOver />
@@ -69,6 +71,12 @@ const NO_TOPICS: never[] = []
 function Difficulty() {
   const progress = useProgress(NO_TOPICS)
   return <DifficultySummary progress={progress} />
+}
+
+/** What the review scheduler predicted, against what was remembered. */
+function Remembering() {
+  const progress = useProgress(NO_TOPICS)
+  return <RememberingSummary progress={progress} />
 }
 
 /**

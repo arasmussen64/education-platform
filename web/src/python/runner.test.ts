@@ -209,6 +209,25 @@ describe('PythonRunner', () => {
     expect(workers).toHaveLength(2)
   })
 
+  it('tells the app when Python fails to start, so it can be reported', async () => {
+    const failures: unknown[] = []
+    const workers: FakeWorker[] = []
+    const runner = new PythonRunner(
+      () => {
+        const worker = new FakeWorker()
+        workers.push(worker)
+        return worker
+      },
+      undefined,
+      (error) => failures.push(error),
+    )
+    const outcome = runner.run('x')
+    await flush()
+    workers[0].reply({ type: 'load-error', message: 'You seem to be offline.' })
+    await outcome
+    expect(failures).toEqual([new Error('You seem to be offline.')])
+  })
+
   it('fails the current request if the worker crashes', async () => {
     const { runner, workers } = setup()
     await flush()
