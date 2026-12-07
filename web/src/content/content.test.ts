@@ -155,6 +155,22 @@ describe('the content the app loads', () => {
     ])
   })
 
+  it("bundles a topic's outline, and brings the rest with its page", async () => {
+    // What only the topic's own page reads isn't in the first download.
+    const bundled = getTopic('py.programs-and-print')
+    if (!bundled) throw new Error('the topic should be bundled')
+    expect(bundled).not.toHaveProperty('objectives')
+    expect(bundled).not.toHaveProperty('resources')
+    expect(bundled.prove).not.toHaveProperty('explain')
+    expect(bundled.prove).toHaveProperty('build')
+
+    const content = await loadTopicContent('py.programs-and-print')
+    expect(content?.topic.objectives.length).toBeGreaterThan(0)
+    expect(content?.topic.resources.length).toBeGreaterThan(0)
+    expect(content?.topic.prove.explain?.model_answer).toBeTruthy()
+    expect(content?.topic.prove.build).toBe(bundled.prove.build)
+  })
+
   it('loads a topic with nothing written yet', async () => {
     if (!outline) throw new Error('every topic is written: drop this test')
     const content = await loadTopicContent(outline.id)

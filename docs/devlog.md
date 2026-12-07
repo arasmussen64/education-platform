@@ -2,6 +2,41 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 6: the history read once, and content a topic at a time
+
+**The gap.** Two things made every page slower than it needed to be. Each page asked the server for the learner's whole history again (`useProgress` kept it in the page's own state), so going from the map to a topic meant waiting on the same answer twice. And the app's first download, fetched before anything shows, was 512 kB compressed.
+
+**What was in that 512 kB.** I expected topic outlines. Measured, it was two other things:
+
+- _Text only one page reads._ Every bundled `topic.yaml` came whole: the explanation's model answer, marking points and prompt (566 kB of text across the ready topics), the resources (268 kB) and the goals (89 kB). Only the topic's own page shows any of them.
+- _A list of files._ `import.meta.glob` over every question, exercise and code file leaves a line in the app for each: about six thousand lines saying where a file is. That list was most of what remained.
+
+**What changed.**
+
+- **Outlines** (`?outline` in `vite.config.ts`, `Topic` and `FullTopic` in `web/src/content/types.ts`). The bundled topics leave out `objectives`, `resources` and `prove.explain`. `Topic` is now the outline's type and `FullTopic` the whole file's, so the type checker found every place that read a left-out field from an outline: two, both on the topic page, which has the whole topic to hand.
+- **One file a topic** (`web/src/tooling/topicBundle.ts`, the `topicContent` plugin). A topic's questions, its exercises with their starter, solution and tests, a lab's walkthrough, the feedback for known-wrong solutions and the whole `topic.yaml` are one module, built with the app. A topic page makes one request for them where it made sixty or more.
+- **The history kept** (`web/src/progress/historyCache.ts`). The first page reads it; every page after uses the same copy at once. A copy older than five minutes is read again in the background the next time a page asks, and the page shows the old one meanwhile. "Try again" still reads afresh. Another learner's copy is never shown, and signing out forgets it.
+
+**Measured** (`npm run build`, compressed sizes):
+
+| | Before | After |
+| --- | --- | --- |
+| First download: the content part | 512 kB | 141 kB |
+| Files in the built site | about 6,000 | about 730 |
+| Requests to open a topic's questions and exercises | 60 or more | 1 |
+
+**Tests.** `historyCache.test.ts` (8: one read for many pages; an old copy read again while it's shown; a failed quiet re-read keeps the copy; a failed first read says so and the next page tries again; "Try again"; two learners; a slow old answer dropped; listeners and forgetting). `useProgress.test.tsx` gains a second page that makes no second read. `topicBundle.test.ts` (5: a topic's own files; a lab's checks without their commands; feedback; an unwritten topic; the list in order). `content.test.ts` checks an outline has no goals, resources or explanation and the loaded topic has all three. The 2,740 tests that were there pass unchanged, which is the evidence that pages get the same content as before.
+
+**Author notes:**
+
+- _Answers from another device show up to five minutes late on a page that's already open._ Before, moving to another page fetched them. Five minutes is a guess at "long enough to move between pages, short enough that a phone and a laptop agree". Answers on this device are never late: the event log's own rows are added on top, as before.
+- _The progress sums still run again on every answer._ The review named this too. I left it: it's arithmetic over rows already in memory, and I have no measurement that says it's slow.
+- _A lab's check commands are no longer in the app at all._ `content.ts` used to download `checks.yaml` whole and drop the commands; now the build drops them. A learner reading the site's files can't find how a lab is checked.
+- _The skill index (44 kB compressed, signed-in only) is untouched._
+- _Not yet seen on a phone or a slow connection._ The numbers above are file sizes, not timings.
+
+**Next.** Items 7 (error reporting and an "am I remembering?" page), 15 ("another one") and 17 (the map as a picture).
+
 ## 2026-12-06, item 10: one practice question at a time
 
 **The gap.** A topic's Practice part was one scrolling list with every item showing: 8 in `py.while-loops`, 7 to 18 in a cloud topic's part. The learner could read ahead, nothing held attention on the item in hand, and finishing one gave no sense of a step forward.

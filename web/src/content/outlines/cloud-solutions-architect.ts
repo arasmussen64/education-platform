@@ -20,7 +20,7 @@ const files = import.meta.glob<Partial<Topic>>(
     '!../../../../content/topics/csa.sec.*/topic.yaml',
     '!../../../../content/topics/csa.m4.checkpoint/topic.yaml',
   ],
-  { eager: true, import: 'default' },
+  { eager: true, import: 'default', query: '?outline' },
 )
 
 export default Object.values(files)
