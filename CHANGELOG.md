@@ -90,6 +90,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Web tests no longer fail at random on a busy machine: the testing library waits five seconds for a page to draw (it was one) and a test may take twenty (it was five). A passing test is no slower.
+
 - Threat modeling's build and debug passed a model that listed every threat under every letter of every flow; each now caps the whole model (#381).
 - The lab timings that balance CI's eight lab groups are refreshed from a full run, so Module 4's labs are weighed by their real times.
 - The identity-lab base's `realm-saved` compared too little and too much: it never compared client secrets (exports mask them, so a secret changed only in the running provider passed), and it reported honest settings as changed whenever a realm had a service account or a SAML client (the server stamps creation times). A settings file that could not be applied made the provider's service restart for ever; now the provider keeps serving the realm as it was and the learner gets one message naming the file and line.

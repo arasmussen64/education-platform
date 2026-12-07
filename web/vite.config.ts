@@ -540,5 +540,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Room for the longer waits set in src/test/setup.ts: a test may wait
+    // more than once.
+    testTimeout: 20_000,
   },
 })
