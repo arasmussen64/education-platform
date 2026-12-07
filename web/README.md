@@ -6,18 +6,19 @@ The React app for the learning platform. The [v1 spec](../docs/specs/v1.md) desc
 
 Run these inside `web/`.
 
-| Command                | What it does                                                            |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm install`          | Installs dependencies. Run it the first time and after pulling changes. |
-| `npm run dev`          | Starts the app at http://localhost:5173 and reloads it as you edit.     |
-| `npm test`             | Runs the tests once.                                                    |
-| `npm run test:watch`   | Re-runs the tests every time you save.                                  |
-| `npm run lint`         | Checks for common mistakes (Oxlint).                                    |
-| `npm run typecheck`    | Checks types (TypeScript).                                              |
-| `npm run format`       | Formats the code (Prettier). `npm run format:check` only reports.       |
-| `npm run build`        | Builds the production version into `dist/`.                             |
-| `npm run time:content` | Times exercises' reference solutions in the browser's Python (below).   |
-| `npm run sim:reviews`  | Simulates a learner's daily reviews, with and without implicit credit.  |
+| Command                | What it does                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install`          | Installs dependencies. Run it the first time and after pulling changes.                                                                                               |
+| `npm run dev`          | Starts the app at http://localhost:5173 and reloads it as you edit.                                                                                                   |
+| `npm test`             | Runs the tests once.                                                                                                                                                  |
+| `npm run test:watch`   | Re-runs the tests every time you save.                                                                                                                                |
+| `npm run lint`         | Checks for common mistakes (Oxlint).                                                                                                                                  |
+| `npm run typecheck`    | Checks types (TypeScript).                                                                                                                                            |
+| `npm run format`       | Formats the code (Prettier). `npm run format:check` only reports.                                                                                                     |
+| `npm run build`        | Builds the production version into `dist/`, then checks the size budget (`scripts/size-budget.mjs`): the build fails if the first download is over 360 kB compressed. |
+| `npm run test:browser` | Opens the built app in Chrome and runs Python, a Check, a topic, the map and an offline reload (`scripts/browser-test.mjs`). Run `npm run build` first.               |
+| `npm run time:content` | Times exercises' reference solutions in the browser's Python (below).                                                                                                 |
+| `npm run sim:reviews`  | Simulates a learner's daily reviews, with and without implicit credit.                                                                                                |
 
 CI runs `format:check`, `lint`, `typecheck`, `test` and `build` on every pull request.
 

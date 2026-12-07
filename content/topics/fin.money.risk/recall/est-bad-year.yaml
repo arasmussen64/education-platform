@@ -1,6 +1,6 @@
 id: est-bad-year
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A stock fund's yearly returns average 9% with a volatility of 18%, and are roughly bell-shaped. About one year in six falls more than one volatility below the average. What return marks that one-in-six bad year, as a percentage? Exactly.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   One volatility below the average is 9% − 18% = −9%. So a fund that averages 9% should be expected to lose 9% or more in roughly one year in six, if its returns are close to bell-shaped. Real returns have more very bad years than the bell curve suggests, so years this bad, and worse, can come more often than that.
 skills: [risk-return]
+variants:
+  - id: b
+    prompt: |
+      A small-company stock fund's yearly returns average 8% with a volatility of 20%, and are roughly bell-shaped. About one year in six falls more than one volatility below the average. What return marks that one-in-six bad year, as a percentage? Exactly.
+    given: { average: 8, volatility: 20 }
+    answer: -12
+    mistakes:
+      - id: volatility-only
+        value: -20
+        why: "Volatility measures the spread around the average, not around zero: count down from 8%."
+      - id: two-vols
+        value: -32
+        why: "That's two volatilities below the average, a much rarer year, roughly one in 44 (about 2%). One in six is one volatility below."
+    explanation: |
+      One volatility below the average is 8% − 20% = −12%. So a fund that averages 8% should be expected to lose 12% or more in roughly one year in six, if its returns are close to bell-shaped. Real returns have more very bad years than the bell curve suggests, so years this bad, and worse, can come more often than that.
+  - id: c
+    prompt: |
+      A world stock fund's yearly returns average 7% with a volatility of 15%, and are roughly bell-shaped. About one year in six falls more than one volatility below the average. What return marks that one-in-six bad year, as a percentage? Exactly.
+    given: { average: 7, volatility: 15 }
+    answer: -8
+    mistakes:
+      - id: volatility-only
+        value: -15
+        why: "Volatility measures the spread around the average, not around zero: count down from 7%."
+      - id: two-vols
+        value: -23
+        why: "That's two volatilities below the average, a much rarer year, roughly one in 44 (about 2%). One in six is one volatility below."
+    explanation: |
+      One volatility below the average is 7% − 15% = −8%. So a fund that averages 7% should be expected to lose 8% or more in roughly one year in six, if its returns are close to bell-shaped. Real returns have more very bad years than the bell curve suggests, so years this bad, and worse, can come more often than that.

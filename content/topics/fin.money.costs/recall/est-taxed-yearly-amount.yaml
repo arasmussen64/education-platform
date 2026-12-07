@@ -1,6 +1,6 @@
 id: est-taxed-yearly-amount
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   $10000 sits in an ordinary account that earns 8% a year. A made-up flat tax of 30% is taken from each year's gain as it happens. What is the balance after 20 years, in dollars? Within 1%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   Each year the tax takes 30% of the 8% gain, so the balance grows 5.6% a year: $10,000 × 1.056 ** 20 ≈ $29,736. Taxing the same gains once at the end would leave about $35,627; the difference is the growth the yearly tax payments would have earned.
 skills: [tax-deferral]
+variants:
+  - id: b
+    prompt: |
+      $15000 sits in an ordinary account that earns 6% a year. A made-up flat tax of 20% is taken from each year's gain as it happens. What is the balance after 25 years, in dollars? Within 1%.
+    given: { start: 15000, growth: 6, tax: 20, years: 25 }
+    answer: 48431
+    mistakes:
+      - id: untaxed
+        value: 64378
+        why: "That's the balance with no tax at all. Taxed every year, it grows at 6% × 0.8 = 4.8% instead."
+      - id: taxed-at-the-end
+        value: 54502
+        why: "That taxes the gain once, at the end, as a tax-deferred account would. Here the tax is taken every year, so less is left to compound."
+    explanation: |
+      Each year the tax takes 20% of the 6% gain, so the balance grows 4.8% a year: $15,000 × 1.048 ** 25 ≈ $48,431. Taxing the same gains once at the end would leave about $54,502; the difference is the growth the yearly tax payments would have earned.
+  - id: c
+    prompt: |
+      $8000 sits in an ordinary account that earns 10% a year. A made-up flat tax of 40% is taken from each year's gain as it happens. What is the balance after 15 years, in dollars? Within 1%.
+    given: { start: 8000, growth: 10, tax: 40, years: 15 }
+    answer: 19172
+    mistakes:
+      - id: untaxed
+        value: 33418
+        why: "That's the balance with no tax at all. Taxed every year, it grows at 10% × 0.6 = 6% instead."
+      - id: taxed-at-the-end
+        value: 23251
+        why: "That taxes the gain once, at the end, as a tax-deferred account would. Here the tax is taken every year, so less is left to compound."
+    explanation: |
+      Each year the tax takes 40% of the 10% gain, so the balance grows 6% a year: $8,000 × 1.06 ** 15 ≈ $19,172. Taxing the same gains once at the end would leave about $23,251; the difference is the growth the yearly tax payments would have earned.

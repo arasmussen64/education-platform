@@ -1,6 +1,6 @@
 id: review-est-college-fund
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   $4,000 is saved at 5% a year, compounded once a year, and left for 15 years. How much is there at the end? Within 1%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   4,000 × 1.05 ** 15 = 4,000 × 2.079 = $8,315.71. A rule-of-72 check: at 5% money doubles in about 14.4 years, so 15 years gives a little over double.
 skills: [grow-by-formula]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      $6,000 is saved at 6% a year, compounded once a year, and left for 13 years. How much is there at the end? Within 1%.
+    given: { present: 6000, rate: 6, years: 13 }
+    answer: 12797.57
+    mistakes:
+      - id: simple
+        value: 10680
+        why: "That's simple interest, $360 a year. Compounding adds interest on the interest."
+      - id: one-year-short
+        value: 12073.18
+        why: "That's 12 years of growth. Thirteen years is multiplying by 1.06 thirteen times."
+    explanation: |
+      6,000 × 1.06 ** 13 = 6,000 × 2.133 = $12,797.57. A rule-of-72 check: at 6% money doubles in about 12 years, so 13 years gives a little over double.
+  - id: c
+    prompt: |
+      $2,500 is saved at 4% a year, compounded once a year, and left for 20 years. How much is there at the end? Within 1%.
+    given: { present: 2500, rate: 4, years: 20 }
+    answer: 5477.81
+    mistakes:
+      - id: simple
+        value: 4500
+        why: "That's simple interest, $100 a year. Compounding adds interest on the interest."
+      - id: one-year-short
+        value: 5267.12
+        why: "That's 19 years of growth. Twenty years is multiplying by 1.04 twenty times."
+    explanation: |
+      2,500 × 1.04 ** 20 = 2,500 × 2.191 = $5,477.81. A rule-of-72 check: at 4% money doubles in about 18 years, so 20 years gives a little over double.

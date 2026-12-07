@@ -1,6 +1,6 @@
 id: est-first-month-interest
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A $250,000 mortgage charges 5.4% a year, with interest charged monthly. How much of the first monthly payment is interest? Exactly.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   The monthly rate is 0.054 / 12 = 0.0045, and the first month's interest is charged on the whole loan: 250,000 × 0.0045 = $1,125.00. Whatever the payment is, the rest of it pays the loan down.
 skills: [amortization]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A $180,000 home loan charges 4.2% a year, with interest charged monthly. How much of the first monthly payment is interest? Exactly.
+    given: { principal: 180000, rate: 4.2 }
+    answer: 630
+    mistakes:
+      - id: yearly
+        value: 7560
+        why: "That's a whole year's interest on $180,000. A monthly payment carries a month's: divide by 12."
+      - id: percent-as-decimal
+        value: 63000
+        why: "That uses 4.2 as if it were a decimal. 4.2% is 0.042."
+    explanation: |
+      The monthly rate is 0.042 / 12 = 0.0035, and the first month's interest is charged on the whole loan: 180,000 × 0.0035 = $630.00. Whatever the payment is, the rest of it pays the loan down.
+  - id: c
+    prompt: |
+      A $320,000 loan on a farm charges 6.6% a year, with interest charged monthly. How much of the first monthly payment is interest? Exactly.
+    given: { principal: 320000, rate: 6.6 }
+    answer: 1760
+    mistakes:
+      - id: yearly
+        value: 21120
+        why: "That's a whole year's interest on $320,000. A monthly payment carries a month's: divide by 12."
+      - id: percent-as-decimal
+        value: 176000
+        why: "That uses 6.6 as if it were a decimal. 6.6% is 0.066."
+    explanation: |
+      The monthly rate is 0.066 / 12 = 0.0055, and the first month's interest is charged on the whole loan: 320,000 × 0.0055 = $1,760.00. Whatever the payment is, the rest of it pays the loan down.

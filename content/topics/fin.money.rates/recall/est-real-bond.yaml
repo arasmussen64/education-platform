@@ -1,6 +1,6 @@
 id: est-real-bond
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A bond paid 9% interest in a year when inflation was 7%. What was its real return, as a percentage, by the exact formula? Within 0.01 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   1.09 ÷ 1.07 = 1.0187, so the real return is 1.87%: after a year the money buys 1.87% more than it did. The rough rule's 2% is a little too high, because it forgets that the 9% interest is paid in dollars that are themselves worth 7% less.
 skills: [real-vs-nominal]
+variants:
+  - id: b
+    prompt: |
+      A savings certificate paid 8% interest in a year when inflation was 5%. What was its real return, as a percentage, by the exact formula? Within 0.01 of a percentage point.
+    given: { nominal: 8, inflation: 5 }
+    answer: 2.86
+    mistakes:
+      - id: rough
+        value: 3
+        why: "That's the rough rule, 8 − 5. The exact real return is 1.08 ÷ 1.05 − 1."
+      - id: added
+        value: 13
+        why: "That adds inflation to the return. Inflation takes buying power away, so it comes off."
+    explanation: |
+      1.08 ÷ 1.05 = 1.0286, so the real return is 2.86%: after a year the money buys 2.86% more than it did. The rough rule's 3% is a little too high, because it forgets that the 8% interest is paid in dollars that are themselves worth 5% less.
+  - id: c
+    prompt: |
+      A company's bond paid 11% interest in a year when inflation was 6%. What was its real return, as a percentage, by the exact formula? Within 0.01 of a percentage point.
+    given: { nominal: 11, inflation: 6 }
+    answer: 4.72
+    mistakes:
+      - id: rough
+        value: 5
+        why: "That's the rough rule, 11 − 6. The exact real return is 1.11 ÷ 1.06 − 1."
+      - id: added
+        value: 17
+        why: "That adds inflation to the return. Inflation takes buying power away, so it comes off."
+    explanation: |
+      1.11 ÷ 1.06 = 1.0472, so the real return is 4.72%: after a year the money buys 4.72% more than it did. The rough rule's 5% is a little too high, because it forgets that the 11% interest is paid in dollars that are themselves worth 6% less.

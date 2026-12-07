@@ -1,6 +1,6 @@
 id: est-dividend-factor
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A made-up stock closed at $50 the day before its ex-dividend date and pays a dividend of $1. Using the factor 1 − dividend ÷ that close, what does an adjusted price list show for an earlier close of $45, in dollars? Exactly, to the cent.
 unit: dollars
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The factor is 1 − 1 ÷ 50 = 0.98: the dividend was 2% of the price the day before the ex-date. Every earlier close is multiplied by 0.98, so $45 becomes $44.10. Scaling rather than subtracting keeps every earlier day's return the same and adds the dividend into the return across the ex-date, roughly as if it had been put back into the stock that day. Other ways of adjusting exist; this module uses this one throughout.
 skills: [adjust]
+variants:
+  - id: b
+    prompt: |
+      A made-up stock closed at $25 the day before its ex-dividend date and pays a dividend of $1. Using the factor 1 − dividend ÷ that close, what does an adjusted price list show for an earlier close of $20, in dollars? Exactly, to the cent.
+    given: { close_before: 25, dividend: 1, earlier: 20 }
+    answer: 19.2
+    mistakes:
+      - id: subtracted
+        value: 19
+        why: "That takes the dollar off the earlier price. The adjustment is a percentage, 4%, the dividend's share of the close before the ex-date, so it scales every earlier price by the same factor."
+      - id: divided
+        value: 20.83
+        why: "That divides by the factor, raising the earlier price. Earlier prices come down, so that the drop on the ex-date isn't counted as a loss: multiply by 0.96."
+    explanation: |
+      The factor is 1 − 1 ÷ 25 = 0.96: the dividend was 4% of the price the day before the ex-date. Every earlier close is multiplied by 0.96, so $20 becomes $19.20. Scaling rather than subtracting keeps every earlier day's return the same and adds the dividend into the return across the ex-date, roughly as if it had been put back into the stock that day. Other ways of adjusting exist; this module uses this one throughout.
+  - id: c
+    prompt: |
+      A made-up stock closed at $80 the day before its ex-dividend date and pays a dividend of $2. Using the factor 1 − dividend ÷ that close, what does an adjusted price list show for an earlier close of $72, in dollars? Exactly, to the cent.
+    given: { close_before: 80, dividend: 2, earlier: 72 }
+    answer: 70.2
+    mistakes:
+      - id: subtracted
+        value: 70
+        why: "That takes the $2 off the earlier price. The adjustment is a percentage, 2.5%, the dividend's share of the close before the ex-date, so it scales every earlier price by the same factor."
+      - id: divided
+        value: 73.85
+        why: "That divides by the factor, raising the earlier price. Earlier prices come down, so that the drop on the ex-date isn't counted as a loss: multiply by 0.975."
+    explanation: |
+      The factor is 1 − 2 ÷ 80 = 0.975: the dividend was 2.5% of the price the day before the ex-date. Every earlier close is multiplied by 0.975, so $72 becomes $70.20. Scaling rather than subtracting keeps every earlier day's return the same and adds the dividend into the return across the ex-date, roughly as if it had been put back into the stock that day. Other ways of adjusting exist; this module uses this one throughout.

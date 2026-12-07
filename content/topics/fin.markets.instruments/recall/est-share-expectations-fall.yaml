@@ -1,6 +1,6 @@
 id: est-share-expectations-fall
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Investors wanted 5% a year from a made-up share and expected a $2 dividend a year from now plus a sale price of $40. Bad news arrives: they now expect the dividend to stay $2 but the sale price to be only $34. What is the share worth today, in dollars? Within 0.5%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The new expectation is $2 + $34 = $36 a year from now, worth $36 / 1.05 ≈ $34.29 today, down from $40. Nothing has been paid or lost yet: the price fell because what investors expect changed. That's the second thing that moves a share's price, beside the rate they want.
 skills: [price-drivers]
+variants:
+  - id: b
+    prompt: |
+      Investors wanted 8% a year from a made-up share and expected a $3 dividend a year from now plus a sale price of $51. Bad news arrives: they now expect the dividend to stay $3 but the sale price to be only $45. What is the share worth today, in dollars? Within 0.5%.
+    given: { dividend: 3, old_sale: 51, new_sale: 45, rate: 8 }
+    answer: 44.44
+    mistakes:
+      - id: old-expectation
+        value: 50
+        why: "That's the value before the news. The price moves the moment expectations change, not when the lower sale price arrives."
+      - id: undiscounted
+        value: 48
+        why: "That's what they now expect to receive in a year. Discount it at 8%."
+    explanation: |
+      The new expectation is $3 + $45 = $48 a year from now, worth $48 / 1.08 ≈ $44.44 today, down from $50. Nothing has been paid or lost yet: the price fell because what investors expect changed. That's the second thing that moves a share's price, beside the rate they want.
+  - id: c
+    prompt: |
+      Investors wanted 10% a year from a made-up share and expected a $1 dividend a year from now plus a sale price of $32. Bad news arrives: they now expect the dividend to stay $1 but the sale price to be only $27. What is the share worth today, in dollars? Within 0.5%.
+    given: { dividend: 1, old_sale: 32, new_sale: 27, rate: 10 }
+    answer: 25.45
+    mistakes:
+      - id: old-expectation
+        value: 30
+        why: "That's the value before the news. The price moves the moment expectations change, not when the lower sale price arrives."
+      - id: undiscounted
+        value: 28
+        why: "That's what they now expect to receive in a year. Discount it at 10%."
+    explanation: |
+      The new expectation is $1 + $27 = $28 a year from now, worth $28 / 1.1 ≈ $25.45 today, down from $30. Nothing has been paid or lost yet: the price fell because what investors expect changed. That's the second thing that moves a share's price, beside the rate they want.

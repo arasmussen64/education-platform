@@ -1,6 +1,6 @@
 id: review-est-first-paid-down
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A $200,000 mortgage at 4.8% a year, charged monthly, has a monthly payment of $1,049.33. How much of the first payment pays the loan down? Within 1%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   The first month's interest is 200,000 × 0.048 / 12 = $800, so $1,049.33 − $800 = $249.33 pays the loan down, under a quarter of the payment. Thirty years later the last payment is almost all loan.
 skills: [amortization]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A $150,000 home loan at 6% a year, charged monthly, has a monthly payment of $899.33. How much of the first payment pays the loan down? Within 1%.
+    given: { principal: 150000, rate: 6, monthly: 899.33 }
+    answer: 149.33
+    mistakes:
+      - id: the-interest
+        value: 750
+        why: "That's the part that pays interest: 0.5% of $150,000. The rest of the payment pays the loan down."
+      - id: equal-shares
+        value: 416.67
+        why: "That would be the loan split evenly over 360 months. Early on, interest takes most of each payment."
+    explanation: |
+      The first month's interest is 150,000 × 0.06 / 12 = $750, so $899.33 − $750 = $149.33 pays the loan down, about a sixth of the payment. Thirty years later the last payment is almost all loan.
+  - id: c
+    prompt: |
+      A $300,000 mortgage at 3.6% a year, charged monthly, has a monthly payment of $1,363.94. How much of the first payment pays the loan down? Within 1%.
+    given: { principal: 300000, rate: 3.6, monthly: 1363.94 }
+    answer: 463.94
+    mistakes:
+      - id: the-interest
+        value: 900
+        why: "That's the part that pays interest: 0.3% of $300,000. The rest of the payment pays the loan down."
+      - id: equal-shares
+        value: 833.33
+        why: "That would be the loan split evenly over 360 months. Early on, interest takes most of each payment."
+    explanation: |
+      The first month's interest is 300,000 × 0.036 / 12 = $900, so $1,363.94 − $900 = $463.94 pays the loan down, about a third of the payment. Thirty years later the last payment is almost all loan.

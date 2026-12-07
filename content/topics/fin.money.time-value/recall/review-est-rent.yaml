@@ -1,6 +1,6 @@
 id: review-est-rent
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A landlord offers two ways to pay a year's rent: $12,000 today, or $12,400 at the end of the year. Money can earn 3% a year. In today's money, how much cheaper is the cheaper way? Within $0.50.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Paying later costs 12,400 / 1.03 = $12,038.83 in today's money, against $12,000 now, so paying today is cheaper by $38.83. At the end of the year the same gap is $40.00. With money earning 3%, the extra $400 is a cost of about 3.3% for waiting, a little more than the money earns.
 skills: [compare-offers]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A school offers two ways to pay a year's fees: $9,000 today, or $9,500 at the end of the year. Money can earn 5% a year. In today's money, how much cheaper is the cheaper way? Within $0.50.
+    given: { now: 9000, later: 9500, rate: 5 }
+    answer: 47.62
+    mistakes:
+      - id: not-discounted
+        value: 500
+        why: "That compares money paid at different dates. $9,500 at the end of the year is worth $9,047.62 today."
+      - id: gap-at-year-end
+        value: 50
+        why: "That's the gap at the end of the year ($9,500 against $9,450). In today's money, divide it by 1.05."
+    explanation: |
+      Paying later costs 9,500 / 1.05 = $9,047.62 in today's money, against $9,000 now, so paying today is cheaper by $47.62. At the end of the year the same gap is $50.00. With money earning 5%, the extra $500 is a cost of about 5.6% for waiting, a little more than the money earns.
+  - id: c
+    prompt: |
+      A marina offers two ways to pay a year's mooring: $15,000 today, or $15,700 at the end of the year. Money can earn 4% a year. In today's money, how much cheaper is the cheaper way? Within $0.50.
+    given: { now: 15000, later: 15700, rate: 4 }
+    answer: 96.15
+    mistakes:
+      - id: not-discounted
+        value: 700
+        why: "That compares money paid at different dates. $15,700 at the end of the year is worth $15,096.15 today."
+      - id: gap-at-year-end
+        value: 100
+        why: "That's the gap at the end of the year ($15,700 against $15,600). In today's money, divide it by 1.04."
+    explanation: |
+      Paying later costs 15,700 / 1.04 = $15,096.15 in today's money, against $15,000 now, so paying today is cheaper by $96.15. At the end of the year the same gap is $100.00. With money earning 4%, the extra $700 is a cost of about 4.7% for waiting, a little more than the money earns.

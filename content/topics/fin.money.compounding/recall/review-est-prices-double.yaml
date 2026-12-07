@@ -1,6 +1,6 @@
 id: review-est-prices-double
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Prices in a shop rise 3% a year, every year, compounding as interest does. By the rule of 72, about how many years until they double? Within 5%.
 unit: years
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   72 / 3 = 24 years; the exact answer, `math.log(2) / math.log(1.03)`, is 23.4. The rule of 72 works for anything that grows by a steady percentage: money, prices, a population.
 skills: [doubling]
+variants:
+  - id: b
+    prompt: |
+      Rents in a city rise 4% a year, every year, compounding as interest does. By the rule of 72, about how many years until they double? Within 5%.
+    given: { rate: 4 }
+    answer: 18
+    mistakes:
+      - id: simple-doubling
+        value: 25
+        why: "That's a straight 4% of today's rent added every year. Each year's rise is 4% of a higher rent, which is faster."
+      - id: decimal-rate
+        value: 1800
+        why: "The rule divides 72 by the rate in percent, 4, not by 0.04."
+    explanation: |
+      72 / 4 = 18 years; the exact answer, `math.log(2) / math.log(1.04)`, is 17.7. The rule of 72 works for anything that grows by a steady percentage: money, prices, a population.
+  - id: c
+    prompt: |
+      The cost of living in a country rises 2% a year, every year, compounding as interest does. By the rule of 72, about how many years until it doubles? Within 5%.
+    given: { rate: 2 }
+    answer: 36
+    mistakes:
+      - id: simple-doubling
+        value: 50
+        why: "That's a straight 2% of today's cost added every year. Each year's rise is 2% of a higher cost, which is faster."
+      - id: decimal-rate
+        value: 3600
+        why: "The rule divides 72 by the rate in percent, 2, not by 0.02."
+    explanation: |
+      72 / 2 = 36 years; the exact answer, `math.log(2) / math.log(1.02)`, is 35.0. The rule of 72 works for anything that grows by a steady percentage: money, prices, a population.

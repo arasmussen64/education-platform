@@ -1,6 +1,6 @@
 id: est-up-down-30
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A share rose 30% on a takeover rumour, then fell 30% when the rumour proved false. What is its total return over the two moves, as a percentage? Exactly.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   1.30 × 0.70 = 0.91, so the share ends 9% below where it started. Up and down by the same percentage always loses: (1 + r)(1 − r) is 1 − r², which is less than 1. Here r² is 0.09.
 skills: [compound-returns]
+variants:
+  - id: b
+    prompt: |
+      A share rose 20% after a strong earnings report, then fell 20% when the company cut its forecast. What is its total return over the two moves, as a percentage? Exactly.
+    given: { rise: 20, fall: 20 }
+    answer: -4
+    mistakes:
+      - id: added
+        value: 0
+        why: "+20 and −20 add to 0, but returns multiply: 1.20 × 0.80 = 0.96."
+      - id: fall-only
+        value: -20
+        why: "The rise isn't simply undone: the 20% fall is taken from the higher price. 1.20 × 0.80 = 0.96, a 4% loss."
+    explanation: |
+      1.20 × 0.80 = 0.96, so the share ends 4% below where it started. Up and down by the same percentage always loses: (1 + r)(1 − r) is 1 − r², which is less than 1. Here r² is 0.04.
+  - id: c
+    prompt: |
+      A fund rose 40% in a boom, then fell 40% in the bust that followed. What is its total return over the two moves, as a percentage? Exactly.
+    given: { rise: 40, fall: 40 }
+    answer: -16
+    mistakes:
+      - id: added
+        value: 0
+        why: "+40 and −40 add to 0, but returns multiply: 1.40 × 0.60 = 0.84."
+      - id: fall-only
+        value: -40
+        why: "The rise isn't simply undone: the 40% fall is taken from the higher price. 1.40 × 0.60 = 0.84, a 16% loss."
+    explanation: |
+      1.40 × 0.60 = 0.84, so the fund ends 16% below where it started. Up and down by the same percentage always loses: (1 + r)(1 − r) is 1 − r², which is less than 1. Here r² is 0.16.

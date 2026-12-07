@@ -1,6 +1,6 @@
 id: est-one-off-or-yearly
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Option A takes a one-off 3% of your money when you invest and nothing after. Option B takes 0.5% of the balance every year, after each year's growth. Both grow the same before costs. After 20 years, how far behind is B, as a share of A's amount, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   A keeps 0.97 of what there would have been with no costs; B keeps 0.995 ** 20, about 0.9046. B is behind by 0.97 - 0.9046 = 0.0654, and as a share of A's 0.97 that's about 6.74%. A bigger charge up front can cost less than a small yearly one, if you stay invested long enough.
 skills: [costs-compare, fee-drag]
+variants:
+  - id: b
+    prompt: |
+      Option A takes a one-off 5% of your money when you invest and nothing after. Option B takes 0.75% of the balance every year, after each year's growth. Both grow the same before costs. After 20 years, how far behind is B, as a share of A's amount, in percent? Within 2%.
+    given: { once: 5, yearly: 0.75, years: 20 }
+    answer: 9.45
+    mistakes:
+      - id: points
+        value: 8.98
+        why: "That's the gap in percentage points of the no-cost amount. As a share of A's amount, divide by A's 0.95."
+      - id: simple-yearly
+        value: 10
+        why: "That adds up B's fee twenty times without compounding. B keeps 0.9925 ** 20 of the no-cost amount, about 0.860, and A keeps 0.95."
+    explanation: |
+      A keeps 0.95 of what there would have been with no costs; B keeps 0.9925 ** 20, about 0.8602. B is behind by 0.95 - 0.8602 = 0.0898, and as a share of A's 0.95 that's about 9.45%. A bigger charge up front can cost less than a small yearly one, if you stay invested long enough.
+  - id: c
+    prompt: |
+      Option A takes a one-off 4% of your money when you invest and nothing after. Option B takes 0.4% of the balance every year, after each year's growth. Both grow the same before costs. After 30 years, how far behind is B, as a share of A's amount, in percent? Within 2%.
+    given: { once: 4, yearly: 0.4, years: 30 }
+    answer: 7.63
+    mistakes:
+      - id: points
+        value: 7.33
+        why: "That's the gap in percentage points of the no-cost amount. As a share of A's amount, divide by A's 0.96."
+      - id: simple-yearly
+        value: 8
+        why: "That adds up B's fee thirty times without compounding. B keeps 0.996 ** 30 of the no-cost amount, about 0.887, and A keeps 0.96."
+    explanation: |
+      A keeps 0.96 of what there would have been with no costs; B keeps 0.996 ** 30, about 0.8867. B is behind by 0.96 - 0.8867 = 0.0733, and as a share of A's 0.96 that's about 7.63%. A bigger charge up front can cost less than a small yearly one, if you stay invested long enough.
