@@ -1,6 +1,6 @@
 id: est-mix-uncorrelated
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Two funds each have a volatility of 20% a year, and their returns are uncorrelated (a correlation of 0). You put half your money in each. What is the mix's volatility, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   With a correlation of 0 the cross term vanishes, so the variance is 0.5² × 20² + 0.5² × 20² = 100 + 100 = 200 (in percent squared), and the volatility is √200 ≈ 14.14%. Two equally risky funds that don't move together give a mix about 30% less risky than either, at the same expected return. That's the whole case for diversification in one sum.
 skills: [portfolio-volatility]
+variants:
+  - id: b
+    prompt: |
+      Two shares each have a volatility of 30% a year, and their returns are uncorrelated (a correlation of 0). You put half your money in each. What is the mix's volatility, in percent? Within 2%.
+    given: { vol: 30 }
+    answer: 21.21
+    mistakes:
+      - id: average
+        value: 30
+        why: "Averaging the two volatilities is right only when the correlation is 1. With no correlation the cross term is zero and the mix is less risky than either share."
+      - id: halved
+        value: 15
+        why: "That halves the volatility, as if the two always cancelled out. They're uncorrelated, not opposite: the variances add, then you take the square root."
+    explanation: |
+      With a correlation of 0 the cross term vanishes, so the variance is 0.5² × 30² + 0.5² × 30² = 225 + 225 = 450 (in percent squared), and the volatility is √450 ≈ 21.21%. Two equally risky shares that don't move together give a mix about 30% less risky than either, at the same expected return. That's the whole case for diversification in one sum.
+  - id: c
+    prompt: |
+      Two bond funds each have a volatility of 12% a year, and their returns are uncorrelated (a correlation of 0). You put half your money in each. What is the mix's volatility, in percent? Within 2%.
+    given: { vol: 12 }
+    answer: 8.49
+    mistakes:
+      - id: average
+        value: 12
+        why: "Averaging the two volatilities is right only when the correlation is 1. With no correlation the cross term is zero and the mix is less risky than either fund."
+      - id: halved
+        value: 6
+        why: "That halves the volatility, as if the two always cancelled out. They're uncorrelated, not opposite: the variances add, then you take the square root."
+    explanation: |
+      With a correlation of 0 the cross term vanishes, so the variance is 0.5² × 12² + 0.5² × 12² = 36 + 36 = 72 (in percent squared), and the volatility is √72 ≈ 8.49%. Two equally risky bond funds that don't move together give a mix about 30% less risky than either, at the same expected return. That's the whole case for diversification in one sum.

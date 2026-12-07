@@ -1,6 +1,9 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { AnotherOne } from '../anotherone/AnotherOne.tsx'
+import { SavedAnswersContext } from '../anotherone/savedAnswers.ts'
+import { type AnswerMark, marksOnCard, streakOf } from '../anotherone/streak.ts'
 import type { Confidence } from '../confidence/confidence.ts'
-import { estimateOnDay } from '../content/estimates.ts'
+import { estimateAtTurn, turnOnDay } from '../content/estimates.ts'
 import { STAGES } from '../content/stages.ts'
 import type { TopicContent } from '../content/types.ts'
 import { type Day, dayOf } from '../days.ts'
@@ -17,7 +20,11 @@ import type { EventContext, EventData } from '../events/types.ts'
 import { useRecordEvent } from '../events/useEvents.ts'
 import { labEventData } from '../labs/result.ts'
 import { PLACE_ATTRIBUTE } from '../place/useCurrentPlace.ts'
-import { type ItemState, ITEM_STATE_LABELS } from '../progress/itemStates.ts'
+import {
+  type ItemState,
+  itemKey,
+  ITEM_STATE_LABELS,
+} from '../progress/itemStates.ts'
 import { ReportProblem } from '../reports/ReportProblem.tsx'
 import { EstimateQuestion } from './EstimateQuestion.tsx'
 import { type ExerciseActivity, ExerciseView } from './ExerciseView.tsx'
@@ -57,6 +64,14 @@ type Props = {
    * of a practice part that shows one item at a time.
    */
   after?: ReactNode
+  /**
+   * True where a learner may ask for "Another one": the same estimate with
+   * its next set of numbers, as often as they like (ADR-0024, amended
+   * 2026-12-07). Practice only: the lesson's questions and the practice
+   * ladder turn it on. A proof, a review and the placement test measure,
+   * so each asks once and never offers it, whatever this says.
+   */
+  another?: boolean
   /** Called after each Check of an exercise, with whether every test passed. */
   onCheck?: (passed: boolean) => void
   /**
@@ -76,6 +91,8 @@ type Handlers = {
   quiet: boolean
   /** The day the item was opened, which picks an estimate's numbers. */
   day: Day
+  /** How many times the learner has pressed "Another one" on this card. */
+  presses: number
 }
 
 /**
@@ -100,7 +117,15 @@ function sureIf(confidence: Confidence | null): EventData {
 function describe(
   itemId: string,
   content: TopicContent,
-  { onAnswer, onActivity, allowHints, allowTutor, quiet, day }: Handlers,
+  {
+    onAnswer,
+    onActivity,
+    allowHints,
+    allowTutor,
+    quiet,
+    day,
+    presses,
+  }: Handlers,
 ): { heading: string; body: ReactNode } | null {
   const recall = content.recall[itemId]
   if (recall?.type === 'mcq') {
@@ -165,12 +190,16 @@ function describe(
     }
   }
   if (recall?.type === 'estimate') {
-    // With today's numbers, when the item has more than one set.
-    const asked = estimateOnDay(recall, day)
+    // With today's numbers, when the item has more than one set; each
+    // "Another one" moves on to the next set, round and round.
+    const asked = estimateAtTurn(recall, turnOnDay(recall, day) + presses)
     return {
       heading: 'Work it out',
       body: (
         <EstimateQuestion
+          // A new key makes React throw the old question away and start a
+          // fresh one: an empty box, and "how sure are you?" asked again.
+          key={presses}
           item={asked.item}
           quiet={quiet}
           onAnswer={(correct, answer, confidence) =>
@@ -244,6 +273,7 @@ export function PracticeItem({
   collapsed = false,
   placeId,
   after,
+  another = false,
   onCheck,
   onGraded,
 }: Props) {
@@ -261,6 +291,32 @@ export function PracticeItem({
   // True after a Check that couldn't run, until the next one that does.
   const [checkNotRun, setCheckNotRun] = useState(false)
   const rev = (content.recall[itemId] ?? content.exercises[itemId])?.rev
+
+  // "Another one" and its goal: only in practice, and only for an estimate
+  // that has other numbers to ask with.
+  const recall = content.recall[itemId]
+  const hasVariants =
+    recall?.type === 'estimate' && (recall.variants?.length ?? 0) > 0
+  const offersAnother = another && context === 'practice' && hasVariants
+  const [presses, setPresses] = useState(0)
+  // Which press's numbers have been answered, so the button shows only
+  // after an answer to the numbers on screen.
+  const [answeredPress, setAnsweredPress] = useState<number | null>(null)
+  // The answers given on this card, and when it opened: with the saved
+  // answers from before then, they say how far along the goal is.
+  const [here, setHere] = useState<AnswerMark[]>([])
+  const [openedAt] = useState(() => new Date().toISOString())
+  const saved = useContext(SavedAnswersContext)
+  const streak = streakOf(
+    marksOnCard(saved?.get(itemKey(content.topic.id, itemId)), openedAt, here),
+  )
+  const heading = useRef<HTMLHeadingElement>(null)
+  // After "Another one", keyboard focus goes to the heading of the fresh
+  // question, which a screen reader reads with the note that the numbers
+  // changed. In an effect, so the new question is on the page first.
+  useEffect(() => {
+    if (presses > 0) heading.current?.focus()
+  }, [presses])
   const about = {
     topic_id: content.topic.id,
     item_id: itemId,
@@ -279,8 +335,18 @@ export function PracticeItem({
     // or reviews.
     allowTutor: context === 'practice',
     day,
+    presses,
     onAnswer(correct, data) {
       const duration = timer.lap()
+      setAnsweredPress(presses)
+      setHere((before) => [
+        ...before,
+        {
+          correct,
+          variant: typeof data.variant === 'string' ? data.variant : null,
+          at: new Date().toISOString(),
+        },
+      ])
       record({
         ...about,
         type: 'answer',
@@ -379,6 +445,8 @@ export function PracticeItem({
   }
 
   const headingId = `item-${itemId}`
+  const changedId = `${headingId}-changed`
+  const bodyShown = !(collapsed && !shown)
   return (
     // The attempt timer starts at the first focus or click inside the item.
     // These handlers only time; they aren't controls. Keyboard users start
@@ -406,10 +474,21 @@ export function PracticeItem({
         </p>
       )}
       {/* Focusable, so moving on to this item can put keyboard focus here. */}
-      <h3 id={headingId} tabIndex={-1} className="text-lg font-semibold">
+      <h3
+        ref={heading}
+        id={headingId}
+        tabIndex={-1}
+        aria-describedby={presses > 0 ? changedId : undefined}
+        className="text-lg font-semibold"
+      >
         {item.heading}
       </h3>
-      {collapsed && !shown ? (
+      {presses > 0 && (
+        <p id={changedId} className="text-sm text-muted">
+          The same question with different numbers.
+        </p>
+      )}
+      {!bodyShown ? (
         <p className="text-sm text-muted">
           You got this one right already.{' '}
           <button
@@ -431,6 +510,17 @@ export function PracticeItem({
           That Check couldn't run, so it doesn't count for or against you. Press
           Check to try again.
         </output>
+      )}
+      {offersAnother && bodyShown && (
+        <AnotherOne
+          streak={streak}
+          answered={answeredPress === presses}
+          onAnother={() => {
+            setPresses(presses + 1)
+            // Time the fresh question from here, not from the last answer.
+            timer.restart()
+          }}
+        />
       )}
       {after}
       <ReportProblem

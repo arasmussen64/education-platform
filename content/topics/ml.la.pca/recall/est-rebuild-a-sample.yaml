@@ -1,6 +1,6 @@
 id: est-rebuild-a-sample
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   PCA kept a single component, `[0.6, 0.8]`, from data whose mean is `[5, 3]`. A sample's score along that component is 2. What is the first coordinate of the sample rebuilt from its score? Exactly.
 unit: "(the first coordinate)"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Rebuilding undoes the two steps that made the score: `scores @ components.T + mean`. The score times the component gives the centered point, 2 × `[0.6, 0.8]` = `[1.2, 1.6]`, and adding the mean back gives `[6.2, 4.6]`. With one component kept out of two it's the nearest point on the component's line, not the sample itself.
 skills: [project]
+variants:
+  - id: b
+    prompt: |
+      PCA kept a single component, `[0.8, 0.6]`, from data whose mean is `[2, 7]`. A sample's score along that component is 3. What is the first coordinate of the sample rebuilt from its score? Exactly.
+    given: { c1: 0.8, c2: 0.6, m1: 2, m2: 7, score: 3 }
+    answer: 4.4
+    mistakes:
+      - id: no-mean
+        value: 2.4
+        why: "That's still centered data. The mean was subtracted before PCA, so add it back: 2.4 + 2."
+      - id: second-coordinate
+        value: 8.8
+        why: "That's the second coordinate, 3 × 0.6 + 7. The first uses the component's first entry and the mean's first entry."
+    explanation: |
+      Rebuilding undoes the two steps that made the score: `scores @ components.T + mean`. The score times the component gives the centered point, 3 × `[0.8, 0.6]` = `[2.4, 1.8]`, and adding the mean back gives `[4.4, 8.8]`. With one component kept out of two it's the nearest point on the component's line, not the sample itself.
+  - id: c
+    prompt: |
+      PCA kept a single component, `[0.28, 0.96]`, from data whose mean is `[4, 1]`. A sample's score along that component is 5. What is the first coordinate of the sample rebuilt from its score? Exactly.
+    given: { c1: 0.28, c2: 0.96, m1: 4, m2: 1, score: 5 }
+    answer: 5.4
+    mistakes:
+      - id: no-mean
+        value: 1.4
+        why: "That's still centered data. The mean was subtracted before PCA, so add it back: 1.4 + 4."
+      - id: second-coordinate
+        value: 5.8
+        why: "That's the second coordinate, 5 × 0.96 + 1. The first uses the component's first entry and the mean's first entry."
+    explanation: |
+      Rebuilding undoes the two steps that made the score: `scores @ components.T + mean`. The score times the component gives the centered point, 5 × `[0.28, 0.96]` = `[1.4, 4.8]`, and adding the mean back gives `[5.4, 5.8]`. With one component kept out of two it's the nearest point on the component's line, not the sample itself.

@@ -6,18 +6,19 @@ The React app for the learning platform. The [v1 spec](../docs/specs/v1.md) desc
 
 Run these inside `web/`.
 
-| Command                | What it does                                                            |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm install`          | Installs dependencies. Run it the first time and after pulling changes. |
-| `npm run dev`          | Starts the app at http://localhost:5173 and reloads it as you edit.     |
-| `npm test`             | Runs the tests once.                                                    |
-| `npm run test:watch`   | Re-runs the tests every time you save.                                  |
-| `npm run lint`         | Checks for common mistakes (Oxlint).                                    |
-| `npm run typecheck`    | Checks types (TypeScript).                                              |
-| `npm run format`       | Formats the code (Prettier). `npm run format:check` only reports.       |
-| `npm run build`        | Builds the production version into `dist/`.                             |
-| `npm run time:content` | Times exercises' reference solutions in the browser's Python (below).   |
-| `npm run sim:reviews`  | Simulates a learner's daily reviews, with and without implicit credit.  |
+| Command                | What it does                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm install`          | Installs dependencies. Run it the first time and after pulling changes.                                                                                               |
+| `npm run dev`          | Starts the app at http://localhost:5173 and reloads it as you edit.                                                                                                   |
+| `npm test`             | Runs the tests once.                                                                                                                                                  |
+| `npm run test:watch`   | Re-runs the tests every time you save.                                                                                                                                |
+| `npm run lint`         | Checks for common mistakes (Oxlint).                                                                                                                                  |
+| `npm run typecheck`    | Checks types (TypeScript).                                                                                                                                            |
+| `npm run format`       | Formats the code (Prettier). `npm run format:check` only reports.                                                                                                     |
+| `npm run build`        | Builds the production version into `dist/`, then checks the size budget (`scripts/size-budget.mjs`): the build fails if the first download is over 360 kB compressed. |
+| `npm run test:browser` | Opens the built app in Chrome and runs Python, a Check, a topic, the map and an offline reload (`scripts/browser-test.mjs`). Run `npm run build` first.               |
+| `npm run time:content` | Times exercises' reference solutions in the browser's Python (below).                                                                                                 |
+| `npm run sim:reviews`  | Simulates a learner's daily reviews, with and without implicit credit.                                                                                                |
 
 CI runs `format:check`, `lint`, `typecheck`, `test` and `build` on every pull request.
 
@@ -89,7 +90,7 @@ The lessons and exercises live in [`../content`](../content/README.md), as files
 
 - **YAML** files (topics, questions, exercises, a lab's `checks.yaml`) become plain data, through a small plugin in `vite.config.ts`.
 - A **lab** (an exercise with `runtime: lab`, [ADR-0018](../docs/decisions/0018-lab-checker-local-mode.md)) runs in a container on the learner's machine, not in the browser. The page shows the `tools/labcheck.py` commands as four steps (start, shell, check, stop), the checks, and a box for the checker's printed result, which `web/src/labs/result.ts` validates (this lab, this revision, and exactly this lab's checks) and `PracticeItem` saves as a `code_check` event marked `runtime: lab`. `web/src/labs/options.ts` says whether the lab's container is privileged, which the page explains in a sentence.
-- An **estimate** question ([ADR-0024](../docs/decisions/0024-estimate-questions.md)) is a number the learner types. `content/estimates.ts` reads what they typed as a number and judges it against the item's tolerance, edges included, as the validator does when it proves the item; `components/EstimateQuestion.tsx` draws the box and the feedback.
+- An **estimate** question ([ADR-0024](../docs/decisions/0024-estimate-questions.md)) is a number the learner types. `content/estimates.ts` reads what they typed as a number and judges it against the item's tolerance, edges included, as the validator does when it proves the item; `components/EstimateQuestion.tsx` draws the box and the feedback. An estimate with variants is asked with a different set of numbers each day (`estimateOnDay`), and in practice the learner can press "Another one" for the next set (`estimateAtTurn`; ADR-0024, amended 2026-12-07). `anotherone/streak.ts` works the goal under it, "right twice in a row on different numbers", out of the item's answer events; `anotherone/AnotherOne.tsx` draws the goal and the button; `anotherone/savedAnswers.ts` is how a topic page hands a question its saved answers. `PracticeItem` offers it only where the page passes `another` and the context is practice.
 - **Lessons** (`lesson.mdx`) are [MDX](https://mdxjs.com): Markdown that can use components. `<Intro>`, `<Resource index={0} />` and `<Recap>` are drawn by `components/LessonView.tsx`. So are the building blocks of ADR-0026, `<Check>`, `<Puzzle>` and `<Story>`, and `<Term>`, which two steps in compiling a lesson add (`tooling/remarkLessonChecks.ts` exports the questions a lesson places, as `checks`; `tooling/remarkGlossary.ts` marks the first use of each glossary term from another topic, reading every ready topic's `glossary.yaml` once per build). After changing a `glossary.yaml`, restart the dev server to see it in lessons.
 - **Python files** (starter code, solutions, tests) are loaded as text, with Vite's `?raw`. There are about 1,800 of them. While building, a second small plugin in `vite.config.ts` reads them 32 at a time: Vite's own loader opens them all at once, which is more open files than Cloudflare's build machine allows one program (the live site's build failed that way on 2026-11-11, "EMFILE: too many open files"). CI builds under the same low limit (`ulimit -n 1024` in the Build step), so a build that would fail on Cloudflare fails on the pull request first.
 - A **skill index** (`virtual:skill-index`, from another small plugin in `vite.config.ts`) gathers every question's and exercise's skills, stage and test skills into one file of its own, about 22 kB compressed, which downloads once a learner is signed in. With it the app works out the mistakes to revisit, and so whether a topic is Mastered, without downloading whole topics. `followups/skillIndex.test.ts` checks it against the full content.

@@ -1,6 +1,6 @@
 id: est-walk-the-book
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A made-up stock's book has these sell orders: 100 shares at $50.00, 200 shares at $50.30 and 500 shares at $50.60. You send a market order to buy 300 shares. What average price per share do you pay, in dollars? Exactly, to the cent.
 unit: dollars a share
@@ -19,5 +19,34 @@ mistakes:
     working: (first_price + second_price) / 2
     why: "That averages the two prices as if you bought the same number at each. You bought twice as many at $50.30, so the average leans towards it."
 explanation: |
-  A market order takes the cheapest asks first: all 100 shares at $50.00 ($5,000), then 200 of the 500 offered at $50.30 ($10,060). That's $15,060 for 300 shares, $50.20 a share. The order "walked the book": it paid more than the best ask because there weren't enough shares at that price. The fewer shares rest at each price, the further a market order walks.
+  A market order takes the cheapest asks first: all 100 shares at $50.00 ($5,000), then all 200 offered at $50.30 ($10,060). That's $15,060 for 300 shares, $50.20 a share. The order "walked the book": it paid more than the best ask because there weren't enough shares at that price. The fewer shares rest at each price, the further a market order walks.
 skills: [spread, matching]
+variants:
+  - id: b
+    prompt: |
+      A made-up stock's book has these sell orders: 200 shares at $24.00, 600 shares at $24.20 and 400 shares at $24.50. You send a market order to buy 800 shares. What average price per share do you pay, in dollars? Exactly, to the cent.
+    given: { first_shares: 200, first_price: 24, second_shares: 600, second_price: 24.2, third_shares: 400, third_price: 24.5, wanted: 800 }
+    answer: 24.15
+    mistakes:
+      - id: best-price
+        value: 24
+        why: "That's the best ask, but only 200 shares are offered there. The other 600 come from the next price up, $24.20."
+      - id: average-of-prices
+        value: 24.1
+        why: "That averages the two prices as if you bought the same number at each. You bought three times as many at $24.20, so the average leans towards it."
+    explanation: |
+      A market order takes the cheapest asks first: all 200 shares at $24.00 ($4,800), then all 600 offered at $24.20 ($14,520). That's $19,320 for 800 shares, $24.15 a share. The order "walked the book": it paid more than the best ask because there weren't enough shares at that price. The fewer shares rest at each price, the further a market order walks.
+  - id: c
+    prompt: |
+      A made-up stock's book has these sell orders: 150 shares at $80.00, 300 shares at $80.60 and 1000 shares at $81.00. You send a market order to buy 450 shares. What average price per share do you pay, in dollars? Exactly, to the cent.
+    given: { first_shares: 150, first_price: 80, second_shares: 300, second_price: 80.6, third_shares: 1000, third_price: 81, wanted: 450 }
+    answer: 80.4
+    mistakes:
+      - id: best-price
+        value: 80
+        why: "That's the best ask, but only 150 shares are offered there. The other 300 come from the next price up, $80.60."
+      - id: average-of-prices
+        value: 80.3
+        why: "That averages the two prices as if you bought the same number at each. You bought twice as many at $80.60, so the average leans towards it."
+    explanation: |
+      A market order takes the cheapest asks first: all 150 shares at $80.00 ($12,000), then all 300 offered at $80.60 ($24,180). That's $36,180 for 450 shares, $80.40 a share. The order "walked the book": it paid more than the best ask because there weren't enough shares at that price. The fewer shares rest at each price, the further a market order walks.

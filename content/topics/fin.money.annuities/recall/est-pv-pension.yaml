@@ -1,6 +1,6 @@
 id: est-pv-pension
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A pension pays $2,000 at the end of each year for 5 years. Money earns 6% a year. What is it worth today? Within 1%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Each payment is discounted by its own number of years, or all at once with the formula: 2,000 × (1 − 1.06 ** −5) / 0.06 = 2,000 × 4.212 = $8,424.73. That's $1,575 less than the $10,000 paid, the earnings that waiting gives up.
 skills: [annuity-value]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A patent licence pays $3,000 at the end of each year for 6 years. Money earns 5% a year. What is it worth today? Within 1%.
+    given: { payment: 3000, years: 6, rate: 5 }
+    answer: 15227.08
+    mistakes:
+      - id: not-discounted
+        value: 18000
+        why: "That adds payments made at different times. Each one is worth less today the later it comes."
+      - id: first-paid-today
+        value: 15988.43
+        why: "That treats the first payment as paid today. The patent licence pays at the end of each year, so the first is a year away."
+    explanation: |
+      Each payment is discounted by its own number of years, or all at once with the formula: 3,000 × (1 − 1.05 ** −6) / 0.05 = 3,000 × 5.076 = $15,227.08. That's $2,773 less than the $18,000 paid, the earnings that waiting gives up.
+  - id: c
+    prompt: |
+      A royalty deal pays $1,500 at the end of each year for 8 years. Money earns 7% a year. What is it worth today? Within 1%.
+    given: { payment: 1500, years: 8, rate: 7 }
+    answer: 8956.95
+    mistakes:
+      - id: not-discounted
+        value: 12000
+        why: "That adds payments made at different times. Each one is worth less today the later it comes."
+      - id: first-paid-today
+        value: 9583.93
+        why: "That treats the first payment as paid today. The royalty deal pays at the end of each year, so the first is a year away."
+    explanation: |
+      Each payment is discounted by its own number of years, or all at once with the formula: 1,500 × (1 − 1.07 ** −8) / 0.07 = 1,500 × 5.971 = $8,956.95. That's $3,043 less than the $12,000 paid, the earnings that waiting gives up.

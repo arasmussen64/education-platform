@@ -1,6 +1,6 @@
 id: est-half-pct-month
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A bond fund returned exactly 0.5% every month for 12 months. What was its return for the year, as a percentage? Within 0.01 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Chain twelve growth factors of 1.005: 1.005 to the power 12 is 1.0617, a return of 6.17% for the year. Annualizing monthly returns is chaining them, then scaling to twelve months.
 skills: [annualize]
+variants:
+  - id: b
+    prompt: |
+      A lending fund returned exactly 0.8% every month for 12 months. What was its return for the year, as a percentage? Within 0.01 of a percentage point.
+    given: { monthly: 0.8, months: 12 }
+    answer: 10.03
+    mistakes:
+      - id: times-twelve
+        value: 9.6
+        why: "That adds twelve months of 0.8%. Each month grows what the months before left: 1.008 to the power 12."
+      - id: one-month
+        value: 0.8
+        why: "That's one month's return. A year chains twelve of them."
+    explanation: |
+      Chain twelve growth factors of 1.008: 1.008 to the power 12 is 1.1003, a return of 10.03% for the year. Annualizing monthly returns is chaining them, then scaling to twelve months.
+  - id: c
+    prompt: |
+      A money-market fund returned exactly 0.3% every month for 12 months. What was its return for the year, as a percentage? Within 0.01 of a percentage point.
+    given: { monthly: 0.3, months: 12 }
+    answer: 3.66
+    mistakes:
+      - id: times-twelve
+        value: 3.6
+        why: "That adds twelve months of 0.3%. Each month grows what the months before left: 1.003 to the power 12."
+      - id: one-month
+        value: 0.3
+        why: "That's one month's return. A year chains twelve of them."
+    explanation: |
+      Chain twelve growth factors of 1.003: 1.003 to the power 12 is 1.0366, a return of 3.66% for the year. Annualizing monthly returns is chaining them, then scaling to twelve months.

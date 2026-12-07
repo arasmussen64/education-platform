@@ -1,6 +1,6 @@
 id: review-est-pv-inheritance
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A trust will pay you $50,000 in 20 years. Money can earn 5% a year. What is that worth today? Within 2%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   50,000 / 1.05 ** 20 = 50,000 / 2.653 = $18,844.47. A rule-of-72 check: 5% doubles money about every 14.4 years, so 20 years is a bit more than one doubling, and today's value is a bit less than half.
 skills: [discount]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      An insurance policy will pay you $80,000 in 25 years. Money can earn 4% a year. What is that worth today? Within 2%.
+    given: { future: 80000, rate: 4, years: 25 }
+    answer: 30009.34
+    mistakes:
+      - id: simple-discount
+        value: 40000
+        why: "That discounts with simple interest. Over 25 years compounding matters a lot: divide by 1.04 twenty-five times."
+      - id: minus-simple
+        value: 0
+        why: "Taking 4% of $80,000 off for each of 25 years takes it all. Discounting divides; it never reaches zero."
+    explanation: |
+      80,000 / 1.04 ** 25 = 80,000 / 2.666 = $30,009.34. A rule-of-72 check: 4% doubles money about every 18 years, so 25 years is a bit more than one doubling, and today's value is a bit less than half.
+  - id: c
+    prompt: |
+      A relative's will leaves you $30,000 in 10 years. Money can earn 10% a year. What is that worth today? Within 2%.
+    given: { future: 30000, rate: 10, years: 10 }
+    answer: 11566.3
+    mistakes:
+      - id: simple-discount
+        value: 15000
+        why: "That discounts with simple interest. Over 10 years compounding matters a lot: divide by 1.1 ten times."
+      - id: minus-simple
+        value: 0
+        why: "Taking 10% of $30,000 off for each of 10 years takes it all. Discounting divides; it never reaches zero."
+    explanation: |
+      30,000 / 1.1 ** 10 = 30,000 / 2.594 = $11,566.30. A rule-of-72 check: 10% doubles money about every 7.2 years, so 10 years is a bit more than one doubling, and today's value is a bit less than half.

@@ -1,6 +1,6 @@
 id: est-thin-book
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A thinly traded made-up stock last traded at $7.95. Its book has these sell orders: 200 shares at $8.00, 300 shares at $8.10 and 500 shares at $8.40. You send a market order to buy 1000 shares. How many dollars more do you pay than 1000 shares at the last price would have cost? Exactly.
 unit: dollars
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The order takes 200 shares at $8.00 ($1,600), 300 at $8.10 ($2,430) and 500 at $8.40 ($4,200): $8,230 in all, $8.23 a share. At the last price, $7.95, 1,000 shares would have been $7,950, so the order paid $280 more, about 3.5%. The last price is only where someone traded before; what a market order pays depends on what's resting on the book now. On a thin book, a limit order, or a smaller order, keeps that cost in check.
 skills: [matching, spread]
+variants:
+  - id: b
+    prompt: |
+      A thinly traded made-up stock last traded at $12.40. Its book has these sell orders: 300 shares at $12.50, 400 shares at $12.65 and 300 shares at $13.00. You send a market order to buy 1000 shares. How many dollars more do you pay than 1000 shares at the last price would have cost? Exactly.
+    given: { last: 12.4, first_shares: 300, first_price: 12.5, second_shares: 400, second_price: 12.65, third_shares: 300, third_price: 13, wanted: 1000 }
+    answer: 310
+    mistakes:
+      - id: best-ask-only
+        value: 100
+        why: "That prices all 1,000 shares at the best ask, $12.50. Only 300 are offered there; the rest come from $12.65 and $13.00."
+      - id: from-best-ask
+        value: 210
+        why: "That measures from the best ask, $12.50. The question compares with the last price shown, $12.40."
+    explanation: |
+      The order takes 300 shares at $12.50 ($3,750), 400 at $12.65 ($5,060) and 300 at $13.00 ($3,900): $12,710 in all, $12.71 a share. At the last price, $12.40, 1,000 shares would have been $12,400, so the order paid $310 more, about 2.5%. The last price is only where someone traded before; what a market order pays depends on what's resting on the book now. On a thin book, a limit order, or a smaller order, keeps that cost in check.
+  - id: c
+    prompt: |
+      A thinly traded made-up stock last traded at $4.46. Its book has these sell orders: 100 shares at $4.50, 150 shares at $4.60 and 250 shares at $4.80. You send a market order to buy 500 shares. How many dollars more do you pay than 500 shares at the last price would have cost? Exactly.
+    given: { last: 4.46, first_shares: 100, first_price: 4.5, second_shares: 150, second_price: 4.6, third_shares: 250, third_price: 4.8, wanted: 500 }
+    answer: 110
+    mistakes:
+      - id: best-ask-only
+        value: 20
+        why: "That prices all 500 shares at the best ask, $4.50. Only 100 are offered there; the rest come from $4.60 and $4.80."
+      - id: from-best-ask
+        value: 90
+        why: "That measures from the best ask, $4.50. The question compares with the last price shown, $4.46."
+    explanation: |
+      The order takes 100 shares at $4.50 ($450), 150 at $4.60 ($690) and 250 at $4.80 ($1,200): $2,340 in all, $4.68 a share. At the last price, $4.46, 500 shares would have been $2,230, so the order paid $110 more, about 4.9%. The last price is only where someone traded before; what a market order pays depends on what's resting on the book now. On a thin book, a limit order, or a smaller order, keeps that cost in check.

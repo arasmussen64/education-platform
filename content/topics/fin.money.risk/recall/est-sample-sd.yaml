@@ -1,6 +1,6 @@
 id: est-sample-sd
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fund's returns in three years were +10%, −10% and 0%, so their mean is 0%. What is their sample standard deviation (dividing by one less than the count), in percentage points? Within 0.01.
 unit: percentage points
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The distances from the mean are 10, −10 and 0; their squares sum to 200. Divided by n − 1 = 2 that's 100, the sample variance, and its square root is 10. So the volatility is 10 percentage points a year. Dividing by 3 instead gives 8.16, the population version, which understates the spread of a short sample.
 skills: [volatility]
+variants:
+  - id: b
+    prompt: |
+      A share's returns in three years were +6%, −6% and 0%, so their mean is 0%. What is their sample standard deviation (dividing by one less than the count), in percentage points? Within 0.01.
+    given: { up: 6, down: 6, flat: 0 }
+    answer: 6
+    mistakes:
+      - id: population
+        value: 4.9
+        why: "That divides by the count, 3: the population standard deviation. The sample one divides by 3 − 1 = 2."
+      - id: no-root
+        value: 36
+        why: "That's the variance, the average squared distance. The standard deviation is its square root."
+    explanation: |
+      The distances from the mean are 6, −6 and 0; their squares sum to 72. Divided by n − 1 = 2 that's 36, the sample variance, and its square root is 6. So the volatility is 6 percentage points a year. Dividing by 3 instead gives 4.90, the population version, which understates the spread of a short sample.
+  - id: c
+    prompt: |
+      A property index's returns in three years were +15%, −15% and 0%, so their mean is 0%. What is their sample standard deviation (dividing by one less than the count), in percentage points? Within 0.01.
+    given: { up: 15, down: 15, flat: 0 }
+    answer: 15
+    mistakes:
+      - id: population
+        value: 12.25
+        why: "That divides by the count, 3: the population standard deviation. The sample one divides by 3 − 1 = 2."
+      - id: no-root
+        value: 225
+        why: "That's the variance, the average squared distance. The standard deviation is its square root."
+    explanation: |
+      The distances from the mean are 15, −15 and 0; their squares sum to 450. Divided by n − 1 = 2 that's 225, the sample variance, and its square root is 15. So the volatility is 15 percentage points a year. Dividing by 3 instead gives 12.25, the population version, which understates the spread of a short sample.

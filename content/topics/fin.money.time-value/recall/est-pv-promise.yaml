@@ -1,6 +1,6 @@
 id: est-pv-promise
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A company promises to pay you $1,000 in 10 years. Money can earn 7% a year meanwhile. What is the promise worth today? Within 2%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   1,000 / 1.07 ** 10 = 1,000 / 1.967 = $508.35. A rule-of-72 check: at 7% money doubles in about 10 years, so $1,000 in 10 years is worth about half of it today.
 skills: [discount]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A relative promises to give you $3,000 in 12 years. Money can earn 6% a year meanwhile. What is the promise worth today? Within 2%.
+    given: { future: 3000, rate: 6, years: 12 }
+    answer: 1490.91
+    mistakes:
+      - id: simple-discount
+        value: 1744.19
+        why: "That discounts with simple interest, 6% of the start for 12 years. Money left 12 years compounds, so divide by 1.06 twelve times."
+      - id: one-year
+        value: 2830.19
+        why: "That discounts one year only. The money is 12 years away: divide by 1.06 ** 12."
+    explanation: |
+      3,000 / 1.06 ** 12 = 3,000 / 2.012 = $1,490.91. A rule-of-72 check: at 6% money doubles in about 12 years, so $3,000 in 12 years is worth about half of it today.
+  - id: c
+    prompt: |
+      A savings bond will pay you $800 in 8 years. Money can earn 9% a year meanwhile. What is the promise worth today? Within 2%.
+    given: { future: 800, rate: 9, years: 8 }
+    answer: 401.49
+    mistakes:
+      - id: simple-discount
+        value: 465.12
+        why: "That discounts with simple interest, 9% of the start for 8 years. Money left 8 years compounds, so divide by 1.09 eight times."
+      - id: one-year
+        value: 733.94
+        why: "That discounts one year only. The money is 8 years away: divide by 1.09 ** 8."
+    explanation: |
+      800 / 1.09 ** 8 = 800 / 1.993 = $401.49. A rule-of-72 check: at 9% money doubles in about 8 years, so $800 in 8 years is worth about half of it today.

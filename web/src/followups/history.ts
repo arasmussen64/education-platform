@@ -32,6 +32,8 @@ type Row = {
   local_day?: unknown
   /** Set on a quick-check answer (ADR-0025, amended 2026-11-16). */
   quick_check?: unknown
+  /** Which of an estimate's sets of numbers was asked (ADR-0024). */
+  variant?: unknown
 }
 
 function isTextList(value: unknown): value is string[] {
@@ -93,6 +95,9 @@ export function toAttempt(row: Row): Attempt | null {
   if (row.quick_check === true || row.quick_check === 'true') {
     attempt.quick_check = true
   }
+  if (row.type === 'answer' && typeof row.variant === 'string') {
+    attempt.variant = row.variant
+  }
   if (row.type === 'review' && isRating(row.rating)) {
     attempt.rating = row.rating
   }
@@ -126,6 +131,7 @@ export function localAttempt(row: EventRow): Attempt | null {
     total: data.total,
     local_day: data.local_day,
     quick_check: data.quick_check,
+    variant: data.variant,
   })
 }
 
@@ -151,7 +157,7 @@ export async function fetchAttempts(topicId?: string): Promise<Attempt[]> {
     let query = getSupabase()
       .from('events')
       .select(
-        'id, type, topic_id, item_id, correct, occurred_at, duration_ms, context, status:data->>status, failing:data->failing, rating:data->>rating, outcome:data->>outcome, message:data->>message, total:data->total, local_day:data->>local_day, quick_check:data->>quick_check',
+        'id, type, topic_id, item_id, correct, occurred_at, duration_ms, context, status:data->>status, failing:data->failing, rating:data->>rating, outcome:data->>outcome, message:data->>message, total:data->total, local_day:data->>local_day, quick_check:data->>quick_check, variant:data->>variant',
       )
       .in('type', [...ATTEMPT_TYPES])
       .not('correct', 'is', null)

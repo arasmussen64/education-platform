@@ -1,6 +1,6 @@
 id: est-correlation-from-covariance
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Two funds' monthly returns have a covariance of 0.0012. One fund's volatility is 0.04 a month and the other's is 0.05. What is their correlation? Exactly.
 unit: "(a correlation, from -1 to 1)"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Correlation is covariance divided by the product of the two volatilities: 0.0012 ÷ (0.04 × 0.05) = 0.0012 ÷ 0.002 = 0.6. A covariance on its own is hard to read, because it grows with how big the returns are; dividing by both volatilities puts it on the scale from -1 to +1. 0.6 is a fairly strong tendency to move together.
 skills: [correlation]
+variants:
+  - id: b
+    prompt: |
+      Two shares' monthly returns have a covariance of 0.0021. One share's volatility is 0.05 a month and the other's is 0.06. What is their correlation? Exactly.
+    given: { cov: 0.0021, vol_a: 0.05, vol_b: 0.06 }
+    answer: 0.7
+    mistakes:
+      - id: added-volatilities
+        value: 0.0191
+        why: "That divides by the volatilities added together. Correlation divides by them multiplied: 0.05 × 0.06 = 0.003."
+      - id: one-volatility
+        value: 0.042
+        why: "That divides by one volatility only. Correlation divides the covariance by both, multiplied together."
+    explanation: |
+      Correlation is covariance divided by the product of the two volatilities: 0.0021 ÷ (0.05 × 0.06) = 0.0021 ÷ 0.003 = 0.7. A covariance on its own is hard to read, because it grows with how big the returns are; dividing by both volatilities puts it on the scale from -1 to +1. 0.7 is a strong tendency to move together.
+  - id: c
+    prompt: |
+      Two currencies' monthly returns have a covariance of 0.0003. One currency's volatility is 0.02 a month and the other's is 0.05. What is their correlation? Exactly.
+    given: { cov: 0.0003, vol_a: 0.02, vol_b: 0.05 }
+    answer: 0.3
+    mistakes:
+      - id: added-volatilities
+        value: 0.0043
+        why: "That divides by the volatilities added together. Correlation divides by them multiplied: 0.02 × 0.05 = 0.001."
+      - id: one-volatility
+        value: 0.015
+        why: "That divides by one volatility only. Correlation divides the covariance by both, multiplied together."
+    explanation: |
+      Correlation is covariance divided by the product of the two volatilities: 0.0003 ÷ (0.02 × 0.05) = 0.0003 ÷ 0.001 = 0.3. A covariance on its own is hard to read, because it grows with how big the returns are; dividing by both volatilities puts it on the scale from -1 to +1. 0.3 is a mild tendency to move together.

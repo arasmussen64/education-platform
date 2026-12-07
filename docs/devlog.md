@@ -79,6 +79,115 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - _The lesson's heading still says "What to watch for"_ above text that now teaches. That is the app's label for `<Intro>`, the same on every track; changing it is app code.
 
 **Next.** The second half of item 16: the ML lessons (`ml.*`), 20 of whose 56 have a puzzle or a question today.
+## 2026-12-07, tests that failed at random
+
+**The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.
+
+**The cause.** With every test file running at once, a page that reads real content takes longer to draw than the testing library's one-second wait, and the whole test longer than five seconds. Two of the tests also looked for an effect the instant after its cause.
+
+**What changed.** The library's wait is five seconds and a test's limit twenty (`web/src/test/setup.ts`, `vite.config.ts`). A passing test doesn't wait any longer; only a failing one takes longer to say so. The ServerNotice test waits for the reload it expects.
+
+**Author notes:**
+
+- _Not touched: `content.pyodide.test.ts`'s `ml.hw.profiling/write-hot-spots`,_ which an agent saw fail once. It times real Python against the exercise's own limit, so it's a different cause.
+
+## 2026-12-07, item 15: "Another one", and right twice in a row
+
+**The gap.** The review's words: "Two tries before the proof, and no way to ask for another." A learner met each practice question once. After a miss, the second try the same day was the same question with the same numbers, right under the explanation that had just given the answer. After a lucky right answer there was nothing more to try.
+
+**What changed.** Since item 3 a "work it out" question can hold variants: the same sum with other numbers. The app picked one by the calendar day. Now the learner can ask for the others ([ADR-0024](decisions/0024-estimate-questions.md), a third amendment, Proposed).
+
+- **"Another one"** appears under the feedback once the numbers on screen are answered, right or wrong. Pressing it shows the next set of numbers, fresh: an empty box, and "how sure are you?" asked again. The sets go round in turn from the day's own, so the next is never the one just shown (`estimateAtTurn` in `web/src/content/estimates.ts`; `estimateOnDay` is now built from it and `turnOnDay`).
+- **The goal.** Under such a question: "Goal: right twice in a row on different numbers · 1 of 2", then "Right twice in a row on different numbers ✓". It is worked out from the item's answer events (`web/src/anotherone/streak.ts`, pure functions): a wrong answer starts it over, the same numbers twice count once, and once met it stays met.
+- **Where it is.** A topic's practice, one question at a time and "Show all questions", and a question inside a lesson. Not in a proof, a review session, a mistake coming back on Today, the quick check or the placement test. A page turns it on with one word (`another` on `PracticeItem`), and the item still refuses outside practice.
+- **How the pieces fit** (`web/src/anotherone/`). `PracticeItem` counts the presses and gives the estimate a new `key` each time, which is how React is told to throw a component away and start a fresh one. The topic page hands every question its saved answers through a React "context" (`savedAnswers.ts`), a way to pass something to components deep inside a page without every layer between passing it along. `AnotherOne.tsx` draws the goal and the button.
+- **The history** read from the server now includes each answer's `variant` (`followups/history.ts`), which the goal needs.
+- **Keyboard and screen readers.** Pressing the button moves focus to the question's heading, which now carries the note "The same question with different numbers.", so a screen reader reads both. The goal is an `<output>`, which is read out when it changes. Nothing is animated. The button is an ordinary one; "Next question" is still the page's one lime button.
+- **The clock.** An attempt on fresh numbers is timed from the press (`restart` in `useAttemptTimer.ts`), not from the answer before it, so reading the last explanation isn't counted as time on the new sum.
+
+**"Done" did not change.** A practice item is Done after one right answer, as before. See the first author note.
+
+**What is recorded.** Every answer is an ordinary `answer` event with its `variant`, as since item 3. The button records nothing. No new event type, no migration, nothing rewritten.
+
+**What extra answers can and can't do,** read from the code and then pinned (`anotherone/recorded.test.ts`):
+
+- Learned, Mastered, the review card and the credit a topic passes to its prerequisites: untouched. They come from proofs and review sessions only.
+- Mistakes coming back: the rules a same-day second try already followed. Any wrong answer to a question in a day makes that day a miss, so a miss on "Another one" brings the skill back tomorrow, and a right answer on other numbers doesn't cancel a miss. A variant is the same item, so it can't relearn a skill missed on that item while the skill has another question. Many right answers in a day are one day.
+- The usual answer time: each timed right answer counts, as any practice answer does.
+- "How hard is this for you": only ever the first answer to an item.
+
+**Tests.** `anotherone/streak.test.ts` (8: the goal's states, the same numbers twice, a wrong answer, staying met; reading the answers out of the history; an answer given on the card counted once). `anotherone/recorded.test.ts` (9, above). `content/estimates.test.ts` (3 more: the turn order, never the same set twice running from any day, an item with one set). `components/PracticeItem.another.test.tsx` (18: the button only after an answer, after a wrong one too, a fresh question, round every set, focus and the note, not lime, what is saved, the clock; absent for one set of numbers, in a proof, a review, the placement test, and where the page didn't ask; the goal's states, its announcement, carrying on from saved answers). `pages/TopicPage.another.test.tsx` (5: beside "Next question", staying on the item, the goal from saved answers, one right answer still Done, the whole-list view). `components/LessonView.test.tsx` (1 more: a lesson's question). `followups/history.test.ts` (1 more: the variant is read). Tests that depend on the day pin the clock.
+
+**Checks run,** in `web/`: `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run build`, all clean; `npm test`, 2,876 of 2,877 on the full run, the one failure being `TodayPage.test.tsx` "brings a missed skill back the next day", which is known to time out under load (my dev server was starting at that moment) and passed when run alone (50 of 50). `ruff format --check` for the docs. The build on this branch has no size-budget step; the first script was 100.8 kB compressed.
+
+**Checked by eye.** My own dev server on port 5186 (stopped by its own timer), signed out, in Chrome, dark theme, about 1,570 pixels wide: `fin.money.compounding`, practice question 4 (a rule-of-72 estimate). The goal read "0 of 2"; a right answer showed "1 of 2" with "Another one" beside it and the lime "Next question" under them; pressing it showed the question with 9 years where it had said 6, an empty box, the three "how sure" buttons and the note; keyboard focus was on the heading, described by the note; nothing scrolled sideways. **Not seen in a browser:** a signed-in learner (the goal carried over from saved answers is covered by tests), the whole-list view, a lesson's question, light theme, a phone's width, a screen reader.
+
+**Author notes:**
+
+- _Done stays one right answer; the goal is shown beside it._ Making Done wait for two in a row would un-tick every estimate with variants that was answered once, and its part, and send "Next question" back to a question just got right. Practice gates nothing, so that would change only what the squares say. And a second right answer a minute later is bunched practice: students who did three times as many maths problems of one kind in one sitting scored no better one and four weeks later (Rohrer and Taylor, 2006). The spacing that keeps a skill is already the reviews' job. In the owner queue, to overturn in a line.
+- _Once met, the goal stays met._ The brief said "a wrong answer resets it", and it does until the goal is met. After that a reset would punish asking for one more, the very thing the button is for.
+- _A miss on "Another one" is a miss._ It opens a follow-up like any wrong answer. Softer would be kinder and less true: the learner did get the sum wrong.
+- _Answers in any context but the placement test count towards the goal,_ so two reviews on different days with different numbers meet it. It's a statement about the learner and the sum, wherever they did it.
+- _The numbers a question opens with still come from the calendar,_ not from which sets the learner has met. The amendment of 2026-12-06 chose that so nothing has to load first; "Another one" is the way to the others.
+- _Saved answers before the card opened, plus the card's own._ A signed-in learner's answer is in the saved history a moment after it's given, and a signed-out visitor's never is. Cutting the saved list at the moment the card opened and adding the card's own answers gives both the same count without counting anything twice.
+- _The lesson's questions got it too._ It was one word in `LessonView.tsx`, and the context means the lesson needed nothing passed down.
+- _Not in the checkpoint's "more parts" or "unstuck" questions,_ which are help on the way to a proof. They can have it later if it's missed.
+- _When this was built, six questions had variants_ (`fin.money.compounding`). A pull request adding 84 more (#402) was open, so the button will show across the finance track once that lands.
+
+**Next.** Item 16 (the Python and ML lessons), 18 and 19, and the rest of the estimates' variants a topic at a time.
+
+## 2026-12-07, item 3: variants for the finance track's estimates
+
+**What changed.** 84 more estimate questions hold two variants each, the same sum with other numbers ([ADR-0024](decisions/0024-estimate-questions.md), amended 2026-12-06): 168 variants. Content only: no app code and no validator rule changed.
+
+- **Finance and Markets, 81 questions:** every estimate of the track that can have variants. The three review estimates of `fin.money.compounding` that the last entry left for next, then `fin.money.time-value` (8), `fin.money.rates` (6 of 10), `fin.money.annuities` (9), `fin.money.returns` (11), `fin.money.risk` (10), `fin.money.costs` (9), `fin.money.diversification` (9), `fin.markets.instruments` (6), `fin.markets.prices` (6) and `fin.markets.trading` (4). Every review-pool estimate of the track is among them.
+- **ML track, 3 questions:** its only estimates, one each in `ml.la.vectors`, `ml.la.least-squares` and `ml.la.pca`.
+- Each changed item's `rev` went from 1 to 2, as the first six did.
+
+**The count.** The repository holds 411 estimate questions. 90 now have variants (the six from 2026-12-06 and these 84), 22%. The finance track is at 87 of 91 and the ML track at 3 of 3. The other 317 are the cloud track's, none done yet; 34 of those quote real prices and can't have variants. Python Foundations has no estimates, and neither does the ML math module (`ml.math.*`).
+
+**Skipped, 4, all in `fin.money.rates`.** `est-deflate-2000`, `est-deflate-to-1995` and `est-payday-apr` carry `prices_as_of`: they quote real figures (CPI-U from the BLS, the CFPB's payday example), and the validator refuses variants there. `est-inflation-2021-2025` has no price fields but asks about two real CPI-U values, and its given names are the years; other numbers would be invented statistics.
+
+**How they were written.** A scratch script, outside the repository, holds one text template for each item (written from the item's own prompt, each `why` and the explanation) and two sets of givens. The numbers in a variant's words are worked out by Python as the text is built: the answer and each mistake's value by `tools/arithmetic.py` from the item's workings, as `tools/make_variant.py` does, and the numbers along the way ("1,200,000 / 1.21550625", "0.64 × 1.36 = 0.8704") beside them. Two checks came from that:
+
+- **The template over the base's own givens must give the base's text, word for word.** All 84 do. That proves the template says what the item says before it is used for other numbers.
+- **Each variant keeps what the question tests,** and the template refuses numbers that don't: a doubling is still a doubling (`est-pv-promise`: 12 years at 6%, 8 years at 9%); the 30-year mortgage's payment is the payment its loan really has; a "million-dollar" prize's payments still add to the advertised sum; the drawdown list's fifth price is still the running peak and its seventh the low, with the first dip and the lower peak where the mistakes need them; a kept PCA component still has length 1.
+
+**Cold review.** A second script, sharing nothing with the first, read the 84 files back from disk and worked every answer and mistake again with plain Python: each answer inside its own tolerance, each mistake outside it, no two mistakes alike, no answer the same as another set's, every given in its prompt, `rev` 2, LF line endings. Then every variant was read as a learner would. Between them the two changed about ten things, among them: answers written to the cent where the base's happened to end in a zero (`est-car-payment`, 469.7, had made its variants round to ten cents); an answer rounded to whole dollars that then fell outside its own 0.5% (`est-share-one-year`); text that rounded a rounded number (53.846 shown as 53.9); an explanation that said "about 31.7%" beside an answer of 31.75; and an `est-four-with-shared-part` variant whose "uncorrelated" figure fell on its own floor, which read as a contradiction.
+
+**One slip in a base item, fixed.** `est-walk-the-book` said the order takes "200 of the 500 offered at $50.30". The 500 are at $50.60; the order takes all 200 that are offered at $50.30. Its explanation now says so.
+
+**Checked.** The full validator (no problems), the harness and tool tests (934 passed), ruff, and in `web/` the format check and the build. The web tests were run in full three times: 2,729 of 2,730 passed each time, with a different one failing (`TodayPage.test.tsx`, `ServerNotice.test.tsx`, and the browser-Python run of `ml.hw.profiling/write-hot-spots`, a profiling exercise). Each passes on its own and none reads an estimate, so they look like timing on a busy machine; CI's run is the one that counts.
+
+**Author notes:**
+
+- _Two variants every time, b and c,_ so every question has three sets and the same cycle.
+- _Stories change where there is one._ A signing bonus becomes an author's advance and a used-car sale; the plumber's van a baker's oven and a farmer's tractor. Where the item's given names fix the story (`ash_shares`, `vol_share`, `vol_bond`) the names stay, since the working shown afterwards uses them.
+- _An answer keeps the item's decimals,_ except that an exact answer is written exactly (56.25) and an answer the base wrote as 469.7 is written to the cent.
+- _Some variants are a little harder in the head than their base,_ where the tolerance left few numbers to choose from. `est-recover` must be exact, and a fall whose recovery is exact, under 50%, and not the base's 20% is 36% (back by 56.25%) or 37.5% (by 60%). A calculator is allowed.
+- _Two mistakes are plain numbers, not sums_ (`est-nine-uncorrelated`'s "30", `est-floor-many-holdings`'s "0"), so the first's variants keep the 30% volatility and change the number of holdings.
+- _Paired questions stay paired._ `est-car-total-interest` uses the payment `est-car-payment` asks for, in each set.
+- _`est-inflation-2021-2025` could take variants from the repository's other CPI-U values (1995, 2000, 2024)._ Left out: its names and explanation are about those two years, so it wants a rewrite, not a variant.
+
+**Next:** the cloud track's estimates, 283 without real prices, a module at a time (Module 2's licence and capacity sums first); then predict-the-output questions.
+
+## 2026-12-07, item 14: a test in a real browser, and a size budget
+
+**The gap.** The 2,700 web tests run in jsdom, a pretend browser, with a stand-in for the Python worker. The editor, the worker and Python were never run together by any test, so a break between them (a wrong file address after item 9, a blocked script after item 8) would have reached the live site unseen. And nothing watched the size of the first download, which had grown to 680 kB compressed without anyone deciding it should.
+
+**What changed.**
+
+- **`npm run test:browser`** (`web/scripts/browser-test.mjs`). Serves the built app on a port of its own, opens it in the machine's Chrome with `playwright-core` (the library that drives a browser; the "core" package downloads no browser of its own), and stops the server when it's done. Signed out throughout, so it never talks to a database. Eight steps: the playground opens; Run starts Python, the program asks for a name, the test types one and reads the greeting; Check fails the unfinished swap; the test types a fix into the editor and Check passes; a topic opens with its outline; the map shows; with the network switched off the topic opens again (item 13's worker); and no page threw an error along the way. About 15 seconds.
+- **The size budget** (`web/scripts/size-budget.mjs`, run at the end of `npm run build`). Adds up, compressed, what `index.html` asks for straight away, prints the list, and fails over 360 kB. Today it's 309 kB. It also fails if the built site passes 2,000 files (751 today; it was about 6,000 before item 6).
+
+**Not in CI yet, in part.** The budget is, because CI already runs `npm run build`. The browser test needs a step in `.github/workflows/ci.yml`, and Claude's GitHub access can't merge a workflow change. A second pull request holds just that step, for the owner to merge ([owner queue](owner-queue.md)).
+
+**Author notes:**
+
+- _The budget also runs on Cloudflare's build,_ because that runs `npm run build` too. A change over budget can't merge (CI fails first), so the live deploy shouldn't meet it.
+- _360 kB is today's size and about a sixth more._ Room for a few features, not for another unnoticed doubling.
+- _The test uses the installed Chrome, not a downloaded one._ No download on the owner's machine or in CI. The cost: it tests whatever Chrome is installed, and it doesn't test Firefox or Safari.
+- _Signed out only._ A signed-in run needs the local database; that would be the next step.
 
 ## 2026-12-07, item 17: a map that is a picture
 

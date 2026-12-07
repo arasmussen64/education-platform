@@ -1,6 +1,6 @@
 id: est-correlation-negative
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A share's monthly returns have a volatility of 0.03, a bond fund's 0.04, and their covariance is -0.0006. What is their correlation? Exactly, with its sign.
 unit: "(a correlation, from -1 to 1)"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   -0.0006 ÷ (0.03 × 0.04) = -0.0006 ÷ 0.0012 = -0.5. The minus sign is the news: these two tended to move in opposite directions, so holding both smooths the ride more than holding two things that move together.
 skills: [correlation]
+variants:
+  - id: b
+    prompt: |
+      A technology share's monthly returns have a volatility of 0.05, a government bond fund's 0.02, and their covariance is -0.0007. What is their correlation? Exactly, with its sign.
+    given: { vol_share: 0.05, vol_bond: 0.02, cov: -0.0007 }
+    answer: -0.7
+    mistakes:
+      - id: lost-the-sign
+        value: 0.7
+        why: "The size is right, but the covariance is negative, so the correlation is too: they tend to move in opposite directions."
+      - id: one-volatility
+        value: -0.014
+        why: "That divides by one volatility only. Correlation divides by both, multiplied: 0.05 × 0.02 = 0.001."
+    explanation: |
+      -0.0007 ÷ (0.05 × 0.02) = -0.0007 ÷ 0.001 = -0.7. The minus sign is the news: these two tended to move in opposite directions, so holding both smooths the ride more than holding two things that move together.
+  - id: c
+    prompt: |
+      A bank share's monthly returns have a volatility of 0.06, a corporate bond fund's 0.05, and their covariance is -0.0006. What is their correlation? Exactly, with its sign.
+    given: { vol_share: 0.06, vol_bond: 0.05, cov: -0.0006 }
+    answer: -0.2
+    mistakes:
+      - id: lost-the-sign
+        value: 0.2
+        why: "The size is right, but the covariance is negative, so the correlation is too: they tend to move in opposite directions."
+      - id: one-volatility
+        value: -0.01
+        why: "That divides by one volatility only. Correlation divides by both, multiplied: 0.06 × 0.05 = 0.003."
+    explanation: |
+      -0.0006 ÷ (0.06 × 0.05) = -0.0006 ÷ 0.003 = -0.2. The minus sign is the news: these two tended to move in opposite directions, so holding both smooths the ride more than holding two things that move together.

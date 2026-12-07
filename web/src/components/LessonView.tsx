@@ -75,6 +75,7 @@ export function LessonView({
         content={content}
         context="practice"
         placeId={id}
+        another
       />
     )
     return {

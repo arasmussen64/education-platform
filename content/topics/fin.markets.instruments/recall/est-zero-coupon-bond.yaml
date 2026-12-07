@@ -1,6 +1,6 @@
 id: est-zero-coupon-bond
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A made-up bond pays no coupon at all: it repays its face value of $1000 in 8 years and nothing before. The market wants 6% a year. What is it worth today, in dollars? Within 1%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The bond's only cash flow is $1,000 in 8 years, and its price is that flow's present value: $1,000 / 1.06 ** 8 ≈ $627.41. Buying it at that price and holding it to the end earns exactly 6% a year. Such a zero-coupon bond is just the Present and future value topic's discounting, with a name.
 skills: [bond-value]
+variants:
+  - id: b
+    prompt: |
+      A made-up bond pays no coupon at all: it repays its face value of $1000 in 10 years and nothing before. The market wants 4% a year. What is it worth today, in dollars? Within 1%.
+    given: { face: 1000, years: 10, market: 4 }
+    answer: 675.56
+    mistakes:
+      - id: simple-discount
+        value: 600
+        why: "That takes 4% of the face value off for each year. Discounting compounds: divide by 1.04 ten times."
+      - id: one-year
+        value: 961.54
+        why: "That discounts by one year. The $1,000 is 10 years away, so divide by 1.04 ** 10."
+    explanation: |
+      The bond's only cash flow is $1,000 in 10 years, and its price is that flow's present value: $1,000 / 1.04 ** 10 ≈ $675.56. Buying it at that price and holding it to the end earns exactly 4% a year. Such a zero-coupon bond is just the Present and future value topic's discounting, with a name.
+  - id: c
+    prompt: |
+      A made-up bond pays no coupon at all: it repays its face value of $5000 in 6 years and nothing before. The market wants 5% a year. What is it worth today, in dollars? Within 1%.
+    given: { face: 5000, years: 6, market: 5 }
+    answer: 3731.08
+    mistakes:
+      - id: simple-discount
+        value: 3500
+        why: "That takes 5% of the face value off for each year. Discounting compounds: divide by 1.05 six times."
+      - id: one-year
+        value: 4761.9
+        why: "That discounts by one year. The $5,000 is 6 years away, so divide by 1.05 ** 6."
+    explanation: |
+      The bond's only cash flow is $5,000 in 6 years, and its price is that flow's present value: $5,000 / 1.05 ** 6 ≈ $3,731.08. Buying it at that price and holding it to the end earns exactly 5% a year. Such a zero-coupon bond is just the Present and future value topic's discounting, with a name.

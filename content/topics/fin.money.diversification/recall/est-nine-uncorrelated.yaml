@@ -1,6 +1,6 @@
 id: est-nine-uncorrelated
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   You split your money equally between 9 small companies' shares. Each has a volatility of 30% a year, and (unrealistically) their returns are completely uncorrelated. What is the portfolio's volatility, in percent? Exactly.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   With equal shares and no correlation, the variance is 9 × (1/9)² × 30² = 30² / 9, so the volatility is 30% / √9 = 10%. Nine holdings cut the risk to a third, not a ninth. Going on to 36 holdings would only halve it again, to 5%, and real shares are never uncorrelated, so in practice it stops falling well before that.
 skills: [diversify]
+variants:
+  - id: b
+    prompt: |
+      You split your money equally between 16 mining companies' shares. Each has a volatility of 30% a year, and (unrealistically) their returns are completely uncorrelated. What is the portfolio's volatility, in percent? Exactly.
+    given: { n: 16, vol: 30 }
+    answer: 7.5
+    mistakes:
+      - id: divided-by-n
+        value: 1.875
+        why: "Risk doesn't fall in proportion to the number of holdings. With no correlation it falls as one over the square root of the count: √16 = 4."
+      - id: no-change
+        value: 30
+        why: "Holding sixteen instead of one only leaves the risk unchanged if they all move together. Uncorrelated holdings partly cancel out."
+    explanation: |
+      With equal shares and no correlation, the variance is 16 × (1/16)² × 30² = 30² / 16, so the volatility is 30% / √16 = 7.5%. Sixteen holdings cut the risk to a quarter, not a sixteenth. Going on to 64 holdings would only halve it again, to 3.75%, and real shares are never uncorrelated, so in practice it stops falling well before that.
+  - id: c
+    prompt: |
+      You split your money equally between 25 biotech companies' shares. Each has a volatility of 30% a year, and (unrealistically) their returns are completely uncorrelated. What is the portfolio's volatility, in percent? Exactly.
+    given: { n: 25, vol: 30 }
+    answer: 6
+    mistakes:
+      - id: divided-by-n
+        value: 1.2
+        why: "Risk doesn't fall in proportion to the number of holdings. With no correlation it falls as one over the square root of the count: √25 = 5."
+      - id: no-change
+        value: 30
+        why: "Holding twenty-five instead of one only leaves the risk unchanged if they all move together. Uncorrelated holdings partly cancel out."
+    explanation: |
+      With equal shares and no correlation, the variance is 25 × (1/25)² × 30² = 30² / 25, so the volatility is 30% / √25 = 6%. Twenty-five holdings cut the risk to a fifth, not a twenty-fifth. Going on to 100 holdings would only halve it again, to 3%, and real shares are never uncorrelated, so in practice it stops falling well before that.

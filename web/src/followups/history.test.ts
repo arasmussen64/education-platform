@@ -162,6 +162,20 @@ describe('toAttempt', () => {
   })
 })
 
+describe('which numbers an estimate was asked with', () => {
+  it("keeps an answer's variant, from the server and from this device", () => {
+    expect(toAttempt(row(1, { variant: 'b' }))?.variant).toBe('b')
+    // The item's own numbers save no variant at all.
+    expect(toAttempt(row(2))).not.toHaveProperty('variant')
+    const answer = eventRow({
+      type: 'answer',
+      correct: true,
+      data: { number: 182.5, variant: 'b' },
+    })
+    expect(localAttempt(answer)?.variant).toBe('b')
+  })
+})
+
 describe('localAttempt', () => {
   it("reads which tests failed from the event's data", () => {
     const row = eventRow({

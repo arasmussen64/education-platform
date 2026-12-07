@@ -1,6 +1,6 @@
 id: est-card-30-apr
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A credit card charges 30% APR, compounded monthly (12 times a year). If nothing is paid for a year, by what percentage does the balance grow? Within 0.1 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The card charges 30% ÷ 12 = 2.5% a month. Twelve months of that multiply: 1.025 to the power 12 is 1.3449, so the balance grows by 34.49% in a year, not 30%. The gap between the APR and the effective rate widens as the rate rises: at 24% it's under 3 points, at 30% it's nearly 4.5.
 skills: [effective-rate]
+variants:
+  - id: b
+    prompt: |
+      A store card charges 24% APR, compounded monthly (12 times a year). If nothing is paid for a year, by what percentage does the balance grow? Within 0.1 of a percentage point.
+    given: { apr: 24, per_year: 12 }
+    answer: 26.82
+    mistakes:
+      - id: the-apr
+        value: 24
+        why: "That's the APR, the rate as stated. Each month's 2% is charged on the last month's interest too, so a year adds more."
+      - id: one-month
+        value: 2
+        why: "That's what one month adds, 24% ÷ 12. A year is twelve of those months, each growing the balance the last one left."
+    explanation: |
+      The card charges 24% ÷ 12 = 2% a month. Twelve months of that multiply: 1.02 to the power 12 is 1.2682, so the balance grows by 26.82% in a year, not 24%. The gap between the APR and the effective rate widens as the rate rises: at 18% it's about 1.6 points, at 24% it's about 2.8.
+  - id: c
+    prompt: |
+      A bank's credit card charges 18% APR, compounded monthly (12 times a year). If nothing is paid for a year, by what percentage does the balance grow? Within 0.1 of a percentage point.
+    given: { apr: 18, per_year: 12 }
+    answer: 19.56
+    mistakes:
+      - id: the-apr
+        value: 18
+        why: "That's the APR, the rate as stated. Each month's 1.5% is charged on the last month's interest too, so a year adds more."
+      - id: one-month
+        value: 1.5
+        why: "That's what one month adds, 18% ÷ 12. A year is twelve of those months, each growing the balance the last one left."
+    explanation: |
+      The card charges 18% ÷ 12 = 1.5% a month. Twelve months of that multiply: 1.015 to the power 12 is 1.1956, so the balance grows by 19.56% in a year, not 18%. The gap between the APR and the effective rate widens as the rate rises: at 12% it's under 0.7 of a point, at 18% it's nearly 1.6.

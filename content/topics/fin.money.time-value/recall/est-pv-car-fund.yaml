@@ -1,6 +1,6 @@
 id: est-pv-car-fund
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   You'll need $15,000 for a car in 3 years. An account pays 4% a year, compounded once a year. How much must you put in today to have exactly that? Within 1%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   Present value divides by the growth it undoes: 15,000 / 1.04 ** 3 = 15,000 / 1.124864 = $13,334.95. Check it forwards: 13,334.95 × 1.04 ** 3 = 15,000.
 skills: [discount]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      You'll need $24,000 for a deposit on a flat in 4 years. An account pays 5% a year, compounded once a year. How much must you put in today to have exactly that? Within 1%.
+    given: { future: 24000, rate: 5, years: 4 }
+    answer: 19744.86
+    mistakes:
+      - id: minus-simple
+        value: 19200
+        why: "That takes 5% of $24,000 off for each year. Discounting divides by 1.05 once per year, which takes off a little less."
+      - id: grown
+        value: 29172.15
+        why: "That grows the $24,000 for 4 more years. To find what to put in today, go back in time: divide by 1.05 ** 4."
+    explanation: |
+      Present value divides by the growth it undoes: 24,000 / 1.05 ** 4 = 24,000 / 1.21550625 = $19,744.86. Check it forwards: 19,744.86 × 1.05 ** 4 = 24,000.
+  - id: c
+    prompt: |
+      You'll need $12,000 for a year of study abroad in 5 years. An account pays 3% a year, compounded once a year. How much must you put in today to have exactly that? Within 1%.
+    given: { future: 12000, rate: 3, years: 5 }
+    answer: 10351.31
+    mistakes:
+      - id: minus-simple
+        value: 10200
+        why: "That takes 3% of $12,000 off for each year. Discounting divides by 1.03 once per year, which takes off a little less."
+      - id: grown
+        value: 13911.29
+        why: "That grows the $12,000 for 5 more years. To find what to put in today, go back in time: divide by 1.03 ** 5."
+    explanation: |
+      Present value divides by the growth it undoes: 12,000 / 1.03 ** 5 = 12,000 / 1.1592740743 = $10,351.31. Check it forwards: 10,351.31 × 1.03 ** 5 = 12,000.

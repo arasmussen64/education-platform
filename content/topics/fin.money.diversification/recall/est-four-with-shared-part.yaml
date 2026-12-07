@@ -1,6 +1,6 @@
 id: est-four-with-shared-part
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   You hold 4 funds in equal amounts. Each has a volatility of 20% a year and every pair has a correlation of 0.2. The portfolio's variance is vol² × (corr + (1 - corr) / n). What is the portfolio's volatility, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   0.2 + 0.8 / 4 = 0.4, and 20² × 0.4 = 160, so the volatility is √160 ≈ 12.65%. Uncorrelated funds would have given 10%. Of what's left, most is the shared part: with a hundred funds it would still be 20% × √(0.2 + 0.8 / 100) ≈ 9.1%, and with any number at all never below 20% × √0.2 ≈ 8.9%.
 skills: [diversify]
+variants:
+  - id: b
+    prompt: |
+      You hold 5 shares in equal amounts. Each has a volatility of 30% a year and every pair has a correlation of 0.3. The portfolio's variance is vol² × (corr + (1 - corr) / n). What is the portfolio's volatility, in percent? Within 2%.
+    given: { n: 5, vol: 30, corr: 0.3 }
+    answer: 19.9
+    mistakes:
+      - id: ignored-correlation
+        value: 13.42
+        why: "That's the answer for uncorrelated shares. A correlation of 0.3 adds a shared part that doesn't average away."
+      - id: forgot-the-root
+        value: 396
+        why: "That's the variance, in percent squared. The volatility is its square root."
+    explanation: |
+      0.3 + 0.7 / 5 = 0.44, and 30² × 0.44 = 396, so the volatility is √396 ≈ 19.90%. Uncorrelated shares would have given about 13.42%. Of what's left, most is the shared part: with a hundred shares it would still be 30% × √(0.3 + 0.7 / 100) ≈ 16.6%, and with any number at all never below 30% × √0.3 ≈ 16.4%.
+  - id: c
+    prompt: |
+      You hold 10 property trusts in equal amounts. Each has a volatility of 20% a year and every pair has a correlation of 0.15. The portfolio's variance is vol² × (corr + (1 - corr) / n). What is the portfolio's volatility, in percent? Within 2%.
+    given: { n: 10, vol: 20, corr: 0.15 }
+    answer: 9.7
+    mistakes:
+      - id: ignored-correlation
+        value: 6.32
+        why: "That's the answer for uncorrelated property trusts. A correlation of 0.15 adds a shared part that doesn't average away."
+      - id: forgot-the-root
+        value: 94
+        why: "That's the variance, in percent squared. The volatility is its square root."
+    explanation: |
+      0.15 + 0.85 / 10 = 0.235, and 20² × 0.235 = 94, so the volatility is √94 ≈ 9.70%. Uncorrelated property trusts would have given about 6.32%. Of what's left, most is the shared part: with a hundred property trusts it would still be 20% × √(0.15 + 0.85 / 100) ≈ 8.0%, and with any number at all never below 20% × √0.15 ≈ 7.7%.
