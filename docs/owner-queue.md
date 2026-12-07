@@ -12,12 +12,12 @@ The short list of things only the owner can do or decide. It replaces the "Decis
 
 ## Open
 
-### The build is paused
+### Accept ADR-0018's fourth amendment
 
-You said on 2026-11-23: "After module 4 is done then stop building for the time being." Module 4 is done (2026-11-24). Nothing new is built until you say so.
+From Module 4: a lab base may start from another base; checks may make people and devices at a lab's identity provider; the module's pinned downloads. It is Proposed, and Module 4 is built on it.
 
-- **To resume:** say "resume" (or name what to build). The plan's next step is the cloud track's Module 5, distributed systems for architects, designed first as Modules 3 and 4 were.
-- **Also waiting on you, from Module 4:** ADR-0018's fourth amendment (a lab base may start from another base; checks may make people and devices at a lab's identity provider; the module's pinned downloads) is Proposed. Say "accept it" or what to change.
+- **Step:** say "accept it" or what to change.
+- **Holds up:** nothing.
 
 ### 0. Optional: remove old lab images from Docker
 
@@ -147,6 +147,8 @@ Cloud Module 1, hardened after the audit (#209, #223 to #227, #233):
 
 ## Answered
 
+- **2026-12-06, the build resumes, on the review's list.** You asked for a review ("what would make it top tier"), then said: "Start building all of these." The list and its order are in [plans/top-tier](plans/top-tier/README.md); cloud Module 5 waits behind it unless you say otherwise.
+- **2026-12-06, the paused database.** Supabase had paused the live project for being unused (free projects are paused after about a week). You restored it, and chose to restore it by hand when it happens again rather than have a scheduled job touch the live database each week: "I'll restore by hand." The app now says when it can't reach the server, and [setup.md](setup.md) has the steps.
 - **2026-11-22, the erase-history migration.** "push it": a dry run of `npx supabase db push --remote` listed exactly `20261122200000_erase_my_history.sql`; it was applied, and a second dry run reports the live database up to date. "Start everything over" on the live site now deletes your history for good ([ADR-0029](decisions/0029-starting-a-track-over.md), second amendment). It can't be undone: "Download my data" first if you want a copy.
 - **2026-11-21, the three migrations and ADR-0029.** "push it. accept 0029": `20261109220000_placement_events.sql`, `20261111164541_raise_event_data_limit.sql` and `20261121230000_track_reset_events.sql` were applied to the live database (a dry run first listed exactly those three; afterwards it reports the database up to date). Placement results, long programs' Runs and Checks, and starting a track over are now saved on the live site, and events the server refused before are sent again by the browser within 12 hours. [ADR-0029](decisions/0029-starting-a-track-over.md), starting a track over, is _Accepted_.
 - **2026-11-10, pace and direction.** "I'm going to just go at my own pace and bounce around from track to track so your job is to just build. Let's focus the build on the cloud track until it's completely finished and then start working on the ML track again." Content is no longer held to one module ahead of your learning; the build order is the cloud track to its end, then ML from Module 9.

@@ -41,6 +41,8 @@ Docker Desktop uses a few GB of memory while it's running, so quit it when you'r
 
 This project is for real learning only. Development uses the local copy in Docker.
 
+**If the live site says "Can't reach the server".** Supabase pauses a Free project after about a week in which nobody used it, and the project's address then stops existing. Nothing is lost. Open the [Supabase dashboard](https://supabase.com/dashboard), choose the project, press **Restore**, and wait a few minutes; then press "Try again" on the site. This first happened on 2026-12-06. The owner chose to restore by hand rather than run a weekly job against the live database.
+
 **Link it to the repo (one time).** In a terminal in the repository folder:
 
 1. Run `npx supabase login`. It opens your browser to approve the CLI.

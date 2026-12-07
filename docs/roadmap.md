@@ -2,9 +2,9 @@
 
 ## Where the project stands
 
-_Last updated 2026-11-24._ This is the one place the project's status is written down. Other documents link here instead of repeating it.
+_Last updated 2026-12-06._ This is the one place the project's status is written down. Other documents link here instead of repeating it.
 
-**Current phase: Phases 1 and 2 are built (2026-11-09 and 2026-11-10). Phase 3's content is under way. Finance and Markets Module 1 was written on 2026-11-17, and the Cloud Solutions Architect track's Modules 1 to 4 are built (Module 4 on 2026-11-24). The build is paused at the owner's request ("After module 4 is done then stop building for the time being", 2026-11-23) until they say to resume.**
+**Current phase: Phases 1 and 2 are built (2026-11-09 and 2026-11-10). Phase 3's content is under way. Finance and Markets Module 1 was written on 2026-11-17, and the Cloud Solutions Architect track's Modules 1 to 4 are built (Module 4 on 2026-11-24). The build paused there at the owner's request (2026-11-23) and resumed on 2026-12-06 on a different list: the owner asked what would make the app top tier, and then for all of it to be built. The list and its order are in [the top-tier plan](plans/top-tier/README.md); cloud Module 5 waits behind it.**
 
 **Content.** 165 topics are `ready`, meaning written, machine-checked and shown to learners. Another 334 are outlines: a title, a summary and prerequisites, shown on the map with nothing to learn yet.
 
