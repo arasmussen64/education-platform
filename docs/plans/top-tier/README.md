@@ -11,10 +11,10 @@ This is the list, in the order it's being built, one pull request an item or a s
 | #   | Item                                                             | Size   | Status |
 | --- | ---------------------------------------------------------------- | ------ | ------ |
 | 1   | Say so when the server can't be reached                          | S      | Done   |
-| 2   | Figures in lessons, then the first interactive widgets           | M to L | Begun  |
-| 3   | Questions whose numbers change, starting with estimate questions | M      | Begun  |
-| 4   | Proofs that give less away                                       | S to M | Begun  |
-| 5   | Feedback from the known-wrong solutions                          | M      | Begun  |
+| 2   | Figures in lessons, then the first interactive widgets           | M to L | Done: 33 lessons have one; more can follow |
+| 3   | Questions whose numbers change, starting with estimate questions | M      | Done for estimates (358 of 424); other question kinds not begun |
+| 4   | Proofs that give less away                                       | S to M | Done: every build audited |
+| 5   | Feedback from the known-wrong solutions                          | M      | Done for Python, finance and ML; labs can't have it |
 | 6   | Load the history once and keep it; load content a topic at a time | M     | Done   |
 | 7   | Error reporting, and an "am I remembering?" page                 | M      | Done   |
 | 8   | Security headers                                                 | S      | Done   |
@@ -28,11 +28,13 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 16  | The Python and ML lessons brought up to the cloud lessons        | M to L | Done   |
 | 17  | A map that is a picture                                          | M      | Done   |
 | 18  | Cloud topics split into shorter ones                             | L      | Done another way: reviews go by skill; the topics are not split |
-| 19  | A portfolio project a track                                      | L      | Begun  |
+| 19  | A portfolio project a track                                      | L      | Done for Python, ML and finance; cloud's is Capstone 1, after Module 15 |
 
 Item 9's last part, stopping a runaway program without loading Python again, is built and tested but not switched on: the two response headers it needs would block lesson videos in Firefox. The [devlog](../../devlog.md) entry for item 9 has what was found and what would change it.
 
-Item 19 has its first project: Python Foundations ends in a capstone, `py.capstone`, a command-line tool built in four stages with a brief for taking it further ([the track's spec](../../specs/python-foundations.md#the-capstone-hikelog)). The other tracks' projects are to come.
+Item 19 has its first project: Python Foundations ends in a capstone, `py.capstone`, a command-line tool built in four stages with a brief for taking it further ([the track's spec](../../specs/python-foundations.md#the-capstone-hikelog)). Machine Learning Foundations has `ml.capstone`, "frostwatch", after Module 8, and Finance and Markets has `fin.m1.project`, "fundcheck", after Module 1 (both 2026-12-07). The cloud track has none yet: its first capstone is specified after Module 15 and needs real cloud accounts, and Modules 1 to 4 are written.
+
+The content halves of items 2, 3, 4, 5 and 19 were finished on 2026-12-07 (#412 to #428); what each left undone is in the [devlog](../../devlog.md) entry "the content batches of the top-tier plan".
 
 Not on the list, on purpose: grading on the server and a per-learner AI limit. They matter only once the site has more than one learner.
 

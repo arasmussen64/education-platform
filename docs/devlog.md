@@ -2,6 +2,97 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, the content batches of the top-tier plan
+
+The owner, back at the laptop: "continue", after saying earlier that day "When I get back I'll have you execute all of those changes you listed". The list was the content halves of items 2, 3, 4, 5 and 19 of [the top-tier plan](plans/top-tier/README.md): figures in 3 lessons, other numbers for 90 of 411 estimates, about 70 ML builds and 67 cloud labs unaudited, "a common slip" on 2 exercises, and a portfolio project for Python only.
+
+**How it was built.** Sixteen builders (agents), each in its own copy of the repository with a list of the files it could touch, so no two edited the same file. Each opened a pull request and stopped; the coordinator read each report, looked at the pictures, tested what a builder said it hadn't, and merged only when every check on the newest commit had passed. Seventeen pull requests, #412 to #428. None of them touched the changelog or this devlog, which is why none conflicted there: this entry is written from their descriptions.
+
+### Item 2, figures: 33 lessons have one (was 3)
+
+- **Four to try** (#418), each with its sums in a file of its own and tests: `subnet-explorer` in `csa.net.cidr` (a prefix from /8 to /30, the 32 bits split into network and host parts, the block, mask and usable addresses in words), `vector-projection` in `ml.la.vectors` (drag either arrow or use sliders; the shadow and the dot product), `gradient-descent` in `ml.calc.descent-in-many-dimensions` (the lesson's bowl; a rate, Step, 20 steps, Reset), `packet-path` in `csa.net.layers` (five stops; the frame's addresses change, the IP addresses don't, the TTL falls).
+- **Fourteen drawings in Python and ML lessons** (#426): `slice-boundaries`, `alias-and-copy`, `call-stack`, `grid-index`, `elif-chain`; `matrix-columns`, `array-axes`, `sigmoid-slope`, `chain-rule-passes`, `normal-curve`, `neuron`, `binary-search-halving`, `heap-in-a-list`, `overfitting-curves`.
+- **Twelve drawings in cloud and finance lessons** (#427): `tcp-conversation`, `nat-there-and-back`, `dns-lookup`, `ipsec-tunnel-packet`, `permission-bits`, `hypervisor-types`, `certificate-chain`, `oidc-code-flow`, `container-on-the-kernel`; `discounting-timeline`, `drawdown`, `order-book`.
+- Each lesson gained one `<Figure>` line and no other words. Each drawing is held to its lesson's names and numbers by a test.
+
+**Checked.** Each builder looked at its figures in a headless Chrome of its own at a true 390 px viewport, in light and dark. The coordinator looked at the screenshots of 17 of the 30 and worked through the ones with arithmetic or a protocol in them: the /27 block, the projection's numbers, the neuron's sums, the binary search's four rounds, the heap's child indexes, the TCP sequence and acknowledgement numbers, the OIDC steps.
+
+### Item 3, other numbers: 358 of 424 estimates have three sets (was 90 of 411)
+
+Two more sets each for 255 cloud estimates: Modules 1 and 2, 69 of 87 (#420); Module 3, 47 of 54 and 56 of 59 (#415, #419); Module 4, 83 of 83 (#417). The method was the finance track's: a template for each item that must give the item's own text back word for word from its own numbers, a refusal of any set that breaks what the question tests, and a second script, sharing nothing with the first, that works every answer and mistake again. Every network address in a variant was built with Python's `ipaddress`, never typed.
+
+**Left, 28,** in three kinds:
+
+- _The numbers are facts_ (14): Linux's signal numbers (5), a provider's table rows (5), Microsoft's BFD figures (2), Linux's keepalive defaults and retry ceiling (2).
+- _The working is written for one case_ (10): its working holds plain numbers and no given, so other numbers give the same answer, or its mistakes only make sense from one starting value. `est-binary-octet`, `est-prefix-from-mask`, the two `est-smallest-prefix` items, `est-groups-in-colons`, `est-resolver-cap`, and four `umask` and `chmod` items. These can be rescued by rewriting the base item's working around its givens.
+- _The answer is a fixed minimum or timer_ (4): three Windows licence minimums and TIME-WAIT's 60 seconds.
+
+### Item 4, proofs that give less away: every build audited
+
+| Where | Builds | Changed | Pull request |
+| --- | --- | --- | --- |
+| ML Modules 1, 2, 4, 5 | 40 | 30 | #421 |
+| ML Modules 6, 7, 8 | 30 | 28 | #414 |
+| Cloud Modules 1 and 2 (labs) | 30 | 12 | #424 |
+| Cloud Modules 3 and 4 (labs) | 37 | 14 | #425 |
+
+- _ML._ Formulas and recipes the lessons teach are out of the prompts; what a function takes and returns, examples, comparison budgets and every convention a test depends on stay. Test descriptions in 34 test files now name the input tried and nothing more. Fourteen new quick questions (13 estimates with two variants each, and one typed) have the learner produce a formula in practice before its build asks for it. Three checkpoint objectives that listed their debug's bugs (Checkpoints 4, 5 and 6) no longer do.
+- _Things the audit added, because a fair spec needed them:_ three bootstrap builds now say to draw each resample with one call of `rng.choice` (their printed numbers always depended on it; the coordinator ran both ways of calling it and they draw the same numbers); `Sequential` "keeps the list as `layers`"; a fresh `Dropout` starts in training mode.
+- _Cloud labs, words only._ A build lab's check descriptions are on the page before the first attempt, so they are part of the prompt. Prompts no longer name the command, flag or directive the lab proves; descriptions say what must be true. No check, seed, solution or wrong fix changed. A check is known by its id, not its words (`result_json` in `tools/labcheck.py`, `parseLabResult` in `web/src/labs/result.ts`), so rewording breaks no saved result; the `rev` bump means a result made at the old wording is refused with the usual message.
+
+### Item 5, "a common slip": every practice exercise of three tracks
+
+419 new explanations in 195 exercises: Finance and Markets 58 in 20 (#412), Python Foundations 120 in 61 (#413), Machine Learning Foundations 241 in 114 (#416). With the first seven, 426. Each sentence is worded to be true of any program that fails the same way, not only of the wrong solution beside it. All match in the browser's Python as well as CPython, NumPy messages included.
+
+**Left, 8:** a message holding a random list or a measured time (2), a result that depends on files an earlier Check left behind (1), a wrong solution that changes a line the learner is given (1), an error whose line number a learner's layout wouldn't share (1), and three that fail exactly as another does, where one sentence covers both.
+
+Cloud labs have none and can't: the match is made on a Python Check's result, and a lab is checked on the learner's machine.
+
+### Item 19, portfolio projects: three tracks of four
+
+- **`ml.capstone`, frostwatch** (#423), after Module 8: a frost warning for a market garden, about six and a half hours, 13 exercises, 131 known-wrong solutions. It draws on Modules 2 to 8, and its verdict can be "not established".
+- **`fin.m1.project`, fundcheck** (#422), after Module 1: the fact sheet a fund's advert leaves out, about five and a half hours, 12 exercises, 87 known-wrong solutions.
+- Both met what hikelog met: outputs captured from running the code, every wrong solution failing for the reason in its name, a second correct solution written another way passing each build, the stages joining, 0% to 9% of the time limit in the browser's Python, the page seen in a real browser at 390 px, and a fresh reviewer solving parts from the prompts alone.
+- The app calls a project whose id ends in `.project` a "Project" (#428), so the finance one isn't taken for the plan's Capstone 1.
+
+### Also fixed
+
+- `ServerNotice`'s "comes back online" test failed once on CI (#415's first run). It sent the browser's event before the notice's effect was listening. The test now lets the effect run first (#428); the app is unchanged.
+- Six slips in existing questions, found by the variant templates: see the changelog.
+
+**Author notes:**
+
+- _Builders didn't write the changelog or devlog._ Every pull request used to conflict there; this time none did. The price is that those two files trail the merges by a few hours.
+- _One merge conflict:_ both projects edited the same paragraph of `content/README.md`. Both notes were kept.
+- _A red check was read before it was rerun._ #415's Web app job failed on the test above, which reads no estimate; only the failed job was rerun, and the test was then fixed.
+- _"Facts stay, choices change"_ was each variant builder's rule: a header size, a port count or a provider's default is the same in every set, and where a variant's number isn't the provider's, its words say "a team set it to".
+- _Three vendor facts are new in variants,_ read on the vendors' pages on 2026-12-07: AWS's /80 IPv6 prefix delegation, AWS VPC IPv6 blocks of /44 to /60, Azure NAT gateway's idle timeout of 4 to 120 minutes.
+- _A named method is a spec, not a recipe:_ "by insertion sort", "by naive Bayes", "bottom-up, so that `fib(500)` works", as "price-time priority" was on 2026-12-06.
+- _Fourteen figures, not twelve, in the Python and ML batch;_ `elif-chain` and `grid-index` are the two the builder would drop first.
+- _A figure's caption wasn't counted into any lesson's time._ Each is 25 to 45 words.
+- _The finance project's data comes from functions in its prompts,_ because the finance track's prerequisites stop before files.
+- _Decided for the owner_ ([owner queue](owner-queue.md)): the finance project now and its Capstone 1 unchanged; no cloud project until Capstone 1; the ML project after Module 8; and the three places where a build now asks most from memory.
+
+**Not verified, plainly:**
+
+- No lab was run in a container in this session (Docker Desktop wasn't running). The two cloud audits changed words only, and CI's Labs job passed on both.
+- Thirteen of the thirty new figures were seen only by their builder. All were seen in a test frame, not inside their lesson pages.
+- The Python and ML drawings builder read eleven lessons in full, parts of seven and the headings of seven; the rest it passed over by title.
+- Three access-policy variants (`est-decide-six`, `-seven`, `-eight`) add rows that were reasoned by hand, not run through Cedar. The coordinator read one; the added row is a plain permit.
+- Variants that say "a team set it to" for AWS load-balancer health checks rest on the lesson and memory of the allowed ranges, not a fresh read of AWS's page. Whether real `ss` rounds or truncates its `send` rate wasn't checked.
+- The two briefs' setup commands weren't run on a clean machine, and Alpha Vantage's free key wasn't tried.
+- Nothing was checked signed in, on a real phone, with a real screen reader, or in Firefox or Safari.
+
+**What's next.**
+
+1. _Two lab checks that look beatable,_ found by reading and not yet tried (they need Docker): `csa.linux.storage/build-full-disk` only asks whether the log shipper is running at the end, so restarting it would seem to pass though the prompt forbids it; `csa.linux.net-tools/build-shop-firewall` tries replies on one port, so a rule naming that port in place of connection tracking may pass. Each wants a check and a known-wrong fix. (`csa.linux.memory/build-contain-the-leak` asks for -900 and accepts -500; that is lenient, not a hole.)
+2. _The ten estimates whose working is written for one case:_ rewrite the working around the givens, then add variants.
+3. _Nine ML builds whose "then print" part reruns the lesson's worked example_ (Chain rule, Descent in many dimensions, Optimizers, Backpropagation, Distributions, Expectation and variance, Maximum likelihood, Entropy, Evaluating models), and two labs close to a practice lab (`csa.linux.boot`, `csa.sec.crypto`): a new story each.
+4. _Lesson recaps and one explain prompt still state formulas the builds now withhold,_ and six cloud builds carry `hints:` that are never shown.
+5. _More figures:_ a TLS handshake, BGP's path choice, a load balancer's pool, Kerberos, annuities, diversification; and the three oldest figures draw their notes small on a phone.
+6. _Item 3's second half:_ predict-the-output questions and code tests with numbers that change.
+7. Then the build order as it stood: cloud Module 5.
+
 ## 2026-12-07, the owner accepts the proposed rules
 
 The owner: "I merged 401 and my answer is yes for the proposed rules." Nine statuses changed from Proposed to Accepted: ADR-0032 (figures), and amendments to ADR-0009 (reviews by skill), ADR-0012 (the capstone), ADR-0018 (Module 4's lab bases), ADR-0023 (Python from the site), ADR-0024 (two: variants, and "Another one") and ADR-0025 (two: honest times, one question at a time). The real-browser test now runs in CI (#401), so item 14 of the top-tier plan is whole. Docs only; nothing in the app changed.
