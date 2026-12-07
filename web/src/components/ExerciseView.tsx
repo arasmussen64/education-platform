@@ -192,6 +192,8 @@ function CodingExercise({
         tests={exercise.tests}
         packages={packages}
         hiddenTests={stage.hiddenTests}
+        // Only where hints are allowed: naming the mistake is help.
+        knownSlips={allowHints ? exercise.feedback : undefined}
         timeLimitMs={exercise.time_limit_ms}
         onRun={(outcome, ran) =>
           onActivity?.({ kind: 'run', code: ran, outcome })

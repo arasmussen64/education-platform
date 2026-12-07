@@ -14,7 +14,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 2   | Figures in lessons, then the first interactive widgets           | M to L | Begun  |
 | 3   | Questions whose numbers change, starting with estimate questions | M      |        |
 | 4   | Proofs that give less away                                       | S to M |        |
-| 5   | Feedback from the known-wrong solutions                          | M      |        |
+| 5   | Feedback from the known-wrong solutions                          | M      | Begun  |
 | 6   | Load the history once and keep it; load content a topic at a time | M     |        |
 | 7   | Error reporting, and an "am I remembering?" page                 | M      |        |
 | 8   | Security headers                                                 | S      | Done   |

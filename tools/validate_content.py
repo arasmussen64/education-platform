@@ -71,6 +71,7 @@ import mcq_lengths
 import parsons_orders
 import reading_html
 import typed_answers
+import wrong_feedback
 import yaml
 from content_model import (
     FOLLOW_UP_STAGES,
@@ -867,6 +868,61 @@ def run_harness(command: str, files: dict[str, str], *extra: str) -> dict[str, A
     return json.loads(completed.stdout)
 
 
+def check_wrong_feedback(
+    folder: Path,
+    exercise: Exercise,
+    failures: dict[str, dict[str, Any]],
+    report: Report,
+) -> None:
+    """wrong/feedback.yaml (tools/wrong_feedback.py): what the page says when
+    a learner's Check fails the way a known-wrong solution's does. Each entry
+    names a wrong solution, its fingerprint is what that solution gives now,
+    and no two share one, or the page couldn't tell which mistake it was."""
+    path = folder / "wrong" / "feedback.yaml"
+    if not path.exists():
+        return
+    if exercise.stage in STAGES_WITH_HIDDEN_TESTS:
+        report.add(
+            path,
+            f"a {exercise.stage} exercise is a proof with hidden tests, where "
+            "naming the mistake would be help; only practice exercises have "
+            "feedback",
+        )
+        return
+    try:
+        entries = wrong_feedback.load(path).root
+    except (ValidationError, yaml.YAMLError) as exc:
+        report.add(path, f"can't be read: {exc}")
+        return
+    first_with: dict[str, str] = {}
+    for name, entry in entries.items():
+        if name not in failures:
+            report.add(path, f"{name!r}: there's no failing wrong/{name}.py")
+            continue
+        count = len(entry.why.split())
+        if count > wrong_feedback.WHY_WORDS_MAX:
+            report.add(
+                path,
+                f"{name!r}: its why has {count} words; keep it to "
+                f"{wrong_feedback.WHY_WORDS_MAX}",
+            )
+        now = wrong_feedback.fingerprint(failures[name])
+        if entry.fingerprint != now:
+            report.add(
+                path,
+                f"{name!r}: its fingerprint is {entry.fingerprint or 'missing'}, "
+                f"but wrong/{name}.py now gives {now}; run "
+                "tools/wrong_feedback.py for this topic",
+            )
+        if now in first_with:
+            report.add(
+                path,
+                f"{first_with[now]!r} and {name!r} fail in exactly the same way, "
+                "so the page can't tell which mistake a learner made; keep one",
+            )
+        first_with.setdefault(now, name)
+
+
 def all_pass(report: dict[str, Any]) -> bool:
     return (
         report["status"] == "ok"
@@ -1033,10 +1089,15 @@ def check_exercise(
         if result is not None and all_pass(result):
             report.add(starter, "the starter must fail the tests, but it passes")
 
+    # How each known-wrong solution fails, for wrong/feedback.yaml below.
+    failures: dict[str, dict[str, Any]] = {}
     for wrong in sorted(folder.glob("wrong/*.py")):
         result = check_file(wrong)
         if result is not None and all_pass(result):
             report.add(wrong, "a known-wrong solution must fail a test, but it passes")
+        elif result is not None:
+            failures[wrong.stem] = result
+    check_wrong_feedback(folder, exercise, failures, report)
 
     if exercise.stage in STAGES_WITH_HIDDEN_TESTS:
         # The page hides why a hidden test failed, but shows a crash, which

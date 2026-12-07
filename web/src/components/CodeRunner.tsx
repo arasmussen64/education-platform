@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import type { WrongFeedback } from '../content/types.ts'
 import type { DraftKey } from '../drafts/drafts.ts'
 import { useDraft } from '../drafts/useDraft.ts'
 import { DEFAULT_TIME_LIMIT_MS } from '../python/constants.ts'
+import { fingerprintOf } from '../python/fingerprint.ts'
 import type {
   CheckReport,
   TestOutcome,
@@ -16,6 +18,7 @@ import {
   type TraceOutcome,
 } from '../python/runner.ts'
 import { CodeEditor } from './CodeEditor.tsx'
+import { Markdown } from './Markdown.tsx'
 import { StepThrough } from './StepThrough.tsx'
 import { BUTTON, CODE_BOX, SECONDARY_BUTTON } from './styles.ts'
 
@@ -36,6 +39,12 @@ type Props = {
   tests?: string
   /** Hidden tests show what they check, but not why they failed (v1 spec, F4). */
   hiddenTests?: boolean
+  /**
+   * The exercise's known mistakes: when a Check fails exactly as one of
+   * them does, the page says what that mistake is. Left out where help is
+   * off (proofs, reviews).
+   */
+  knownSlips?: WrongFeedback[]
   /** Tests pass a fake here; the app uses the shared runner. */
   runner?: Runner
   /** Called after each press of Run, with the code and its result. */
@@ -105,6 +114,7 @@ export function CodeRunner({
   draft: draftKey,
   tests,
   hiddenTests = false,
+  knownSlips = [],
   runner,
   onRun,
   onCheck,
@@ -295,6 +305,7 @@ export function CodeRunner({
             outcome={shown.outcome}
             hidden={hiddenTests}
             timeLimitMs={timeLimitMs}
+            knownSlips={hiddenTests ? [] : knownSlips}
           />
         )}
         {shown.kind === 'trace' && (
@@ -452,10 +463,12 @@ function CheckResult({
   outcome,
   hidden,
   timeLimitMs,
+  knownSlips,
 }: {
   outcome: CheckOutcome
   hidden: boolean
   timeLimitMs: number
+  knownSlips: WrongFeedback[]
 }) {
   if (outcome.kind === 'timeout') {
     return <Notice tone="warning">{timeoutMessage(timeLimitMs)}</Notice>
@@ -471,6 +484,12 @@ function CheckResult({
   if (report.status === 'error') {
     return <Notice tone="error">{report.message}</Notice>
   }
+  // A result that fails exactly as a known-wrong solution's does is that
+  // mistake, near enough to say so. Nothing is looked up for a pass.
+  const slip =
+    knownSlips.length > 0 && report.passed < report.total
+      ? knownSlips.find((each) => each.fingerprint === fingerprintOf(report))
+      : undefined
   return (
     <section aria-label="Check results" className="space-y-2">
       <p className="font-medium">{checkSummary(report)}</p>
@@ -479,6 +498,14 @@ function CheckResult({
           <TestRow key={result.name} result={result} hidden={hidden} />
         ))}
       </ul>
+      {slip && (
+        <div className="rounded-lg border-l-4 border-muted bg-sunken p-3">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+            A common slip
+          </p>
+          <Markdown>{slip.why}</Markdown>
+        </div>
+      )}
     </section>
   )
 }

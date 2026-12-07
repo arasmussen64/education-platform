@@ -2,6 +2,34 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 5: what went wrong, from the known-wrong solutions
+
+**The gap.** When a learner's code failed a practice exercise, the page said which tests failed and what they expected. Every exercise also has known-wrong solutions (`wrong/simple-interest.py`, `wrong/a-row-short.py`): 1,567 of them, each a named mistake, read only by the validator.
+
+**What changed.** An exercise may add `wrong/feedback.yaml`: for a wrong solution, a `why` (what went wrong, without the fix) and a `fingerprint`.
+
+- **The fingerprint** is a 14-digit code worked out from a Check's result: every test's name, whether it passed, and its message. Two programs that fail in exactly the same way get the same code. `tools/wrong_feedback.py <topic>` runs each wrong solution and writes its code into the file.
+- **The app** (`web/src/python/fingerprint.ts`) works out the same code from the learner's result. When it matches one in the file, the results end with "A common slip" and the `why` (`CodeRunner`). The wrong solutions themselves never reach the browser; only the codes and the sentences do.
+- **Only in practice.** Never under hidden tests (a build or a review of code) and never where hints are off (proofs, reviews): naming the mistake is help. The validator refuses a feedback file on a proof exercise.
+- **The validator** checks that each entry names a wrong solution that fails, that its fingerprint is what that solution gives now (so a changed test can't leave a stale one), that no two entries fail the same way, and that a `why` is at most 60 words.
+- **The first seven:** `fill-growth-table` (a row short, no commas, simple interest, typed in) and `write-doubling-table` (log of the rate, the rule on the decimal, simple-interest doubling) in `fin.money.compounding`.
+
+**Two things the tests caught.**
+
+- _The two Pythons must agree._ The codes are written by the Python on the author's machine and matched in the browser's Python. `content.pyodide.test.ts` now runs each wrong solution that has feedback in the browser's Python and holds it to the code in the file. All seven agree.
+- _A code of digits only is a number to YAML._ About one code in 700 has no letters, and would have been read back as a number and never matched. The tool writes every code in quotes, and an unquoted one is refused.
+
+**Tests.** `fingerprint.test.ts` and `test_wrong_feedback.py` share four examples of the hash, so the JavaScript and the Python can't drift apart; three cases in `CodeRunner.test.tsx` (the slip is named; another failure isn't; never under hidden tests); eight validator cases.
+
+**Author notes:**
+
+- _An exact match only._ A learner whose output differs by one character from the wrong solution's gets no note. A wrong "you did this" misleads, so the rule errs on saying nothing (the same choice as an estimate's mistakes, ADR-0024).
+- _A wrong solution that never ends can't have feedback:_ the app stops it at the time limit and there's no result to match.
+- _The slip isn't saved with the Check event._ The code and the result are already saved, so it can be worked out later.
+- _No ADR:_ it adds an optional file beside files that exist and changes no rule; it's described in content/README.md.
+
+**Next:** feedback for the practice exercises of the rest of the finance track, then Python Foundations, a topic at a time.
+
 ## 2026-12-06, item 8: security headers
 
 **What changed.** `web/public/_headers`, which Cloudflare reads from the built site, sends five headers with every file. The main one is a content security policy (CSP): the list of places a page may load things from. The sign-in session is kept in the browser's storage, where any script on the page could read it, so a script from anywhere unexpected must not run.
