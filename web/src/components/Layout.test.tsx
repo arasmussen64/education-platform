@@ -72,7 +72,7 @@ describe('keyboard focus on a new page', () => {
 
   it('moves to the heading of a page whose code loads first', async () => {
     renderApp('/map')
-    await userEvent.click(screen.getByRole('link', { name: 'Variables' }))
+    await userEvent.click(screen.getByRole('link', { name: /^Variables\./ }))
     expect(await heading('Variables')).toHaveFocus()
   })
 
