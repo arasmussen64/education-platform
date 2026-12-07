@@ -2,6 +2,25 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 18: reviews by skill, and why the topics weren't split
+
+**The finding.** "Cloud topics are about five hours each. One Learned flag and one review card stand for five to ten skills." The plan's item 18 said to split them. Measured: 49 ready cloud topics, 4.5 hours on average, 4 to 6 skills each, review pools of 17 to 31 items.
+
+**Why not split.** A topic's id is in every event a learner saves. Split `csa.net.dns` into five and its history sits under an id that no longer exists; the append-only log can't be rewritten to follow. It would also mean rewriting 49 topics and the outline. And two parts of the complaint are already answered elsewhere: the page shows a long topic in timed parts (ADR-0025), and a missed skill comes back alone (ADR-0011).
+
+**What was actually wrong.** A review asks two items: the two answered longest ago (`chooseReviewItems`). Nothing made them test different skills, or made the next review reach what this one skipped. So "remembered" on a topic's card could rest on two of its six skills.
+
+**What changed** (`web/src/reviews/reviews.ts`, [ADR-0009](decisions/0009-reviews.md), a new amendment, Proposed). The pool is ordered by skill: a skill was last asked when any item testing it was last answered, and an item is as stale as its stalest skill. A session takes the stalest, and each pick prefers an item that adds a skill the session doesn't cover yet. One card a topic, two items, one of them code or a prediction, the ratings: all as before. No stored event changes, and no schedule moves.
+
+**Tests.** `reviews.test.ts` gains four: two different skills in a session; every skill of a three-skill pool within two sessions, the one left out first; the skill that waited longest is asked even when other items were never answered; a pool with one skill still fills the session. The 26 picker and session tests that were there pass unchanged.
+
+**Author notes:**
+
+- _This is a different fix from the one the plan named,_ so the plan's table says so, and it's in the owner queue under "Decided for you" with how to overturn it.
+- _One card per skill would be more exact._ It multiplies the reviews due and changes what Mastered means; the ADR lists it as an alternative to come back to with a year of data.
+- _27 ready topics have a skill no review-pool item tests._ Counted while checking that the rule has something to work with (every one of the 1,485 pool items names a skill). Those skills stay out of reach until each has a pool item: content work, not done here.
+- _Not simulated._ `npm run sim:reviews` measures load, which this doesn't change (same number of items); I didn't write a simulation of how many reviews it takes to reach every skill of the real pools.
+
 ## 2026-12-07, tests that failed at random
 
 **The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.
