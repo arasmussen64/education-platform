@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider, SLOW_SIGN_IN_MS } from '../auth/AuthProvider.tsx'
@@ -90,6 +90,7 @@ describe('ServerNotice', () => {
     await act(async () => {
       window.dispatchEvent(new Event('online'))
     })
-    expect(reload).toHaveBeenCalledOnce()
+    // The reload follows the answer from the server, a moment later.
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
   })
 })

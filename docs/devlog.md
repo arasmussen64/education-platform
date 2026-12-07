@@ -2,6 +2,18 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, tests that failed at random
+
+**The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.
+
+**The cause.** With every test file running at once, a page that reads real content takes longer to draw than the testing library's one-second wait, and the whole test longer than five seconds. Two of the tests also looked for an effect the instant after its cause.
+
+**What changed.** The library's wait is five seconds and a test's limit twenty (`web/src/test/setup.ts`, `vite.config.ts`). A passing test doesn't wait any longer; only a failing one takes longer to say so. The ServerNotice test waits for the reload it expects.
+
+**Author notes:**
+
+- _Not touched: `content.pyodide.test.ts`'s `ml.hw.profiling/write-hot-spots`,_ which an agent saw fail once. It times real Python against the exercise's own limit, so it's a different cause.
+
 ## 2026-12-07, item 3: variants for the finance track's estimates
 
 **What changed.** 84 more estimate questions hold two variants each, the same sum with other numbers ([ADR-0024](decisions/0024-estimate-questions.md), amended 2026-12-06): 168 variants. Content only: no app code and no validator rule changed.
