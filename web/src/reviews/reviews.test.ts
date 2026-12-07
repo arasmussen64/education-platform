@@ -235,6 +235,79 @@ describe('chooseReviewItems', () => {
     expect(third.sort()).toEqual([...first].sort())
   })
 
+  describe('by skill (ADR-0009, amended 2026-12-07)', () => {
+    // A long topic in small: three skills, six questions, two of them
+    // predictions. By item age alone the first two sessions could both be
+    // about skill "a".
+    const base = fakeContent(
+      fakeTopic({
+        review_pool: ['a-1', 'a-2', 'a-3', 'b-1', 'b-2', 'c-1'],
+      }),
+    )
+    const question = (id: string, type: 'mcq' | 'predict_output') => ({
+      ...base.recall[type === 'mcq' ? 'mcq-print' : 'predict-print']!,
+      id,
+      skills: [id.slice(0, 1)],
+    })
+    const long = {
+      ...base,
+      recall: {
+        'a-1': question('a-1', 'predict_output'),
+        'a-2': question('a-2', 'mcq'),
+        'a-3': question('a-3', 'mcq'),
+        'b-1': question('b-1', 'mcq'),
+        'b-2': question('b-2', 'predict_output'),
+        'c-1': question('c-1', 'mcq'),
+      },
+    }
+    const skillsAsked = (items: string[]) =>
+      [...new Set(items.map((id) => id.slice(0, 1)))].sort()
+
+    it('asks about two different skills in one session', () => {
+      expect(skillsAsked(chooseReviewItems(long, []))).toHaveLength(2)
+    })
+
+    it('reaches every skill within two sessions, and the one left out first', () => {
+      const first = chooseReviewItems(long, [])
+      const second = chooseReviewItems(
+        long,
+        first.map((id) => attempt(id, day(1))),
+      )
+      expect(skillsAsked([...first, ...second])).toEqual(['a', 'b', 'c'])
+      const leftOut = ['a', 'b', 'c'].find(
+        (skill) => !skillsAsked(first).includes(skill),
+      )
+      expect(skillsAsked(second)).toContain(leftOut)
+    })
+
+    it('asks the skill that has waited longest, whichever item was asked', () => {
+      // Skills a and b were asked lately, through one item each; c long ago.
+      const attempts = [
+        attempt('c-1', day(1)),
+        attempt('a-1', day(8)),
+        attempt('b-1', day(9)),
+      ]
+      const items = chooseReviewItems(long, attempts)
+      // c has waited longest, though a-2, a-3 and b-2 were never answered.
+      expect(items).toContain('c-1')
+      // And still a prediction among them.
+      expect(items.some((id) => id === 'a-1' || id === 'b-2')).toBe(true)
+    })
+
+    it('still fills the session when every item tests one skill', () => {
+      const oneSkill = {
+        ...long,
+        recall: Object.fromEntries(
+          Object.entries(long.recall).map(([id, item]) => [
+            id,
+            { ...item, skills: ['only'] },
+          ]),
+        ),
+      }
+      expect(chooseReviewItems(oneSkill, [])).toHaveLength(2)
+    })
+  })
+
   it('counts an estimate as worked out, not picked (ADR-0024)', () => {
     // Two quick checks and an estimate answered lately: by age alone the
     // session would be the two quick checks.

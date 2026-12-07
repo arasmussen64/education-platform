@@ -1,13 +1,110 @@
 <Intro>
 
+<Puzzle question="A film site scores films with two numbers: action, then romance. Film A is `[5, 12]`. Film B is `[10, 24]`: the same mix, twice as strong. Film C is `[12, 5]`. By a ruler, A is nearer to C than to B. Which film is most like A?">
+
+B. It has the same balance of action and romance as A; only the strength differs, as if one reviewer scored out of 12 and another out of 24. C is mostly action where A is mostly romance. A ruler measures how far apart two points are, and that mixes up "different taste" with "bigger numbers". What says "the same kind of film" is the direction the numbers point in. This topic measures direction: A and B point exactly the same way, and A and C are about 45 degrees apart.
+
+</Puzzle>
+
 A vector is an arrow: it has a length and a direction. Module 1 built them as lists; now they're arrays, and the two questions this topic answers are the ones every model keeps asking: how long is it, and how much do two of them point the same way? The dot product answers the second, and almost everything called "similarity" in machine learning is a dot product with the lengths divided out.
 
-The main resource is **3Blue1Brown's first chapter** of *Essence of linear algebra*, ten minutes of pictures: a vector as an arrow, as a list of numbers, and why both views are right. Then **chapter 9**, on dot products, which is the one idea here that deserves a picture. Watch for:
+**Length.** Draw `[5, 12]` as an arrow from the origin, the point `[0, 0]`: 5 along and 12 up. Those two legs and the arrow make a right-angled triangle, and Pythagoras's rule gives the arrow's length: square each entry, add the squares, take the square root. The length of a vector is also called its **norm**, and NumPy has it ready:
 
-- **Length** is Pythagoras: the square root of the sum of the squares.
-- **The dot product** adds up the products of matching entries, and comes out as a single number.
-- **Why dividing by the lengths** turns a dot product into a cosine, which is the angle.
-- **Projection** as a shadow: the part of one vector that lies along another.
+```python
+import numpy as np
+
+a = np.array([5.0, 12.0])
+print(np.sqrt(np.sum(a * a)))
+print(np.linalg.norm(a))
+print(a / np.linalg.norm(a))
+```
+
+```
+13.0
+13.0
+[0.38461538 0.92307692]
+```
+
+25 + 144 is 169, and its square root is 13. The same rule works with any number of entries. The last line divides the vector by its own length. The result points the same way and has length 1: a **unit vector**, pure direction with the size taken out.
+
+**The dot product.** Multiply the two vectors' matching entries and add the results. NumPy writes it `v @ w`, and it gives one number, not a vector:
+
+```python
+import numpy as np
+
+a = np.array([5.0, 12.0])
+c = np.array([12.0, 5.0])
+print(a @ c)
+print(a @ a)
+print(a @ np.array([12.0, -5.0]))
+```
+
+```
+120.0
+169.0
+0.0
+```
+
+`a @ c` is 5 × 12 + 12 × 5 = 120. A vector dotted with itself is the sum of its own squares, so `a @ a` is the length squared, 169.
+
+<Check item="predict-dot-and-norm" />
+
+The sign of a dot product says how the two arrows stand to each other. Positive: they point broadly the same way. Negative: broadly opposite ways. **Exactly zero: they are perpendicular**, at a right angle, like `[5, 12]` and `[12, -5]` above (60 − 60 = 0). Perpendicular vectors have nothing in common: moving along one doesn't move you along the other at all. (One exception: the **zero vector**, all zeros, has a dot product of 0 with everything, and no direction.)
+
+**Cosine similarity.** The dot product also grows with the lengths: double a vector and every dot product with it doubles. Divide by both lengths and only the direction is left:
+
+```python
+import numpy as np
+
+
+def cosine(v, w):
+    return (v @ w) / (np.linalg.norm(v) * np.linalg.norm(w))
+
+
+a = np.array([5.0, 12.0])
+b = np.array([10.0, 24.0])
+c = np.array([12.0, 5.0])
+print(cosine(a, b))
+print(round(float(cosine(a, c)), 4))
+print(round(float(np.degrees(np.arccos(cosine(a, c)))), 1))
+```
+
+```
+1.0
+0.7101
+44.8
+```
+
+This number is the **cosine** of the angle between the two vectors. You don't need trigonometry to use it, only its scale: 1 means the same direction (an angle of 0 degrees), 0 means perpendicular (90 degrees), and −1 means opposite (180 degrees). Used to compare things it is called **cosine similarity**, and it is the puzzle's answer: A and B score 1.0 whatever their lengths, and A and C score 0.71. To turn a cosine back into an angle, `np.arccos` gives the angle in a unit called radians and `np.degrees` converts that to degrees: 44.8 here.
+
+<Check item="mcq-dot-sign" />
+
+<Check item="mcq-cosine-similarity" />
+
+**Projection.** Shine a light straight down onto the line through `w`, and `v` casts a shadow on it. That shadow is the **projection** of `v` onto `w`: the part of `v` that lies along `w`.
+
+```python
+import numpy as np
+
+v = np.array([2.0, 3.0])
+w = np.array([4.0, 0.0])
+shadow = (v @ w) / (w @ w) * w
+print(shadow)
+print(v - shadow)
+print((v - shadow) @ w)
+```
+
+```
+[2. 0.]
+[0. 3.]
+0.0
+```
+
+`w` points along the first axis, so the shadow is the "2 along" part of `v`, and what is left over, `[0, 3]`, is perpendicular to `w`: its dot product with `w` is 0. Read the formula in two steps: `(v @ w) / (w @ w)` is a number that says how many copies of `w` the shadow is (here 8 / 16, half of one), and multiplying by `w` turns it back into a vector. The division by `w @ w` matters: without it this shadow would come out as `[32, 0]`.
+
+<Check item="mcq-projection" />
+
+**Watch now:** **3Blue1Brown's first chapter** of *Essence of linear algebra*, below: ten minutes of pictures on a vector as an arrow and as a list of numbers, and why both views are right. Then **chapter 9**, on dot products, listed after the lesson, which draws the projection picture this lesson described in words.
 
 </Intro>
 

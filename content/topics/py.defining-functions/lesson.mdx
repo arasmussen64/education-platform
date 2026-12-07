@@ -1,12 +1,83 @@
 <Intro>
 
-You've been *calling* functions since your first line of code: `print`, `input`, `int`, `len`, `range`. Each one is a named piece of work that someone else wrote. This module is about writing your own. In this clip, David tries to call a function called `hello` that doesn't exist yet, and then builds it. Watch for:
+<Puzzle question="A program is three lines long. The first is `def cheer():`, and the two lines indented under it each print a word. There is nothing else in the file. What do you think the program prints when you run it?">
 
-- **`def`**, short for *define*: the keyword, a name, parentheses, a colon, and an indented body, exactly like the body of a loop. Defining a function runs nothing. It stores the recipe.
-- **Calling** the function: its name with parentheses, `hello()`. That's when the body runs.
-- **A parameter** (David calls his `to`): a name in the parentheses of the `def` that stands for whatever value the caller passes in. The value you pass is the **argument**.
-- **A default value**, `to="world"`: what the parameter gets when the caller leaves it out.
-- **`main()`**: David moves the program's steps into a function called `main`, defined at the top, and calls it once at the bottom. Notice *why*: Python reads the file top to bottom, and by the time the last line calls `main()`, every `def` has been read.
+Nothing at all. `def` is short for "define". It stores the indented lines under the name `cheer`, like writing a recipe on a card, and runs none of them. They run only when the program later **calls** the function by writing `cheer()`. Defining and calling are two separate steps, and a function that is defined but never called does nothing.
+
+</Puzzle>
+
+You've been *calling* functions since your first line of code: `print`, `input`, `int`, `len`, `range`. A **function** is a named piece of work, and each of those was written by someone else. This module is about writing your own.
+
+**Define, then call.** A definition is the keyword `def`, a name, parentheses, a colon, and an indented block called the function's **body**. A **call** is the name followed by parentheses, and each call runs the body once.
+
+```python
+def cheer():
+    print("Hip hip")
+    print("Hooray!")
+
+
+cheer()
+cheer()
+```
+
+```
+Hip hip
+Hooray!
+Hip hip
+Hooray!
+```
+
+Two calls, so the body ran twice. The parentheses are what make it a call. The name alone, `cheer` with no parentheses, is just the name: Python looks at it and does nothing.
+
+<Check item="mcq-defined-not-called" />
+
+**Parameters: handing values in.** A function becomes useful when it can work on different values. A **parameter** is a name in the parentheses of the `def`; it stands for a value the caller will supply. The value supplied in a call is an **argument**. Arguments fill the parameters in order, first to first.
+
+```python
+def order(drink, size="small"):
+    print(f"One {size} {drink}")
+
+
+order("tea")
+order("coffee", "large")
+order(size="large", drink="juice")
+```
+
+```
+One small tea
+One large coffee
+One large juice
+```
+
+`size="small"` in the `def` is a **default value**: what the parameter gets when the caller leaves that argument out, as the first call does. The last call names its arguments, so their order doesn't matter. A call with too few arguments, such as `order()`, is a `TypeError`.
+
+<Check item="mcq-default-value" />
+
+**`main`.** Python reads a file from the top, and a call only works once the `def` it needs has been read. The usual way to make sure of that: put the program's own steps in a function called `main`, and call it once on the very last line. By then every `def` in the file has been read, so the functions can be written in any order.
+
+```python
+def main():
+    show_title()
+    print("Tea, coffee, juice")
+
+
+def show_title():
+    print("MENU")
+
+
+main()
+```
+
+```
+MENU
+Tea, coffee, juice
+```
+
+**Now watch.** In this clip, David tries to call a function called `hello` that doesn't exist yet, and then builds it. Watch for:
+
+- **`def`**, and that defining a function runs nothing.
+- **A parameter** (David calls his `to`) and **a default value**, `to="world"`.
+- **`main()`**: David moves the program's steps into `main`, defined at the top, and calls it once at the bottom. Notice *why*.
 - Near the end, a variable made inside `main` isn't known inside `hello`. David fixes it by passing the value in. That's **scope**, and it gets its own topic two steps from now.
 
 Then read the tutorial's short **Defining Functions** section, up to the part about `return` (the next topic).

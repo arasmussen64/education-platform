@@ -1,12 +1,97 @@
 <Intro>
 
+<Puzzle question="A clinic records each patient's height twice: once in centimetres and once in inches. That is two numbers for each patient. How many numbers does it really need to keep? And how could a program discover that from the data alone, without being told what the columns mean?">
+
+One. Plot centimetres against inches and every patient sits on a single straight line: the points spread out along that line and not at all across it. A program can find the direction in which the data spreads most, measure how much of the spread each direction carries, and drop the directions that carry almost none. That is principal component analysis, PCA. Here one direction carries everything, so one number for each patient, the position along the line, rebuilds both columns.
+
+</Puzzle>
+
 Eigenvectors were the directions a matrix only stretches. Point them at data and they become the directions the data spreads most along: center the points, build the covariance matrix, and its eigenvectors are the principal components, with the eigenvalues saying how much of the spread each one carries. Keep the first few and you've compressed the data to the directions that matter.
 
-The main resource is **StatQuest's PCA step by step**, 20 minutes, which draws every step of this on two and three features. Then NumPy's `cov` page, mostly for the `rowvar=False` convention. Watch for:
+**Centre the data, then measure how it spreads.** A dataset is a 2-D array: one row for each sample (one patient, one measurement), one column for each **feature** (one kind of number recorded). Four samples with two features:
 
-- **Centering first:** without it, the first "component" points at the mean, not the spread.
-- **The covariance matrix** of centered data: variances on the diagonal, how pairs move together off it.
-- **Eigenvalues as variances** along each component, and their shares as "variance explained".
+```python
+import numpy as np
+
+X = np.array([[0.0, 1.0], [1.0, 0.0], [2.0, 3.0], [3.0, 2.0]])
+centered = X - X.mean(axis=0)
+print(centered)
+C = centered.T @ centered / (len(X) - 1)
+print(np.round(C, 4))
+```
+
+```
+[[-1.5 -0.5]
+ [-0.5 -1.5]
+ [ 0.5  1.5]
+ [ 1.5  0.5]]
+[[1.6667 1.    ]
+ [1.     1.6667]]
+```
+
+**Centering** subtracts each column's mean from that column, so the data sits around the origin. PCA is about how the data spreads around its middle, not about where the middle is. Skip this step and the direction it finds mostly points from the origin to the data.
+
+`C` is the **covariance matrix**. On its diagonal is each feature's **variance**: the centered values squared and averaged, a measure of how spread out that feature is (it is the standard deviation squared). Off the diagonal is the **covariance** of the two features: their centered values multiplied pair by pair and averaged. It is positive when the two tend to be above their means together, as here, negative when one rises as the other falls, and near 0 when they have nothing to do with each other. Both averages divide by one less than the number of samples, `len(X) - 1`, the custom when the data is a sample of something larger. `centered.T @ centered` does all those multiply-and-add sums at once.
+
+<Check item="mcq-why-center" />
+
+**The directions of most spread.** `C` is symmetric, so `eigh` applies. Its eigenvectors are the **principal components**: perpendicular directions, ordered by how much the data spreads along each. Its eigenvalues are the variances along those directions.
+
+```python
+import numpy as np
+
+X = np.array([[0.0, 1.0], [1.0, 0.0], [2.0, 3.0], [3.0, 2.0]])
+centered = X - X.mean(axis=0)
+C = centered.T @ centered / (len(X) - 1)
+
+values, vectors = np.linalg.eigh(C)
+print(np.round(values, 4))
+first = vectors[:, -1]
+first = first * np.sign(first[0])
+print(np.round(first, 4))
+print(round(float(values[-1] / values.sum()), 3))
+```
+
+```
+[0.6667 2.6667]
+[0.7071 0.7071]
+0.8
+```
+
+`eigh` lists eigenvalues smallest first, so the **first principal component**, the direction of most spread, is the **last** column, `vectors[:, -1]`. It is `[0.7071, 0.7071]`: the diagonal, equal parts of both features, which is the way these four points trend. An eigenvector's sign is arbitrary (a direction and its opposite are one line), so the code flips it to make its first entry positive before printing.
+
+The eigenvalues add up to the data's total variance, 3.3333. The first component carries 2.6667 of it, a share of 0.8. That share is called the **variance explained**: one direction holds 80% of the spread.
+
+<Check item="mcq-what-pca-finds" />
+
+<Check item="predict-explained-share" />
+
+**From two numbers to one, and back.** A sample's **score** is its position along a component: the dot product of the centered sample with the direction. Keeping only the scores along the first component stores one number where there were two. To rebuild, multiply each score by the direction and add the mean back:
+
+```python
+import numpy as np
+
+X = np.array([[0.0, 1.0], [1.0, 0.0], [2.0, 3.0], [3.0, 2.0]])
+mean = X.mean(axis=0)
+centered = X - mean
+first = np.array([1.0, 1.0]) / np.sqrt(2)
+
+scores = centered @ first
+print(np.round(scores, 4))
+print(np.outer(scores, first) + mean)
+```
+
+```
+[-1.4142 -1.4142  1.4142  1.4142]
+[[0.5 0.5]
+ [0.5 0.5]
+ [2.5 2.5]
+ [2.5 2.5]]
+```
+
+`np.outer(scores, first)` multiplies every score by the direction, giving one row for each sample. The rebuilt points all lie on the diagonal line. `[0, 1]` and `[1, 0]` have both become `[0.5, 0.5]`: the difference between them was across the line, in the 20% that was dropped. That is the trade PCA makes: fewer numbers, and the directions with little spread are lost.
+
+**Watch now:** **StatQuest's PCA step by step**, below, 20 minutes, which draws every step of this on two and three features. He reaches the components by a slightly different road (a method called SVD) that gives the same directions. NumPy's `cov` page is listed after the lesson, mostly for its `rowvar=False` setting, which tells `np.cov` that features are in columns.
 
 </Intro>
 

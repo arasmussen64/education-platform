@@ -1,5 +1,11 @@
 <Intro>
 
+<Puzzle question="A model forecasts rain. On Monday it says 90% and the day stays dry. On Tuesday it says 99.9% and that day stays dry too. Both forecasts were wrong. Should Tuesday's count as about as bad as Monday's, or much worse?">
+
+Much worse, if the model is to learn from it. Squared error scores the two misses 0.81 and 0.998, nearly the same, so a model has little reason to back away from being certain and wrong. The loss built for probabilities, cross-entropy, uses a logarithm and scores them 2.3 and 6.9: three times as bad, and growing without limit as a wrong forecast nears 100%. What a loss punishes is what the model learns to avoid.
+
+</Puzzle>
+
 Every chain in this module ends in the same link: a **loss**, one number that says how wrong the model is. Training steps the weights to shrink it, so the loss decides what the model learns to care about, and its gradient is where every backward pass starts. This topic has the two losses that cover most of machine learning, mean squared error for numbers and cross-entropy for probabilities, each computed, differentiated and checked, and the reason the second one has logs in it.
 
 **One number, and its slopes.** A model makes predictions, and the data says what the answers really were. A **loss function** takes both and returns a single number: 0 when every prediction is perfect, and larger the worse they are. Two things about a loss matter. Its **value** says how the model is doing. Its **gradient** is a list of slopes, one for each prediction: how much the loss would change if that one prediction moved up a little while the others stayed put. Training is the walk downhill from Module 1, so the gradient is what it steers by: each prediction is pushed against its slope. Which loss to use depends on what the model predicts, a number or a probability.

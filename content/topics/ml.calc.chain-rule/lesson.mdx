@@ -1,12 +1,80 @@
 <Intro>
 
-A network is functions applied one after another: multiply by weights, bend, multiply, bend, measure the loss. To train it you need the derivative of the loss with respect to a weight deep inside, and the **chain rule** is the one fact that makes that possible: the derivative of a chain is the product of the derivatives of its links. Done in order, from the loss backwards, it is backpropagation. This topic learns the rule on two functions, then three and four, and builds the forward-and-backward pattern that the next topics run on a whole network.
+<Puzzle question="Three gears. Gear B turns twice as fast as gear A, which drives it. Gear C turns three times as fast as B, which drives it. Turn A a little. How many times as far does C turn: five times (2 + 3), or six (2 × 3)?">
 
-The main resource is **3Blue1Brown's _Essence of calculus_, chapter 4**, visualizing the chain rule and product rule; 17 minutes. OpenStax _Calculus Volume 1_, section 3.6, has the rule with worked examples, and Khan Academy's unit _Derivatives: chain rule and other advanced topics_ has practice problems. Watch for:
+Six times. Each gear multiplies the motion it receives: a small turn of A becomes twice that at B, and three times that again at C. Rates passed along a chain multiply; they never add. A chain of fifty gears would turn its last gear by the product of all fifty ratios. Functions applied one after another behave the same way: the slope of the whole chain is the product of the slopes of its links. That is the chain rule.
 
-- **The nested nudge:** a small change in `x` changes the inner function a little, and that change is what the outer function sees.
-- **Where the outer derivative is evaluated:** at the inner function's value, never at `x` itself.
-- **Why it's a product**, and why a chain of many is just the same product with more factors.
+</Puzzle>
+
+A network is functions applied one after another: multiply by weights, bend, multiply, bend, measure the loss. To train it you need to know how the loss changes when a weight deep inside changes, and the **chain rule** is the one fact that makes that possible: the derivative of a chain is the product of the derivatives of its links. Done in order, from the loss backwards, it is backpropagation. This topic learns the rule on two functions, then three and four, and builds the forward-and-backward pattern that the next topics run on a whole network.
+
+**Two links.** Take `y = (5x - 2) ** 2`. It is two simple functions, one inside the other. The **inner** one works first: `u = 5x - 2`. The **outer** one takes its result: `y = u ** 2`. Each has a derivative you know. The inner's is 5: `u` moves 5 times as fast as `x`. The outer's is `2 * u`: `y` moves `2u` times as fast as `u`. Like the gears, the two rates multiply:
+
+```python
+def whole(x):
+    return (5 * x - 2) ** 2
+
+
+def slope(f, x, h=1e-6):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+x = 1.0
+u = 5 * x - 2
+print(u, u**2)
+print(2 * u * 5)
+print(round(slope(whole, x), 6))
+print(2 * x * 5)
+```
+
+```
+3.0 9.0
+30.0
+30.0
+10.0
+```
+
+At `x = 1` the inner value is `u = 3`, so the slope is `2 * 3 * 5 = 30`, and the central difference from Derivatives agrees. The last line is the commonest mistake: it puts `x` into the outer derivative where `u` belongs, and gets 10. The outer function never sees `x`. It sees `u`, so its derivative is worked out **at the inner value**.
+
+In symbols: if `y = f(g(x))`, then `dy/dx = f'(g(x)) * g'(x)`. Here `dy/dx` is read "the derivative of y with respect to x", how fast `y` changes as `x` does, and the mark in `f'` means "the derivative of `f`". The outer derivative at the inner value, times the inner derivative.
+
+<Check item="mcq-the-rule" />
+
+**A longer chain.** More links change nothing: name every in-between value, find each link's own derivative (its **local derivative**) at the value that link received, and multiply them all. Here is `y = log(x² + 3)` as three links:
+
+```python
+import numpy as np
+
+x = 1.0
+u = x**2
+v = u + 3
+y = np.log(v)
+print(u, v, round(float(y), 6))
+
+grad = 1.0
+for local in [1 / v, 1.0, 2 * x]:
+    grad = grad * local
+    print(grad)
+```
+
+```
+1.0 4.0 1.386294
+0.25
+0.25
+0.5
+```
+
+The top half runs the chain from the input to the output and keeps every value along the way. That is the **forward pass**. The local derivatives are `2x` for the square (2 here), 1 for adding 3, and `1 / v` for the log (a quarter, because the log received `v = 4`).
+
+The loop is the **backward pass**. It starts at the output with 1 and multiplies in the local derivatives from the output end inwards: the log's, then the addition's, then the square's. The running product has a meaning at every step: it is the derivative of `y` with respect to the value at that point of the chain. So `y` changes 0.25 times as fast as `v`, 0.25 times as fast as `u`, and 0.5 times as fast as `x`. The last is the answer, `dy/dx = 0.5`.
+
+<Check item="predict-chain-of-three" />
+
+**Why this trains networks.** A network is a very long chain, and its loss is one number at the end. Nobody writes one formula for the derivative of the whole thing. Each layer only has to know its own local derivative. Going backwards from the loss, each layer takes the product so far, multiplies its own factor in and passes the result on, and along the way that product is the derivative of the loss with respect to every value it passes. One backward pass gives every weight's derivative.
+
+<Check item="mcq-why-layers-can-train" />
+
+**Watch now:** **3Blue1Brown's _Essence of calculus_, chapter 4**, visualizing the chain rule and product rule, below; 17 minutes. It draws the nested nudge: a small change in `x` changes the inner function a little, and that change is what the outer function sees. It covers a second rule too, for two functions multiplied together, which this track doesn't need yet. OpenStax _Calculus Volume 1_, section 3.6, has the chain rule with worked examples, and Khan Academy's unit _Derivatives: chain rule and other advanced topics_ has practice problems; both are listed after the lesson.
 
 </Intro>
 

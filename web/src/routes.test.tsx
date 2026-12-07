@@ -117,9 +117,10 @@ describe('app routes', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Next: Part 2, Practice' }),
     )
-    // It shows one of its seven items at a time (amended 2026-12-06).
+    // It shows one of its items at a time (amended 2026-12-06): five of the
+    // topic's seven, since the lesson asks the other two itself.
     expect(screen.getByRole('region', { name: 'Practice' })).toHaveTextContent(
-      'Question 1 of 7',
+      'Question 1 of 5',
     )
   })
 

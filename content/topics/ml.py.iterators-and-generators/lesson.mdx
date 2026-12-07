@@ -1,14 +1,80 @@
 <Intro>
 
+<Puzzle question="A log file is 50 GB and your laptop has 8 GB of memory. The loop `for line in file:` still goes through every line, start to end, without trouble. How can a loop go through something that doesn't fit in memory?">
+
+Because `for` never asks for the whole thing. Each time round, it asks one question: "give me the next one." The file answers by reading one line from the disk and handing it over, and once the loop moves on, that line can be forgotten. Only one line is in memory at a time. Anything that can answer "next" can be looped over, and a generator is a function you write that answers it by working out each value when it is asked for.
+
+</Puzzle>
+
 Every `for` loop you've written has been asking a question you never saw: "give me the next one." Lists answer it from memory; a generator answers it by computing the next value on demand, and then forgetting it. That's how Python reads a file bigger than memory, and how data pipelines in machine learning feed a model one batch at a time.
 
-The main resource is the official tutorial's **sections 9.8 to 9.10**: iterators, generators and generator expressions. About 15 minutes. Watch for:
+**What `for` really does.** You can ask the question by hand. `iter(...)` takes a list (or anything else a `for` accepts) and gives back an **iterator**: an object that hands out the values one at a time and remembers where it is. `next(...)` asks it for the next value:
 
-- **`iter()` and `next()`:** what `for` calls behind the scenes, and `StopIteration`, how the end is signalled.
-- **`yield`:** a function with `yield` doesn't run when you call it; it hands back a generator, which runs a step at a time, pausing at each `yield`.
-- **Generator expressions:** a comprehension in round brackets, computing one value at a time instead of building a list.
+```python
+it = iter(["a", "b"])
+print(next(it))
+print(next(it))
+print(next(it, "nothing left"))
+```
 
-The chapter from Python for Everybody is there for the file-reading picture: `for line in file` is an iterator at work: the file hands out one line per `next()`.
+```
+a
+b
+nothing left
+```
+
+The third `next` found the iterator empty and gave back the fallback it was handed. Without a fallback, `next(it)` on an empty iterator raises an error named `StopIteration`. That error is the signal `for` waits for: a `for` loop calls `iter` once, then `next` again and again, and ends quietly when `StopIteration` arrives.
+
+**A generator function.** A function with `yield` in it is a **generator function**. Calling it runs none of its body. It gives back a **generator**, an iterator whose values come from running the body a piece at a time:
+
+```python
+def doubles(start):
+    print("body starts")
+    n = start
+    while True:
+        yield n
+        n = n * 2
+
+
+g = doubles(3)
+print("made, and nothing has run")
+print(next(g))
+print(next(g))
+print(next(g))
+```
+
+```
+made, and nothing has run
+body starts
+3
+6
+12
+```
+
+Follow the order. `doubles(3)` printed nothing: the body hadn't started. The first `next(g)` ran the body down to `yield n`, handed out 3 and **paused there**, with `n` still 3. The second `next(g)` carried on from the pause: doubled `n`, went round the loop, yielded 6 and paused again. A `return` would have ended the function and thrown its variables away; `yield` keeps them for next time. Working a value out only when it is asked for is called being **lazy**. This generator's loop is `while True`, so it never runs out, and that is fine: it only ever computes as many values as someone asks for.
+
+<Check item="predict-lazy-order" />
+
+<Check item="mcq-yield-and-return" />
+
+**Generator expressions, and used once.** A comprehension in round brackets instead of square ones is a **generator expression**: the same description, but it makes a generator, not a list.
+
+```python
+squares = (n * n for n in range(5))
+print(sum(squares))
+print(sum(squares))
+```
+
+```
+30
+0
+```
+
+The first `sum` pulled the five squares through one at a time and added them: 0 + 1 + 4 + 9 + 16. The second found the generator already at its end and added up nothing. A generator goes forward only and is **used up after one pass**. To go again, make a new one; if you need the values twice or by position, build a list.
+
+<Check item="mcq-used-once" />
+
+**Read now:** the official tutorial's **sections 9.8 to 9.10**, copied in below: iterators, generators and generator expressions. About 15 minutes. Section 9.8 also shows how to write an iterator as a class, with methods named `__iter__` and `__next__`; read it to see that `iter()` and `next()` call those, but you won't need to write one here, because a generator does the same job in fewer lines. The chapter from Python for Everybody, listed after the lesson, is there for the file-reading picture: the file hands out one line per `next()`.
 
 </Intro>
 

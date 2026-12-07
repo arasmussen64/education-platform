@@ -1,14 +1,88 @@
 <Intro>
 
+<Puzzle question="A function `average(values)` returns `sum(values) / len(values)`. Its author tried it on `[1, 2, 3]` and on `[10, 20]`, saw the right answers and moved on. Which input, one that some user will certainly send one day, makes it crash?">
+
+The empty list. `len([])` is 0, and dividing by zero stops the program with `ZeroDivisionError`. The author tried the inputs they had in mind, and those are exactly the inputs the code was written for. Bugs live at the edges: nothing, one thing, the largest, the boundary. A test is how you write such a case down once and have the computer try it every time the code changes.
+
+</Puzzle>
+
 Every Check you've passed on this platform was a test someone wrote: a function named `test_…` with an `assert` inside, run by pytest-style tooling. Now you write them. A test is a sentence about a behaviour that a computer can check for you, every time, forever, and the moment you have a few you can change code without fear.
 
-The main resource is pytest's **Get Started** page, as far as the first example and its output. About 10 minutes. Then the two paragraphs on `assert` in the language reference. Watch for:
+**`assert`: a claim the program checks.** `assert condition, message` does nothing when the condition is true. When it is false it raises an error, `AssertionError`, carrying the message. The message is optional: `assert condition` alone works too.
 
-- **A test is a function named `test_…`** containing `assert`s. Any `assert` that fails makes the test fail; a test that runs to the end passes.
-- **Arrange, act, assert:** set things up, do the thing, check the result.
-- **The assert message** (`assert x == 3, "why"`) is what you read when it fails.
+```python
+assert 2 + 2 == 4, "never shown"
 
-The platform runs your tests with its own small runner rather than pytest itself, so in this topic the programs end with a loop that calls every `test_…` function and prints how many passed. The tests themselves are exactly what pytest would run.
+try:
+    assert 2 + 2 == 5, "2 + 2 should be 4"
+except AssertionError as error:
+    print("failed:", error)
+```
+
+```
+failed: 2 + 2 should be 4
+```
+
+The first `assert` passed, so nothing happened and nothing was printed. The second failed, and the message is what you read. Write it for the person who will see the failure: what was expected, and from what. The `try` and `except` here are only so the example can show the message; a test doesn't catch its own failures.
+
+<Check item="predict-assert-message" />
+
+**A test is a function that asserts.** A **test** is a function whose name starts with `test_` and whose body makes claims with `assert`. If every claim holds, the function runs to its end and the test passes. If one fails, the test fails. Most tests have three steps, called **arrange, act, assert**: set up the input, call the code once, check the result.
+
+```python
+def average(values):
+    return sum(values) / len(values)
+
+
+def test_average_of_three_numbers():
+    numbers = [1, 2, 3]
+    result = average(numbers)
+    assert result == 2, "the average of 1, 2, 3 should be 2"
+
+
+test_average_of_three_numbers()
+print("passed")
+```
+
+```
+passed
+```
+
+The test's name is a sentence about one behaviour, so a list of failing tests reads as a list of what is broken. A tool called **pytest** finds every `test_` function in files named `test_*.py` and runs them all. The platform uses its own small runner in place of pytest, so in this topic a program calls its tests itself, as the last lines above do. The tests themselves are exactly what pytest would run.
+
+**Edge cases are the point.** That test covers the case the author had in mind. An **edge case** is an input at the border of what the function accepts, where the ordinary reasoning runs out: an empty list, a single item, a value exactly on a limit, a negative number, a repeat. For a function that wants the middle value of a list (its median), a list with an even number of items is one too, because it has no single middle. The puzzle's empty list is the classic. Decide what the function should do there, make it do so, and pin it with a test:
+
+```python
+def average(values):
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
+
+
+def test_average_of_an_empty_list_is_zero():
+    assert average([]) == 0.0
+
+
+def test_average_of_one_value_is_that_value():
+    assert average([7]) == 7
+
+
+test_average_of_an_empty_list_is_zero()
+test_average_of_one_value_is_that_value()
+print("2 passed")
+```
+
+```
+2 passed
+```
+
+<Check item="mcq-which-is-the-edge-case" />
+
+**What a passing test proves.** It proves that the function did what the test expects, for the inputs the test tried. It says nothing about any other input. The first version of `average` passed its test and still crashed on an empty list. More cases and better-chosen cases buy more confidence, never certainty.
+
+<Check item="mcq-what-a-test-proves" />
+
+**Read now:** pytest's **Get Started** page, copied in below, as far as the first example and its output. About 10 minutes. Look at how pytest reports a failing `assert`: it shows the values on both sides, which is why many pytest tests leave the message out. The two paragraphs on `assert` in the language reference are listed after the lesson.
 
 </Intro>
 

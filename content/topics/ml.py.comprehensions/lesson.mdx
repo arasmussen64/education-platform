@@ -1,14 +1,70 @@
 <Intro>
 
+<Puzzle question="You have never seen this line of Python before: `[n * n for n in [1, 2, 3, 4] if n != 2]`. It is one expression and it gives one value. Guess the value.">
+
+`[1, 9, 16]`. Read it from the middle: "for each `n` in the list", then the end, "if `n` isn't 2", then the front, "give `n * n`". It is a loop that builds a list, written on one line: go through 1, 2, 3 and 4, skip the 2, and collect each square. That is a list comprehension, and this topic is about reading and writing them.
+
+</Puzzle>
+
 You've written a hundred loops that build a list: start empty, go through something, append. Python has a shorter way to say exactly that, called a comprehension, and most Python you'll read from now on uses it. This topic opens Module 2, the intermediate Python the rest of the track is written in.
 
-The main resource is the official Python tutorial's section on **list comprehensions** (and the short note on dict comprehensions just below it). About 15 minutes. Watch for:
+**The same loop, written as its result.** Here is the loop you know, turning hours into minutes, and under it the comprehension that does the same job:
 
-- **The shape:** `[expression for item in sequence]`, optionally `if condition` at the end.
-- **The three kinds:** square brackets make a list, curly braces with `key: value` make a dict, curly braces without make a set.
-- **It's the same loop,** just written as a description of the result. Everything a comprehension does, a loop can do; not the other way round.
+```python
+hours = [3, 8, 5]
 
-The second resource is older and uses some syntax you haven't met yet; skim it only if you want a second explanation.
+minutes = []
+for h in hours:
+    minutes.append(h * 60)
+print(minutes)
+
+print([h * 60 for h in hours])
+```
+
+```
+[180, 480, 300]
+[180, 480, 300]
+```
+
+A **list comprehension** has the shape `[expression for item in sequence]`. The square brackets say "this makes a list". The `for h in hours` part is the loop's first line, unchanged. The expression in front, `h * 60`, is what the loop would have appended. Read it aloud as "h times 60, for each h in hours". There is no empty list to start and no `append`: the comprehension describes the finished list, and Python builds it.
+
+<Check item="mcq-read-a-comprehension" />
+
+**A condition filters.** An `if` at the end keeps only the items that pass it, like an `if` inside the loop:
+
+```python
+hours = [3, 8, 5]
+print([h * 60 for h in hours if h >= 5])
+```
+
+```
+[480, 300]
+```
+
+The 3 fails `h >= 5`, so nothing is made for it. The order of the parts is fixed: the expression, then the `for`, then the `if`. That is the puzzle's line: "n times n, for each n, if n isn't 2".
+
+**Dicts and sets.** Curly braces with `key: value` in front make a dict, a **dict comprehension**; curly braces with a single expression make a set, a **set comprehension**. A set holds each value once and has no order, so print it through `sorted()`:
+
+```python
+words = ["pear", "fig", "plum"]
+print({w: len(w) for w in words})
+print(sorted({len(w) for w in words}))
+```
+
+```
+{'pear': 4, 'fig': 3, 'plum': 4}
+[3, 4]
+```
+
+Three words went in and the set holds two lengths, because 4 turned up twice. A comprehension can loop over anything a `for` can, including a dict's `.items()`, which gives each key with its value: `for name, price in prices.items()`.
+
+<Check item="predict-dict-comprehension" />
+
+**When a loop is clearer.** A comprehension does one thing: it makes one value for each item and collects them. When the job is something else, write the loop. That means a running total, stopping early, doing two things for each item, or doing something that builds nothing at all, such as printing. A comprehension can also hold two `for` parts, `[x for row in grid for x in row]`, which takes every `x` out of every row of a list of lists. The `for` parts go in the order the loops would be written, outer first. One level of that is common; beyond it, a pair of loops is easier to read.
+
+<Check item="mcq-when-a-loop-is-clearer" />
+
+**Read now:** the official Python tutorial's section on **list comprehensions**, and the short note on dict comprehensions just below it, both copied in below. About 15 minutes. It shows the same shapes with more examples, including a comprehension inside a comprehension. Read each one aloud the way this lesson does. Two more resources are listed after the lesson: a chapter that uses some syntax you haven't met yet, and a video clip; use them only if you want a second explanation.
 
 </Intro>
 

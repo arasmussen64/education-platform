@@ -1,12 +1,115 @@
 <Intro>
 
+<Puzzle question="A network with a million weights gets an answer wrong. It must know how much each weight is to blame. One way: nudge one weight, rerun the whole network and see how the error moves. How many runs is that for every weight? Could two be enough?">
+
+Nudging takes a million runs, one for each weight (two million if each is nudged both ways), for a single step of training. Two are enough. Run the network once forwards and keep every value it computes on the way. Then go once backwards from the error, applying the chain rule one link at a time. Each link reuses the product worked out so far, so every weight's share of the blame falls out along the way. That backward run is backpropagation.
+
+</Puzzle>
+
 Everything in this module meets here. A network is a chain: multiply the inputs by a matrix of weights, add a **bias** (one number per unit, added to its score so the unit can switch on even when the inputs are zero), bend with ReLU, multiply again, squash with a sigmoid, measure the cross-entropy. The forward pass runs that chain and keeps every intermediate value. The backward pass is the chain rule from the last topic run from the loss inward, with matrices where the numbers were, and the loss topic's `p - y` as its first factor. Then gradient descent trains it. This topic builds a network of two inputs, four **hidden** units (the middle layer, so called because its values are neither the inputs you give nor the output you read) and one output, checks every gradient numerically, and trains it to learn XOR (exclusive or: the answer is 1 when exactly one of two inputs is 1), the small problem no single straight line can solve.
 
-The main resource is **3Blue1Brown's _Neural networks_, chapters 3 and 4**, what backpropagation is really doing and backpropagation calculus; about 25 minutes, and chapter 4 is this topic's backward pass drawn as a tree. The video here is chapter 3; chapter 4 plays first under **More resources**, below the lesson. Michael Nielsen's chapter 2 has the same derivation in text, with the four equations named. Watch for:
+**The forward pass.** To see every number, this lesson uses a smaller network than the topic's: two inputs, two hidden units, one output, and a single example. `X` holds the examples, one row each. `W1` holds the first layer's weights, with one column for each hidden unit; `b1` holds their biases. `W2` and `b2` are the output unit's weights and bias.
 
-- **The sensitivity picture:** how much the loss cares about each weight, found by walking back from the output.
-- **Why `h` appears in the gradient of `W2`:** a weight's gradient is its input times the gradient at its output.
-- **The mask:** a ReLU that's off passes no gradient back.
+```python
+import numpy as np
+
+X = np.array([[1.0, 2.0]])
+y = np.array([1.0])
+W1 = np.array([[0.5, -1.0], [0.25, 1.0]])
+b1 = np.array([0.0, -2.0])
+W2 = np.array([2.0, -1.0])
+b2 = -1.0
+
+z1 = X @ W1 + b1
+h = np.maximum(z1, 0.0)
+z2 = h @ W2 + b2
+p = 1 / (1 + np.exp(-z2))
+loss = float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+print(z1)
+print(h)
+print(z2, np.round(p, 4), round(loss, 4))
+```
+
+```
+[[ 1. -1.]]
+[[1. 0.]]
+[1.] [0.7311] 0.3133
+```
+
+Five links, in order. `z1` is each hidden unit's score: the inputs times that unit's column of weights, plus its bias. Unit 1 scores `1 × 0.5 + 2 × 0.25 + 0 = 1`, and unit 2 scores `1 × -1 + 2 × 1 - 2 = -1`. `h` is the ReLU of those scores: unit 1 passes its 1 on, and unit 2, below zero, is switched off and outputs 0. `z2` is the output unit's score, `1 × 2 + 0 × -1 - 1 = 1`. `p` is the sigmoid of that, the network's prediction: a probability of 0.73 that the answer is 1. The last link is the cross-entropy loss from Loss functions, which is small when `p` is close to the right answer `y`. The forward pass keeps `z1`, `h` and `p`, because the way back needs them.
+
+<Check item="predict-a-forward-pass" />
+
+**The backward pass.** Now the chain rule, from the loss inwards. Each name starting with `d` is the gradient of the loss with respect to that value: how much the loss changes for each unit of change in it.
+
+```python
+import numpy as np
+
+X = np.array([[1.0, 2.0]])
+y = np.array([1.0])
+W1 = np.array([[0.5, -1.0], [0.25, 1.0]])
+b1 = np.array([0.0, -2.0])
+W2 = np.array([2.0, -1.0])
+b2 = -1.0
+
+
+def forward(W1):
+    z1 = X @ W1 + b1
+    h = np.maximum(z1, 0.0)
+    p = 1 / (1 + np.exp(-(h @ W2 + b2)))
+    loss = float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+    return z1, h, p, loss
+
+
+z1, h, p, loss = forward(W1)
+
+dz2 = (p - y) / len(y)
+dW2 = h.T @ dz2
+dh = np.outer(dz2, W2)
+dz1 = dh * (z1 > 0)
+dW1 = X.T @ dz1
+print(np.round(dz2, 4))
+print(np.round(dW2, 4) + 0.0)
+print(np.round(dh, 4))
+print(np.round(dW1, 4) + 0.0)
+
+nudge = np.zeros((2, 2))
+nudge[1, 0] = 1e-6
+numeric = (forward(W1 + nudge)[3] - forward(W1 - nudge)[3]) / 2e-6
+print(round(numeric, 4))
+
+print(round(loss, 4), round(forward(W1 - 0.5 * dW1)[3], 4))
+```
+
+```
+[-0.2689]
+[-0.2689  0.    ]
+[[-0.5379  0.2689]]
+[[-0.5379  0.    ]
+ [-1.0758  0.    ]]
+-1.0758
+0.3133 0.0247
+```
+
+Line by line:
+
+- `dz2 = (p - y) / len(y)`. The sigmoid and the cross-entropy together have the simple derivative `p - y`, from Loss functions: the prediction minus the right answer, here `0.73 - 1`. Dividing by the number of examples is the mean. It is negative: raising the output score would lower the loss.
+- `dW2 = h.T @ dz2`. The score `z2` is `h @ W2 + b2`, so each weight in `W2` is multiplied by one entry of `h`. A weight's gradient is therefore **its input times the gradient at its output**. The second weight's input was 0, so its gradient is 0: changing it could not have changed anything.
+- `dh = np.outer(dz2, W2)`. `np.outer(a, b)` multiplies every entry of `a` by every entry of `b`; with one example that is `dz2` times each weight. It is the same product the other way: each hidden value reached the output through its weight in `W2`, so its gradient is `dz2` times that weight.
+- `dz1 = dh * (z1 > 0)`. ReLU's derivative is 1 where the unit was on and 0 where it was off. `z1 > 0` is that pattern of ones and zeros, called the **mask**. Unit 2 was off, so its gradient stops here.
+- `dW1 = X.T @ dz1`. The first layer follows the same rule as the second: input times the gradient at the output.
+
+`dW1` has the shape of `W1`, one gradient for each weight. Its second column is all zeros: unit 2 was switched off for this example, so its weights get no signal. A unit that is off for **every** example never changes again, and is called **dead**.
+
+The fifth thing printed, `-1.0758`, is the check. It nudges one weight, `W1[1, 0]`, up and down by a millionth, runs the forward pass both times and takes the central difference: -1.0758, the same as backpropagation's entry for that weight. Checking every weight that way is the puzzle's slow method. It is far too slow for training, and exactly right for testing that a backward pass has no bug.
+
+The last line of output takes one step of gradient descent on `W1`, `W1 - 0.5 * dW1`, and the loss falls from 0.3133 to 0.0247. Training is that step, for every weight and bias, again and again.
+
+<Check item="mcq-the-first-factor" />
+
+<Check item="mcq-a-dead-unit" />
+
+**Watch now:** **3Blue1Brown's _Neural networks_, chapter 3**, what backpropagation is really doing, below. It gives the picture without the algebra: how much the loss cares about each weight, found by walking back from the output. Chapter 4, backpropagation calculus, plays first under **More resources**, below the lesson, and is this lesson's backward pass drawn as a tree; about 25 minutes for the two. Michael Nielsen's chapter 2, also listed, has the same derivation in text, with the four equations named.
 
 </Intro>
 

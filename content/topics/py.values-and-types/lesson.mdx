@@ -1,9 +1,69 @@
 <Intro>
 
-Every value in Python has a **type**: a kind of value. In this part of the lecture, watch for:
+<Puzzle question="A calculator program asks for two numbers and adds them. You type 1 and 2, and it prints `12`. Nothing crashed and no error appeared. What do you think went wrong?">
+
+The program was holding what you typed as text, not as numbers. To Python, the text `"1"` and the number `1` are different kinds of value, and `+` does a different job for each: it adds numbers, and it joins pieces of text end to end. Joining `"1"` and `"2"` gives `"12"`. The kind of a value is called its type, and this topic is about telling the types apart.
+
+</Puzzle>
+
+Every value in a Python program has a **type**: what kind of value it is. The type decides what you can do with the value.
+
+**Three types.** You'll use these all the time:
+
+- **`str`**, short for **string**: text, written in quotes, like `"hello"`.
+- **`int`**, short for **integer**: a whole number, like `42`, `0` or `-7`.
+- **`float`**: a number with a decimal point, like `3.5`.
+
+Two things decide the type. Quotes make it text, whatever is inside them: `"42"` is a `str`. For a number, the decimal point makes it a `float`, even when nothing but zero follows the point: `42.0` is a `float`. You can ask Python for a value's type with `type(...)`:
+
+```python
+print(type("42"))
+print(type(42))
+print(type(42.0))
+```
+
+```
+<class 'str'>
+<class 'int'>
+<class 'float'>
+```
+
+Read the name inside the quotes and ignore the rest. Asking matters because `print` never shows a string's quotes: `print(42)` and `print("42")` look exactly the same on the screen.
+
+<Check item="mcq-which-type" />
+
+**`+` depends on the types.** With two numbers, `+` adds. With two strings, it joins them into one longer string:
+
+```python
+print(10 + 5)
+print("10" + "5")
+```
+
+```
+15
+105
+```
+
+That second line is the puzzle's bug: no error, and a wrong answer. Mixing the two is different. `"10" + 5` stops the program with `TypeError: can only concatenate str (not "int") to str`. A **TypeError** means a value of the wrong type was used; "concatenate" is the formal word for joining.
+
+<Check item="predict-plus" />
+
+**Changing a type.** Three instructions build a new value of another type from the one you give them: `int(...)` makes a whole number from text, `float(...)` makes a decimal number, and `str(...)` makes text from a number.
+
+```python
+print(int("10") + 5)
+print("Age: " + str(30))
+```
+
+```
+15
+Age: 30
+```
+
+**Now watch.** In this part of the lecture, David builds the calculator from the puzzle. Watch for:
 
 - **What an `int` is**: a whole number, with no decimal point.
-- **The calculator bug**: David types `1` and `2`, and his program prints `12`. Why would that happen?
+- **The calculator bug**: David types `1` and `2`, and his program prints `12`.
 - **The fix**: how `int(...)` turns text that looks like a number into a real number.
 
 The video uses a few things you haven't learned yet. Lines like `x = 1` give a value a name (that's variables, the next topic), and `input()` asks the user to type something (topic 5). Don't worry about them; watch what happens to the values. Partway through, David also shows Python's interactive mode, the `>>>` prompt. You don't need it here: the **Run** button does the same job.

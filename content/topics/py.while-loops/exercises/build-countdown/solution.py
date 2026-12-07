@@ -1,5 +1,5 @@
-n = int(input("From? "))
-while n > 0:
-    print(n)
-    n -= 1
-print("Go!")
+level = int(input("Litres? "))
+while level >= 5:
+    level -= 5
+    print(level)
+print(f"Left: {level}")

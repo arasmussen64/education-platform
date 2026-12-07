@@ -1,18 +1,83 @@
 <Intro>
 
-Loops become useful when they *collect* something as they go: a running total, a count, the biggest value seen so far. Programmers call these **accumulator patterns**, and they all have the same three-part shape: set a variable up **before** the loop, update it **inside** the loop, use it **after** the loop. You've already built one: the running `total` in *Add them up* two topics ago, and the `total = total + n` you put in order in the last topic.
+<Puzzle question="A program finds the largest of the numbers a user types. It starts with `largest = 0`, and whenever a typed number is bigger than `largest`, that number becomes the new `largest`. The user types -5, -2 and -9. What does the program report?">
 
-Three to know by name (the recap shows each in code):
+It reports 0, a number nobody typed. None of the three is bigger than 0, so `largest` is never replaced. The loop is fine; the starting value is wrong, because it could beat the real numbers. A safe start is one that can't win unfairly, and the safest of all is the first number typed. Choosing the starting value is half of every pattern in this topic.
 
-- **Running total:** start at 0, add each value.
-- **Count:** start at 0, add 1 each time something is true.
-- **Best so far:** remember the largest (or smallest) value seen, and replace it whenever a value beats it. The starting value needs care.
+</Puzzle>
 
-The video clip is about a fourth thing loops do: keep going **until something happens**. David wants the user to type a positive number, and won't take no for an answer. Watch for:
+Loops become useful when they *collect* something as they go: a running total, a count, the biggest value seen so far. Programmers call these **accumulator patterns** (to accumulate is to build up bit by bit), and they all have the same three-part shape: set a variable up **before** the loop, update it **inside** the loop, use it **after** the loop.
+
+**A running total, and a count.** A total starts at 0 and has each value added to it. A count is a total that goes up by 1 each time something is true.
+
+```python
+total = 0
+count = 0
+for n in range(1, 6):
+    total += n
+    if n > 3:
+        count += 1
+print(total, count)
+```
+
+```
+15 2
+```
+
+1 + 2 + 3 + 4 + 5 is 15, and two of those numbers, 4 and 5, are over 3. Where the starting line sits matters. Move `total = 0` inside the loop and the total is wiped on every pass, so the program ends with only the last value, 5.
+
+<Check item="mcq-start-value" />
+
+**Best so far.** To find the largest value, remember the best one seen so far, compare every new value with it, and replace it when the new one wins. Here is the puzzle's program:
+
+```python
+largest = 0
+for _ in range(3):
+    n = int(input("Number? "))
+    if n > largest:
+        largest = n
+print(largest)
+```
+
+Type `-5`, `-2` and `-9` and it prints `0`. Starting from the first real value fixes it, with a loop for the two that remain:
+
+```python
+largest = int(input("Number? "))
+for _ in range(2):
+    n = int(input("Number? "))
+    if n > largest:
+        largest = n
+print(largest)
+```
+
+The same three numbers now give `-2`. The smallest value works the same way with `<`, and has the same trap: a start of 0 beats every positive number.
+
+<Check item="mcq-safe-start" />
+
+**Ending a loop from inside.** Two keywords change a loop's course from within its block. `break` leaves the loop at once. `continue` skips the rest of this pass and goes on to the next one.
+
+```python
+for n in range(1, 8):
+    if n == 5:
+        break
+    if n % 2 == 0:
+        continue
+    print(n)
+print("after the loop")
+```
+
+```
+1
+3
+after the loop
+```
+
+2 and 4 are even, so `continue` skips their `print`. At 5 the `break` ends the loop, and 6 and 7 are never reached.
+
+**Now watch.** The clip uses `break` for a job loops do all the time: keep asking **until the answer is usable**. David wants a positive number and won't take no for an answer. Watch for:
 
 - **`while True`**, a loop that's deliberately infinite, so something inside it has to end it.
-- **`continue`**, which skips the rest of this pass and goes back to the top of the loop.
-- **`break`**, which leaves the loop at once. Notice that the loop ends with `break`, not with the condition.
+- **`break`** ending the loop, where the condition never would.
 - How David first writes both `continue` and `break`, then tightens the loop to just `if n > 0: break`.
 
 Then read the short **break and continue Statements** section of the Python tutorial (the second resource). Skip the part about `else` clauses on loops.
@@ -40,14 +105,14 @@ Put the starting line *inside* the loop by mistake and the variable is reset on 
 **Best so far:** compare each value with the best one seen, and replace it if it wins.
 
 ```python
-largest = 0
-for _ in range(3):
+largest = int(input("Number? "))    # start from the first real value
+for _ in range(2):
     n = int(input("Number? "))
     if n > largest:
         largest = n
 ```
 
-Starting at 0 works only if every value is bigger than 0. When values might be negative, or you're looking for the **smallest**, start from a value nothing can beat (`smallest = 10 ** 9`), or from the first real value.
+Starting at 0 instead works only if every value is bigger than 0. When values might be negative, or you're looking for the **smallest**, start from a value nothing can beat (`smallest = 10 ** 9`), or from the first real value.
 
 **Ending a loop from inside:**
 
