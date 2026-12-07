@@ -1,13 +1,60 @@
 <Intro>
 
-You've written every function you've used, apart from the handful built into Python. Real programs lean on **libraries**: code other people wrote, packaged as **modules** you bring in with `import`. Python comes with hundreds. In the first clip David uses two of them. Watch for:
+<Puzzle question="You want a program that rolls a dice: it should print a whole number from 1 to 6, and not the same one every run. Nothing you've learned so far can produce a number the program wasn't given. Where could one come from?">
 
-- **`import random`**, then **`random.choice([...])`**: the module's name, a dot, the function. The dot says where the function lives.
-- **`from random import choice`**, which lets you write `choice(...)` on its own, and David's reasoning about when that's worth it (less typing) and what it risks (a clash with your own names).
+From code somebody else has already written. Python comes with hundreds of ready-made files of functions, called modules, and one of them, `random`, makes random numbers. One line at the top of your program, `import random`, brings it in, and `random.randint(1, 6)` rolls the dice. Much of real programming is finding the module that already does the job.
+
+</Puzzle>
+
+Apart from the handful built into Python, and the `csv` module if you've done the last topic, you've written every function you've used. Real programs lean on **libraries**: code other people wrote, packaged as **modules**. A module is simply a file of Python code. The set that comes with Python is called the **standard library**.
+
+**`import`, then the dot.** `import math` makes the module available under its name. To use something from it, write the module's name, a dot, and the function: the dot says where the function lives.
+
+```python
+import math
+import statistics
+
+print(math.sqrt(49))
+print(math.floor(7.9))
+print(statistics.mean([3, 5, 10]))
+```
+
+```
+7.0
+7
+6
+```
+
+`math.sqrt` is the square root, `math.floor` rounds down to a whole number, and `statistics.mean` is the average. `random` works the same way: `random.randint(1, 6)` gives a whole number from 1 to 6, both ends included, and `random.choice(["heads", "tails"])` picks one item from a list. Imports go at the top of the file.
+
+<Check item="mcq-import-forms" />
+
+**`from ... import`: just the name.** The other form brings one name out of a module, so you can use it without the dot:
+
+```python
+from math import sqrt
+
+print(sqrt(49))
+```
+
+```
+7.0
+```
+
+It saves typing, at a price: the reader can no longer see where `sqrt` came from, and it would clash with a `sqrt` of your own. Note what this form does *not* do. It brings in the one name, `sqrt`, and nothing else. The name `math` itself was never defined, so `math.floor` is not available after it.
+
+<Check item="mcq-dot-name" />
+
+**Your file is a module too.** Another file can import yours to use its functions. Importing runs the file from top to bottom, once. That is the reason for the line the exercises have used since Module 4: with the program's steps in `main()`, and `main()` called only under `if __name__ == "__main__":`, importing your file defines its functions without running your program. The name `__name__` is `"__main__"` only when the file is run directly.
+
+**Now watch.** In the first clip David uses two modules. Watch for:
+
+- **`import random`**, then **`random.choice([...])`**.
+- **`from random import choice`**, and David's reasoning about when that's worth it and what it risks.
 - **`random.randint`** and **`random.shuffle`**, and the habit of **reading the documentation** to find what a module offers.
 - **`statistics.mean`**: a second module, same pattern.
 
-Skip the middle of the lecture (command-line arguments, `pip`, web requests), which needs a computer of your own. Then watch the **second resource**, listed after this lesson: the last seven minutes, where David writes `sayings.py`, a module of his own, imports it from another file, and discovers why `main()` must be called under `if __name__ == "__main__":`. That line finally gets its full explanation.
+Skip the middle of the lecture (command-line arguments, `pip`, web requests), which needs a computer of your own. Then watch the **second resource**, listed after this lesson: the last seven minutes, where David writes `sayings.py`, a module of his own, imports it from another file, and discovers why `main()` must be called under `if __name__ == "__main__":`.
 
 Then read the tutorial's **Modules** section, down to the end of **Executing modules as scripts**.
 

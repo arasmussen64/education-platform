@@ -25,7 +25,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 13  | Installable, and opens offline                                   | M      | Done   |
 | 14  | A test in a real browser, and a size budget                      | M      |        |
 | 15  | "Another one", and two right in a row (needs 3)                  | M      |        |
-| 16  | The Python and ML lessons brought up to the cloud lessons        | M to L |        |
+| 16  | The Python and ML lessons brought up to the cloud lessons        | M to L | Begun: Python done, ML to come |
 | 17  | A map that is a picture                                          | M      | Done   |
 | 18  | Cloud topics split into shorter ones                             | L      |        |
 | 19  | A portfolio project a track                                      | L      |        |

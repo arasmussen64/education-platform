@@ -1,12 +1,55 @@
 <Intro>
 
-Everything you've written so far runs each line once. This clip is where programs start to **repeat**. Watch for:
+<Puzzle question="A program is meant to print hello three times. It sets `count` to 0, then repeats one step for as long as `count` is less than 3: print hello. It printed hello thousands of times, until someone stopped it. What did the programmer forget?">
+
+A line that changes `count`. The loop asks "is `count` less than 3?" before every repeat, and nothing inside the loop ever makes the answer no: `count` is 0 for ever. A loop only ends when something it does changes what its question looks at. Adding 1 to `count` on each pass would have stopped it after three.
+
+</Puzzle>
+
+Everything you've written so far runs each line once. A **loop** runs the same lines again and again.
+
+**`while` repeats a block.** A `while` loop looks like an `if`: a condition, a colon, and an indented block. The difference is what happens after the block. An `if` carries on down the program. A `while` goes back up and asks its condition again, and keeps running the block for as long as the answer is `True`.
+
+```python
+i = 0
+while i < 3:
+    print(i)
+    i += 1
+print("done")
+```
+
+```
+0
+1
+2
+done
+```
+
+A counting loop like this has three parts: a **start** (`i = 0`, before the loop), a **test** (`i < 3`) and an **update** inside the block. `i += 1` is short for `i = i + 1`. Each run of the block is called a **pass**. Follow `i`: it's 0, 1 and 2 on the three passes. Then it becomes 3, the test `3 < 3` is `False`, and Python leaves the loop and prints `done`, once.
+
+<Figure name="while-loop" alt="A flowchart. The line i = 0 runs once. Then the test, i less than 3, is asked. If it is True, the block runs, print(i) then i += 1, and an arrow goes back up to the test. If it is False, an arrow leaves the loop to the lines after it." caption="A `while` loop asks its test before every pass. True runs the block and comes back to the test; False goes on to the lines after the loop." />
+
+The test is asked **before** every pass, the first one included. If it's `False` straight away, the block never runs at all.
+
+<Check item="mcq-how-many-times" />
+
+**Loops that never end.** A loop whose condition never becomes `False` is an **infinite loop**. The puzzle's program is one:
+
+```python
+count = 0
+while count < 3:
+    print("hello")
+```
+
+Nothing in the block changes `count`, so `count < 3` stays `True`. An update that goes the wrong way does the same: counting *down* from 10 while the test is `i < 20` only moves further from the end. When a loop won't stop, ask two things. Does the block change something the condition looks at? And does it change it in the right direction? On this page, the Run button's time limit stops a runaway loop for you.
+
+<Check item="mcq-infinite" />
+
+**Now watch.** In this clip, programs start to repeat. Watch for:
 
 - **Why loops exist.** David starts by printing "meow" three times with three `print` lines, which works and doesn't scale.
-- **`while`**: a condition, a colon, and an indented block that repeats for as long as the condition is `True`. Notice that the condition is checked *before* each repeat.
-- **The accidental infinite loop.** David forgets to change `i`, so the condition never becomes `False`, and the program prints forever. Ctrl-C stops it in a terminal; on this page, the Run button's time limit stops it for you.
+- **The accidental infinite loop.** David forgets to change `i`, and the program prints forever. Ctrl-C stops it in a terminal.
 - **Counting down, then counting up, then counting from 0.** The same loop is rewritten three times. The last version, starting at 0 and testing `i < 3`, is how programmers usually count, and it will matter for `range` in the next topic.
-- **`i += 1`**, a shorter way to write `i = i + 1`.
 
 The clip ends just as David introduces the `for` loop, which is the next topic.
 
@@ -15,8 +58,6 @@ The clip ends just as David introduces the `for` loop, which is the next topic.
 <Resource index={0} />
 
 <Recap>
-
-<Figure name="while-loop" alt="A flowchart. The line i = 0 runs once. Then the test, i less than 3, is asked. If it is True, the block runs, print(i) then i += 1, and an arrow goes back up to the test. If it is False, an arrow leaves the loop to the lines after it." caption="A `while` loop asks its test before every pass. True runs the block and comes back to the test; False goes on to the lines after the loop." />
 
 - **`while condition:`** runs its indented block, then checks the condition again, and keeps going until the condition is `False`. If it's `False` the first time, the block never runs.
 - **Three parts of a counting loop:** a start (`i = 0`), a test (`while i < 3:`), and an update inside the block (`i += 1`). Forget the update and the loop never ends.

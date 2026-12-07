@@ -1,12 +1,51 @@
 <Intro>
 
-Until now a program was one list of steps, read top to bottom. From here on, a program is a **set of small functions, each with one job, and a `main` that puts them together**. Programmers call this *decomposition*: breaking a problem into parts you can solve, name and check one at a time. It's the single habit that most separates code that keeps working from code that collapses when you touch it.
+<Puzzle question="A 40-line program asks for prices, adds tax and prints a receipt, all as one long list of steps. Its total comes out wrong. Written as three small functions and a `main`, the same bug would be much quicker to find. Why, do you think?">
 
-This topic has no video. The reading is short: the Python tutorial's **Documentation Strings** section, about the sentence you put at the top of a function to say what it does. Read it, then work through the example below, which is the receipt program from Checkpoint 1 rebuilt as functions. Watch for:
+Because each small function can be checked on its own. You can call the tax function with 100 and see whether 110 comes back, without typing in prices or reading a receipt. If it's right, the bug is somewhere else, and one third of the program is cleared in a few seconds. In one long list of steps, every line is a suspect and the only test is running everything.
 
-- **One job per function**, and a name that says what the job is: `total_with_tax`, `receipt_line`. If you can't name a function in two or three words, it's probably doing two jobs.
-- **A docstring**: a sentence in triple quotes on the first line inside the function. Python keeps it, so `help(total_with_tax)` shows it.
-- **`main` composes**: it calls the pieces in order and passes each result into the next. `main` reads like the plan of the program.
+</Puzzle>
+
+Until now a program was one list of steps, read top to bottom. From here on, a program is a **set of small functions, each with one job, and a `main` that puts them together**. Programmers call this **decomposition**: breaking a problem into parts you can solve, name and check one at a time.
+
+**One job each.** A good function can be described in a short phrase with no "and" in it. "Work out the fuel for a trip" is one job. "Work out the fuel *and* print it" is two. Here is a small program split that way:
+
+```python
+def fuel_needed(distance, per_100):
+    """Return the litres of fuel for a trip of that many km."""
+    return distance * per_100 / 100
+
+
+def trip_line(place, litres):
+    """Return one line of a trip report."""
+    return f"{place}: {litres:.1f} litres"
+
+
+def main():
+    litres = fuel_needed(250, 6)
+    print(trip_line("Lake", litres))
+
+
+main()
+```
+
+```
+Lake: 15.0 litres
+```
+
+Three things to notice:
+
+- **The names say the job.** If you can't name a function in two or three words, it's probably doing two jobs. Names like `process` or `helper` hide what the code is for.
+- **The small functions return; only `main` prints.** A function that returns can be used by `main`, by another function, or by a test. One that prints can only print.
+- **`main` composes.** To **compose** functions is to pass one's result into the next. `main` reads like the plan of the program: get the litres, turn them into a line, show it.
+
+<Check item="mcq-one-job" />
+
+**Docstrings.** The sentence in triple quotes at the top of each function above is a **docstring**: a short description of what the function does and what it returns. It must be the first line inside the function. Python keeps it with the function, so `help(fuel_needed)` shows it. It isn't printed when the program runs, and a `#` comment above the `def` isn't a docstring.
+
+<Check item="mcq-docstring-where" />
+
+**Now read.** This topic has no main video. The reading is short: the Python tutorial's **Documentation Strings** section, about how docstrings are written. Then the practice starts with the receipt program from Checkpoint 1, rebuilt as functions.
 
 </Intro>
 

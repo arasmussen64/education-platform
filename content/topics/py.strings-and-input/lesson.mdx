@@ -1,6 +1,54 @@
 <Intro>
 
-You've already met two parts of this topic in earlier clips: `input()`, which asks the user to type something, and `int()`, which turns typed text into a number. This short clip shows the last piece: **f-strings**, the neatest way to put values into text. Watch for:
+<Puzzle question="A program asks for your age, and you type `30`. It then tries to work out your age next year with `age + 1`, and crashes with an error. Why do you think adding 1 to 30 fails?">
+
+Because what you typed isn't the number 30. Everything that comes from the keyboard reaches the program as text: the two characters `"30"`. Text plus a number is a `TypeError`. The fix is to turn the text into a number first, with `int(...)`. Nearly every program that asks a question has to do this.
+
+</Puzzle>
+
+So far every value was written into the program. This topic lets the person running it supply the values, and shows a neat way to put values into the text you print.
+
+**`input` asks a question.** `input("...")` shows the text in its parentheses, called the **prompt**, then waits until the user types something and presses Enter. What they typed becomes the value, which you can give a name:
+
+```python
+name = input("What's your name? ")
+print("Hello, " + name)
+```
+
+Run it, type `Ada` and press Enter, and it prints `Hello, Ada`. The value `input` gives is **always a `str`**, whatever was typed. Type `7` and you get the text `"7"`, not the number.
+
+<Check item="mcq-input-is-text" />
+
+**Convert before you calculate.** To do maths with typed text, turn it into a number first: `int(...)` for a whole number, `float(...)` for one that may have a decimal point. You can wrap the `input` directly:
+
+```python
+age = int(input("How old are you? "))
+print(age + 1)
+```
+
+Type `30` and it prints `31`. Leave the `int(...)` out and `age + 1` is the puzzle's `TypeError`. Forgetting to convert doesn't always crash, though. Two typed "numbers" joined with `+` give no error at all, just text stuck end to end, as in the calculator that printed `12` in *Values and types*.
+
+**f-strings put values into text.** Put the letter `f` just before the opening quote, and Python fills in anything inside curly braces, `{ }`, with its value. A name works, and so does a calculation:
+
+```python
+cups = 3
+price = 1.5
+print(f"{cups} cups cost {cups * price}")
+print(f"Total: {cups * price:.2f}")
+print("{cups} cups")
+```
+
+```
+3 cups cost 4.5
+Total: 4.50
+{cups} cups
+```
+
+Adding `:.2f` after the value shows it with exactly two decimal places, which is what you want for money. The last line has no `f` in front, so nothing is filled in and the braces are printed just as they are.
+
+<Check item="predict-fstring" />
+
+**Now watch.** You've already met `input()` and `int()` in earlier clips. This short clip shows f-strings. Watch for:
 
 - **Why `"Hello, name"` prints the word "name"**, which is a mistake you've seen before.
 - **The curly braces** around the variable's name.

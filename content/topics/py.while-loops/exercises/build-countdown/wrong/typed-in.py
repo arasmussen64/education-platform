@@ -1,2 +1,2 @@
-n = int(input("From? "))
-print("3\n2\n1\nGo!")
+level = int(input("Litres? "))
+print("12\n7\n2\nLeft: 2")

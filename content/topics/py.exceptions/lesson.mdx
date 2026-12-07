@@ -1,13 +1,93 @@
 <Intro>
 
-Every program you've written so far trusts its input. Type `ten` where a number is expected and it dies with a traceback. Real programs expect things to go wrong, and handle it. In this clip David asks for a number, watches `int()` fail, and builds up the standard way to cope. Watch for:
+<Puzzle question='A program asks "How many tickets?" and turns the answer into a number with `int()`. Someone types `two`, and the program dies with a `ValueError`. Nobody can stop people typing words. What would you want the program to do instead?'>
 
-- **A `ValueError`** when `int()` is given text that isn't a number. It's an *exception*: an error while the program runs.
-- **`try` and `except ValueError`:** try the risky lines; if that error happens, run the `except` block instead, and carry on.
-- **Where the risky line goes.** David's first attempt puts `int()` in the `try` but uses the result outside it, and gets a `NameError` when the conversion failed. The fix is **`else`**: a block that runs only when the `try` succeeded.
-- **`while True` around it all**, so the user is asked again until they type something usable. The clip ends as this loop works.
+Say something like "please type a whole number" and ask again. To do that, the program has to notice the error and carry on instead of dying. Python lets you mark the risky line with `try` and say what to do if it fails with `except`. An error that is caught this way doesn't stop the program. It becomes one more case the program handles.
 
-The rest of the lecture (the second resource) turns the loop into a `get_int` function, shows `pass`, adds a prompt parameter, and ends with `raise`. Watch it if you have time; the recap covers what you need. Then read the tutorial's **Handling Exceptions** and **Raising Exceptions** sections.
+</Puzzle>
+
+Every program you've written so far trusts its input. Real programs expect things to go wrong, and say what to do when they do.
+
+**`try` and `except`.** An **exception** is an error that happens while the program runs, such as the `ValueError` from `int("two")`. Left alone, it stops the program with a traceback. To **handle** it, put the risky line under `try:` and the plan for failure under `except`, with the error's name:
+
+```python
+def tickets(text):
+    try:
+        count = int(text)
+    except ValueError:
+        print("Not a number:", text)
+    else:
+        print("Tickets:", count)
+    print("Next customer")
+
+
+tickets("3")
+tickets("two")
+```
+
+```
+Tickets: 3
+Next customer
+Not a number: two
+Next customer
+```
+
+Follow the two calls. For `"3"`, the `try` line works, the `except` block is skipped, and the `else` block runs: `else` here means "the `try` finished with no error". For `"two"`, `int` fails, Python jumps straight to the `except` block, and the `else` block is skipped. Either way the program carries on after the whole statement, which is why `Next customer` is printed twice.
+
+Two habits. Name the error you expect, `except ValueError:`, so that other mistakes, like a misspelled name, still show up. And keep only the risky line inside `try`; the lines that use its result go in `else`.
+
+<Check item="predict-try-flow" />
+
+**Keep asking until it works.** Put the `try` inside a `while True` loop, and leave the loop only on success. `True` is always true, so `while True` is a loop with no end of its own: something inside it has to end it. Here the `return` both hands back the number and ends the loop:
+
+```python
+def ask_tickets():
+    while True:
+        text = input("How many tickets? ")
+        try:
+            return int(text)
+        except ValueError:
+            print("Please type a whole number.")
+
+
+print(ask_tickets() * 2)
+```
+
+Type `two` and it prints `Please type a whole number.` and asks again. Then type `3` and it prints `6`. When `int` fails, the `return` never happens, so the loop comes round again.
+
+<Check item="mcq-loop-exit" />
+
+**Raising an error yourself.** Your own functions can report a problem the same way Python's do. `raise` stops the function at once with the error you name, and the caller can catch it:
+
+```python
+def ticket_price(age):
+    if age < 0:
+        raise ValueError("age must be 0 or more")
+    if age < 12:
+        return 5
+    return 9
+
+
+print(ticket_price(8))
+try:
+    print(ticket_price(-1))
+except ValueError as error:
+    print("Problem:", error)
+```
+
+```
+5
+Problem: age must be 0 or more
+```
+
+`as error` keeps the error under a name, and printing it shows its message. Raise when a function is given something it can't honestly work with: an error now is better than a wrong answer later.
+
+**Now watch.** In this clip David asks for a number, watches `int()` fail, and builds up the standard way to cope. Watch for:
+
+- **Where the risky line goes.** David's first attempt puts `int()` in the `try` but uses the result outside it, and gets a `NameError` when the conversion failed. The fix is `else`.
+- **`while True` around it all**, so the user is asked again. The clip ends as this loop works.
+
+The rest of the lecture (the second resource) turns the loop into a `get_int` function, shows `pass`, adds a prompt parameter, and ends with `raise`. Watch it if you have time. Then read the tutorial's **Handling Exceptions** and **Raising Exceptions** sections.
 
 </Intro>
 

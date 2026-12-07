@@ -1,12 +1,64 @@
 <Intro>
 
+<Puzzle question="A program stops, and Python prints five lines of red text about what happened. If you had time to read only one of those lines, which should it be: the first, the middle or the last?">
+
+The last. It names the kind of error and says in plain words what went wrong. The lines above it say where: which line of your program Python was running when it got stuck. Most beginners look at the top, see a wall of red, and start guessing. Reading from the bottom up turns the same message into directions.
+
+</Puzzle>
+
 Every programmer's screen fills with red text several times an hour. The difference between a beginner and an experienced programmer isn't fewer errors; it's that the experienced one *reads* the message instead of guessing. An error message is Python telling you exactly where it got stuck and why.
 
-The reading below is Python's own guide to errors. Read the first two sections, **Syntax Errors** and **Exceptions**, and skip the rest for now (handling errors with `try` is Module 6). Watch for:
+**The shape of a traceback.** The message Python prints when a running program gets stuck is called a **traceback**. Here is a program with a mistake on its second line, and everything it prints:
 
-- **The two kinds of error.** A *syntax error* is found before the program runs at all: Python can't make sense of the text. An *exception* happens while the program is running, when a line turns out to be impossible.
-- **The shape of a traceback**: a `File ... line N` part saying where, the line of code itself, and a last line saying what. The last line is the one to read first.
-- **The names of common exceptions**, like `NameError`, `TypeError` and `ValueError`. The recap below says what each one usually means in the programs you've written so far.
+```python
+print("Start")
+count = int("three")
+print(count + 1)
+```
+
+```
+Start
+Traceback (most recent call last):
+  File "solution.py", line 2, in <module>
+    count = int("three")
+ValueError: invalid literal for int() with base 10: 'three'
+```
+
+Read it in this order:
+
+1. **The last line** names the error, `ValueError`, and says what went wrong: `int()` was handed `'three'`, which it can't read as a whole number.
+2. **`line 2`** says where, and the line under it shows that line of your code. Often Python also draws marks such as `^` under the exact part of the line that failed. Go there. The problem is on that line, or now and then just before it.
+
+Notice that `Start` was printed. Line 1 ran fine before Python reached the trouble, and line 3 never ran. An error like this, which happens while the program is running, is called an **exception**.
+
+<Check item="mcq-which-line" />
+
+**Errors before the program starts.** The other kind is a **syntax error**: the text doesn't follow Python's rules of writing, so Python can't make sense of it. Python reads the whole program before running any of it, so a syntax error anywhere means nothing runs.
+
+```python
+print("Start")
+if 3 > 2
+    print("yes")
+```
+
+```
+  File "solution.py", line 2
+    if 3 > 2
+            ^
+SyntaxError: expected ':'
+```
+
+`Start` was not printed this time, though line 1 is fine. The message is shorter, but it reads the same way: the last line says what (a missing colon) and the first says where.
+
+**What the names mean.** The error's name tells you what kind of mistake to look for. A `NameError` is a name Python doesn't know: a misspelling, or a name used before the line that gives it a value. A `TypeError` is two values of the wrong types meeting, such as text and a number in `+`. A `ValueError` is the right type with a value that doesn't fit, as in `int("three")`. The recap has a table of the five you'll meet most.
+
+<Check item="mcq-which-error" />
+
+**Now read.** The reading below is Python's own guide to errors: its first two sections, **Syntax Errors** and **Exceptions** (handling errors with `try` is Module 6). Watch for:
+
+- **The two kinds of error**, as above: found before the program runs, or while it's running.
+- **The shape of a traceback**: a `File ... line N` part saying where, the line of code itself, and a last line saying what.
+- **The names of common exceptions**, like `NameError`, `TypeError` and `ValueError`.
 
 Then open the Python Tutor link and press **Next >** until the error appears. Notice that the first two lines ran fine: errors happen at a line, not to a whole program.
 

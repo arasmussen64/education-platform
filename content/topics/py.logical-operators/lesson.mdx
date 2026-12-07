@@ -1,14 +1,70 @@
 <Intro>
 
-So far each `if` has asked one question. This clip is about asking two at once. Watch for:
+<Puzzle question='A program asks "Delete everything?" and goes ahead only `if answer == "y" or "yes"`. You type `no`. What do you think happens?'>
 
-- **`or`**: David rewrites the comparison program to ask "is `x` less than `y` **or** greater than `y`?" Either being `True` is enough.
-- **`and`**: in the grade program, a score is an A if it's at least 90 **and** at most 100. Both have to be `True`.
-- **Chaining**: Python lets you write `90 <= score <= 100` as one comparison, which reads like maths.
+It deletes everything. The line reads like English, but Python sees two separate things joined by `or`: the question `answer == "y"`, and the bare text `"yes"`. The first is `False`. The second isn't a question at all, and Python counts any text that isn't empty as true. So the test passes whatever you type, with no error. Each side of `or` has to be a whole question: `answer == "y" or answer == "yes"`.
+
+</Puzzle>
+
+So far each `if` has asked one question. Three small words, the **logical operators**, let one condition ask several.
+
+**`and`, `or`, `not`.** `and` is `True` only when both sides are `True`. `or` is `True` when at least one side is. `not` goes in front of one answer and flips it.
+
+```python
+age = 30
+has_ticket = False
+print(age >= 18 and has_ticket)
+print(age >= 18 or has_ticket)
+print(not has_ticket)
+```
+
+```
+False
+True
+True
+```
+
+The first line fails because only one of its two sides is true. Comparisons are worked out before `and` and `or`, so `age >= 18 and has_ticket` needs no parentheses. `not` is applied before `and` and `or`: `not a and b` flips `a` only. A common use of `and` is a range: `score >= 90 and score <= 100`. Python also lets you chain it the way maths does, `90 <= score <= 100`, which means the same.
+
+<Check item="predict-not" />
+
+**Each side is a whole question.** Here is the puzzle's program, with a `print` added to show what the condition works out to:
+
+```python
+answer = "no"
+print(answer == "y" or "yes")
+if answer == "y" or "yes":
+    print("Deleting...")
+```
+
+```
+yes
+Deleting...
+```
+
+The condition isn't `False`. It's the text `"yes"`, and an `if` treats any non-empty text, and any number other than zero, as true. Nothing warns you: the program runs and does the wrong thing. The fix is to write the comparison on both sides:
+
+```python
+answer = "no"
+print(answer == "y" or answer == "yes")
+```
+
+```
+False
+```
+
+The same goes for `and`, and for numbers: `x == 1 or 2` is always true, and `x == 1 or x == 2` is what was meant.
+
+<Check item="mcq-or-trap" />
+
+**Now watch.** This clip is about asking two questions at once. Watch for:
+
+- **`or`**: David rewrites the comparison program to ask "is `x` less than `y` **or** greater than `y`?"
+- **`and`**: in the grade program, a score is an A if it's at least 90 **and** at most 100.
 - **Trimming the chain.** Once the first branch has caught the 90s, the next branch doesn't need to check "under 90" again: an `elif` is only reached when everything above it was `False`. David uses that to simplify the grade program.
-- **Near the end**, a student asks what happens if the branches aren't mutually exclusive, that is, if more than one condition could be `True` at once. The answer is the "first `True` wins" rule from the last topic.
+- **Near the end**, a student asks what happens if more than one condition could be `True` at once. The answer is the "first `True` wins" rule from the last topic.
 
-One thing the clip doesn't show, which trips up almost everyone: `day == "Sat" or "Sun"` does *not* check for both days. The recap explains why.
+The clip doesn't show the trap in the puzzle, which catches almost everyone once.
 
 </Intro>
 
