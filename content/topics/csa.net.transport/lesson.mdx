@@ -27,6 +27,8 @@ Module 1 showed you a TCP handshake in `tcpdump` and the states in `ss`. This to
 
 Each side starts its numbering at a random number (the SYN's `seq 3049429294`), so tcpdump counts from the start of the conversation instead: **relative numbers** (`tcpdump -S` shows the real ones). `seq 1:9` with `length 8` is bytes 1 to 8, the 8 bytes of `order 1` and its newline, and the database's `ack 9` means it has all 8. Its answer, `seq 1:12`, is 11 bytes, and app's `ack 12` acknowledges them. A segment's **length** is the data it carries; an acknowledgement on its own carries none. A capture that starts in the middle of a connection shows the first packet it sees with the real numbers and counts from there.
 
+<Figure name="tcp-conversation" alt="The capture as arrows between two machines, app on the left and the database on the right, top to bottom in time. Handshake: app sends S; the database answers S-dot, acknowledging app's starting number plus one; app acknowledges. Data: app sends bytes 1 to 8, the database acknowledges 9 and sends 11 bytes of its own, and app acknowledges 12. Goodbye: app sends a FIN, the database a FIN that acknowledges 10, and app acknowledges 13." caption="The capture above as a conversation. Three arrows before the first byte of data is one round trip, and each `ack` is one more than the last byte received. The last three arrows are the goodbye, which comes next." />
+
 <Check item="cap-bytes-each-way" />
 
 **The SYN carries the connection's settings.** Each side's SYN lists what it offers, in `options [...]`, and an option counts only if both sides offer it:

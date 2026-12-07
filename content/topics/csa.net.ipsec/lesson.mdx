@@ -15,6 +15,8 @@ BGP sessions and policy connected a shop to the internet and said that a VPN to 
 
 (IPsec has a third protocol, **AH**, which proves a packet wasn't changed on the way, its **integrity**, without encrypting it. It is rarely used, and it can't cross a NAT, because it protects the very addresses a NAT rewrites.)
 
+<Figure name="ipsec-tunnel-packet" alt="A packet drawn as a box with four rows. First, a new IP header from 198.51.100.10 to 203.0.113.10, the two gateways. Second, the ESP header with the SPI. Third, a dashed box marked encrypted that holds the office's whole packet: its own IP header, from 192.168.10.10 to 10.20.1.10, and its data. Last, an integrity check." caption="Tunnel mode: the office's packet, addresses and all, rides encrypted inside a new packet between the gateways. The internet can read only the outer rows, so it sees `198.51.100.10` talking to `203.0.113.10` and nothing of the office or the app." />
+
 On Linux the usual IPsec software is **strongSwan**, which the labs run on both gateways. Its daemon, **charon**, holds the IKE conversation and hands the keys it agrees to the kernel, which does ESP; `swanctl` is the command that loads charon's configuration and shows what it has agreed.
 
 **Security associations, and the two phases.** What the two ends agree is kept as a **security association**, an SA: a set of keys and algorithms for one purpose, numbered by an **SPI** (security parameter index) that travels in every packet so the receiver knows which keys to use. IKE builds them in two steps, which everyone calls phases:
