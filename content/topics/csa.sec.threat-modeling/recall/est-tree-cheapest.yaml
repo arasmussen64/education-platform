@@ -1,6 +1,6 @@
 id: est-tree-cheapest
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An attack tree for "read the clinic's export file" has three ways under its goal, any one of which is enough. Guess the file's link: $50. Or do both of two steps: phish an accountant, $200, and then search their mailbox for the link, $100. Or bribe an employee: $500. What does the cheapest attack cost, in dollars? Exactly.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The two steps under the **and** node are both needed, so they add: $200 + $100 = $300. The goal's three ways are alternatives, an **or**, so the attacker takes the cheapest: the least of $50, $300 and $500 is $50. A defender reads the tree the same way: the $50 leaf is the one to fix first, because until it is gone nothing else in the tree matters.
 skills: [attack-trees]
+variants:
+  - id: b
+    prompt: |
+      An attack tree for "read the school's grades file" has three ways under its goal, any one of which is enough. Guess the file's link: $80. Or do both of two steps: phish a teacher, $250, and then search their mailbox for the link, $150. Or bribe an employee: $600. What does the cheapest attack cost, in dollars? Exactly.
+    given: { guess: 80, phish: 250, search: 150, bribe: 600 }
+    answer: 80
+    mistakes:
+      - id: the-and-path
+        value: 400
+        why: "That is the cost of the two-step way, which is right for that branch. The goal takes the cheapest of its three ways, and guessing the link costs less."
+      - id: everything-added
+        value: 1080
+        why: "That adds every leaf. Only steps that are all needed are added; alternatives are compared, and the attacker takes the cheapest."
+    explanation: |
+      The two steps under the **and** node are both needed, so they add: $250 + $150 = $400. The goal's three ways are alternatives, an **or**, so the attacker takes the cheapest: the least of $80, $400 and $600 is $80. A defender reads the tree the same way: the $80 leaf is the one to fix first, because until it is gone nothing else in the tree matters.
+  - id: c
+    prompt: |
+      An attack tree for "read the charity's donor file" has three ways under its goal, any one of which is enough. Guess the file's link: $40. Or do both of two steps: phish a fundraiser, $300, and then search their mailbox for the link, $60. Or bribe an employee: $750. What does the cheapest attack cost, in dollars? Exactly.
+    given: { guess: 40, phish: 300, search: 60, bribe: 750 }
+    answer: 40
+    mistakes:
+      - id: the-and-path
+        value: 360
+        why: "That is the cost of the two-step way, which is right for that branch. The goal takes the cheapest of its three ways, and guessing the link costs less."
+      - id: everything-added
+        value: 1150
+        why: "That adds every leaf. Only steps that are all needed are added; alternatives are compared, and the attacker takes the cheapest."
+    explanation: |
+      The two steps under the **and** node are both needed, so they add: $300 + $60 = $360. The goal's three ways are alternatives, an **or**, so the attacker takes the cheapest: the least of $40, $360 and $750 is $40. A defender reads the tree the same way: the $40 leaf is the one to fix first, because until it is gone nothing else in the tree matters.

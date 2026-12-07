@@ -1,6 +1,6 @@
 id: est-unlock-seconds
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The card rules (PCI DSS v4.0.1, requirement 8.3.4) ask that an account locked after too many failed sign-ins stays locked for at least 30 minutes. On Ubuntu the lock's length is `unlock_time` in `/etc/security/faillock.conf`, in seconds. What is the smallest value that meets the rule? Exactly.
 unit: seconds
@@ -22,3 +22,36 @@ explanation: |
 
   Read the unit in the manual page, not in your head: `faillock.conf`'s own default is 600 seconds.
 skills: [read-a-control]
+variants:
+  - id: b
+    prompt: |
+      The card rules (PCI DSS v4.0.1, requirement 8.3.4) ask that an account locked after too many failed sign-ins stays locked for at least 30 minutes; the shop's own policy is stricter and asks for 60 minutes. On Ubuntu the lock's length is `unlock_time` in `/etc/security/faillock.conf`, in seconds. What is the smallest value that meets the shop's policy? Exactly.
+    given: { minutes: 60 }
+    answer: 3600
+    mistakes:
+      - id: left-in-minutes
+        value: 60
+        why: "That is the policy's number in the policy's unit. The setting is in seconds, so 60 would unlock the account after a minute."
+      - id: divided
+        value: 1
+        why: "That divides by 60, which turns minutes into hours. Minutes into seconds is times 60."
+    explanation: |
+      60 minutes x 60 = **3600** seconds: `unlock_time = 3600`. A control states its parameter in whatever unit suits a reader. A setting takes it in whatever unit the program's author chose. The step between the two is small and it is where real findings come from: `unlock_time = 60` looks like the policy's number and gives an attacker a new set of guesses every minute.
+
+      Read the unit in the manual page, not in your head: `faillock.conf`'s own default is 600 seconds.
+  - id: c
+    prompt: |
+      The card rules (PCI DSS v4.0.1, requirement 8.3.4) ask that an account locked after too many failed sign-ins stays locked for at least 30 minutes; the shop's own policy is stricter and asks for 45 minutes. On Ubuntu the lock's length is `unlock_time` in `/etc/security/faillock.conf`, in seconds. What is the smallest value that meets the shop's policy? Exactly.
+    given: { minutes: 45 }
+    answer: 2700
+    mistakes:
+      - id: left-in-minutes
+        value: 45
+        why: "That is the policy's number in the policy's unit. The setting is in seconds, so 45 would unlock the account after 45 seconds."
+      - id: divided
+        value: 0.75
+        why: "That divides by 60, which turns minutes into hours. Minutes into seconds is times 60."
+    explanation: |
+      45 minutes x 60 = **2700** seconds: `unlock_time = 2700`. A control states its parameter in whatever unit suits a reader. A setting takes it in whatever unit the program's author chose. The step between the two is small and it is where real findings come from: `unlock_time = 45` looks like the policy's number and gives an attacker a new set of guesses every 45 seconds.
+
+      Read the unit in the manual page, not in your head: `faillock.conf`'s own default is 600 seconds.

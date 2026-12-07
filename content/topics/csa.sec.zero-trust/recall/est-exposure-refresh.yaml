@@ -1,6 +1,6 @@
 id: est-exposure-refresh
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An access proxy asks the identity provider about a session again once the session is 300 seconds past its last refresh. A person's account is switched off just after one of those refreshes. Their browser sends a request every 10 seconds.
 
@@ -24,3 +24,40 @@ explanation: |
 
   That number is the **exposure window**: how long access outlives trust. It is set by the refresh interval, and you choose the interval. Halve it and the window halves, and the identity provider gets twice the refresh traffic.
 skills: [continuous-verification]
+variants:
+  - id: b
+    prompt: |
+      An access proxy asks the identity provider about a session again once the session is 600 seconds past its last refresh. A person's account is switched off just after one of those refreshes. Their browser sends a request every 15 seconds.
+
+      At most how many seconds after the account was switched off is their first request refused? Exactly.
+    given: { refresh: 600, every: 15 }
+    answer: 615
+    mistakes:
+      - id: interval-only
+        value: 600
+        why: "The proxy only asks again when a request arrives after the 600 seconds are up. A request that lands just before then is still served, and the next one comes 15 seconds later."
+      - id: next-request
+        value: 15
+        why: "That would be true if the proxy asked the identity provider on every request. It asks only when the session is 600 seconds past its last refresh."
+    explanation: |
+      Until the session is 600 seconds old the proxy doesn't ask, so every request in that time is served from the cookie alone. In the worst case a request lands just before the 600 seconds are up and is served; the next arrives 15 seconds later, finds the session due, and the refresh fails. 600 + 15 = 615 seconds.
+
+      That number is the **exposure window**: how long access outlives trust. It is set by the refresh interval, and you choose the interval. Halve it and the window halves, and the identity provider gets twice the refresh traffic.
+  - id: c
+    prompt: |
+      An access proxy asks the identity provider about a session again once the session is 120 seconds past its last refresh. A person's account is switched off just after one of those refreshes. Their browser sends a request every 5 seconds.
+
+      At most how many seconds after the account was switched off is their first request refused? Exactly.
+    given: { refresh: 120, every: 5 }
+    answer: 125
+    mistakes:
+      - id: interval-only
+        value: 120
+        why: "The proxy only asks again when a request arrives after the 120 seconds are up. A request that lands just before then is still served, and the next one comes 5 seconds later."
+      - id: next-request
+        value: 5
+        why: "That would be true if the proxy asked the identity provider on every request. It asks only when the session is 120 seconds past its last refresh."
+    explanation: |
+      Until the session is 120 seconds old the proxy doesn't ask, so every request in that time is served from the cookie alone. In the worst case a request lands just before the 120 seconds are up and is served; the next arrives 5 seconds later, finds the session due, and the refresh fails. 120 + 5 = 125 seconds.
+
+      That number is the **exposure window**: how long access outlives trust. It is set by the refresh interval, and you choose the interval. Halve it and the window halves, and the identity provider gets twice the refresh traffic.

@@ -1,6 +1,6 @@
 id: est-scim-pages
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A SCIM server holds 2350 users and returns at most 100 in one answer. A script lists them all, a page at a time, with `startIndex` and `count`.
 
@@ -24,3 +24,40 @@ explanation: |
 
   A script that reads only the first page works perfectly in a test with 30 users and silently ignores most of a real company.
 skills: [scim-provisioning]
+variants:
+  - id: b
+    prompt: |
+      A SCIM server holds 1720 users and returns at most 50 in one answer. A script lists them all, a page at a time, with `startIndex` and `count`.
+
+      How many `GET` requests does it send? Exactly.
+    given: { users: 1720, page: 50 }
+    answer: 35
+    mistakes:
+      - id: rounded-down
+        value: 34
+        why: "That leaves the last 20 users unlisted. A part page still takes a request."
+      - id: one-each
+        value: 1720
+        why: "That is one request for each user. Each request brings back up to 50."
+    explanation: |
+      34 full pages hold 1700 users, and the last 20 need a 35th request. In SCIM the pages are asked for by position: `startIndex=1&count=50`, then `startIndex=51`, and so on. `startIndex` counts from 1, not from 0, and each answer says how many there are in all (`totalResults`), which is how the script knows when to stop.
+
+      A script that reads only the first page works perfectly in a test with 30 users and silently ignores most of a real company.
+  - id: c
+    prompt: |
+      A SCIM server holds 4260 users and returns at most 200 in one answer. A script lists them all, a page at a time, with `startIndex` and `count`.
+
+      How many `GET` requests does it send? Exactly.
+    given: { users: 4260, page: 200 }
+    answer: 22
+    mistakes:
+      - id: rounded-down
+        value: 21
+        why: "That leaves the last 60 users unlisted. A part page still takes a request."
+      - id: one-each
+        value: 4260
+        why: "That is one request for each user. Each request brings back up to 200."
+    explanation: |
+      21 full pages hold 4200 users, and the last 60 need a 22nd request. In SCIM the pages are asked for by position: `startIndex=1&count=200`, then `startIndex=201`, and so on. `startIndex` counts from 1, not from 0, and each answer says how many there are in all (`totalResults`), which is how the script knows when to stop.
+
+      A script that reads only the first page works perfectly in a test with 30 users and silently ignores most of a real company.

@@ -1,6 +1,6 @@
 id: est-sod-pairs
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A finance system has 12 roles. To find the pairs of roles that one person should never hold together, a reviewer looks at every pair of different roles once. How many pairs is that? Exactly.
 unit: pairs
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Each of the 12 roles can be paired with 11 others, which counts every pair twice: 12 × 11 / 2 = 66. The number grows fast (20 roles give 190 pairs), which is one reason to keep roles few, and to write the conflicts that matter as rules a machine checks on every request instead of a table a person reviews once a year.
 skills: [separation-of-duties]
+variants:
+  - id: b
+    prompt: |
+      A finance system has 10 roles. To find the pairs of roles that one person should never hold together, a reviewer looks at every pair of different roles once. How many pairs is that? Exactly.
+    given: { roles: 10 }
+    answer: 45
+    mistakes:
+      - id: counted-twice
+        value: 90
+        why: "That counts \"requester with approver\" and \"approver with requester\" as two pairs. They're the same pair, so halve it."
+      - id: squared
+        value: 100
+        why: "That pairs every role with every role, itself included, and counts each pair twice."
+    explanation: |
+      Each of the 10 roles can be paired with 9 others, which counts every pair twice: 10 × 9 / 2 = 45. The number grows fast (20 roles give 190 pairs), which is one reason to keep roles few, and to write the conflicts that matter as rules a machine checks on every request instead of a table a person reviews once a year.
+  - id: c
+    prompt: |
+      A finance system has 15 roles. To find the pairs of roles that one person should never hold together, a reviewer looks at every pair of different roles once. How many pairs is that? Exactly.
+    given: { roles: 15 }
+    answer: 105
+    mistakes:
+      - id: counted-twice
+        value: 210
+        why: "That counts \"requester with approver\" and \"approver with requester\" as two pairs. They're the same pair, so halve it."
+      - id: squared
+        value: 225
+        why: "That pairs every role with every role, itself included, and counts each pair twice."
+    explanation: |
+      Each of the 15 roles can be paired with 14 others, which counts every pair twice: 15 × 14 / 2 = 105. The number grows fast (20 roles give 190 pairs), which is one reason to keep roles few, and to write the conflicts that matter as rules a machine checks on every request instead of a table a person reviews once a year.

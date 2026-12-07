@@ -1,6 +1,6 @@
 id: est-backlog-weeks
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   120 findings are open. Each week 35 new ones arrive and the team fixes 40. At that rate, how many weeks until the backlog is empty? Exactly.
 unit: weeks
@@ -22,3 +22,36 @@ explanation: |
 
   The surprise is how sensitive that is. Fixing 45 a week, five more, empties it in 12 weeks; fixing 35 never does; fixing 34 grows it for ever. A backlog's direction (new against fixed, each week) says more than its size, and it is the reason to fix the cause of new findings (old images, servers nobody patches automatically) and not only the findings.
 skills: [remediate-and-track]
+variants:
+  - id: b
+    prompt: |
+      180 findings are open. Each week 48 new ones arrive and the team fixes 60. At that rate, how many weeks until the backlog is empty? Exactly.
+    given: { open: 180, new: 48, fixed: 60 }
+    answer: 15
+    mistakes:
+      - id: ignores-arrivals
+        value: 3
+        why: "That forgets the 48 new findings a week. The backlog shrinks by the difference, 60 fixed less 48 new, which is 12 a week."
+      - id: adds-arrivals
+        value: 1.7
+        why: "That adds the new findings to the fixes. New findings grow the backlog; it shrinks by 60 less 48, which is 12 a week."
+    explanation: |
+      The backlog shrinks by what is fixed less what arrives: 60 - 48 = 12 a week. 180 / 12 = 15 weeks.
+
+      The surprise is how sensitive that is. Fixing 66 a week, six more, empties it in 10 weeks; fixing 48 never does; fixing 47 grows it for ever. A backlog's direction (new against fixed, each week) says more than its size, and it is the reason to fix the cause of new findings (old images, servers nobody patches automatically) and not only the findings.
+  - id: c
+    prompt: |
+      90 findings are open. Each week 21 new ones arrive and the team fixes 24. At that rate, how many weeks until the backlog is empty? Exactly.
+    given: { open: 90, new: 21, fixed: 24 }
+    answer: 30
+    mistakes:
+      - id: ignores-arrivals
+        value: 3.75
+        why: "That forgets the 21 new findings a week. The backlog shrinks by the difference, 24 fixed less 21 new, which is 3 a week."
+      - id: adds-arrivals
+        value: 2
+        why: "That adds the new findings to the fixes. New findings grow the backlog; it shrinks by 24 less 21, which is 3 a week."
+    explanation: |
+      The backlog shrinks by what is fixed less what arrives: 24 - 21 = 3 a week. 90 / 3 = 30 weeks.
+
+      The surprise is how sensitive that is. Fixing 27 a week, three more, empties it in 15 weeks; fixing 21 never does; fixing 20 grows it for ever. A backlog's direction (new against fixed, each week) says more than its size, and it is the reason to fix the cause of new findings (old images, servers nobody patches automatically) and not only the findings.

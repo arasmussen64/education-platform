@@ -1,6 +1,6 @@
 id: est-tree-after-fix
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An attack tree for "send a parcel to another address" has three ways under its goal, any one of which is enough. Sign in as a driver, which takes two steps, both needed: a phishing page, $150, and using the password within the hour, $20. Or steal a driver's unlocked phone: $400. Or bribe a dispatcher: $900. The company adds a second factor, so signing in as a driver now needs a third step as well: getting the code from the driver's phone, $600. What does the cheapest attack cost after the change, in dollars? Exactly.
 unit: "US dollars"
@@ -23,3 +23,36 @@ explanation: |
 
   So the control raised the attacker's cost from $170 to $400, not to $770. A countermeasure moves the cheapest path somewhere else, and the tree shows where: the next thing to look at is what an unlocked phone can do.
 skills: [attack-trees]
+variants:
+  - id: b
+    prompt: |
+      An attack tree for "release a held parcel" has three ways under its goal, any one of which is enough. Sign in as a driver, which takes two steps, both needed: a phishing page, $200, and using the password within the hour, $50. Or steal a driver's unlocked phone: $500. Or bribe a dispatcher: $1,200. The company adds a second factor, so signing in as a driver now needs a third step as well: getting the code from the driver's phone, $800. What does the cheapest attack cost after the change, in dollars? Exactly.
+    given: { page: 200, use: 50, phone: 500, bribe: 1200, code: 800 }
+    answer: 500
+    mistakes:
+      - id: the-fixed-path
+        value: 1050
+        why: "That is the new cost of signing in as a driver. It is no longer the cheapest way: stealing an unlocked phone costs less."
+      - id: before-the-fix
+        value: 250
+        why: "That was the cheapest attack before the change. The sign-in now needs the code as well."
+    explanation: |
+      Before the change the sign-in path cost $200 + $50 = $250, the cheapest of $250, $500 and $1,200. The second factor adds a step to that path: $250 + $800 = $1,050. The goal still takes the cheapest way, and that is now the unlocked phone, at $500.
+
+      So the control raised the attacker's cost from $250 to $500, not to $1,050. A countermeasure moves the cheapest path somewhere else, and the tree shows where: the next thing to look at is what an unlocked phone can do.
+  - id: c
+    prompt: |
+      An attack tree for "change a parcel's delivery day" has three ways under its goal, any one of which is enough. Sign in as a driver, which takes two steps, both needed: a phishing page, $100, and using the password within the hour, $30. Or steal a driver's unlocked phone: $350. Or bribe a dispatcher: $1,000. The company adds a second factor, so signing in as a driver now needs a third step as well: getting the code from the driver's phone, $450. What does the cheapest attack cost after the change, in dollars? Exactly.
+    given: { page: 100, use: 30, phone: 350, bribe: 1000, code: 450 }
+    answer: 350
+    mistakes:
+      - id: the-fixed-path
+        value: 580
+        why: "That is the new cost of signing in as a driver. It is no longer the cheapest way: stealing an unlocked phone costs less."
+      - id: before-the-fix
+        value: 130
+        why: "That was the cheapest attack before the change. The sign-in now needs the code as well."
+    explanation: |
+      Before the change the sign-in path cost $100 + $30 = $130, the cheapest of $130, $350 and $1,000. The second factor adds a step to that path: $130 + $450 = $580. The goal still takes the cheapest way, and that is now the unlocked phone, at $350.
+
+      So the control raised the attacker's cost from $130 to $350, not to $580. A countermeasure moves the cheapest path somewhere else, and the tree shows where: the next thing to look at is what an unlocked phone can do.

@@ -1,6 +1,6 @@
 id: est-owasp-likelihood
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   OWASP's risk rating method scores each likelihood factor from 0 to 9 and takes the average of all eight. A team scores the four threat-agent factors as skill 6, motive 9, opportunity 7 and size 9, and the four vulnerability factors as ease of discovery 7, ease of exploit 5, awareness 6 and intrusion detection 9. What is the likelihood? Within 0.05.
 unit: out of 9
@@ -23,3 +23,36 @@ explanation: |
 
   It is the same idea as a 1-to-3 scale, likelihood and impact from stated factors, with more steps. More steps make a rating easier to defend, and no more exact: each score is still a judgement.
 skills: [rank-risks]
+variants:
+  - id: b
+    prompt: |
+      OWASP's risk rating method scores each likelihood factor from 0 to 9 and takes the average of all eight. A team scores the four threat-agent factors as skill 5, motive 8, opportunity 7 and size 4, and the four vulnerability factors as ease of discovery 8, ease of exploit 6, awareness 3 and intrusion detection 9. What is the likelihood? Within 0.05.
+    given: { skill: 5, motive: 8, opportunity: 7, size: 4, discovery: 8, exploit: 6, awareness: 3, detection: 9 }
+    answer: 6.25
+    mistakes:
+      - id: threat-agent-only
+        value: 6
+        why: "That averages the four threat-agent factors alone. The likelihood is the average of all eight."
+      - id: two-averages-added
+        value: 12.5
+        why: "That adds the two groups' averages. A likelihood can't pass 9: average all eight scores together."
+    explanation: |
+      The eight scores add up to 50, and 50 / 8 = 6.25. On OWASP's bands (below 3 is LOW, from 3 to below 6 MEDIUM, from 6 to 9 HIGH) that is a HIGH likelihood. The method does the same for eight impact factors, then reads the overall severity from a table: HIGH likelihood with HIGH impact is Critical.
+
+      It is the same idea as a 1-to-3 scale, likelihood and impact from stated factors, with more steps. More steps make a rating easier to defend, and no more exact: each score is still a judgement.
+  - id: c
+    prompt: |
+      OWASP's risk rating method scores each likelihood factor from 0 to 9 and takes the average of all eight. A team scores the four threat-agent factors as skill 9, motive 9, opportunity 8 and size 8, and the four vulnerability factors as ease of discovery 5, ease of exploit 6, awareness 7 and intrusion detection 8. What is the likelihood? Within 0.05.
+    given: { skill: 9, motive: 9, opportunity: 8, size: 8, discovery: 5, exploit: 6, awareness: 7, detection: 8 }
+    answer: 7.5
+    mistakes:
+      - id: threat-agent-only
+        value: 8.5
+        why: "That averages the four threat-agent factors alone. The likelihood is the average of all eight."
+      - id: two-averages-added
+        value: 15
+        why: "That adds the two groups' averages. A likelihood can't pass 9: average all eight scores together."
+    explanation: |
+      The eight scores add up to 60, and 60 / 8 = 7.5. On OWASP's bands (below 3 is LOW, from 3 to below 6 MEDIUM, from 6 to 9 HIGH) that is a HIGH likelihood. The method does the same for eight impact factors, then reads the overall severity from a table: HIGH likelihood with HIGH impact is Critical.
+
+      It is the same idea as a 1-to-3 scale, likelihood and impact from stated factors, with more steps. More steps make a rating easier to defend, and no more exact: each score is still a judgement.

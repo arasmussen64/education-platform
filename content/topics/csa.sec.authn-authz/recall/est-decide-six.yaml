@@ -1,6 +1,6 @@
 id: est-decide-six
 type: estimate
-rev: 1
+rev: 2
 # The decisions were checked against the Cedar tool pinned in the policy
 # lab base (4.14.1) on 2026-11-22: requests A, C and E are allowed.
 prompt: |
@@ -53,3 +53,98 @@ explanation: |
 
   Three: A, C and E. `unless` switches a rule on in every case but the one in its braces.
 skills: [access-models]
+variants:
+  - id: b
+    prompt: |
+      A warehouse's stock system has these three Cedar policies and no others:
+
+      ```
+      permit (principal in Role::"picker", action == Action::"pick", resource)
+      when { principal.zone == resource.zone };
+
+      permit (principal in Role::"supervisor", action == Action::"adjust", resource);
+
+      forbid (principal, action == Action::"adjust", resource)
+      unless { context.mfa };
+      ```
+
+      Pia is a picker in zone A and Sven a supervisor in zone B. Here are 7 requests:
+
+      | Request | Who | Action | The bin | Session used MFA |
+      | --- | --- | --- | --- | --- |
+      | A | Pia | pick | zone A | no |
+      | B | Pia | pick | zone B | no |
+      | C | Sven | adjust | zone B | yes |
+      | D | Sven | adjust | zone B | no |
+      | E | Sven | adjust | zone A | yes |
+      | F | Pia | adjust | zone A | yes |
+      | G | Pia | pick | zone A | yes |
+
+      How many of the 7 are allowed? Exactly.
+    given: { requests: 7 }
+    answer: 4
+    mistakes:
+      - id: unless-read-as-when
+        value: 3
+        why: "That reads the forbid as applying when the session used MFA. `unless` is the other way round, so the forbid applies in every case except that one. It stops D, and lets C and E through."
+      - id: mfa-is-enough
+        value: 5
+        why: "That counts F, because Pia's session used MFA. MFA only keeps the forbid away. Something must still permit the request, and no permit lets a picker adjust."
+    explanation: |
+      - A: a picker in her own zone. The forbid is about `adjust`, so MFA doesn't come into it. **Allowed.**
+      - B: another zone: the permit's condition fails. Denied.
+      - C: a supervisor adjusting, with MFA: permitted, and the forbid doesn't apply. **Allowed.**
+      - D: the same without MFA: `forbid ... unless { context.mfa }` applies. Denied.
+      - E: the supervisors' permit has no condition about zones. **Allowed.**
+      - F: no permit lets a picker adjust. Denied by default, MFA or not.
+      - G: a picker in her own zone again. The session's MFA changes nothing for a pick. **Allowed.**
+
+      Four: A, C, E and G. `unless` switches a rule on in every case but the one in its braces.
+  - id: c
+    prompt: |
+      A warehouse's stock system has these three Cedar policies and no others:
+
+      ```
+      permit (principal in Role::"picker", action == Action::"pick", resource)
+      when { principal.zone == resource.zone };
+
+      permit (principal in Role::"supervisor", action == Action::"adjust", resource);
+
+      forbid (principal, action == Action::"adjust", resource)
+      unless { context.mfa };
+      ```
+
+      Pia is a picker in zone A and Sven a supervisor in zone B. Noor is a picker in zone B. Here are 8 requests:
+
+      | Request | Who | Action | The bin | Session used MFA |
+      | --- | --- | --- | --- | --- |
+      | A | Pia | pick | zone A | no |
+      | B | Pia | pick | zone B | no |
+      | C | Sven | adjust | zone B | yes |
+      | D | Sven | adjust | zone B | no |
+      | E | Sven | adjust | zone A | yes |
+      | F | Pia | adjust | zone A | yes |
+      | G | Pia | pick | zone A | yes |
+      | H | Noor | pick | zone B | no |
+
+      How many of the 8 are allowed? Exactly.
+    given: { requests: 8 }
+    answer: 5
+    mistakes:
+      - id: unless-read-as-when
+        value: 4
+        why: "That reads the forbid as applying when the session used MFA. `unless` is the other way round, so the forbid applies in every case except that one. It stops D, and lets C and E through."
+      - id: mfa-is-enough
+        value: 6
+        why: "That counts F, because Pia's session used MFA. MFA only keeps the forbid away. Something must still permit the request, and no permit lets a picker adjust."
+    explanation: |
+      - A: a picker in her own zone. The forbid is about `adjust`, so MFA doesn't come into it. **Allowed.**
+      - B: another zone: the permit's condition fails. Denied.
+      - C: a supervisor adjusting, with MFA: permitted, and the forbid doesn't apply. **Allowed.**
+      - D: the same without MFA: `forbid ... unless { context.mfa }` applies. Denied.
+      - E: the supervisors' permit has no condition about zones. **Allowed.**
+      - F: no permit lets a picker adjust. Denied by default, MFA or not.
+      - G: a picker in her own zone again. The session's MFA changes nothing for a pick. **Allowed.**
+      - H: a picker in her own zone. **Allowed.**
+
+      Five: A, C, E, G and H. `unless` switches a rule on in every case but the one in its braces.
