@@ -1,6 +1,6 @@
 id: est-gcm-api-days
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An API encrypts 5,000 messages a second, all under one AES-GCM key, each with a fresh random 96-bit nonce. NIST's limit for that is 4,294,967,296 (2^32) encryptions under one key. After how many days must the key be retired? There are 86,400 seconds in a day. Within 5%.
 unit: days
@@ -24,3 +24,32 @@ mistakes:
 explanation: |
   4,294,967,296 ÷ 5,000 is about 859,000 seconds, and ÷ 86,400 that is 9.9 days. A busy API uses up a GCM key's safe number of random nonces in under ten days, which is one more reason for envelope encryption: when every object or every session has a data key of its own, no single key ever comes near the limit.
 skills: [authenticated-encryption]
+variants:
+  - id: b
+    prompt: |
+      An API encrypts 2,000 messages a second, all under one AES-GCM key, each with a fresh random 96-bit nonce. NIST's limit for that is 4,294,967,296 (2^32) encryptions under one key. After how many days must the key be retired? There are 86,400 seconds in a day. Within 5%.
+    given: { rate: 2000, limit: 4294967296, day: 86400 }
+    answer: 24.86
+    mistakes:
+      - id: seconds
+        value: 2147483.648
+        why: "That is the time in seconds. Divide by 86,400 for days."
+      - id: hours
+        value: 596.52
+        why: "That is the time in hours (it divides by 3,600). Divide by 24 more for days."
+    explanation: |
+      4,294,967,296 ÷ 2,000 is about 2,147,000 seconds, and ÷ 86,400 that is 24.9 days. A busy API uses up a GCM key's safe number of random nonces in under twenty-five days, which is one more reason for envelope encryption: when every object or every session has a data key of its own, no single key ever comes near the limit.
+  - id: c
+    prompt: |
+      An API encrypts 12,000 messages a second, all under one AES-GCM key, each with a fresh random 96-bit nonce. NIST's limit for that is 4,294,967,296 (2^32) encryptions under one key. After how many days must the key be retired? There are 86,400 seconds in a day. Within 5%.
+    given: { rate: 12000, limit: 4294967296, day: 86400 }
+    answer: 4.14
+    mistakes:
+      - id: seconds
+        value: 357913.94
+        why: "That is the time in seconds. Divide by 86,400 for days."
+      - id: hours
+        value: 99.42
+        why: "That is the time in hours (it divides by 3,600). Divide by 24 more for days."
+    explanation: |
+      4,294,967,296 ÷ 12,000 is about 358,000 seconds, and ÷ 86,400 that is 4.1 days. A busy API uses up a GCM key's safe number of random nonces in under five days, which is one more reason for envelope encryption: when every object or every session has a data key of its own, no single key ever comes near the limit.

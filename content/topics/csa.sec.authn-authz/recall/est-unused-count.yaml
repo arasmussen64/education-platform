@@ -1,6 +1,6 @@
 id: est-unused-count
 type: estimate
-rev: 1
+rev: 2
 # A constructed count (the plan, MODULE-4-BRIEF.md, section 5): it doesn't
 # depend on how many permissions a real basic role holds on any day.
 prompt: |
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   The custom role keeps 14 + 3 = 17 permissions, so 1840 - 17 = 1823 go. More than 99% of what the account could do, it never needed. The 3 are the part no tool could have told you: the recommender reports what happened in its period, and the people who own the service know what it is for.
 skills: [least-privilege]
+variants:
+  - id: b
+    prompt: |
+      A service account holds a broad role with 2750 permissions (a made-up count for this question). The cloud's role recommender reports that the account used 19 of them in its observation period. The team that owns the service knows of 4 more that its yearly archive job needs, which the period didn't see. A custom role with exactly what the service needs replaces the broad one. How many permissions does the service lose? Exactly.
+    given: { held: 2750, used: 19, rare: 4 }
+    answer: 2727
+    mistakes:
+      - id: rare-forgotten
+        value: 2731
+        why: "That cuts everything the recommender didn't see, the yearly job's 4 permissions among them. The job would fail the next time it ran."
+      - id: kept-not-lost
+        value: 23
+        why: "That's how many permissions the custom role keeps. The question asks how many are lost."
+    explanation: |
+      The custom role keeps 19 + 4 = 23 permissions, so 2750 - 23 = 2727 go. More than 99% of what the account could do, it never needed. The 4 are the part no tool could have told you: the recommender reports what happened in its period, and the people who own the service know what it is for.
+  - id: c
+    prompt: |
+      A service account holds a broad role with 1560 permissions (a made-up count for this question). The cloud's role recommender reports that the account used 11 of them in its observation period. The team that owns the service knows of 2 more that its yearly archive job needs, which the period didn't see. A custom role with exactly what the service needs replaces the broad one. How many permissions does the service lose? Exactly.
+    given: { held: 1560, used: 11, rare: 2 }
+    answer: 1547
+    mistakes:
+      - id: rare-forgotten
+        value: 1549
+        why: "That cuts everything the recommender didn't see, the yearly job's 2 permissions among them. The job would fail the next time it ran."
+      - id: kept-not-lost
+        value: 13
+        why: "That's how many permissions the custom role keeps. The question asks how many are lost."
+    explanation: |
+      The custom role keeps 11 + 2 = 13 permissions, so 1560 - 13 = 1547 go. More than 99% of what the account could do, it never needed. The 2 are the part no tool could have told you: the recommender reports what happened in its period, and the people who own the service know what it is for.

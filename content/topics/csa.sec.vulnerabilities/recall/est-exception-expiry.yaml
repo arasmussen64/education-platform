@@ -1,6 +1,6 @@
 id: est-exception-expiry
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The shop's rule is that an exception lasts at most 90 days. One is approved on 10 March. Counting 10 March as day 0, on which day of June does it run out? Exactly.
 unit: June
@@ -23,3 +23,36 @@ explanation: |
 
   The date matters because an exception without one never ends. On 8 June someone has to choose again: the fix is in, or the exception is renewed with a fresh reason and a named owner's signature, or the system goes.
 skills: [remediate-and-track]
+variants:
+  - id: b
+    prompt: |
+      The shop's rule is that an exception lasts at most 90 days. One is approved on 14 March. Counting 14 March as day 0, on which day of June does it run out? Exactly.
+    given: { approved: 14, days: 90 }
+    answer: 12
+    mistakes:
+      - id: three-months
+        value: 14
+        why: "That takes 90 days for three months to the day. March and May have 31 days, so 90 days ends two days short of 14 June."
+      - id: day-one
+        value: 11
+        why: "That counts 14 March as day 1. The rule counts it as day 0, so day 90 is one day later."
+    explanation: |
+      17 days take you from 14 March to 31 March, April adds 30 (47) and May 31 (78), and 12 more reach 90: 12 June. `date -d "2027-03-14 + 90 days" +%F` prints `2027-06-12`.
+
+      The date matters because an exception without one never ends. On 12 June someone has to choose again: the fix is in, or the exception is renewed with a fresh reason and a named owner's signature, or the system goes.
+  - id: c
+    prompt: |
+      The shop's rule is that an exception lasts at most 90 days. One is approved on 22 March. Counting 22 March as day 0, on which day of June does it run out? Exactly.
+    given: { approved: 22, days: 90 }
+    answer: 20
+    mistakes:
+      - id: three-months
+        value: 22
+        why: "That takes 90 days for three months to the day. March and May have 31 days, so 90 days ends two days short of 22 June."
+      - id: day-one
+        value: 19
+        why: "That counts 22 March as day 1. The rule counts it as day 0, so day 90 is one day later."
+    explanation: |
+      9 days take you from 22 March to 31 March, April adds 30 (39) and May 31 (70), and 20 more reach 90: 20 June. `date -d "2027-03-22 + 90 days" +%F` prints `2027-06-20`.
+
+      The date matters because an exception without one never ends. On 20 June someone has to choose again: the fix is in, or the exception is renewed with a fresh reason and a named owner's signature, or the system goes.

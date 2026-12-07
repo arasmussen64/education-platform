@@ -1,6 +1,6 @@
 id: est-leeway-left
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A token's `exp` is 1795514112. An API's clock reads 1795514137, and the API allows 90 seconds of leeway on expiry.
 
@@ -28,3 +28,46 @@ explanation: |
 
   **Leeway** exists because no two clocks agree exactly, and a token shouldn't fail because one server is a second ahead of another. It also stretches every token's life by that much, for a thief as well as for an honest caller, so it is kept to seconds or a minute or two. A difference of minutes between clocks is a fault to fix, not a number to tolerate.
 skills: [validate-token]
+variants:
+  - id: b
+    prompt: |
+      A token's `exp` is 1801203480. An API's clock reads 1801203528, and the API allows 120 seconds of leeway on expiry.
+
+      For how many more seconds will the API accept this token? Exactly.
+    given: { exp: 1801203480, now: 1801203528, leeway: 120 }
+    answer: 72
+    mistakes:
+      - id: past-expiry
+        value: 48
+        why: "That is how long ago the token expired by this clock. With 120 seconds of leeway it is still accepted for a while."
+      - id: whole-leeway
+        value: 120
+        why: "That is the whole leeway. 48 seconds of it are already used up."
+      - id: added
+        value: 168
+        why: "That adds the time since expiry to the leeway. The time since expiry comes off the leeway."
+    explanation: |
+      By this clock the token ran out 1801203528 - 1801203480 = 48 seconds ago. The API forgives up to 120 seconds, so it goes on accepting the token for 120 - 48 = 72 more.
+
+      **Leeway** exists because no two clocks agree exactly, and a token shouldn't fail because one server is a second ahead of another. It also stretches every token's life by that much, for a thief as well as for an honest caller, so it is kept to seconds or a minute or two. A difference of minutes between clocks is a fault to fix, not a number to tolerate.
+  - id: c
+    prompt: |
+      A token's `exp` is 1788090615. An API's clock reads 1788090625, and the API allows 60 seconds of leeway on expiry.
+
+      For how many more seconds will the API accept this token? Exactly.
+    given: { exp: 1788090615, now: 1788090625, leeway: 60 }
+    answer: 50
+    mistakes:
+      - id: past-expiry
+        value: 10
+        why: "That is how long ago the token expired by this clock. With 60 seconds of leeway it is still accepted for a while."
+      - id: whole-leeway
+        value: 60
+        why: "That is the whole leeway. 10 seconds of it are already used up."
+      - id: added
+        value: 70
+        why: "That adds the time since expiry to the leeway. The time since expiry comes off the leeway."
+    explanation: |
+      By this clock the token ran out 1788090625 - 1788090615 = 10 seconds ago. The API forgives up to 60 seconds, so it goes on accepting the token for 60 - 10 = 50 more.
+
+      **Leeway** exists because no two clocks agree exactly, and a token shouldn't fail because one server is a second ahead of another. It also stretches every token's life by that much, for a thief as well as for an honest caller, so it is kept to seconds or a minute or two. A difference of minutes between clocks is a fault to fix, not a number to tolerate.

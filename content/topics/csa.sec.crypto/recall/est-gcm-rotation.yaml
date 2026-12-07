@@ -1,6 +1,6 @@
 id: est-gcm-rotation
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A log pipeline encrypts 2,500 records a second under one AES-GCM key with random 96-bit nonces, and rotates the key every whole number of days. NIST's limit is 4,294,967,296 (2^32) encryptions under one key, and a day has 86,400 seconds. What is the largest whole number of days between rotations that stays under the limit? Exactly.
 unit: days
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   4,294,967,296 ÷ 2,500 ÷ 86,400 is 19.88 days. A limit is a ceiling, so round down: rotate every 19 days at most, and in practice well before. OpenBao's own guidance for its transit keys is the same sum: work out how many encryptions a key version does a day, and rotate before it reaches 2^32.
 skills: [authenticated-encryption]
+variants:
+  - id: b
+    prompt: |
+      A log pipeline encrypts 4,000 records a second under one AES-GCM key with random 96-bit nonces, and rotates the key every whole number of days. NIST's limit is 4,294,967,296 (2^32) encryptions under one key, and a day has 86,400 seconds. What is the largest whole number of days between rotations that stays under the limit? Exactly.
+    given: { rate: 4000, limit: 4294967296, day: 86400 }
+    answer: 12
+    mistakes:
+      - id: rounded-up
+        value: 13
+        why: "That rounds 12.4 up. By the end of day 13 the key would have gone past the limit, so round down."
+      - id: hours
+        value: 298
+        why: "That is whole hours (it divides by 3,600), not whole days."
+    explanation: |
+      4,294,967,296 ÷ 4,000 ÷ 86,400 is 12.43 days. A limit is a ceiling, so round down: rotate every 12 days at most, and in practice well before. OpenBao's own guidance for its transit keys is the same sum: work out how many encryptions a key version does a day, and rotate before it reaches 2^32.
+  - id: c
+    prompt: |
+      A log pipeline encrypts 1,500 records a second under one AES-GCM key with random 96-bit nonces, and rotates the key every whole number of days. NIST's limit is 4,294,967,296 (2^32) encryptions under one key, and a day has 86,400 seconds. What is the largest whole number of days between rotations that stays under the limit? Exactly.
+    given: { rate: 1500, limit: 4294967296, day: 86400 }
+    answer: 33
+    mistakes:
+      - id: rounded-up
+        value: 34
+        why: "That rounds 33.1 up. By the end of day 34 the key would have gone past the limit, so round down."
+      - id: hours
+        value: 795
+        why: "That is whole hours (it divides by 3,600), not whole days."
+    explanation: |
+      4,294,967,296 ÷ 1,500 ÷ 86,400 is 33.14 days. A limit is a ceiling, so round down: rotate every 33 days at most, and in practice well before. OpenBao's own guidance for its transit keys is the same sum: work out how many encryptions a key version does a day, and rotate before it reaches 2^32.

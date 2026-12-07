@@ -1,6 +1,6 @@
 id: est-sla-compliance
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Last quarter the team fixed 40 findings, 34 of them on or before their due date. What was its SLA compliance, in percent? Exactly.
 unit: "%"
@@ -22,3 +22,36 @@ explanation: |
 
   Like MTTR, this number counts only findings that were fixed. A team could reach 100% by fixing three easy findings on time and leaving three hundred open, so it is always read beside the backlog and the count of findings that are open and overdue today.
 skills: [remediate-and-track]
+variants:
+  - id: b
+    prompt: |
+      Last quarter the team fixed 50 findings, 39 of them on or before their due date. What was its SLA compliance, in percent? Exactly.
+    given: { fixed: 50, on_time: 39 }
+    answer: 78
+    mistakes:
+      - id: the-late-share
+        value: 22
+        why: "That is the share that was late. SLA compliance is the share fixed on time, 39 of the 50."
+      - id: a-count
+        value: 11
+        why: "That is how many were late, a count. SLA compliance is a percentage, the on-time fixes over all the fixes."
+    explanation: |
+      39 on time out of 50 fixed: 39 / 50 = 0.78, or 78%.
+
+      Like MTTR, this number counts only findings that were fixed. A team could reach 100% by fixing three easy findings on time and leaving three hundred open, so it is always read beside the backlog and the count of findings that are open and overdue today.
+  - id: c
+    prompt: |
+      Last quarter the team fixed 25 findings, 23 of them on or before their due date. What was its SLA compliance, in percent? Exactly.
+    given: { fixed: 25, on_time: 23 }
+    answer: 92
+    mistakes:
+      - id: the-late-share
+        value: 8
+        why: "That is the share that was late. SLA compliance is the share fixed on time, 23 of the 25."
+      - id: a-count
+        value: 2
+        why: "That is how many were late, a count. SLA compliance is a percentage, the on-time fixes over all the fixes."
+    explanation: |
+      23 on time out of 25 fixed: 23 / 25 = 0.92, or 92%.
+
+      Like MTTR, this number counts only findings that were fixed. A team could reach 100% by fixing three easy findings on time and leaving three hundred open, so it is always read beside the backlog and the count of findings that are open and overdue today.

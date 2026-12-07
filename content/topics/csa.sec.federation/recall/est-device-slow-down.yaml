@@ -1,6 +1,6 @@
 id: est-device-slow-down
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A scanner starts a device sign-in with `expires_in` 600 and `interval` 5. Nobody approves the code. The scanner asks for the first time at second 5 and then every 5 seconds. Request number 8 is answered `slow_down`, and from then on it waits as the device grant's standard says it must.
 
@@ -31,3 +31,46 @@ explanation: |
 
   A device that ignores `slow_down` may simply be refused. One that obeys halves the load it puts on the provider while it waits.
 skills: [choose-flow]
+variants:
+  - id: b
+    prompt: |
+      A scanner starts a device sign-in with `expires_in` 900 and `interval` 5. Nobody approves the code. The scanner asks for the first time at second 5 and then every 5 seconds. Request number 12 is answered `slow_down`, and from then on it waits as the device grant's standard says it must.
+
+      How many token requests does it send in all before the 900 seconds are over? Exactly.
+    given: { expires: 900, interval: 5, eighth: 12 }
+    answer: 96
+    mistakes:
+      - id: no-slow-down
+        value: 180
+        why: "That ignores the `slow_down`. After it, the wait between requests is 5 seconds longer."
+      - id: slow-from-start
+        value: 90
+        why: "That waits 10 seconds from the very start. The first 12 requests were 5 seconds apart."
+      - id: doubled
+        value: 54
+        why: "That waits 20 seconds after the `slow_down`. The standard adds 5 seconds to the interval, once."
+    explanation: |
+      The first 12 requests go out at seconds 5 to 60. `slow_down` means: add 5 seconds to the interval, for this and every later request (RFC 8628). So from second 60 the scanner waits 10 seconds each time: seconds 70, 80 and on to 900, which is (900 - 60) / 10 = 84 more. 12 + 84 = 96.
+
+      A device that ignores `slow_down` may simply be refused. One that obeys halves the load it puts on the provider while it waits.
+  - id: c
+    prompt: |
+      A scanner starts a device sign-in with `expires_in` 300 and `interval` 5. Nobody approves the code. The scanner asks for the first time at second 5 and then every 5 seconds. Request number 6 is answered `slow_down`, and from then on it waits as the device grant's standard says it must.
+
+      How many token requests does it send in all before the 300 seconds are over? Exactly.
+    given: { expires: 300, interval: 5, eighth: 6 }
+    answer: 33
+    mistakes:
+      - id: no-slow-down
+        value: 60
+        why: "That ignores the `slow_down`. After it, the wait between requests is 5 seconds longer."
+      - id: slow-from-start
+        value: 30
+        why: "That waits 10 seconds from the very start. The first 6 requests were 5 seconds apart."
+      - id: doubled
+        value: 19
+        why: "That waits 20 seconds after the `slow_down`. The standard adds 5 seconds to the interval, once."
+    explanation: |
+      The first 6 requests go out at seconds 5 to 30. `slow_down` means: add 5 seconds to the interval, for this and every later request (RFC 8628). So from second 30 the scanner waits 10 seconds each time: seconds 40, 50 and on to 300, which is (300 - 30) / 10 = 27 more. 6 + 27 = 33.
+
+      A device that ignores `slow_down` may simply be refused. One that obeys halves the load it puts on the provider while it waits.

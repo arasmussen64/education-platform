@@ -1,6 +1,6 @@
 id: est-exposure-cert
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A company's device certificates last 12 hours. Each laptop asks for a new one every 6 hours, and gets it only while device management reports the laptop healthy. A laptop is reported lost 1 hour after a renewal, and the proxy has no other way to learn that.
 
@@ -24,3 +24,40 @@ explanation: |
 
   So the device's exposure window is the certificate's lifetime, not the renewal interval. A design that wants a lost laptop out within an hour needs hour-long certificates, or a revocation check at the proxy, or a second signal (a person can also be switched off, which ends the session at the next refresh).
 skills: [continuous-verification]
+variants:
+  - id: b
+    prompt: |
+      A company's device certificates last 24 hours. Each laptop asks for a new one every 6 hours, and gets it only while device management reports the laptop healthy. A laptop is reported lost 2 hours after a renewal, and the proxy has no other way to learn that.
+
+      For how many more hours does the proxy accept that laptop's certificate? Exactly.
+    given: { lifetime: 24, since_renewal: 2 }
+    answer: 22
+    mistakes:
+      - id: whole-life
+        value: 24
+        why: "The certificate was already 2 hours old when the laptop was reported lost."
+      - id: next-renewal
+        value: 4
+        why: "In 4 hours the next renewal is refused. But the certificate the laptop already holds was issued for 24 hours, and stays valid until those run out."
+    explanation: |
+      24 − 2 = 22 hours. The refused renewal at the 6-hour mark changes nothing by itself: the laptop keeps the certificate it has, which is good until its own expiry. Renewing early is for the healthy laptop's benefit, so that it never runs out.
+
+      So the device's exposure window is the certificate's lifetime, not the renewal interval. A design that wants a lost laptop out within an hour needs hour-long certificates, or a revocation check at the proxy, or a second signal (a person can also be switched off, which ends the session at the next refresh).
+  - id: c
+    prompt: |
+      A company's device certificates last 18 hours. Each laptop asks for a new one every 6 hours, and gets it only while device management reports the laptop healthy. A laptop is reported lost 4 hours after a renewal, and the proxy has no other way to learn that.
+
+      For how many more hours does the proxy accept that laptop's certificate? Exactly.
+    given: { lifetime: 18, since_renewal: 4 }
+    answer: 14
+    mistakes:
+      - id: whole-life
+        value: 18
+        why: "The certificate was already 4 hours old when the laptop was reported lost."
+      - id: next-renewal
+        value: 2
+        why: "In 2 hours the next renewal is refused. But the certificate the laptop already holds was issued for 18 hours, and stays valid until those run out."
+    explanation: |
+      18 − 4 = 14 hours. The refused renewal at the 6-hour mark changes nothing by itself: the laptop keeps the certificate it has, which is good until its own expiry. Renewing early is for the healthy laptop's benefit, so that it never runs out.
+
+      So the device's exposure window is the certificate's lifetime, not the renewal interval. A design that wants a lost laptop out within an hour needs hour-long certificates, or a revocation check at the proxy, or a second signal (a person can also be switched off, which ends the session at the next refresh).

@@ -1,6 +1,6 @@
 id: est-pkce-length
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An app makes its PKCE verifier from 48 random bytes, written in base64url with no padding. Base64 writes every 3 bytes as 4 characters.
 
@@ -24,3 +24,40 @@ explanation: |
 
   The standard (RFC 7636) allows a verifier of 43 to 128 characters, so 64 is fine. The challenge sent in the authorization request is always 43 characters, whatever the verifier's length: it is the SHA-256 of the verifier, 32 bytes, in base64url.
 skills: [choose-flow]
+variants:
+  - id: b
+    prompt: |
+      An app makes its PKCE verifier from 33 random bytes, written in base64url with no padding. Base64 writes every 3 bytes as 4 characters.
+
+      How many characters long is the verifier? Exactly.
+    given: { bytes: 33 }
+    answer: 44
+    mistakes:
+      - id: bytes
+        value: 33
+        why: "That is the number of bytes. Written in base64, 3 bytes take 4 characters."
+      - id: hex
+        value: 66
+        why: "That would be hexadecimal, two characters a byte. Base64 is denser, 4 characters for 3 bytes."
+    explanation: |
+      33 bytes are 11 groups of 3, and each group is written as 4 characters: 44. Since 33 divides by 3 there is no padding to drop.
+
+      The standard (RFC 7636) allows a verifier of 43 to 128 characters, so 44 is fine. The challenge sent in the authorization request is always 43 characters, whatever the verifier's length: it is the SHA-256 of the verifier, 32 bytes, in base64url.
+  - id: c
+    prompt: |
+      An app makes its PKCE verifier from 60 random bytes, written in base64url with no padding. Base64 writes every 3 bytes as 4 characters.
+
+      How many characters long is the verifier? Exactly.
+    given: { bytes: 60 }
+    answer: 80
+    mistakes:
+      - id: bytes
+        value: 60
+        why: "That is the number of bytes. Written in base64, 3 bytes take 4 characters."
+      - id: hex
+        value: 120
+        why: "That would be hexadecimal, two characters a byte. Base64 is denser, 4 characters for 3 bytes."
+    explanation: |
+      60 bytes are 20 groups of 3, and each group is written as 4 characters: 80. Since 60 divides by 3 there is no padding to drop.
+
+      The standard (RFC 7636) allows a verifier of 43 to 128 characters, so 80 is fine. The challenge sent in the authorization request is always 43 characters, whatever the verifier's length: it is the SHA-256 of the verifier, 32 bytes, in base64url.
