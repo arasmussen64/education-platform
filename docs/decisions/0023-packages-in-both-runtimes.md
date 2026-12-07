@@ -40,7 +40,7 @@ What's true of the runtimes:
 
 ## Amendment (2026-12-06): the site serves the packages itself
 
-**Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 9), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+**Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 
 The decision above left the package files on Pyodide's CDN, jsDelivr, and set aside hosting them on Cloudflare: "no advantage while the CDN is the same one Pyodide already comes from". On 2026-12-06 Pyodide itself moved to the site, so that reason is gone, and two reasons to move the packages with it arrived:
 

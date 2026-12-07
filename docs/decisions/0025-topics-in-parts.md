@@ -87,7 +87,7 @@ The owner asked for both ("Start building these things"), from the "Next" list o
 
 ## Amendment (2026-12-06): a lesson is never shown shorter than what's in it
 
-- **Status:** Proposed. Built on under the owner's standing instruction to decide product questions by the best learning experience (2026-11-11), as item 11 of [the top-tier plan](../plans/top-tier/README.md), and listed in [the owner queue](../owner-queue.md).
+- **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 - **What was wrong.** The decision gave the lesson whatever the guesses for the practice and the proofs left of the topic's total, and at least a quarter of it. Nothing looked at what the lesson holds. `py.while-loops` said "Part 1 · Learn · about 10 min" (a quarter of 45 minutes) over a video clip that runs 15 minutes 45 seconds. Measured on 2026-12-06, 60 of the 146 ready lessons were shown as shorter than their contents, 38 of them by five minutes or more, the worst by 27.
 - **The rule.** A lesson's time is never less than what's in it: its own words at 130 a minute, a minute and a half for each question it asks, and its main resource. A video clip counts from its `start` to its `end`. A reading held as a copy counts its words, which topic.yaml now records (`text.words`; the validator checks the number against the file). An optional page counts for nothing, as before. So the lesson gets the largest of three: that time, a quarter of the total, and what the guesses leave.
 - **The parts still add up to the total.** The lesson's extra minutes come out of the practice and the proofs, whose guesses are scaled down to fit, as they already were for short topics.
@@ -99,7 +99,7 @@ The owner asked for both ("Start building these things"), from the "Next" list o
 
 ## Amendment (2026-12-06): one practice question at a time
 
-- **Status:** Proposed. Built on under the owner's instruction of 2026-12-06, "Start building all of these", as item 10 of [the top-tier plan](../plans/top-tier/README.md), and listed in [the owner queue](../owner-queue.md).
+- **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 - **What was wrong.** A practice part was one scrolling list with every item showing: 8 in a Python topic, 7 to 18 in a cloud topic's part. The learner could read the next questions before answering this one (and a later item's code or choices sometimes hint at an earlier answer), nothing held attention on the item in hand, and finishing an item gave no sense of a step forward.
 - **The rule.** A practice part shows **one item at a time**. The decision above said "a practice part's items are all on the page"; they are now a click apart instead.
 - **Which item.** When the part opens, its first item still to do: not got right yet, and not made optional by the quick check. That choice is made once, when the part opens and the saved answers are known, so answering an item never swaps it for the next by itself. Until the answers have loaded the part says "Finding where you are in this part…" rather than showing item 1 and then replacing it.

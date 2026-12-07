@@ -169,7 +169,9 @@ The cloud track's skills are typed commands and broken servers fixed by hand ([A
 - _New, shorter "review" labs written for the purpose._ Better in the long run, and the field takes them when they exist; for now, existing labs proved in CI are what can be trusted.
 - _Recording a put-off lab._ That would need a new event type (a migration only the owner can run) and buys nothing: a put-off lab simply comes back.
 
-## Amendment (2026-12-07, Proposed): a review asks the skills that have waited longest
+## Amendment (2026-12-07): a review asks the skills that have waited longest
+
+**Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules").
 
 **Context.** A review of the whole app found that a cloud topic is about five hours long (49 ready ones average 4.5 hours) and that "one Learned flag and one review card stand for five to ten skills". The top-tier plan's item 18 was to split those topics into shorter ones. Looking at how a review picks its questions showed a narrower fault that could be fixed without that: a session asks two items from a pool of about twenty, the two answered longest ago. Nothing made those two test different skills, or made the next session reach the skills this one left out. A skill could go unasked for months while its topic's card said "remembered".
 

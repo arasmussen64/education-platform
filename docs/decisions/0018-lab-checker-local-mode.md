@@ -191,7 +191,7 @@ What doesn't change: what a check means, the result the learner pastes, and the 
 
 ## Amendment (2026-11-22, fourth): a base on a base, checks that make people at an identity provider, and Module 4's pinned downloads
 
-- **Status:** Proposed. Designed and built under the owner's delegation of 2026-11-11, and listed in [the owner queue](../owner-queue.md) under "Decided for you" until the owner accepts it.
+- **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
 
 **Context.** Module 4 of the Cloud Solutions Architect track, security and identity, has about 66 labs. Thirteen of them run an identity provider (Keycloak) on a machine of a lab network, with a site and an API that rely on it. Its plan ([MODULE-4-BRIEF.md](../plans/cloud-module-4/MODULE-4-BRIEF.md), sections 3.3, 4 and 7) gives those labs one base, `content/lab-bases/id/`, built on the network base, and four more bases for the rest of the module. Three things the decision above and its amendments don't allow, or don't say, stood in the way:
 
