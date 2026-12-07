@@ -1,9 +1,56 @@
 <Intro>
 
-A loop's body can hold anything, including another loop. That's how programs draw grids, compare every pair of things, or work through rows and columns. In this clip, David rebuilds a piece of a classic platform game out of `#` characters. Watch for:
+<Puzzle question="A program prints every time on a digital clock. One loop counts the hours, 0 to 23. Inside it, a second loop counts the minutes, 0 to 59, and prints the hour and the minute. How many lines does the program print?">
 
-- **A column of bricks** with one loop, then **a row of bricks** on a single line. To stay on one line, `print("#", end="")` replaces the usual line break with nothing, and a bare `print()` ends the line afterwards.
-- **A square**: a loop inside a loop. The outer loop runs once per row; the inner loop prints each brick in that row. Watch where the `print()` that ends the line sits: inside the outer loop, after the inner one.
+1,440, which is 24 × 60. For each hour, the minute loop runs all the way from 0 to 59 before the hour moves on by one. A loop inside a loop multiplies: the inner block runs the outer count times the inner count. The minutes change fastest and the hours slowest, just as on a real clock.
+
+</Puzzle>
+
+A loop's block can hold anything, including another loop. A loop inside a loop is called a **nested loop**, and it's how programs draw grids, work through rows and columns, or try every pair of things.
+
+**The inner loop runs completely, every time.** The loop on the outside is the **outer loop**; the one in its block is the **inner loop**. On each pass of the outer loop, the inner loop starts again from the beginning and runs through all its values. Here is the puzzle's clock, cut down to two hours and to minutes in steps of 20:
+
+```python
+for hour in range(1, 3):
+    for minute in range(0, 60, 20):
+        print(hour, minute)
+```
+
+```
+1 0
+1 20
+1 40
+2 0
+2 20
+2 40
+```
+
+Two passes outside, three inside each: the `print` ran 2 × 3 = 6 times. Read down the output and you can see `minute` go through all its values before `hour` changes once.
+
+<Check item="mcq-how-many" />
+
+**Staying on one line.** A grid needs several things printed on one line, and `print` normally ends the line each time. Adding `end=""` tells `print` to put nothing after what it shows, so the next `print` carries on along the same line. A bare `print()` then ends the line.
+
+```python
+for row in range(2):
+    for col in range(5):
+        print("#", end="")
+    print()
+```
+
+```
+#####
+#####
+```
+
+Look at where the bare `print()` sits: indented once, so it's inside the outer loop and after the inner one, and runs once per row. Where a line is indented decides which loop it belongs to. Indent that `print()` once more and it joins the inner loop, giving every `#` a line of its own. Take its indentation away and it runs once at the very end, leaving all ten on one line.
+
+<Check item="mcq-end" />
+
+**Now watch.** In this clip, David rebuilds a piece of a classic platform game out of `#` characters. Watch for:
+
+- **A column of bricks** with one loop, then **a row of bricks** on a single line.
+- **A square**: a loop inside a loop. The outer loop runs once per row; the inner loop prints each brick in that row.
 - **A shortcut.** `"#" * 3` is `"###"`, so a row can be printed without a loop at all. Both ways are fine; the loop version is the one that generalizes.
 
 One thing to read past: David puts his code inside a **function**, `def print_square(size):`. Writing your own functions is Module 4. For now, read the indented lines under `def` as the program itself, with `size` standing for 3. Stop watching when he starts splitting the code into two functions (`print_row`).

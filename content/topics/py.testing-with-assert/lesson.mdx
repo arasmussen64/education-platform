@@ -1,11 +1,75 @@
 <Intro>
 
-Every exercise here has been checked by tests you didn't write. This topic hands you the tool: `assert`, a one-line way to say "this must be true", and the habit of testing your own functions before you trust them. In this clip David has just written `square` and wants to be sure it works. Watch for:
+<Puzzle question="A function `double(n)` should return twice `n`. By mistake it was written to return `n * n`. You test it once: you call `double(2)` and check that the answer is 4. Does your test catch the bug?">
 
-- **Testing by hand first:** an `if square(2) != 4: print(...)`, which works but costs two lines and a hand-written message for every check.
-- **`assert square(2) == 4`**: one line. If it's true, nothing happens. If it's false, Python stops with an `AssertionError` and shows the line.
-- **The bug that hides.** David breaks `square` on purpose (`n + n`), and the test for 2 still passes, because 2 + 2 is 4. The test for 3 catches it.
-- **Which values to test.** Around 14:10 he adds negative numbers and zero, and explains the instinct: positive numbers probably behave alike, negatives might not, and zero is its own case.
+No. 2 × 2 and 2 + 2 are both 4, so the broken function gives the right answer for the one value you tried. Test it with 3 and it gives 9 where 6 was expected, and the bug shows. A passing test proves the function is right for the values tested, and no more. Choosing values that a wrong function can't get right by luck is the real skill in testing.
+
+</Puzzle>
+
+Every exercise here has been checked by tests you didn't write. This topic hands you the tool, and the habit of testing your own functions before you trust them.
+
+**`assert` says what must be true.** Write `assert`, then a condition. If the condition is `True`, nothing happens and the program carries on. If it's `False`, the program stops with an `AssertionError` that shows the line. Here is the puzzle's broken function with two tests:
+
+```python
+def double(n):
+    return n * n
+
+
+assert double(2) == 4
+print("2 is fine")
+assert double(3) == 6
+print("3 is fine")
+```
+
+```
+2 is fine
+Traceback (most recent call last):
+  File "solution.py", line 7, in <module>
+    assert double(3) == 6
+           ^^^^^^^^^^^^^^
+AssertionError
+```
+
+The first `assert` passed in silence, wrongly. The second stopped the program and pointed at itself. With asserts, silence is good news: a file full of passing ones prints nothing.
+
+<Check item="mcq-assert-outcome" />
+
+**Choosing what to test.** Bugs hide where the tests are easy. Two values that behave alike, such as 5 and 7, test the same thing twice. For each function, try to cover:
+
+- a **typical** value;
+- the **boundaries**, the values where a rule changes: if under-12s pay less, test 11 and 12;
+- **zero**, a **negative** number and **empty** text, when they make sense;
+- **one case for each rule**, when a function has several.
+
+<Check item="mcq-which-cases" />
+
+**Test functions.** Keep the asserts for one function together in a function named `test_` plus its name. End it with a `print`, so you can see that it ran:
+
+```python
+def double(n):
+    return n * 2
+
+
+def test_double():
+    assert double(3) == 6
+    assert double(0) == 0
+    assert double(-4) == -8
+    print("double: all checks passed")
+
+
+test_double()
+```
+
+```
+double: all checks passed
+```
+
+**Now watch.** In this clip David has just written `square` and wants to be sure it works. Watch for:
+
+- **Testing by hand first:** an `if square(2) != 4: print(...)`, which costs two lines and a hand-written message for every check.
+- **`assert square(2) == 4`**: one line.
+- **The bug that hides**, as in the puzzle, and the value that catches it.
+- **Which values to test.** Around 14:10 he adds negative numbers and zero, and explains why.
 - **Read past the `try` / `except` part** (about 12:30 to 14:05). Catching errors is Module 6; you don't need it to write tests.
 
 One more thing the clip doesn't explain: the line `if __name__ == "__main__":`. The platform's Check button depends on it when it loads your file, so it's explained in the recap, and the exercises use it.

@@ -1,14 +1,78 @@
 <Intro>
 
-Everything a program has worked out so far vanishes when it ends. Files are how programs remember: text saved on disk that the next run, or another program, can read. In this clip David saves a list of names to a file and reads them back. Watch for:
+<Puzzle question="A program asks for a name, opens the file `names.txt` for writing, writes the name into it and closes it. You run the program three times and type a different name each time. How many names are in the file afterwards?">
 
-- **`open("names.txt", "w")`** and **`file.write(...)`**, then **`file.close()`**. Then the surprise: running the program three times leaves only one name, because `"w"` starts the file empty each time. **`"a"`** (append) is the fix.
-- **`\n`**: without it, every name lands on the same line.
-- **`with open(...) as file:`**, which closes the file for you when the indented block ends. From here on, every file is opened this way.
-- **Reading:** `file.readlines()` gives a list of lines; `for line in file:` gives them one at a time. Each one still ends with its line break, which is why **`line.rstrip()`** appears.
+One: the last. Opening a file for writing starts it empty every time, so each run wiped out the name before. To add to what's already there, the file has to be opened for appending instead. That one-letter choice, made when the file is opened, decides whether old data is kept or destroyed.
+
+</Puzzle>
+
+Everything a program has worked out so far vanishes when it ends. Files are how programs remember: text saved on disk that the next run, or another program, can read.
+
+**Opening and writing.** `open(name, mode)` opens a file, and the **mode** says what for: `"w"` to write, starting from empty; `"a"` to append, adding to the end; no mode at all to read. Open files with `with`, which names the open file for the indented block and **closes** it when the block ends. Closing matters: text you write isn't safely on disk until the file is closed.
+
+```python
+with open("log.txt", "w") as f:
+    f.write("first\n")
+with open("log.txt", "w") as f:
+    f.write("second\n")
+with open("log.txt", "a") as f:
+    f.write("third\n")
+with open("log.txt") as f:
+    print(f.read(), end="")
+```
+
+```
+second
+third
+```
+
+`first` is gone: the second `"w"` erased it. `third` was appended, so `second` survived. Two more things to see. `write` adds nothing of its own, so each line needs its line break, which is written `\n` inside a string. And `f.read()` gives the whole file back as one string.
+
+<Check item="mcq-mode" />
+
+**Reading line by line.** A `for` loop over an open file gives one line per pass. Each line still has its `\n` on the end, and `.rstrip()` gives the line without it.
+
+```python
+with open("cities.txt", "w") as f:
+    f.write("Oslo\n")
+    f.write("Lima\n")
+
+with open("cities.txt") as f:
+    for line in f:
+        print(len(line), len(line.rstrip()), line.rstrip())
+```
+
+```
+5 4 Oslo
+5 4 Lima
+```
+
+Each line is five characters long as read, four letters and the line break, and four once stripped. Forget `rstrip()` and the invisible `\n` comes along: printed lines get a blank line between them, and comparisons like `line == "Oslo"` are quietly `False`. What you read is always text, so a file of numbers needs `int()` or `float()` as well. `f.readlines()` gives all the lines at once, as a list.
+
+<Check item="predict-rstrip" />
+
+**A file that isn't there.** Opening a missing file to read raises `FileNotFoundError` (writing and appending create the file instead). Catch it, and decide what the program should do:
+
+```python
+try:
+    with open("no-such-file.txt") as f:
+        print(f.read())
+except FileNotFoundError:
+    print("Nothing saved yet")
+```
+
+```
+Nothing saved yet
+```
+
+**Now watch.** In this clip David saves a list of names to a file and reads them back. Watch for:
+
+- **`open`, `write` and `close`** by hand first, then the puzzle's surprise, and `"a"` as the fix.
+- **`with open(...) as file:`**, which does the closing for you. From here on, every file is opened this way.
+- **Reading**, and why `rstrip()` appears.
 - **Sorting** what was read: the lines go into a list first, then `sorted`.
 
-The clip stops where David turns to CSV files, which is the next topic. Then read the tutorial's **Reading and Writing Files** section, down to the part about JSON.
+The clip stops where David turns to CSV files, which is the next topic. Then read the tutorial's **Reading and Writing Files** section, down to the part about JSON. On this page, files live in a sandbox and disappear when you leave.
 
 </Intro>
 

@@ -1,13 +1,90 @@
 <Intro>
 
-A list finds things by *position*: the third student. A **dictionary** finds things by *name*: Hermione's house. Whenever your data is pairs, a name and the thing that goes with it, a dictionary is the shape. In this clip David has a list of students and wants each one's house. Watch for:
+<Puzzle question="A program keeps people's names in one list and their phone numbers in a second list, matched by position: the third number belongs to the third name. Someone removes a name from the first list and forgets the second. What goes wrong?">
 
-- **Two lists in parallel** first (`students` and `houses`), and why that's fragile: nothing ties position 2 in one to position 2 in the other.
-- **Curly braces** make a dictionary: `{"Hermione": "Gryffindor", ...}`. Each entry is a **key**, a colon, and a **value**. David notes the braces have nothing to do with f-strings; Python just reuses the character.
-- **Looking up by key:** `students["Hermione"]` gives her house. A word as an index, instead of a number.
-- **Looping over a dictionary gives its keys.** `for student in students:` visits the names; `students[student]` then gets each house.
+Every person after the removed one now lines up with the wrong number, and nothing warns you: no error, just wrong answers. Nothing ties the two lists together except their positions. A dictionary fixes this by storing each name *with* its number, as one pair. You look a number up by the name itself, so there are no positions to slip.
 
-Stop where David proposes "one final Hogwarts program" with a *list of dictionaries*; that's the next topic. Then read the tutorial's **Dictionaries** section, which adds `del`, `in`, and `list(d)`.
+</Puzzle>
+
+A list finds things by *position*: the third student. A **dictionary** finds things by *name*: Ada's phone number. Whenever your data is pairs, a name and the thing that goes with it, a dictionary is the shape.
+
+**Keys and values.** A dictionary is written in curly braces. Each entry is a **key**, a colon, and a **value**. Where a list takes a position in its square brackets, a dictionary takes a key:
+
+```python
+prices = {"tea": 2, "cake": 4}
+print(prices["cake"])
+print(len(prices))
+print("soup" in prices)
+print(prices.get("soup", 0))
+```
+
+```
+4
+2
+False
+0
+```
+
+`in` asks whether something is one of the *keys*. Reading a key that isn't there, `prices["soup"]`, stops the program with a `KeyError`. Check with `in` first, or use `.get(key, default)`, which gives the default instead of an error.
+
+<Check item="mcq-key-error" />
+
+**Changing a dictionary.** Assigning to a key adds the entry if the key is new and replaces the value if it isn't, so each key appears only once. `del` removes an entry.
+
+```python
+prices = {"tea": 2, "cake": 4}
+prices["juice"] = 3
+prices["tea"] += 1
+del prices["cake"]
+print(prices)
+```
+
+```
+{'tea': 3, 'juice': 3}
+```
+
+Entries stay in the order they were added, which is also the order they print in.
+
+<Check item="predict-update" />
+
+**Looping.** A `for` loop over a dictionary gives its keys, one at a time. `.items()` gives each key together with its value, into two loop variables.
+
+```python
+prices = {"tea": 3, "juice": 3}
+for drink in prices:
+    print(drink, prices[drink])
+for drink, price in prices.items():
+    print(f"{drink} costs {price}")
+```
+
+```
+tea 3
+juice 3
+tea costs 3
+juice costs 3
+```
+
+**Counting.** The job dictionaries do most often: one key for each different thing, and how many times it has been seen as the value. `counts.get(ch, 0)` is the count so far, or 0 the first time.
+
+```python
+counts = {}
+for ch in "banana":
+    counts[ch] = counts.get(ch, 0) + 1
+print(counts)
+```
+
+```
+{'b': 1, 'a': 3, 'n': 2}
+```
+
+**Now watch.** In this clip David has a list of students and wants each one's house. Watch for:
+
+- **Two lists in parallel** first (`students` and `houses`), and why that's fragile, as in the puzzle.
+- **Curly braces** make a dictionary. David notes the braces have nothing to do with f-strings; Python just reuses the character.
+- **Looking up by key:** `students["Hermione"]` gives her house.
+- **Looping over a dictionary gives its keys.**
+
+Stop where David proposes "one final Hogwarts program" with a *list of dictionaries*; that's the next topic. Then read the tutorial's **Dictionaries** section.
 
 </Intro>
 

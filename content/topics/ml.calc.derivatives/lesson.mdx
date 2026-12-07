@@ -1,14 +1,117 @@
 <Intro>
 
+<Puzzle question="A model passes a score through an S-shaped curve: flat far to the left, rising steeply around a score of 0, flat far to the right. Training moves a score in proportion to the curve's slope. Which learns faster: a score of 0 or of 10? By how much?">
+
+The one in the middle, by a factor of about 5,500. The curve is called the sigmoid. Its slope is 0.25 at 0, the steepest it ever gets, and about 0.000045 at 10, where it has flattened out. A flat curve means that changing the input barely changes the output, so there is almost nothing for training to follow. A score stuck out there is called saturated, and it has in effect stopped learning.
+
+</Puzzle>
+
 Module 1 estimated a slope by nudging the input, and walked downhill against it. Training a model is that, millions of knobs at a time, and the slopes come from a handful of functions every model is built from: powers, the exponential, the logarithm, the sigmoid and ReLU. This topic learns each one's derivative as a rule, checks every rule in code with a better slope estimate than Module 1's, and reads what each derivative's shape means for learning.
 
-The main resource is **3Blue1Brown's _Essence of calculus_**, chapter 3 (derivative formulas through geometry) and chapter 5 (what's so special about e); about 35 minutes. The video here is chapter 3; chapter 5 plays first under **More resources**, below the lesson. OpenStax _Calculus Volume 1_, sections 3.3 and 3.9, has the same rules as text. Watch for:
+**A better slope estimate.** The **derivative** of a function at a point is its slope there: how much the output changes for each unit of change in the input. Module 1 estimated it by stepping forward a little, by `h`, and dividing the rise by the step. Stepping the same distance both ways and dividing by `2 * h` is called the **central difference**, and it is far more accurate:
 
-- **The power rule as a picture:** nudging the side of a square by `dx` adds two thin strips, which is where `2x` comes from.
-- **Why e:** it's the base whose exponential is its own derivative. Every other base drags a constant along.
-- **A rule is a claim.** Each one here is checked against a numeric slope before it's used.
+```python
+def cube(x):
+    return x**3
 
-The chain rule, how these pieces combine, comes three topics on, after the gradient and descent. Here each function is on its own.
+
+def slope(f, x, h=1e-6):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+print(round((cube(2.001) - cube(2.0)) / 0.001, 6))
+print(round((cube(2.001) - cube(1.999)) / 0.002, 6))
+print(round(slope(cube, 2.0), 6), 3 * 2.0**2)
+```
+
+```
+12.006001
+12.000001
+12.0 12.0
+```
+
+The exact slope of `x ** 3` at 2 is 12, by the power rule: `3 * x ** 2`. With the same step of 0.001, the one-sided estimate is off in the third decimal and the central one in the sixth. The function `slope` uses a step of `1e-6`, which is 0.000001, and agrees with the rule to six decimals. Notice that it is handed `cube` without brackets: the function itself, for `slope` to call. From here on, `slope` is the referee: a derivative rule is a claim, and each one is checked against it.
+
+**Three rules.** You know the first from Module 1.
+
+- **Powers:** `x ** n` has derivative `n * x ** (n - 1)`.
+- **The exponential:** `np.exp(x)` is `e ** x`, where `e` is the number 2.718… from Exponents and logarithms. Its derivative is itself: at every point, its slope equals its height.
+- **The logarithm:** `np.log(x)`, the natural log, has derivative `1 / x`. It climbs fast near 0 and ever more slowly after.
+
+```python
+import numpy as np
+
+
+def slope(f, x, h=1e-6):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+print(round(slope(np.exp, 2.0), 6), round(float(np.exp(2.0)), 6))
+print(round(slope(np.log, 5.0), 6), 1 / 5.0)
+```
+
+```
+7.389056 7.389056
+0.2 0.2
+```
+
+Two more facts let the rules combine: a constant times a function multiplies the derivative by that constant, and the derivative of a sum is the sum of the derivatives. So `4 * x ** 2 + np.exp(x)` has derivative `8 * x + np.exp(x)`.
+
+<Check item="mcq-exp-and-log" />
+
+**The sigmoid.** The **sigmoid** is the puzzle's S-shaped curve, `1 / (1 + np.exp(-x))`. Its height is close to 0 far to the left and close to 1 far to the right, so it squeezes any number into the range 0 to 1, which is how a model turns a score into a probability. Writing `s` for the sigmoid's value at a point, its derivative there is `s * (1 - s)`:
+
+```python
+import numpy as np
+
+
+def slope(f, x, h=1e-6):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+
+xs = np.array([-10.0, 0.0, 10.0])
+s = sigmoid(xs)
+print(np.round(s, 6))
+print(np.round(s * (1 - s), 6))
+print(round(slope(sigmoid, 0.0), 6))
+```
+
+```
+[4.50000e-05 5.00000e-01 9.99955e-01]
+[4.5e-05 2.5e-01 4.5e-05]
+0.25
+```
+
+NumPy prints small numbers in scientific notation: `4.5e-05` is 0.000045. The formulas took a whole array and gave the answer for every entry at once, with no loop. The values are 0.000045, 0.5 and 0.999955, and the slopes 0.000045, 0.25 and 0.000045: steep only in the middle. Where the curve is nearly flat the sigmoid is **saturated**, which is the puzzle.
+
+<Check item="mcq-sigmoid-flat" />
+
+**ReLU.** The **ReLU** (rectified linear unit) is simpler: 0 for a negative input, and the input itself otherwise. `np.maximum(z, 0.0)` computes it, taking the larger of each entry and 0. Its slope is 0 on the left, where it is flat, and 1 on the right, where output equals input. `np.where(condition, a, b)` picks `a` where the condition holds and `b` elsewhere:
+
+```python
+import numpy as np
+
+z = np.array([-3.0, -1.0, 2.0, 4.0])
+print(np.maximum(z, 0.0))
+print(np.where(z > 0, 1.0, 0.0))
+```
+
+```
+[0. 0. 2. 4.]
+[0. 0. 1. 1.]
+```
+
+At exactly 0 the curve has a corner and no single slope; training uses 0 there by custom. Where a ReLU is switched on, its slope is 1 however large the input, so it never saturates on that side. That is why it replaced the sigmoid inside networks.
+
+<Check item="predict-relu-derivative" />
+
+**Reading a derivative.** The sign is the direction: positive means the output rises as the input grows. The size is the speed: how much the output moves for each unit of input. Zero means flat: the bottom of a valley, the top of a hill, or a ReLU that is off.
+
+**Watch now:** **3Blue1Brown's _Essence of calculus_, chapter 3**, derivative formulas through geometry, below. It shows where the power rule comes from: nudge the side of a square and two thin strips are added, which is the `2x`. Chapter 5 (what's so special about e) plays first under **More resources**, below the lesson; about 35 minutes for the two. OpenStax _Calculus Volume 1_, sections 3.3 and 3.9, has the same rules as text. The chain rule, how these pieces combine, comes three topics on, after the gradient and descent. Here each function is on its own.
 
 </Intro>
 

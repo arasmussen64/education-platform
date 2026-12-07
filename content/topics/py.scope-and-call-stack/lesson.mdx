@@ -1,14 +1,90 @@
 <Intro>
 
-Last topic's clip ended on a puzzle: a variable made inside `main` wasn't known inside `hello`. This topic is about that rule. Every function gets its own set of variables, called its **scope**, which appears when the function is called and vanishes when it returns. Understanding scope is what makes the next two topics (splitting programs into functions, and testing them) possible.
+<Puzzle question="A program sets `score = 1`, then calls a function whose parameter is also called `score`. Inside, the function runs `score = score + 10`. After the call, the program prints `score`. Does it print 1 or 11?">
 
-In this clip from a later lecture, David builds a tiny bank with a `balance` variable at the top of the file. Watch for:
+It prints 1. The function's `score` and the program's `score` are two different variables that happen to share a name. Every call of a function gets its own private set of names, which appears when the call starts and is thrown away when it returns. Changing the one inside never touches the one outside. If the caller wants the new value, the function has to return it.
+
+</Puzzle>
+
+The clip in *Defining functions* ended on a surprise: a variable made inside `main` wasn't known inside `hello`. This topic is about the rule behind it.
+
+**Local variables.** The set of names a line of code can see is called its **scope**. A variable made inside a function, its parameters included, is **local**: it exists only while that call is running. Here is the puzzle as a program:
+
+```python
+def add_bonus(score):
+    score = score + 10
+    note = "bonus added"
+    print("inside", score)
+
+
+score = 1
+add_bonus(score)
+print("outside", score)
+```
+
+```
+inside 11
+outside 1
+```
+
+The call copied nothing back. And `note` is gone once the function returns: a `print(note)` on a line after the call would stop with a `NameError`.
+
+<Check item="mcq-local-dies" />
+
+**Global variables, and why to pass values instead.** A variable made outside every function is **global**. A function can *read* a global. But *assigning* to that name inside a function makes a new local variable instead, and reading it before that assignment is an error called `UnboundLocalError`. Python has a keyword, `global`, that gets round this; avoid it. A function that quietly changes things outside itself is hard to read and hard to test. Instead, pass in what the function needs and return what it works out:
+
+```python
+def deposit(balance, amount):
+    return balance + amount
+
+
+balance = 100
+balance = deposit(balance, 50)
+print(balance)
+```
+
+```
+150
+```
+
+The function changed nothing outside itself. The caller chose to store the result under the old name.
+
+**The call stack.** When one function calls another, the first one pauses at that line and waits for the answer. Each running call is a **frame**: its own set of local variables. The frames pile up, newest on top, in what's called the **call stack**, and a frame is removed when its function returns.
+
+```python
+def add_tax(price):
+    print("add_tax starts")
+    return price + 2
+
+
+def total(price):
+    print("total starts")
+    result = add_tax(price) * 2
+    print("total carries on")
+    return result
+
+
+print(total(10))
+```
+
+```
+total starts
+add_tax starts
+total carries on
+24
+```
+
+`total` stopped in the middle of the line `result = add_tax(price) * 2`, waited while `add_tax` ran and returned 12, then finished the line: 12 × 2. Both functions have a `price`, one in each frame.
+
+<Check item="predict-nested-calls" />
+
+**Now watch.** In this clip from a later lecture, David builds a tiny bank with a `balance` variable at the top of the file. Watch for:
 
 - **Reading an outside variable works.** `main` can print `balance`.
-- **Changing it doesn't.** `balance += n` inside a function fails with `UnboundLocalError`, because assigning to a name inside a function makes a *new, local* variable of that name. Python sees the assignment and treats `balance` as local for the whole function, so reading it first is reading a variable that doesn't exist yet.
-- **The `global` keyword** makes the function change the outside variable. David shows it, then gives the rule of thumb: **just don't**. Pass values in as arguments and out with `return` instead. (He then rebuilds the bank as a *class*; that's a later module, so stop at the transition around 17:33.)
+- **Changing it doesn't.** `balance += n` inside a function fails with `UnboundLocalError`.
+- **The `global` keyword.** David shows it, then gives the rule of thumb: just don't. (He then rebuilds the bank as a *class*; that's a later module, so stop at the transition around 17:33.)
 
-Then open the two Python Tutor links (under *More resources*) and press **Next >** slowly. In the first, watch `double` get its own `n` and `result`, and lose them when it returns, while the outer `n` is untouched. In the second, watch the **call stack** on the right: `greet` calls `make_message`, a second frame appears beneath it (Python Tutor draws the newest call lowest, but it's the top of the stack), and disappears when it returns.
+Then open the two Python Tutor links (under *More resources*) and press **Next >** slowly. In the first, watch `double` get its own `n` and `result`, and lose them when it returns. In the second, watch the frames: `greet` calls `make_message`, a second frame appears beneath it (Python Tutor draws the newest call lowest, but it's the top of the stack), and disappears when it returns.
 
 </Intro>
 

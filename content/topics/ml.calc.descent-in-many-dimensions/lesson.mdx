@@ -1,12 +1,88 @@
 <Intro>
 
+<Puzzle question="In thick fog on a hillside, you want the valley floor. You can only feel the slope underfoot. Your plan: step downhill, each stride as long as the slope is steep, times a fixed factor. What goes wrong if the factor is far too big? Far too small?">
+
+Too big, and a stride carries you right across the valley floor and up the far side, higher than where you started. There the ground is steeper, so the next stride back is longer still, and you climb away from the valley with every step. Too small, and nothing breaks, but you shuffle downhill for a very long time. The factor is called the learning rate, and choosing it is the main decision in the loop that trains every model.
+
+</Puzzle>
+
 Module 1 walked downhill on one knob, and Checkpoint 1 on two, with the slopes written out by hand. The last topic built the gradient. This topic is the loop that training runs on: step against the gradient, scaled by a **learning rate**, until the gradient is small; watch the loss as you go; and learn to read the loss curve, because the rate is the one number a learner tunes most. The worked example fits a plane this way and gets the same plane the normal equations gave in Module 3.
 
-The main resource is **3Blue1Brown's _Neural networks_, chapter 2**, gradient descent, how neural networks learn, which draws the loss as a landscape and the gradient as the way down; 20 minutes. Michael Nielsen's free book has the same picture in text (chapter 1, _Learning with gradient descent_). Watch for:
+**The loop.** The gradient at a point is an array with one slope for each input, and it points the way the function rises fastest. So the way down is against it. **Gradient descent** repeats one line: `p = p - rate * grad(p)`. Here it is on a bowl-shaped function whose lowest point is at `(3, -1)`, where its value is 0:
 
-- **The loss landscape:** one height for every setting of the knobs, and the gradient pointing uphill at every point.
-- **The step is `-rate * gradient`:** against the slope, longer where it's steep.
-- **Why "learning" is just this loop**, run on a loss with thousands of knobs.
+```python
+import numpy as np
+
+
+def f(p):
+    x, y = p
+    return (x - 3) ** 2 + 2 * (y + 1) ** 2
+
+
+def grad(p):
+    x, y = p
+    return np.array([2 * (x - 3), 4 * (y + 1)])
+
+
+p = np.array([0.0, 0.0])
+for step in range(1, 51):
+    p = p - 0.1 * grad(p)
+    if step in (1, 2, 10, 50):
+        print(step, np.round(p, 3), round(float(f(p)), 4))
+```
+
+```
+1 [ 0.6 -0.4] 6.48
+2 [ 1.08 -0.64] 3.9456
+10 [ 2.678 -0.994] 0.1038
+50 [ 3. -1.] 0.0
+```
+
+`grad` holds the two partial derivatives from the last topic. At the start, `(0, 0)`, the function's value is 11 and the gradient is `[-6, 4]`: the function falls as `x` grows and rises as `y` grows. Subtracting 0.1 times that moves `x` up by 0.6 and `y` down by 0.4, and the value drops to 6.48. The point and its gradient are arrays of the same shape, so one line updates every input at once, whether there are two or two million. Fifty steps later the point is at the bottom.
+
+<Check item="predict-three-steps" />
+
+**The steps shrink by themselves.** The first step moved `x` by 0.6 and the second by 0.48. Nobody changed the rate. The step is `rate * gradient`, and the gradient shrinks as the ground flattens towards the bottom, where it is zero. Here each step leaves `x` at 0.8 times its distance from 3. That also gives a way to know when to stop: when the gradient's length, `np.linalg.norm(grad(p))`, falls below a small tolerance, the ground is flat and descent has arrived, or **converged**. A maximum number of steps beside it keeps a bad run from going on for ever.
+
+<Check item="mcq-why-descent-slows" />
+
+**The learning rate.** The same start and the same 20 steps, at four rates:
+
+```python
+import numpy as np
+
+
+def f(p):
+    x, y = p
+    return (x - 3) ** 2 + 2 * (y + 1) ** 2
+
+
+def grad(p):
+    x, y = p
+    return np.array([2 * (x - 3), 4 * (y + 1)])
+
+
+for rate in [0.01, 0.1, 0.4, 0.6]:
+    p = np.array([0.0, 0.0])
+    for step in range(20):
+        p = p - rate * grad(p)
+    print(rate, round(float(f(p)), 4))
+```
+
+```
+0.01 4.402
+0.1 0.0012
+0.4 0.0
+0.6 1400075.3932
+```
+
+At 0.01 the run is **crawling**: after 20 steps the value has only fallen from 11 to 4.4. At 0.1 and 0.4 it reaches the bottom. At 0.6 it **diverges**: the value is over a million and still growing. In the `y` direction the slope is `4 * (y + 1)`, so a step at rate 0.6 moves `y` by 2.4 times its distance from the bottom: across the floor and 1.4 times as far up the other side, every step. That is the puzzle's too-long stride.
+
+During a real run you can't see the bowl, only the loss after each step, and its pattern tells you which case you are in. Falling fast and then levelling off is good. Rising, or bouncing up and down, means the rate is too large. Falling by a sliver each step means it is too small.
+
+<Check item="mcq-which-rate-is-too-large" />
+
+**Watch now:** **3Blue1Brown's _Neural networks_, chapter 2**, gradient descent, how neural networks learn, below. It draws the loss as a landscape and the gradient as the way down; 20 minutes. It talks about a network recognising handwritten digits, which this track builds in Module 8; for now, watch it for the landscape and the step. Michael Nielsen's free book, listed after the lesson, has the same picture in text (chapter 1, _Learning with gradient descent_).
 
 </Intro>
 

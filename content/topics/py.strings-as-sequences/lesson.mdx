@@ -1,12 +1,75 @@
 <Intro>
 
-So far a string has been one thing: a name, a day, a line to print. This topic opens it up. A string is a **sequence** of characters, and Python lets you point at any one of them, cut a piece out, or walk along them with a loop, the same loop you used for `range`.
+<Puzzle question='A program has `word = "planet"`. Square brackets after a string pick out one of its characters by position. Which letter do you think `word[1]` is?'>
 
-The reading is the **Text** section of Python's own tutorial. Read it from the start of that section to the end of the part about slicing (stop when it starts talking about `len()`, then read that one short bit too). It uses the interactive prompt, where typing an expression shows its value; in your own programs, you'd `print()` it. Watch for:
+It's `l`, the second letter, not `p`. Python counts positions from 0, so `word[0]` is `p` and `word[1]` is `l`. The last letter of a six-letter word is at position 5, and position 6 doesn't exist. It's the same counting-from-zero as `range`, and the same source of off-by-one mistakes.
 
-- **Indexing:** `word[0]` is the first character, because positions count from **0**. `word[-1]` is the last.
-- **Slicing:** `word[2:5]` is the characters at positions 2, 3 and 4. The stop position is left out, exactly like `range`.
-- **Strings can't be changed in place.** `word[0] = "J"` is an error; you build a new string instead.
+</Puzzle>
+
+So far a string has been one thing: a name, a day, a line to print. This topic opens it up. A string is a **sequence** of characters: they're in a fixed order, and each has a position.
+
+**One character: indexing.** A position number is called an **index**. `word[i]` is the character at index `i`, counting from 0. A negative index counts from the end instead: `word[-1]` is the last character. `len(word)` gives the number of characters.
+
+```python
+word = "planet"
+print(word[0])
+print(word[1])
+print(word[-1])
+print(len(word))
+```
+
+```
+p
+l
+t
+6
+```
+
+The length is 6, but the last index is 5, one less. `word[6]` stops the program with `IndexError: string index out of range`.
+
+<Check item="mcq-index" />
+
+**A piece: slicing.** `word[start:stop]` is a **slice**: the characters from index `start` up to, but not including, index `stop`. Leave `start` out to begin at the beginning; leave `stop` out to run to the end.
+
+```python
+word = "planet"
+print(word[0:4])
+print(word[:2])
+print(word[2:])
+print(word[-2:])
+```
+
+```
+plan
+pl
+anet
+et
+```
+
+`word[0:4]` is indexes 0, 1, 2 and 3: four characters, which is `stop` minus `start`. The stop is left out, exactly as in `range`. Negative numbers count from the end here too: `word[-2:]` starts two from the end and runs to the end, the last two characters.
+
+<Check item="predict-slices" />
+
+**Every character: a loop.** `for` works on a string directly. On each pass the loop variable is the next character, so any accumulator pattern works: count the characters that match something, or build a new string piece by piece, starting from the empty string, `""`.
+
+```python
+word = "planet"
+spaced = ""
+for ch in word:
+    spaced = spaced + ch + "."
+print(spaced)
+```
+
+```
+p.l.a.n.e.t.
+```
+
+That program built a *new* string. It had to, because a string can't be changed in place: `word[0] = "J"` is an error. To change text, build new text and give it the name.
+
+**Now read.** The reading is the **Text** section of Python's own tutorial. It uses the interactive prompt, where typing an expression shows its value; in your own programs, you'd `print()` it. Watch for:
+
+- **Indexing** from 0, and from the end with negative numbers.
+- **Slicing**, and the picture of the indexes sitting *between* the characters.
 - **`len(word)`**, the number of characters.
 
 Then open the Python Tutor link and press **Next >** to watch `for ch in word` take each character in turn. That part isn't in the reading, and it's the one you'll use most.

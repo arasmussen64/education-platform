@@ -1,12 +1,85 @@
 <Intro>
 
-The functions you wrote in the last topic *did* things: they printed. The most useful functions *work something out and hand it back*, the way `input()` hands back what was typed and `int()` hands back a number. That handing back is `return`. In this short clip David writes `square`, a function that returns `n * n`, and uses it inside `print`. Watch for:
+<Puzzle question="Two functions each work out 2 hours in minutes. One ends with `print(120)`. The other ends with `return 120`, which shows nothing on the screen. A program needs to add 30 to the answer. Which function can it use, and why not the other?">
 
-- **The built-in functions you already use return values.** `input()`, `int()`, `float()`: each gives something back that you store or pass on.
-- **`return n * n`**: the keyword `return`, then the value to hand back. The call `square(x)` *becomes* that value, so it can sit inside another call, like `print("x squared is", square(x))`.
-- What David *doesn't* do: print inside `square`. The function returns; the caller decides what to do with the result.
+Only the one that returns. `return` hands the value back to the line that called the function, where the program can store it, add to it or test it. `print` only puts characters on the screen for a person to read. The program itself gets nothing back, so there's nothing to add 30 to. A function that returns can be used anywhere; one that prints can only print.
 
-Then read the tutorial's **Defining Functions** section, this time for the part about `return`. Notice its remark that a function with no `return` still gives back a value, called `None`, and that `print(fib(0))` shows it.
+</Puzzle>
+
+The functions you wrote in the last topic *did* things: they printed. The most useful functions *work something out and hand it back*, the way `input()` hands back what was typed and `len()` hands back a number.
+
+**`return` hands a value back.** Write `return`, then the value. When the function is called, the call itself *becomes* that value, so a call can go anywhere a value can: on the right of an `=`, inside a calculation, inside another call.
+
+```python
+def minutes(hours):
+    return hours * 60
+
+
+total = minutes(2)
+print(total)
+print(minutes(1) + minutes(3))
+```
+
+```
+120
+240
+```
+
+Notice that `minutes` prints nothing itself. It returns, and the caller decides what to do with the result.
+
+**No `return` means `None`.** A function that never reaches a `return` still gives something back: `None`, Python's value for "nothing here". Here is the puzzle's printing function, with a caller that tries to use its result:
+
+```python
+def show_minutes(hours):
+    print(hours * 60)
+
+
+total = show_minutes(2)
+print(total + 30)
+```
+
+```
+120
+Traceback (most recent call last):
+  File "solution.py", line 6, in <module>
+    print(total + 30)
+          ~~~~~~^~~~
+TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'
+```
+
+The `120` was shown by the `print` inside the function. Then `total` was given what the function returned, which is `None`, and `None + 30` makes no sense. When you see `None` or `NoneType` where you expected a result, look for a function that printed instead of returning.
+
+<Check item="mcq-print-vs-return" />
+
+**`return` ends the function.** The moment a `return` runs, the function is over: the lines after it are skipped. That lets a function answer early in one case and carry on in the others.
+
+```python
+def ticket(age):
+    if age < 12:
+        return "child"
+    return "adult"
+
+
+print(ticket(8))
+print(ticket(30))
+```
+
+```
+child
+adult
+```
+
+For age 8 the first `return` runs and the second is never reached. No `else` is needed.
+
+<Check item="predict-return-ends" />
+
+**Now watch.** In this short clip David writes `square`, a function that returns `n * n`, and uses it inside `print`. Watch for:
+
+- **The built-in functions you already use return values**: `input()`, `int()`, `float()`.
+- **`return n * n`**, and the call `square(x)` sitting inside another call.
+- What David *doesn't* do: print inside `square`.
+
+Then read the tutorial's **Defining Functions** section, this time for the part about `return` and `None`.
 
 </Intro>
 
