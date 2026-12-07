@@ -19,7 +19,7 @@ def test_counts_by_hand():
 
 
 def test_training_flops():
-    """Three times the forward pass per example, linear in the examples."""
+    """training_flops for [4, 3, 2] on 1 example, and for [10, 20, 5] on 100 and on 200 examples."""
     forward_flops = function("forward_flops")
     training_flops = function("training_flops")
     assert training_flops([4, 3, 2], 1) == 3 * forward_flops([4, 3, 2])
@@ -27,14 +27,14 @@ def test_training_flops():
 
 
 def test_bytes():
-    """A batch of 0 is 16 bytes per parameter in float32 and 8 in float16; activations add batch times values times bytes."""
+    """1,000 parameters at a batch of 0 in float32 and in float16, and at a batch of 10 with 500 activations per example."""
     training_bytes = function("training_bytes")
     assert training_bytes(1000, 0, 500, 4) == 16000 and training_bytes(1000, 0, 500, 2) == 8000
     assert training_bytes(1000, 10, 500, 4) == 16000 + 20000
 
 
 def test_seconds():
-    """At full utilization the time is FLOPs over the peak; halving the utilization doubles it."""
+    """1e12 FLOPs at a peak of 1e12 a second, at a utilization of 1.0 and of 0.5."""
     training_seconds = function("training_seconds")
     assert abs(training_seconds(1e12, 1e12, 1.0) - 1.0) < 1e-9
     assert abs(training_seconds(1e12, 1e12, 0.5) - 2.0) < 1e-9

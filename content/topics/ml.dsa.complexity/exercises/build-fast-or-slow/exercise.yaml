@@ -1,13 +1,13 @@
 id: build-fast-or-slow
 stage: build
-rev: 2
+rev: 3
 title: "Fast or slow"
 prompt: |
   Starting from a blank editor, write four functions:
 
-  - `pairs(n)`: how many pairs a nested loop over `n` items compares, `n * (n - 1) / 2`, as an int.
-  - `has_duplicate(items)`: whether any value appears twice, in **one pass** (a set), not a loop inside a loop.
-  - `common_count(a, b)`: how many distinct values appear in both lists, again without a loop inside a loop.
+  - `pairs(n)`: how many pairs a nested loop over `n` items compares (each item with every item after it), as an int.
+  - `has_duplicate(items)`: whether any value appears twice.
+  - `common_count(a, b)`: how many distinct values appear in both lists.
   - `growth_name(counts)`: the name of the growth from step counts at `n`, `2n`, `4n`, ... by the average ratio between neighbours: below 1.5 `"constant"`, below 3 `"linear"`, below 6 `"quadratic"`, else `"faster than quadratic"`.
 
   Then print:
@@ -26,5 +26,5 @@ prompt: |
   quadratic linear
   ```
 
-  The checks count how many times your code compares two elements. On 3,000 items, a one-pass `has_duplicate` compares a few thousand times at most; a nested loop compares 4,498,500 times and fails. For `common_count`, scanning the first list for every item of the second compares 8,500,500 times on the checks' lists and fails; the set version about 1,000.
+  The checks count how many times your code compares two elements: `has_duplicate` on 3,000 distinct items must make fewer than 60,000 comparisons, and `common_count` on two lists of 3,000 fewer than 120,000. Comparing every pair makes millions.
 skills: [count, doubling, choose]

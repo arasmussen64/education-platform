@@ -1,0 +1,61 @@
+id: est-softmax-gradient-entry
+type: estimate
+rev: 1
+prompt: |
+  A batch of 4 rows goes through softmax cross-entropy, the mean over the rows. In one row, softmax gives the true class a probability of 0.8. What is the gradient of the loss for that row's true-class logit? Exactly.
+unit: "(the gradient)"
+answer: -0.05
+tolerance: { absolute: 0 }
+given: { rows: 4, p: 0.8 }
+working: (p - 1) / rows
+mistakes:
+  - id: no-mean
+    value: -0.2
+    working: p - 1
+    why: "That's the gradient for one row on its own. The loss is the mean over the rows, so each row's gradient is divided by the number of rows."
+  - id: nothing-subtracted
+    value: 0.2
+    working: p / rows
+    why: "That's what a wrong class with this probability would get. At the true class, 1 is subtracted from the probability first, which makes the gradient negative: push this logit up."
+  - id: wrong-sign
+    value: 0.05
+    working: (1 - p) / rows
+    why: "The size is right and the sign is flipped. The gradient is the probability minus 1, not 1 minus the probability: negative at the true class, so that a step downhill raises that logit."
+explanation: |
+  The gradient of softmax cross-entropy for the logits is the probabilities with 1 subtracted at the true class, divided by the number of rows. Here that is (0.8 - 1) / 4 = -0.05. It's negative because raising the true class's logit lowers the loss, and small because the network is already fairly sure.
+skills: [loss-layers]
+variants:
+  - id: b
+    prompt: |
+      Softmax cross-entropy is the mean over a batch's rows, and this batch has 5 rows. In one of them, softmax gives the true class a probability of 0.7. What is the gradient of the loss for that row's true-class logit? Exactly.
+    given: { rows: 5, p: 0.7 }
+    answer: -0.06
+    mistakes:
+      - id: no-mean
+        value: -0.3
+        why: "That's the gradient for one row on its own. The loss is the mean over the rows, so each row's gradient is divided by the number of rows."
+      - id: nothing-subtracted
+        value: 0.14
+        why: "That's what a wrong class with this probability would get. At the true class, 1 is subtracted from the probability first, which makes the gradient negative: push this logit up."
+      - id: wrong-sign
+        value: 0.06
+        why: "The size is right and the sign is flipped. The gradient is the probability minus 1, not 1 minus the probability: negative at the true class, so that a step downhill raises that logit."
+    explanation: |
+      The gradient of softmax cross-entropy for the logits is the probabilities with 1 subtracted at the true class, divided by the number of rows. Here that is (0.7 - 1) / 5 = -0.06. It's negative because raising the true class's logit lowers the loss.
+  - id: c
+    prompt: |
+      A classifier is unsure of one image: softmax gives its true class a probability of only 0.4. The image is one row of a batch of 8, and the loss is softmax cross-entropy, the mean over the rows. What is the gradient of the loss for that row's true-class logit? Exactly.
+    given: { rows: 8, p: 0.4 }
+    answer: -0.075
+    mistakes:
+      - id: no-mean
+        value: -0.6
+        why: "That's the gradient for one row on its own. The loss is the mean over the rows, so each row's gradient is divided by the number of rows."
+      - id: nothing-subtracted
+        value: 0.05
+        why: "That's what a wrong class with this probability would get. At the true class, 1 is subtracted from the probability first, which makes the gradient negative: push this logit up."
+      - id: wrong-sign
+        value: 0.075
+        why: "The size is right and the sign is flipped. The gradient is the probability minus 1, not 1 minus the probability: negative at the true class, so that a step downhill raises that logit."
+    explanation: |
+      The gradient of softmax cross-entropy for the logits is the probabilities with 1 subtracted at the true class, divided by the number of rows. Here that is (0.4 - 1) / 8 = -0.075. It's negative because raising the true class's logit lowers the loss, and the less sure the network is, the larger the push on that row.

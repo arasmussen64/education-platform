@@ -1,15 +1,15 @@
 id: build-a-cost-calculator
 stage: build
-rev: 1
+rev: 2
 title: "A cost calculator"
 prompt: |
   Starting from a blank editor, write five functions:
 
   - `parameter_count(layers)`: weights and biases of every dense layer, for a network given as a list of layer sizes.
-  - `forward_flops(layers)`: a multiply and an add per weight, for one example.
-  - `training_flops(layers, examples)`: forward plus a backward pass of twice the forward, for every example.
-  - `training_bytes(params, batch, activations_per_example, itemsize)`: four copies of the parameters (weights, gradients, two Adam moments) plus one batch of activations, all at `itemsize` bytes per value.
-  - `training_seconds(flops, flop_rate, utilization)`: the FLOPs over the rate the machine really sustains, its peak times the utilization.
+  - `forward_flops(layers)`: the FLOPs of a forward pass for one example; count the weights only, as the lesson does.
+  - `training_flops(layers, examples)`: the FLOPs of training on that many examples, a forward and a backward pass for each.
+  - `training_bytes(params, batch, activations_per_example, itemsize)`: the bytes a training run with Adam holds: its training state, plus the activations of one batch, all at `itemsize` bytes per value.
+  - `training_seconds(flops, flop_rate, utilization)`: the seconds `flops` take on a machine whose peak is `flop_rate` FLOPs a second and which sustains the share `utilization` of that peak (0.3 is 30 percent).
 
   Then print:
 
@@ -28,5 +28,5 @@ prompt: |
   121.5
   ```
 
-  The checks count tiny networks by hand, including one with a single layer and one with none, compare the FLOPs at two example counts, test the bytes at a batch of 0 and at both precisions, and check that halving the utilization doubles the time.
+  The checks count tiny networks by hand, including one with a single layer and one with none, compare the FLOPs at two example counts, test the bytes at a batch of 0 and at both precisions, and try two utilizations.
 skills: [parameters, flops, memory, time]

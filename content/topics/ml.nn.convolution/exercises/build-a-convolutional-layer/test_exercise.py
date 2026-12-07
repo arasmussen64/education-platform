@@ -86,7 +86,7 @@ def test_conv_backward():
 
 
 def test_pool_and_flatten():
-    """Pooling keeps each window's maximum and routes the gradient to the winner; Flatten round-trips."""
+    """Pooling a 4-by-4 block, forward and backward; Flatten round-trips."""
     MaxPool2D = from_solution("MaxPool2D")
     Flatten = from_solution("Flatten")
     block = np.array([[[[1.0, 2.0, 5.0, 6.0], [3.0, 4.0, 7.0, 8.0], [9.0, 10.0, 13.0, 14.0], [11.0, 12.0, 15.0, 16.0]]]])

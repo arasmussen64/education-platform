@@ -1,14 +1,14 @@
 id: build-a-tiny-data-toolkit
 stage: build
-rev: 1
+rev: 2
 title: "A tiny data toolkit"
 prompt: |
-  Starting from a blank editor, write four functions, each in one pass with a dict or a set, never a loop inside a loop over the data:
+  Starting from a blank editor, write four functions that stay fast on thousands of items:
 
   - `count_frequencies(items)`: a dict from each value to how many times it appears.
   - `dedupe(items)`: the distinct values as a list, first appearance first.
   - `group_by(records, field)`: a dict from each value of `field` to the list of records (dicts) that have it.
-  - `join(left, right, field)`: every left record merged with every right record that has the same value of `field` (`{**left_record, **right_record}`, so the right record's fields win), in the order of the left records: index the right side with `group_by`, then scan the left side once.
+  - `join(left, right, field)`: every left record merged with every right record that has the same value of `field` (`{**left_record, **right_record}`, so the right record's fields win), in the order of the left records (and, for one left record, in the order of the right records).
 
   Then print:
 
@@ -29,5 +29,5 @@ prompt: |
   [{'id': 1, 'name': 'Ada', 'item': 'book'}, {'id': 2, 'name': 'Grace', 'item': 'lamp'}, {'id': 2, 'name': 'Grace', 'item': 'pen'}]
   ```
 
-  The checks count how many times your code compares two keys. On 3,000 items, a one-pass count or dedupe compares a few thousand times; `items.count(x)` for each item, or a list for `seen`, compares millions of times and fails. The same for a join that scans the right side for every left record.
+  The checks count how many times your code compares two keys. Counting or deduplicating 3,000 items must take fewer than 30,000 comparisons, and joining 1,000 left records with 2,000 right records fewer than 60,000.
 skills: [patterns, replace]

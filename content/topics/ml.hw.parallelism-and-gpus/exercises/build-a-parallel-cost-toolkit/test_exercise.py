@@ -10,7 +10,7 @@ def test_the_output():
 
 
 def test_amdahl_limits():
-    """Fully parallel work speeds up by the worker count, fully serial not at all, and a fifth serial never passes 5."""
+    """amdahl on 32 workers for a parallel fraction of 1.0 and of 0.0, and for 0.8 on 64 workers and on a million million."""
     amdahl = function("amdahl")
     assert abs(amdahl(1.0, 32) - 32) < 1e-9 and abs(amdahl(0.0, 32) - 1) < 1e-9
     assert amdahl(0.8, 64) < 5 and abs(amdahl(0.8, 10**12) - 5) < 1e-6
@@ -24,7 +24,7 @@ def test_matmul_counts():
 
 
 def test_roofline_both_sides():
-    """Above the ridge the arithmetic time wins, below it the memory time, and intensity is FLOPs over bytes."""
+    """The roofline for 1e9 FLOPs with 1e6 bytes, and for 1e6 FLOPs with 1e9 bytes, at 1e12 FLOPs a second and 1e9 bytes a second; and the intensity of 48 FLOPs over 208 bytes."""
     intensity = function("intensity")
     roofline_seconds = function("roofline_seconds")
     assert abs(intensity(48, 208) - 48 / 208) < 1e-12
@@ -33,7 +33,7 @@ def test_roofline_both_sides():
 
 
 def test_transfer():
-    """A gigabyte in one piece at 25 GB/s is 40 ms plus one latency; in a thousand pieces it costs a thousand latencies."""
+    """A gigabyte at 25 GB/s with a latency of 10 microseconds, in one piece and in a thousand."""
     transfer_seconds = function("transfer_seconds")
     assert abs(transfer_seconds(10**9, 1, 25e9, 1e-5) - 0.04001) < 1e-9
     assert abs(transfer_seconds(10**9, 1000, 25e9, 1e-5) - 0.05) < 1e-9

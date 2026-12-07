@@ -1,6 +1,6 @@
 id: build-a-fast-pipeline-tickets
 stage: build
-rev: 1
+rev: 2
 title: "Make it fast: support tickets"
 prompt: |
   Starting from a blank editor, build the same six pieces for a different pipeline: support tickets described by their word count and the number of replies, a column of tickets per day, fifty thousand losses, two rows of logits, and a smaller model.
@@ -8,11 +8,11 @@ prompt: |
   **Write seven functions**; none of the pipeline's own pieces may loop over the data in Python:
 
   - `standardize(X)`: each column minus its mean, divided by its standard deviation; a column with no spread becomes zeros rather than NaN.
-  - `nearest_centroid(X, centroids)`: a list with the index of the nearest centroid (a reference point, the centre of a cluster) for every row of `X`, by squared distance, the first on a tie; broadcasting, not a loop over rows.
+  - `nearest_centroid(X, centroids)`: a list with the index of the nearest centroid (a reference point, the centre of a cluster) for every row of `X`, by squared distance, the first on a tie.
   - `weekly(clicks)`: seven times the daily clicks, in an integer type wide enough to hold them whatever dtype the column arrived in (an int8 column must not wrap).
-  - `mean_loss(losses)`: the mean as a float, summed as one array operation and accumulated in float64, so a hundred thousand float32 values don't drift.
-  - `softmax(logits)`: the row-wise softmax of a 2-D array, with each row's largest logit subtracted before the exponential so that a logit of 1,000 doesn't overflow to NaN.
-  - `model_cost(layers, examples, batch, itemsize)`: the tuple `(parameters, training FLOPs, bytes)` of a dense network: `in * out + out` per layer; 6 FLOPs per parameter per example; four copies of the parameters (weights, gradients, two Adam moments) plus one batch of activations (`sum(layers)` values per example), all at `itemsize` bytes.
+  - `mean_loss(losses)`: the mean as a float, right to a millionth for a hundred thousand float32 values.
+  - `softmax(logits)`: the row-wise softmax of a 2-D array, finite and right for a logit of 1,000.
+  - `model_cost(layers, examples, batch, itemsize)`: the tuple `(parameters, training FLOPs, bytes)` of a dense network given as a list of layer sizes: its parameters; the FLOPs of training on `examples` examples, at 6 per parameter per example; and the bytes a training run with Adam holds, its training state plus one batch of activations (`sum(layers)` values per example), all at `itemsize` bytes.
   - `calls_to(function, name, *args)`: how many times the function called `name` runs while `function(*args)` runs, counted with `cProfile` as Reading a profiler did: the way to find the hot loop by its call count, and to prove that the vectorized version makes none.
 
   **Then paste the pipeline's slow first version of the nearest-centroid step, the hot loop you are replacing, and the data, and print:**
