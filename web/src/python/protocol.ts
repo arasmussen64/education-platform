@@ -88,6 +88,14 @@ export type WorkerRequest =
     }
   /** Load the packages a topic declares, such as numpy (ADR-0023). */
   | { id: number; type: 'load'; packages: string[] }
+  /**
+   * Memory the page and the worker share, so the page can stop a running
+   * program: it writes 2 into the first byte and Python raises
+   * KeyboardInterrupt (Pyodide's setInterruptBuffer). Sent once, when the
+   * worker is ready, and only where the browser allows shared memory. It has
+   * no id because the worker doesn't answer it.
+   */
+  | { type: 'use-interrupts'; buffer: Uint8Array }
 
 export type WorkerResponse =
   | { type: 'ready' }

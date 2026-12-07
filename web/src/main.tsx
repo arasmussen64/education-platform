@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { EventsProvider } from './events/EventsProvider.tsx'
 import './index.css'
+import { pythonPreloader } from './python/preload.ts'
 import { getPythonRunner } from './python/runner.ts'
 import { routes } from './routes.tsx'
 
@@ -21,18 +22,18 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Start loading Python in the background (about 10 MB, cached after the first
-// visit), so it's ready by the time a code editor needs it (v1 spec, F4).
-function preloadPython() {
+// Start loading Python in the background (about 13 MB, kept by the browser
+// after the first visit), so it's ready by the time a code editor needs it
+// (v1 spec, F4). Only on a page that can show an editor, and never for a
+// learner who is saving data: python/preload.ts has the rule.
+const preloadPython = pythonPreloader(() => {
   getPythonRunner()
     .start()
     .catch(() => {
       // Nothing to do here: each code editor shows its own message.
     })
-}
+})
 
-if ('requestIdleCallback' in window) {
-  window.requestIdleCallback(preloadPython)
-} else {
-  setTimeout(preloadPython, 1000)
-}
+// The page the app opened on, then every page the learner moves to.
+preloadPython(router.state.location.pathname)
+router.subscribe((state) => preloadPython(state.location.pathname))
