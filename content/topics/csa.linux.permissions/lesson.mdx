@@ -23,6 +23,8 @@ The first ten characters are the **mode**. The first one is the type: `-` for an
 
 **Octal.** Each group of three is also a number: `r` is 4, `w` is 2, `x` is 1, added up. `rwx` is 7, `r-x` is 5, `r--` is 4, `---` is 0. So `-rwxr-x---` is **750**. You'll see a few numbers everywhere: `644` for ordinary files (owner writes, everyone reads), `755` for programs and directories, `600` for secrets (only the owner, and no running), `700` for private directories such as `~/.ssh`. `stat -c '%a %U:%G %n' file` prints exactly those: the mode as a number, the owner and group, the name.
 
+<Figure name="permission-bits" alt="The mode -rwxr-x--- with each of its ten characters in a box. The first, a dash, is the type: a file. The next three, rwx, are the owner's: read, write and run, 4 + 2 + 1 = 7. The next three, r-x, are the group's: read and run, 4 + 0 + 1 = 5. The last three, all dashes, are for others: nothing, 0. Together: 750." caption="The mode of `deploy.sh`, cut where it's meant to be cut: one character for the type, then three each for owner, group and others. Each three adds up to one digit of `750`." />
+
 <Check item="perm-octal-arith" />
 
 **Changing things.** `chmod 750 deploy.sh` sets the mode outright; the symbolic form changes one piece: `chmod u+x deploy.sh` (owner may execute), `chmod g-w notes.txt` (group may not write), `chmod o= secrets` (others get nothing). `chown app:app /srv/app` sets the owner and group, and `-R` does the whole tree. Only the file's owner or root may `chmod` it; changing the owner with `chown` needs root (an owner may change only the group, to one they belong to). `chgrp deploy /srv/app` changes just the group.

@@ -41,6 +41,8 @@ OAuth says what a program may do. It says nothing about who you are. **OpenID Co
 6. The provider answers with JSON: an `access_token`, an `id_token`, usually a `refresh_token`, and `expires_in`.
 7. The app validates the ID token and starts a session of its own.
 
+<Figure name="oidc-code-flow" alt="Three lanes: app, browser and identity provider. Message 1 goes from the app through the browser to the provider, carrying client_id, state, nonce and code_challenge. In 2 the person signs in at the provider. Message 3 returns through the browser to the app with code, state and iss. In 4 the app checks state. Messages 5 and 6 go straight between app and provider: code and code_verifier one way, tokens back. In 7 the app validates the ID token." caption="The seven messages. Thin arrows with a dot pass through the browser: the front channel. The two heavy arrows never touch it: the back channel, where the code is swapped for tokens." />
+
 Four of those words carry the security.
 
 The **redirect URI** is where the provider sends the browser back to, code and all. It is registered with the client in advance, and the provider compares the request's value with the registered one character for character. A provider that accepts "anything under this site" will one day send a code to a page an attacker controls. Current best practice (RFC 9700, January 2025) requires "exact string matching".
