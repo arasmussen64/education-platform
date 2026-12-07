@@ -40,7 +40,7 @@ checks:
     expect:
       equals: refused
   - id: versions
-    description: "Both sites accept TLS 1.2 and TLS 1.3 and refuse TLS 1.1, and no ssl_protocols line in nginx's files names a version older than TLS 1.2."
+    description: "Both sites accept TLS 1.2 and TLS 1.3 and refuse TLS 1.1, and nginx's files name the versions it allows, none of them older than TLS 1.2."
     command: |
       . /usr/local/lib/lab/tlscheck.sh
       for name in www.shop.test api.shop.test; do
@@ -86,7 +86,7 @@ checks:
     expect:
       equals: chain
   - id: stapled
-    description: "www.shop.test staples the CA's good OCSP answer to its handshakes, from the second handshake after nginx starts, and its server block takes the shop's resolver for looking up the responder."
+    description: "www.shop.test staples the CA's good OCSP answer to its handshakes, from the second handshake after nginx starts, and nginx is set to ask the shop's resolver, 10.0.9.53, for the responder's address."
     timeout: 20
     command: |
       . /usr/local/lib/lab/tlscheck.sh

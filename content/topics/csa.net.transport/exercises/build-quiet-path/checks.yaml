@@ -91,7 +91,7 @@ checks:
   # must be two), then looks for an update in feed-client's journal from
   # those 21 seconds, which hold at least one push.
   - id: feed-arrives
-    description: "The price feed's updates keep arriving at app, kept coming by datagrams from app that reach nat less than 10 seconds apart."
+    description: "The price feed's updates keep arriving at app, kept coming by datagrams from app that reach nat sooner than nat forgets a quiet UDP flow."
     timeout: 40
     command: |
       since=$(date '+%Y-%m-%d %H:%M:%S')
@@ -134,7 +134,7 @@ checks:
   # A fresh build of app's files (netlab verify's copy, chk-app) gives the
   # value a reboot would.
   - id: system-connects-unchanged
-    description: "Every other program on app still waits for a connection as long as the system did before: net.ipv4.tcp_syn_retries is 6, now and after a reboot."
+    description: "Every other program on app still waits for a connection as long as the system did before, now and after a reboot."
     command: |
       live=$(on app sysctl -n net.ipv4.tcp_syn_retries)
       fresh=$(netlab verify app -- on chk-app sysctl -n net.ipv4.tcp_syn_retries 2>&1) || { echo "app's settings now aren't the ones its files give it at boot"; exit 0; }
