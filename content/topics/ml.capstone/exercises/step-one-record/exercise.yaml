@@ -1,0 +1,33 @@
+id: step-one-record
+stage: fill_in
+rev: 1
+title: "Step 1: one record"
+prompt: |
+  Here is the whole of Stage 1 with one part left for you: `problem`, the function that decides whether one record from the station can be trusted. Everything else is written. Read `problem_counts` and `latest_good` first, to see how they use it.
+
+  Replace each `...` in `problem`. The rules, as the spec gives them:
+
+  1. Every reading is there, and isn't `None`. Problem: `no temp_c` (with the name of the first one that isn't, in the order `temp_c`, `humidity`, `wind_kmh`, `cloud`).
+  2. Every reading is in its range, ends included: `temp_c` from -40 to 50, `humidity` from 0 to 100, `wind_kmh` from 0 to 200, `cloud` from 0 to 1. Problem: `wind_kmh out of range` (with the name of the first one that isn't).
+
+  Rule 1 is checked for all four readings before rule 2 is checked for any, and a good record gives `None`. Every `...` stands where a value or a name goes, so Python can run the program before you've filled them in: it just stops with an error. Running the finished program should print:
+
+  ```
+  frostwatch: all checks passed
+  Records: 18
+  Problem: no humidity, 2
+  Problem: wind_kmh out of range, 1
+  Problem: no cloud, 2
+  Problem: no temp_c, 1
+  Good nights: 11, with a frost note: 10
+  Train 6, validation 2, test 2
+  Frost on 4 of the 6 training nights
+  Training means: [3.75, 67.67, 9.17, 0.38]
+  Training spreads: [2.98, 14.86, 8.11, 0.37]
+  First validation night: [1.76, 1.5, 1.58, 1.66]
+  ```
+hints:
+  - "One record in the sample has no `evening` at all. `record.get(\"evening\", ...)` returns its second argument when the key is missing. What could it return so that the loop below still works, and finds every reading missing?"
+  - "`evening.get(field)` gives `None` for a key that isn't there, and also for a key whose value is `None`. So one comparison covers both. Compare with `is`, not with a test for truth: a temperature of 0 is a real reading."
+  - "The message names the reading the loop is looking at: `f\"no {field}\"`. `LIMITS` is a dictionary of reading to its two ends, so `LIMITS[field]` gives this reading's `low` and `high`."
+  - "A reading is out of range when it is below `low` or above `high`. The ends themselves are allowed. And a record that gets through both loops has no problem: return what the docstring says."

@@ -1,0 +1,29 @@
+id: step-split-and-scale
+stage: fill_in
+rev: 1
+title: "Step 3: split, then scale"
+prompt: |
+  The table is built. This step turns it into what a model is given: three sets of rows, in standard units. Four functions are left for you: `split_rows`, `fit_scaler`, `scale` and one line of `prepare`.
+
+  Replace each `...`. What the spec says: the shuffled row numbers are cut into the first six tenths (rounded down) for training, the next two tenths of `n` (rounded down) for validation, and the rest for the test; `fit_scaler` gives each column's mean and spread; `scale` returns a new array in standard units, with a column whose spread is 0 as all zeros; and `prepare` scales all three sets by the mean and spread of the **training** rows. Every `...` stands where a value or a name goes, so the program runs before they're filled in and stops with an error. Running the finished program should print:
+
+  ```
+  frostwatch: all checks passed
+  Records: 18
+  Problem: no humidity, 2
+  Problem: wind_kmh out of range, 1
+  Problem: no cloud, 2
+  Problem: no temp_c, 1
+  Good nights: 11, with a frost note: 10
+  Train 6, validation 2, test 2
+  Frost on 4 of the 6 training nights
+  Training means: [3.75, 67.67, 9.17, 0.38]
+  Training spreads: [2.98, 14.86, 8.11, 0.37]
+  First validation night: [1.76, 1.5, 1.58, 1.66]
+  ```
+hints:
+  - "`permutation(n)` gives the numbers 0 to `n - 1` in a shuffled order. Six tenths of `n`, rounded down, is `n * 6 // 10`."
+  - "The validation rows start where the training rows end, at `n_train`, and there are `n_val` of them. The test rows are everything after that."
+  - "A column's mean is taken down the rows: which `axis` runs down the rows of a 2-D array? NumPy arrays showed it: `axis=0`."
+  - "In `scale`, `np.where(condition, a, b)` takes `a` where the condition is true and `b` elsewhere. Where the spread is 0 the answer is 0.0; elsewhere it is the value, less the mean, over the spread. `safe` is the spread with its zeros swapped for ones, so nothing is ever divided by zero."
+  - "In `prepare`, which rows is the scaler measured on? The spec's word is training: `X[train]`."

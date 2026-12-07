@@ -1,0 +1,30 @@
+id: example-dock-table
+stage: worked_example
+rev: 1
+title: "A bike dock's table"
+prompt: |
+  This program is Stage 1 in a different story: a bike-share dock that reports every evening, and a log that says whether the dock stood empty the next morning. Somebody wants to predict the empty mornings, and before any model there has to be a table. Press **Run**, then read it in the order it was written: the spec and its examples, the two samples, one report, every report, the join, the scaler, then the tests and `main`.
+
+  Two ideas to take from it. The first is a dictionary keyed by the day. It appears twice: filling it report by report makes "the last good report wins" happen by itself, and looking a day up in it joins the two records without ever searching a list. The second is where the scaler's two numbers come from. The mean and the spread are measured on the training rows only, and then used on every row, so the held-out rows are judged by a ruler that never saw them. Look at the last line the program prints: the first held-out row lands at 3.5 and -3.22, well outside the training rows' -1 to 1, and that is as it should be.
+steps:
+  - label: "The spec, then its examples"
+    lines: "3-12"
+    note: "Written before any code: a good report, a missing reading, two things wrong at once (which one is reported?), a day sent twice, and a day the log never mentions. Each example becomes a test or a line of the sample."
+  - label: "Two samples to work on"
+    lines: "15-38"
+    note: "The feed has a report for each kind of trouble: a missing key, a value out of range, a `None`, and a day sent twice (the 5th). The log is in no particular order and has an entry for the 6th, whose report is bad."
+  - label: "One report: None, or what is wrong with it"
+    lines: "41-54"
+    note: "`report.get(\"report\", {})` gives an empty dictionary when the whole reading is absent, so the loop below needs no special case. Each reading is checked for being there, then for its range, before the next one is looked at. `values.get(name) is None` is true for a missing key and for a `None`, and false for a 0, which is a perfectly good number of bikes."
+  - label: "Every report: the last good one for each day"
+    lines: "57-66"
+    note: "A bad report never gets into `by_day`. A later good report for the same day replaces the earlier one, because assigning to a key that exists overwrites it. `sorted(by_day)` sorts the days, and dates written year-month-day sort correctly as text. Each evening is a new, flat dictionary: the feed is left as it was."
+  - label: "The join, through a dictionary"
+    lines: "69-81"
+    note: "`empty` maps a day to its log entry, so `evening[\"day\"] in empty` takes one step however long the log is. The `reshape` keeps `X` three columns wide even when no row matched, when `np.array([])` alone would be a flat, empty array."
+  - label: "A scaler that is measured once and used everywhere"
+    lines: "84-101"
+    note: "`fit_scaler` measures; `scale` only applies what it is handed, and returns a new array. `np.where(spread == 0, ...)` appears twice: once so nothing is divided by zero, once to set those columns to 0. In `prepare`, the mean and spread come from `X[train]` and are then used on both parts."
+  - label: "Tests, then the program"
+    lines: "104-135"
+    note: "The asserts are the spec's examples, plus a scaler worked out by hand and a check that `scale` left its argument alone. `main` is the only place anything is printed. The rain column has no spread among the two training rows, so it comes out as zeros everywhere."

@@ -1,0 +1,118 @@
+The four stages above are checked by the app. This part isn't: nothing here is run, marked or waited for, and the capstone counts as passed without it. It's here because a project only becomes yours once it has left the place that taught it. A **portfolio** is the small set of things you've built that you'd show someone to prove you can build, and for a job in machine learning this is the kind of project that belongs in one: small, written from scratch, and honest about what it can and can't do.
+
+### 1. Get it onto your own computer
+
+You need Python itself, which is free from python.org, and any plain-text editor. NumPy doesn't come with Python, so this time there is one more step: a **virtual environment**, a private folder of installed packages that belongs to one project, so that what you install for frostwatch can't disturb anything else on your computer.
+
+1. Make a folder called `frostwatch`. Open a **terminal** (the window where you type commands to your computer: Terminal on a Mac, PowerShell on Windows) and move into the folder with `cd`.
+2. Make the environment: `python -m venv .venv` on Windows, `python3 -m venv .venv` on a Mac or Linux. That creates a folder called `.venv` inside your project.
+3. Switch it on. On Windows: `.venv\Scripts\Activate.ps1`. On a Mac or Linux: `source .venv/bin/activate`. Your prompt now starts with `(.venv)`. You switch it on again each time you open a new terminal. If PowerShell refuses to run the script, its message names the setting that stops it, the execution policy. Python's own documentation for `venv` gives the command that allows it for your user only: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`. Once the environment is on, the command is `python` on every system.
+4. Install NumPy into it: `python -m pip install numpy`.
+5. Write down what you installed, so that anyone can repeat it: make a file called `requirements.txt` whose one line is `numpy`. A stranger then needs only `python -m pip install -r requirements.txt`.
+
+### 2. Join the stages into one program
+
+In the app each stage was a file of its own, so Stages 3 and 4 each started from a stand-in: `prepared_nights` pretended to be Stage 1, and `scored_nights` pretended to be the trained model. On your computer the stages feed each other, and joining them is the first real piece of work that is all yours.
+
+Copy your own code out of each stage's editor into four files: `data.py` (Stage 1), `tools.py` (Stage 2), `model.py` (Stage 3) and `judge.py` (Stage 4). Leave the stand-ins behind. Then write a fifth, `frostwatch.py`, that imports from the other four, the way Python Foundations' Modules and libraries showed, and runs the whole thing.
+
+It needs a station to listen to. This is the one the app's nights came from, as raw as Stage 1 expects them: records with sensors that fail, and a notebook with gaps. Its calendar is made up too: every month has 30 days, so its dates sort correctly but some of them, like the 30th of February, don't exist.
+
+```python
+import numpy as np
+
+
+def station(n, seed):
+    """Return (feed, notes) for n evenings: the station's raw records and the gardener's notebook."""
+    rng = np.random.default_rng(seed)
+    temp = 6.0 + 3.5 * rng.standard_normal(n)
+    humidity = 40.0 + 60.0 * rng.random(n)
+    wind = 30.0 * rng.random(n) ** 2
+    cloud = rng.random(n)
+    drop = 1.5 + 7.0 * (1.0 - cloud) / (1.0 + wind / 5.0) + 0.04 * (100.0 - humidity)
+    low = temp - drop + 1.5 * rng.standard_normal(n)
+    trouble = rng.random(n)
+    feed = []
+    notes = []
+    for i in range(n):
+        date = f"{2024 + i // 360}-{1 + i % 360 // 30:02d}-{1 + i % 30:02d}"
+        evening = {
+            "temp_c": round(float(temp[i]), 1),
+            "humidity": round(float(humidity[i])),
+            "wind_kmh": round(float(wind[i]), 1),
+            "cloud": round(float(cloud[i]), 2),
+        }
+        if trouble[i] < 0.03:
+            del evening["humidity"]
+        elif trouble[i] < 0.05:
+            evening["wind_kmh"] = -999
+        elif trouble[i] < 0.06:
+            evening["cloud"] = None
+        feed.append({"date": date, "evening": evening})
+        if trouble[i] > 0.15:
+            notes.append({"date": date, "frost": bool(low[i] < 0.0)})
+    return feed, notes
+```
+
+The joins, in order:
+
+- `feed, notes = station(900, seed=1)`, then Stage 1's `prepare(feed, notes, seed=7)` gives the three sets of rows. Print `problem_counts(feed)` once, so you know what was thrown away.
+- Stage 3's `init_params` and `train` take `X_train`, `y_train`, `X_val` and `y_val` from that dictionary. Run your `gradient_gap` first, every time: it costs a second and it is the test that the model is what you think it is.
+- The model's risk for the validation and test nights is `predict` on `X_val` and `X_test`. That replaces `scored_nights`.
+- The rule of thumb needs the evening temperature in degrees, and Stage 1 put it in standard units. Multiplying the first column by the first `spread` and adding the first `mean` brings it back. Then Stage 4's functions run as they are.
+- Use a tool or two from Stage 2: `most_alike` can show the gardener which past nights tonight resembles (hand it rows in standard units, so that no one reading drowns the others), and `coldest_and_warmest` belongs in the summary the program prints.
+
+Two stages may have given different functions the same name; with four files that is no longer a problem, because each lives in its own module. Run the whole program after every change, and keep the habit the stages asked for: functions that work something out return it, and only `frostwatch.py` prints.
+
+Expect the verdict to move. Train with another seed, or split with another seed, and the interval shifts; sometimes it will include zero. That isn't a bug. It's the thing Stage 4 was built to tell you, and saying so plainly is worth more in an interview than a lucky run.
+
+### 3. Give it real data, then extend it
+
+The station above is made up, and a made-up world is easier than the real one. Swap in data that somebody measured. Three sets you may use, with the licence each one's own page states (read on 2026-12-07; read the page again yourself, because licences change):
+
+- **Your own town's weather, from Open-Meteo.** Its Historical Weather API gives hourly temperature, humidity, wind and cloud cover for any place, as a CSV file you can download from its documentation page. Take each evening's 18:00 readings as the four inputs, and "the temperature fell below 0 before 08:00 the next morning" as the label: that is frostwatch for where you live. The data is under CC BY 4.0, which means you may use it if you give credit, and Open-Meteo asks for the words "Weather data by Open-Meteo.com" with a link. Its free service is for non-commercial use.
+- **Occupancy Detection, from the UCI Machine Learning Repository.** About 20,000 readings of a room's temperature, humidity, light and CO2, each labelled occupied or empty. CC BY 4.0. It is the same shape of problem as frostwatch, with a rule of thumb ready to beat: "the light is on".
+- **Palmer Penguins.** 344 penguins with bill, flipper and body measurements, some of them missing. CC0, which means no conditions at all. It's small, so the intervals in Stage 4 will be wide, and that is worth seeing. Predict one species against the rest.
+
+Whichever you pick, three things change and the rest of your code shouldn't: Stage 1's readings and their ranges, what the label is, and the rule of thumb the model has to beat. Put the data's name, its licence and the credit it asks for in your README.
+
+Then extend it. Three ideas, each harder than the last. Do them in order, or swap in your own of about the same size.
+
+**A first step: a forecast for tonight, and a model that is saved.** Add a function that takes tonight's four readings and returns the risk and the advice ("cover them" or "leave them"), using the scaler and the cutoff the program already chose. Save the trained parameters, the scaler and the cutoff to a file, so that tonight's forecast doesn't train the model again: `np.savez` and `np.load` do it, and NumPy's documentation describes both. Write its tests first, as Writing tests taught, including the one that matters most: a model saved and loaded gives the same risks as before.
+
+**A bigger step: make the judgement harder to fool.** The split shuffles the nights, but tonight's weather is like last night's, so a shuffled test set is partly made of nights the model has nearly seen. Split by time instead: train on the earliest nights, test on the latest, and see what happens to the verdict. Add a second baseline, the same network with no hidden layer, to find out whether the hidden layer earns its place. And make the cutoff search fast: Stage 4 compares every night with every cutoff, and one sort with a running total does the same work for every possible cutoff at once. Count its steps or time it at 1,000, 2,000 and 4,000 nights, the doubling test from Counting steps and big-O.
+
+**The hard one: something the project can't do at all yet.** For example **pictures**: the two loss curves, and a chart of how often it froze when the model said 20%, 50%, 80%, which shows whether its probabilities can be believed (this is called **calibration**). `matplotlib` is the library to install for it. Or **the same model in a framework**: write it again in PyTorch, train both from the same starting weights, and show that the framework's gradients match the ones you derived by hand. Or **a page**: write the forecast to an `.html` file each evening and open it in a browser. Each of these means reading documentation for something this track never taught, and that is the point. Finding out how is the skill.
+
+When it works, put the folder under **version control** with Git (a tool that keeps every saved state of your files, so you can always go back) and publish it on GitHub, which is where people will look for it. Leave `.venv` out of it: a file called `.gitignore` with the line `.venv/` does that.
+
+### 4. Write the README
+
+A README is the file a visitor reads first; a project without one looks unfinished however good the code is. Keep it to one screen. An outline:
+
+1. **The name, and one sentence** saying what it predicts, for whom, and what it is built from: NumPy only, gradients by hand.
+2. **The result, with its uncertainty.** The four lines of costs and the interval, pasted from a run, and one sentence in plain words: "cheaper than the rule of thumb by about so much a night, and here is how sure that is."
+3. **How to run it.** The Python version, the three commands (make the environment, install the requirements, run), and how long it takes.
+4. **The data.** Where it comes from, its licence and credit, what a row is, what is thrown away and why.
+5. **How it's built.** Five or six sentences: what Stage 1 guarantees about the arrays, the network's shape, how you know the gradients are right, when training stops, how the cutoffs are chosen and on which nights.
+6. **How it's tested.** How to run the tests, what they cover, and the gradient check.
+7. **What it can't do, what I'd do next, and what I learned.** Two or three honest lines each. The limits go first.
+
+### 5. What an interviewer would ask
+
+Someone who looks at this project won't ask you to recite it. They'll pick a spot and ask why. Practise answering these out loud, with the code closed:
+
+- Walk me through one training step, from a batch of nights to changed weights. Where does each gradient come from?
+- How do you know your gradients are right? Show me a mistake your check would catch, and say what it would print.
+- Why are the mean and the spread taken from the training rows only? What would change if you used all the rows, and would you have noticed?
+- You chose the cutoff on the validation nights. Why not on the test nights, and why not on the training nights?
+- Your model is right on 90% of nights. Is that good? What does always saying "no frost" score?
+- Why judge by cost instead of accuracy? Who decided a miss costs ten times a false alarm, and what happens to the cutoff if it's twice instead?
+- The interval for model minus rule runs from -0.38 to -0.09. Say in plain words what that means. What would you tell the gardener if it ran from -0.25 to 0.10?
+- Why a paired bootstrap, and not one interval for each?
+- Training stopped at epoch 78 and you kept the weights from epoch 68. Why those? What would it mean if the best epoch were the last one?
+- How does your Stage 1 join stay fast at ten years of nights? What would the slow way cost?
+- What happens to this model in July? (It's fine to say "it has never seen one, and here's how I'd find out".)
+- What was the hardest bug, and how did you find it?
+
+If you can answer most of those about a project you extended yourself, you have something worth showing. **It's finished** when you could hand the folder to a stranger and they could run it from the README alone, and when the README's claim is one you'd defend. Nobody checks that but you.

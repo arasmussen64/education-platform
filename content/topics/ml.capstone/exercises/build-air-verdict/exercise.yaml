@@ -1,0 +1,63 @@
+id: build-air-verdict
+stage: build
+rev: 1
+title: "A fresh version: is the air model better than the city's rule?"
+prompt: |
+  The same job as Stage 4, in another story and with other rules, so read them closely. A school wants to know the evening before whether the city will call a smog alert tomorrow. The city has a rule of its own, which costs nothing: "if the fine dust in the air this evening is above a limit, expect an alert". The school has trained a model. Is the model better than the rule, on evenings it has never seen, and are there enough of those to say so? This starts from evenings that are already scored: for each one, whether an alert followed, the evening's PM2.5 reading, and the model's probability of an alert, its **risk**.
+
+  > **What a mistake costs.** An alert that nobody warned of, a **miss**, puts sports day outdoors in smog: it costs 5. A warning with no alert, a **false alarm**, moves sports day indoors for nothing: it costs 2. A day that goes right costs nothing. A way of warning is judged by its mean cost a day.
+  >
+  > **Two ways of warning.** The **model** warns when an evening's risk is **above** a cutoff. The **rule** warns when the evening's PM2.5 is **above** a limit. An evening exactly on the cutoff is not warned. Each has its number chosen on the validation evenings, as the one among its candidates that costs least there, and the **last** such candidate in the list if several cost the same. Then both are judged on the test evenings.
+  >
+  > **The verdict.** Take each test day's cost under the model minus its cost under the rule. The report gives the mean of those differences and a **90%** interval for it, from a paired bootstrap. If the whole interval is below 0, the verdict is `the model is cheaper`. If the whole interval is above 0, it is `the rule is cheaper`. Otherwise, and when an end of the interval is exactly 0, it is `too close to call`.
+
+  Put this at the top of your file. It stands in for the monitor and for the trained model: it hands over evenings that are already scored.
+
+  ```python
+  import numpy as np
+
+
+  def scored_evenings(n, seed):
+      """Return n evenings no model has seen: alert next day (1 or 0), the evening's PM2.5, and the model's risk."""
+      rng = np.random.default_rng(seed)
+      pm25 = 8.0 + 70.0 * rng.random(n) ** 2
+      wind = 25.0 * rng.random(n)
+      tomorrow = pm25 * (1.4 - wind / 25.0) + 6.0 * rng.standard_normal(n)
+      y = (tomorrow > 35.0).astype(int)
+      guess = pm25 * (1.4 - wind / 25.0) + 9.0 * rng.standard_normal(n)
+      risk = 1.0 / (1.0 + np.exp(-(guess - 35.0) / 8.0))
+      return y, np.round(pm25, 1), np.round(risk, 3)
+  ```
+
+  Then write these functions. In all of them `y` is an array of 1s and 0s, and `warned` is an array of `True` and `False`, one for each evening. You'll want more functions than these; how you split the work beyond them is yours to decide.
+
+  - `day_costs(y, warned, miss=5.0, false_alarm=2.0)` returns an array: what each day cost.
+  - `counts(y, warned)` returns four plain ints, in this order: the alerts that were warned of, the false alarms, the alerts that were missed, and the days with no alert and no warning.
+  - `costs_at(y, values, cutoffs)` returns an array with the mean cost a day for each cutoff in `cutoffs`, at a cost of 5 for a miss and 2 for a false alarm, where an evening is warned when its value is above the cutoff. It must not go through the evenings one at a time in Python: the checks hand it arrays that count every such read, and expect none.
+  - `cheapest_cutoff(y, values, cutoffs)` returns the cutoff that costs least, as a plain float.
+  - `paired_bootstrap(rng, cost_a, cost_b, draws=1000)` takes two arrays of day costs for the same days and returns three plain floats: the mean of `cost_a - cost_b`, then the 5th and the 95th percentile (`np.percentile`) of that mean over `draws` resamples of the days. So that your numbers match the checks', draw every resample at once: `rng.integers(0, n, size=(draws, n))` gives one row of day numbers for each resample.
+  - `verdict(low, high)` returns the verdict, as text, for an interval from `low` to `high`.
+  - `main()` makes 150 validation evenings with `scored_evenings(150, seed=31)` and 120 test evenings with `scored_evenings(120, seed=32)`. It chooses the rule's limit among `np.arange(10.0, 70.01, 2.5)` and the model's cutoff among `np.arange(1, 100) / 100`. Then it prints the seven lines below: the two choices; a line each for never warning, always warning, the rule and the model on the test evenings; the difference, with its interval from `paired_bootstrap` given `np.random.default_rng(33)`, the model's costs first; and the verdict. Every cost is shown with three decimal places.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  cutoffs from validation: rule 30.0, model 0.36
+  never warn: caught 0 of 44, false alarms 0, cost 1.833
+  always warn: caught 44 of 44, false alarms 76, cost 1.267
+  rule: caught 41 of 44, false alarms 13, cost 0.342
+  model: caught 42 of 44, false alarms 10, cost 0.250
+  model minus rule: -0.092 a day, 90% interval -0.208 to 0.009
+  verdict: too close to call
+  ```
+
+  The model catches one more alert and raises three fewer false alarms, and that still isn't enough: on 120 evenings, a difference that size could be luck.
+test_skills:
+  test_day_costs: [ml.prob.expectation-and-variance/expectation, ml.la.numpy-arrays/elementwise]
+  test_counts: [ml.prob.evaluating-models/metrics]
+  test_costs_at: [ml.hw.vectorization/broadcasting, ml.prob.expectation-and-variance/expectation]
+  test_costs_at_no_loop: [ml.hw.vectorization/broadcasting, ml.hw.vectorization/interpreter-cost]
+  test_cheapest_cutoff: [ml.prob.evaluating-models/splits, ml.prob.expectation-and-variance/expectation]
+  test_paired_bootstrap: [ml.prob.evaluating-models/compare, ml.prob.sampling-and-confidence/bootstrap]
+  test_verdict: [ml.prob.evaluating-models/compare, ml.prob.sampling-and-confidence/interval]
+  test_program: [ml.prob.evaluating-models/splits, ml.prob.evaluating-models/compare, ml.prob.evaluating-models/metrics]

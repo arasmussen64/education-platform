@@ -1,0 +1,112 @@
+id: build-night-table
+stage: build
+rev: 1
+title: "Stage 1: from the station's feed to a table of nights"
+prompt: |
+  The project is **frostwatch**: a frost warning for a market garden. A small weather station in the garden sends a reading every evening, and every morning the gardener writes down whether there was frost. From those two records the tool learns to say, in the evening, whether the seedlings need covering tonight. You build it in four stages. This first one is the part every model stands on: turning what was recorded into arrays that can be trusted.
+
+  > **The feed.** The station sends one record an evening, shaped like `{"date": "2026-03-07", "evening": {"temp_c": 0.5, "humidity": 48, "wind_kmh": 5.0, "cloud": 0.2}}`. The four **readings** are the temperature in degrees C, the humidity in percent, the wind in km an hour, and how much of the sky is covered, from 0 (clear) to 1. The station isn't reliable. When a sensor fails it leaves that reading out or sends `None` for it, and sometimes the whole `evening` is left out. A sensor can also send nonsense, such as a wind of `-999`. And the station sometimes sends an evening again, as a correction.
+  >
+  > A record is good when neither of these rules is broken, and otherwise it has one **problem**, the first that applies:
+  >
+  > 1. Every reading is there, and isn't `None`. Problem: `no temp_c` (with the name of the first one that isn't, in the order `temp_c`, `humidity`, `wind_kmh`, `cloud`). A record with no `evening` at all has no readings, so its problem is `no temp_c`.
+  > 2. Every reading is in its range, ends included: `temp_c` from -40 to 50, `humidity` from 0 to 100, `wind_kmh` from 0 to 200, `cloud` from 0 to 1. Problem: `wind_kmh out of range` (with the name of the first one that isn't, in the same order).
+  >
+  > Rule 1 is checked for all four readings before rule 2 is checked for any. A bad record is counted and never used. When a date has more than one good record, the last one sent is the one that counts.
+  >
+  > **The notes.** The gardener's notebook is a list like `{"date": "2026-03-07", "frost": True}`, one note at most for a date, in no particular order. Some mornings nobody wrote anything down, and a night with no note can't be learned from.
+
+  Put this at the top of your file, so the program has a feed and a notebook to work on:
+
+  ```python
+  import numpy as np
+
+
+  def station_feed():
+      """Return the sample feed: every record the station sent, in the order it sent them."""
+      return [
+          {"date": "2026-03-01", "evening": {"temp_c": 6.5, "humidity": 82, "wind_kmh": 14.0, "cloud": 0.9}},
+          {"date": "2026-03-02", "evening": {"temp_c": 1.5, "humidity": 55, "wind_kmh": 3.0, "cloud": 0.1}},
+          {"date": "2026-03-03", "evening": {"temp_c": 3.0, "wind_kmh": 9.0, "cloud": 0.4}},
+          {"date": "2026-03-04", "evening": {"temp_c": 9.0, "humidity": 90, "wind_kmh": 22.0, "cloud": 1.0}},
+          {"date": "2026-03-06", "evening": {"temp_c": 2.5, "humidity": 60, "wind_kmh": 2.0, "cloud": 0.0}},
+          {"date": "2026-03-05", "evening": {"temp_c": 4.0, "humidity": 71, "wind_kmh": -999, "cloud": 0.3}},
+          {"date": "2026-03-07", "evening": {"temp_c": 0.5, "humidity": 48, "wind_kmh": 5.0, "cloud": 0.2}},
+          {"date": "2026-03-02", "evening": {"temp_c": 2.0, "humidity": 55, "wind_kmh": 3.0, "cloud": 0.1}},
+          {"date": "2026-03-08", "evening": {"temp_c": 7.5, "humidity": 77, "wind_kmh": 18.0, "cloud": None}},
+          {"date": "2026-03-09", "evening": {"temp_c": 5.0, "humidity": 66, "wind_kmh": 11.0, "cloud": 0.6}},
+          {"date": "2026-03-10"},
+          {"date": "2026-03-12", "evening": {"temp_c": -1.0, "humidity": 64, "wind_kmh": 7.0, "cloud": 0.5}},
+          {"date": "2026-03-11", "evening": {"temp_c": 3.5, "humidity": 58, "wind_kmh": 1.0, "cloud": 0.7}},
+          {"date": "2026-03-07", "evening": {"temp_c": 0.5, "wind_kmh": 5.0, "cloud": 0.2}},
+          {"date": "2026-03-13", "evening": {"temp_c": 8.0, "humidity": 93, "wind_kmh": 25.0, "cloud": 0.8}},
+          {"date": "2026-03-14", "evening": {"temp_c": 4.5, "humidity": 52, "wind_kmh": 4.0, "cloud": 0.0}},
+          {"date": "2026-03-15", "evening": {"temp_c": 61.0, "humidity": 70, "wind_kmh": 8.0}},
+          {"date": "2026-03-16", "evening": {"temp_c": 1.0, "humidity": 50, "wind_kmh": 6.0, "cloud": 0.3}},
+      ]
+
+
+  def frost_notes():
+      """Return the gardener's notebook: whether there was frost on the morning after each date."""
+      return [
+          {"date": "2026-03-02", "frost": True},
+          {"date": "2026-03-01", "frost": False},
+          {"date": "2026-03-04", "frost": False},
+          {"date": "2026-03-03", "frost": False},
+          {"date": "2026-03-06", "frost": True},
+          {"date": "2026-03-07", "frost": True},
+          {"date": "2026-03-12", "frost": True},
+          {"date": "2026-03-11", "frost": False},
+          {"date": "2026-03-13", "frost": False},
+          {"date": "2026-03-14", "frost": True},
+          {"date": "2026-03-16", "frost": True},
+      ]
+  ```
+
+  Then write these functions. None of them changes anything it's given: not the feed, not the notes, not an array.
+
+  - `problem(record)` returns the record's problem as text, word for word as above, or `None` for a good record.
+  - `problem_counts(feed)` returns a dictionary of problem to how many records have it, in the order the problems are first met.
+  - `latest_good(feed)` returns the **nights**: one flat dictionary for each date that has a good record, like `{"date": "2026-03-07", "temp_c": 0.5, "humidity": 48.0, "wind_kmh": 5.0, "cloud": 0.2}`, with every reading a float, in date order.
+  - `join_frost(nights, notes)` returns three things for the nights that have a note, in the nights' order: `dates`, a list; `X`, a float array with a row for each night and the four readings as columns, in the order above; and `y`, an int array with 1 for frost and 0 for none. With no night to return, `X` still has four columns: its shape is `(0, 4)`. A real feed runs to years, so the join must stay fast: the checks count how often two dates are compared for equality, and allow 5,000 comparisons for 400 nights and 400 notes.
+  - `split_rows(n, seed)` returns three arrays of row numbers, `(train, validation, test)`. Shuffle the numbers 0 to `n - 1` with `np.random.default_rng(seed).permutation(n)`. The first six tenths of them, rounded down, are for training; the next two tenths of `n`, rounded down, are for validation; the rest are the test rows.
+  - `fit_scaler(X)` returns two arrays, `(mean, spread)`: each column's mean, and its standard deviation (the plain one, which divides by the number of rows).
+  - `scale(X, mean, spread)` returns a new array: `X` in standard units. A column whose spread is 0 comes out as all zeros.
+  - `prepare(feed, notes, seed)` does the whole stage. It returns a dictionary with the keys `X_train`, `y_train`, `X_val`, `y_val`, `X_test`, `y_test`, `mean` and `spread`: the nights that have a note, split by `split_rows`, with all three `X` arrays in standard units by the mean and the spread of the **training** rows.
+  - `test_scale()` has at least three asserts, which between them would catch a `fit_scaler` that got its answers wrong and a `scale` that did. The checks swap your `scale` for one that hands its array back unchanged, and `test_scale` must fail then. It ends with `print("frostwatch: all checks passed")`.
+  - `main()` prints what is shown below for the sample feed and notes, with a seed of 7. The means, the spreads and the first validation night are rounded to 2 places with `np.round` and printed as lists (`.tolist()`).
+
+  Finish with `if __name__ == "__main__":`, calling `test_scale()` and then `main()`. Running the program should print:
+
+  ```
+  frostwatch: all checks passed
+  Records: 18
+  Problem: no humidity, 2
+  Problem: wind_kmh out of range, 1
+  Problem: no cloud, 2
+  Problem: no temp_c, 1
+  Good nights: 11, with a frost note: 10
+  Train 6, validation 2, test 2
+  Frost on 4 of the 6 training nights
+  Training means: [3.75, 67.67, 9.17, 0.38]
+  Training spreads: [2.98, 14.86, 8.11, 0.37]
+  First validation night: [1.76, 1.5, 1.58, 1.66]
+  ```
+
+  Ten nights are far too few to learn from. The sample is small so that you can check every number by hand; Stage 3 starts from hundreds of nights that have been through these same steps.
+test_skills:
+  test_problem_good: [ml.py.json-and-nested-data/validate]
+  test_problem_missing: [ml.py.json-and-nested-data/safe-walk]
+  test_problem_range: [ml.py.json-and-nested-data/validate]
+  test_problem_order: [ml.py.json-and-nested-data/validate, ml.py.json-and-nested-data/safe-walk]
+  test_problem_counts: [ml.dsa.arrays-and-hashing/patterns]
+  test_latest_good: [ml.dsa.sorting-and-searching/keys, ml.py.comprehensions/dict-set-comp]
+  test_resent: [ml.dsa.arrays-and-hashing/patterns]
+  test_join: [ml.la.numpy-arrays/make, ml.dsa.arrays-and-hashing/patterns]
+  test_join_scales: [ml.dsa.arrays-and-hashing/replace, ml.dsa.complexity/choose]
+  test_split_rows: [ml.prob.evaluating-models/splits, ml.nn.training-loop/validation]
+  test_scaler: [ml.prob.expectation-and-variance/standardize, ml.la.numpy-arrays/elementwise, ml.hw.vectorization/broadcasting]
+  test_prepare: [ml.prob.evaluating-models/splits, ml.la.numpy-arrays/index]
+  test_leaves_alone: [ml.hw.memory-and-caches/layout]
+  test_tests: [ml.py.writing-tests/write-tests, ml.py.writing-tests/edge-cases]
+  test_program: [ml.py.json-and-nested-data/validate, ml.nn.training-loop/validation]
