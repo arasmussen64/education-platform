@@ -2,6 +2,30 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06: the review, the paused database, and the build resumes
+
+**The owner asked:** "Review this app and let me know what would make it top tier." Then: "Start building all of these."
+
+**The review.** Done three ways: the live site looked through with nothing answered, the code read by one reviewer, and eight ready topics read end to end by another. The engine is strong; what's missing is what a learner sees: pictures, questions that change, speed, and rough edges. The findings and the build order are in [plans/top-tier](plans/top-tier/README.md), nineteen items. The review read a checkout 39 commits behind `main` (from 2026-11-21); the findings were checked again on current `main` and hold, with one change: videos now play in the page and 23 Python and ML lessons have a puzzle or a question inside them (ADR-0031's work).
+
+**The live site was down.** The review found it first: the Supabase project's address didn't exist (checked against a public DNS server). Supabase had paused the free project for being unused. The owner restored it, and chose to restore by hand in future over a weekly keep-alive job, which would have needed an exception to ADR-0010's rule that no script touches the live database.
+
+**Item 1, built: the app says when it can't reach the server.** While the database was gone the app explained nothing: sign-in sat at "loading", so Today was empty, and then the header offered "Sign in", which failed. Now:
+
+- `web/src/supabase/reach.ts` asks the sign-in service's health address. Any answer, even a refusal, means reachable; no answer in eight seconds means not.
+- `AuthProvider` asks when sign-in is still loading after five seconds, or settles signed out. Someone signed in has just heard from the server, so nothing is asked.
+- `ServerNotice`, under the header on every page, says "Can't reach the server", that lessons can still be read, and that work already done is safe. "Try again" asks once more; when the server answers, the page loads again, because Supabase only picks the saved sign-in up when the app starts. The browser's "back online" event does the same.
+
+**Tests.** `reach.test.ts` and `ServerNotice.test.tsx` (silent when the server answers; nothing asked when signed in; the notice after an empty sign-in and after one that never settles; "Try again" both ways; back online).
+
+**Author notes:**
+
+- _One extra small request for a signed-out visitor_ on each page load. It's the only way to tell "signed out" from "the server is gone", which look the same from Supabase's client.
+- _The notice doesn't say "paused"._ A learner can't tell a paused project from their own Wi-Fi, and the words fit both; the owner's steps are in setup.md.
+- _The order of the plan_ puts what a learner sees first (figures, changing questions, proofs, feedback) and engineering that isn't felt yet (history caching, bundle size) after it.
+
+**Next:** item 2, figures in lessons.
+
 ## 2026-11-23, cloud Module 4: the topics
 
 Each topic is written by one helper from the plan, the build notes and its designer's brief, labs first; then read and attacked by a second helper who did not write it; then landed as its own pull request once every check passes on CI. This entry grows a topic at a time.

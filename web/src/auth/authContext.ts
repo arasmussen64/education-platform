@@ -20,7 +20,18 @@ export type AuthActions = {
   signOut(): Promise<void>
 }
 
-export type AuthValue = AuthState & AuthActions
+/** Whether the server answers at all (see supabase/reach.ts). */
+export type ServerReach = {
+  /**
+   * True once the server has failed to answer. Sign-in then looks signed
+   * out, or never finishes loading, and the page should say why.
+   */
+  unreachable: boolean
+  /** Asks again, and says whether the server answered. */
+  checkServer(): Promise<boolean>
+}
+
+export type AuthValue = AuthState & AuthActions & ServerReach
 
 export const AuthContext = createContext<AuthValue | null>(null)
 

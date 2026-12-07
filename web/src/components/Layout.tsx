@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth.ts'
 import { APP_NAME } from '../config.ts'
 import { BackToTop } from './BackToTop.tsx'
 import { SaveStatus } from './SaveStatus.tsx'
+import { ServerNotice } from './ServerNotice.tsx'
 import { YOU_ARE_HERE } from './styles.ts'
 
 // NavLink tells us whether its link matches the current page, so the
@@ -63,6 +64,7 @@ export function Layout() {
           </div>
         </div>
       </header>
+      <ServerNotice />
       <main
         aria-busy={loading}
         // pb-20 leaves room under the last line for the "Back to top" button.
