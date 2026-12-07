@@ -20,7 +20,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 8   | Security headers                                                 | S      |        |
 | 9   | Python: hosted by the site, loaded only where there's an editor, stopped without a reload | M | |
 | 10  | One practice question at a time                                  | M      |        |
-| 11  | Honest time estimates                                            | S      |        |
+| 11  | Honest time estimates                                            | S      | Done   |
 | 12  | Accessibility: page titles, a skip link, focus, leaving the editor | S    | Done   |
 | 13  | Installable, and opens offline                                   | M      |        |
 | 14  | A test in a real browser, and a size budget                      | M      |        |

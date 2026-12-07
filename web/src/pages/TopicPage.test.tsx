@@ -262,6 +262,7 @@ describe('the topic page', () => {
       by: 'the Example Foundation',
       license_url: 'https://example.com/license',
       retrieved: '2026-11-21',
+      words: 40,
       changes: 'Only section 2.',
     }
     const topic = fakeTopic({

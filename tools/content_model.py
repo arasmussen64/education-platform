@@ -60,6 +60,10 @@ class ReadingText(Strict):
     by: Text
     license_url: Annotated[str, Field(pattern=r"^https://")]
     retrieved: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+    # How many words the copy has. The app turns it into the lesson's time
+    # without downloading the copy (ADR-0025, amended 2026-12-06); the
+    # validator checks it against the file.
+    words: Annotated[int, Field(ge=1)]
     # What was left out or altered: licences ask that changes be stated.
     changes: Text
     # Words a source asks to be shown with its text, such as OpenStax's

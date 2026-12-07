@@ -22,8 +22,15 @@ VIDEO = """  - title: A video
 GOOD_HTML = "<h3>Print</h3>\n<p>The <code>print</code> function shows text.</p>\n"
 
 
+# How many words GOOD_HTML has, as the copy's `words:` must say.
+GOOD_WORDS = 6
+
+
 def reading(
-    license_text: str = "CC BY 4.0", use: str = "embed", text: bool = True
+    license_text: str = "CC BY 4.0",
+    use: str = "embed",
+    text: bool = True,
+    words: int | None = GOOD_WORDS,
 ) -> str:
     copy = (
         "    text:\n"
@@ -31,7 +38,8 @@ def reading(
         "      by: the Example Foundation\n"
         "      license_url: https://example.com/license\n"
         '      retrieved: "2026-11-21"\n'
-        "      changes: Only the section Print.\n"
+        + (f"      words: {words}\n" if words is not None else "")
+        + "      changes: Only the section Print.\n"
     )
     return (
         "  - title: A page\n"
@@ -68,6 +76,15 @@ def assert_reported(root: Path, fragment: str) -> None:
 def test_a_good_copy_passes(tree: Path) -> None:
     with_reading(tree, reading())
     assert problems(tree) == []
+
+
+def test_a_copy_says_how_many_words_it_has(tree: Path) -> None:
+    # The app turns the number into the lesson's time (ADR-0025, amended
+    # 2026-12-06), so it must be there and must match the file.
+    with_reading(tree, reading(words=None))
+    assert_reported(tree, "text.words: Field required")
+    with_reading(tree, reading(words=GOOD_WORDS + 100))
+    assert_reported(tree, "text: says words: 106, but readings/print.html has 6")
 
 
 def test_the_copy_must_exist(tree: Path) -> None:
