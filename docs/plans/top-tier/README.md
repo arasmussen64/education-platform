@@ -11,7 +11,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | #   | Item                                                             | Size   | Status |
 | --- | ---------------------------------------------------------------- | ------ | ------ |
 | 1   | Say so when the server can't be reached                          | S      | Done   |
-| 2   | Figures in lessons, then the first interactive widgets           | M to L |        |
+| 2   | Figures in lessons, then the first interactive widgets           | M to L | Begun  |
 | 3   | Questions whose numbers change, starting with estimate questions | M      |        |
 | 4   | Proofs that give less away                                       | S to M |        |
 | 5   | Feedback from the known-wrong solutions                          | M      |        |

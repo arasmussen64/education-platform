@@ -2,6 +2,7 @@ import type { MDXComponents } from 'mdx/types'
 import { Children, type ComponentProps, type ReactNode, useMemo } from 'react'
 import type { LessonComponent, TopicContent } from '../content/types.ts'
 import { PLACE_ATTRIBUTE } from '../place/useCurrentPlace.ts'
+import { Figure } from './Figure.tsx'
 import { GlossaryTerm } from './GlossaryTerm.tsx'
 import { type SectionRange, WHOLE_INTRO, withPlaces } from './lessonSections.ts'
 import { PracticeItem } from './PracticeItem.tsx'
@@ -43,7 +44,7 @@ type PlaceProps = { id?: string; 'data-place'?: string }
  * A topic's lesson (lesson.mdx): the AI-written intro and recap around the
  * main resource (ADR-0004). The MDX file uses <Intro>, <Resource index={0} />
  * and <Recap>, and may use the building blocks of ADR-0026: <Puzzle>,
- * <Check item="…" /> and <Story>, and <Term>, which the build adds where a
+ * <Check item="…" />, <Story> and <Figure> (ADR-0032), and <Term>, which the build adds where a
  * lesson first uses a glossary term. This supplies what they look like.
  * content/README.md says how to write each one, and the validator checks
  * them, so no other tag reaches this map.
@@ -114,6 +115,8 @@ export function LessonView({
         <Puzzle {...props} topicId={content.topic.id} />
       ),
       Story,
+      // A drawing or a chart to try, from src/figures (ADR-0032).
+      Figure,
       // Added by the build, never written by hand: the first use of a term
       // another topic's glossary defines (src/tooling/remarkGlossary.ts).
       Term: GlossaryTerm,

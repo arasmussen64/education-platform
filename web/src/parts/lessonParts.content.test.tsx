@@ -74,6 +74,7 @@ function placesShown(content: TopicContent, part: LearnPart): number[] {
     Check,
     Puzzle: Nothing,
     Story: Nothing,
+    Figure: Nothing,
     Term: Nothing,
   } as unknown as MDXComponents
   const Lesson = content.Lesson!

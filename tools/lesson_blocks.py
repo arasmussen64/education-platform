@@ -11,7 +11,9 @@ learner can open the page:
   asked inside the lesson;
 - <Puzzle question="…">answer</Puzzle>, first in the intro;
 - <Story title="…" source="https://…" sourceTitle="…" license="…">…</Story>,
-  a real incident in our own words.
+  a real incident in our own words;
+- <Figure name="…" alt="…" caption="…" />, a drawing or a chart to try, one
+  of the app's own (web/src/figures, ADR-0032).
 
 Anything inside a code block or `inline code` is code, not a tag, so it's
 blanked out before the tags are read, as MDX itself would treat it.
@@ -26,26 +28,30 @@ from dataclasses import dataclass, field
 
 # Every component a lesson may use. <Term> is never written by hand: the
 # glossary step adds it while the app is built.
-BLOCKS = ("Intro", "Resource", "Recap", "Check", "Puzzle", "Story")
+BLOCKS = ("Intro", "Resource", "Recap", "Check", "Puzzle", "Story", "Figure")
 
 # How long each kind of text may be, in words. A story is a page-turner, not
 # a second lesson; a puzzle is a question and a short answer.
 STORY_WORDS_MAX = 200
 PUZZLE_QUESTION_WORDS_MAX = 50
 PUZZLE_ANSWER_WORDS_MAX = 150
+# A figure's alt says what the picture shows to someone who can't see it: a
+# few sentences, not the lesson again.
+FIGURE_ALT_WORDS_MAX = 80
 
 # The string attributes each block must have, and the only ones it may have.
 REQUIRED = {
     "Check": ("item",),
     "Puzzle": ("question",),
     "Story": ("title", "source", "sourceTitle", "license"),
+    "Figure": ("name", "alt", "caption"),
 }
 # Blocks that wrap text of their own, so they need a closing tag.
 WRAPPERS = {"Intro", "Recap", "Puzzle", "Story"}
 # Blocks the page draws as boxes. Written in the middle of a line of text,
 # MDX would put the box inside a paragraph, which a page can't hold, so
 # each of their tags goes on a line of its own.
-OWN_LINE = {"Check", "Puzzle", "Story"}
+OWN_LINE = {"Check", "Puzzle", "Story", "Figure"}
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 INLINE_CODE = re.compile(r"(`+)(?:(?!\n[ \t]*\n).)+?\1", re.DOTALL)
@@ -169,13 +175,18 @@ def words(text: str) -> int:
 
 
 def problems(
-    text: str, quick_questions: set[str], exercises: set[str], practice: list[str]
+    text: str,
+    quick_questions: set[str],
+    exercises: set[str],
+    practice: list[str],
+    figures: set[str] | None = None,
 ) -> list[str]:
     """What's wrong with a lesson's tags, each starting with its line.
 
     `quick_questions` are the topic's recall items (any type, so a type added
     later works at once), `exercises` its exercises, and `practice` its
-    practice ladder from topic.yaml.
+    practice ladder from topic.yaml. `figures` are the names of the app's
+    figures (web/src/figures); left out, a figure's name isn't checked.
     """
     found: list[str] = []
     tags = tags_in(text)
@@ -269,6 +280,21 @@ def problems(
             source = tag.attributes.get("source") or ""
             if source and not HTTPS_URL.match(source):
                 add(tag, f"<Story>'s source must be an https:// link, not {source!r}")
+        elif tag.name == "Figure":
+            name = tag.attributes.get("name")
+            if name and figures is not None and name not in figures:
+                add(
+                    tag,
+                    f"<Figure name={name!r}>: the app has no such figure; they "
+                    "are the files in web/src/figures",
+                )
+            alt = tag.attributes.get("alt") or ""
+            if words(alt) > FIGURE_ALT_WORDS_MAX:
+                add(
+                    tag,
+                    f"the figure's alt has {words(alt)} words; "
+                    f"keep it to {FIGURE_ALT_WORDS_MAX}",
+                )
 
     for tag in open_blocks:
         add(tag, f"<{tag.name}> is never closed with </{tag.name}>")

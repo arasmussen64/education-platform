@@ -65,6 +65,7 @@ describe('a real lesson, as the build compiles it', () => {
       Check: () => null,
       Puzzle: () => null,
       Story: pass,
+      Figure: () => null,
       Term: ({ term }: { term: string }) => {
         marks.push(term)
         return null
