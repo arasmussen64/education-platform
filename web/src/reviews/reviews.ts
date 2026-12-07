@@ -162,12 +162,55 @@ export function labForReview(
   )
 }
 
+/** The skills an item tests (ADR-0011); none for an item that names none. */
+function skillsOf(content: TopicContent, itemId: string): string[] {
+  return (content.recall[itemId] ?? content.exercises[itemId])?.skills ?? []
+}
+
+/**
+ * The review pool, the item whose skill has waited longest first. A skill
+ * was last asked when any item that tests it was; an item is as stale as
+ * its stalest skill. Between items equally stale, the one answered longest
+ * ago comes first, so a session doesn't repeat the previous one's items
+ * while the pool has others.
+ *
+ * Why by skill: a long topic has five or six skills and a pool of twenty
+ * items, and a session asks two. By item age alone, two sessions running
+ * could both ask about the same skill and leave another unasked for months
+ * (ADR-0009, amended 2026-12-07).
+ */
+function poolByStaleness(content: TopicContent, attempts: Attempt[]): string[] {
+  const pool = askablePool(content)
+  const last = lastAttempted(attempts, content.topic.id)
+  const asked = (id: string) => last.get(id) ?? ''
+  const skillAsked = new Map<string, string>()
+  for (const id of pool) {
+    for (const skill of skillsOf(content, id)) {
+      const before = skillAsked.get(skill) ?? ''
+      if (asked(id) >= before) skillAsked.set(skill, asked(id))
+    }
+  }
+  const stalest = (id: string) => {
+    const times = skillsOf(content, id).map(
+      (skill) => skillAsked.get(skill) ?? '',
+    )
+    // ISO times sort as text; an item that names no skill counts by itself.
+    return times.length > 0 ? times.sort()[0]! : asked(id)
+  }
+  return pool.sort(
+    (a, b) =>
+      stalest(a).localeCompare(stalest(b)) ||
+      asked(a).localeCompare(asked(b)) ||
+      a.localeCompare(b),
+  )
+}
+
 /**
  * The items for a review session: two from the topic's review pool, at
- * least one of them code or predict-the-output (ADR-0009). Items answered
- * longest ago come first, so a session doesn't repeat the previous one's
- * items while the pool has others. Items in `keep` (answered on an earlier
- * visit) stay in the session, first.
+ * least one of them code or predict-the-output (ADR-0009). The skills that
+ * have waited longest are asked first, and a session's items test
+ * different skills where the pool allows (poolByStaleness, above). Items
+ * in `keep` (answered on an earlier visit) stay in the session, first.
  */
 export function chooseReviewItems(
   content: TopicContent,
@@ -175,22 +218,27 @@ export function chooseReviewItems(
   count = ITEMS_PER_REVIEW,
   keep: string[] = [],
 ): string[] {
-  const last = lastAttempted(attempts, content.topic.id)
-  const byAge = askablePool(content).sort(
-    (a, b) =>
-      (last.get(a) ?? '').localeCompare(last.get(b) ?? '') ||
-      a.localeCompare(b),
-  )
+  const byStaleness = poolByStaleness(content, attempts)
   const chosen = [...keep]
+  const free = (id: string) => !chosen.includes(id)
+  /** Whether an item tests a skill this session isn't asking about yet. */
+  const addsSkill = (id: string) => {
+    const covered = new Set(chosen.flatMap((each) => skillsOf(content, each)))
+    return skillsOf(content, id).some((skill) => !covered.has(skill))
+  }
+  /** The stalest free item, one that adds a skill if any does. */
+  const next = (fits: (id: string) => boolean = () => true) => {
+    const candidates = byStaleness.filter((id) => free(id) && fits(id))
+    return candidates.find(addsSkill) ?? candidates[0]
+  }
   if (!chosen.some((id) => isCodeOrPredict(content, id))) {
-    const codeFirst = byAge.find(
-      (id) => !chosen.includes(id) && isCodeOrPredict(content, id),
-    )
+    const codeFirst = next((id) => isCodeOrPredict(content, id))
     if (codeFirst && chosen.length < count) chosen.push(codeFirst)
   }
-  for (const id of byAge) {
-    if (chosen.length >= count) break
-    if (!chosen.includes(id)) chosen.push(id)
+  while (chosen.length < count) {
+    const id = next()
+    if (!id) break
+    chosen.push(id)
   }
   return chosen
 }

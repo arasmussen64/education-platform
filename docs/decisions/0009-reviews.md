@@ -168,3 +168,30 @@ The cloud track's skills are typed commands and broken servers fixed by hand ([A
 - _Every third review, whatever the gap._ The first reviews come 4 and 15 days after learning, when the lab was done days ago; a gap rule asks for a lab when it can show something.
 - _New, shorter "review" labs written for the purpose._ Better in the long run, and the field takes them when they exist; for now, existing labs proved in CI are what can be trusted.
 - _Recording a put-off lab._ That would need a new event type (a migration only the owner can run) and buys nothing: a put-off lab simply comes back.
+
+## Amendment (2026-12-07, Proposed): a review asks the skills that have waited longest
+
+**Context.** A review of the whole app found that a cloud topic is about five hours long (49 ready ones average 4.5 hours) and that "one Learned flag and one review card stand for five to ten skills". The top-tier plan's item 18 was to split those topics into shorter ones. Looking at how a review picks its questions showed a narrower fault that could be fixed without that: a session asks two items from a pool of about twenty, the two answered longest ago. Nothing made those two test different skills, or made the next session reach the skills this one left out. A skill could go unasked for months while its topic's card said "remembered".
+
+**Decision.**
+
+- The pool is ordered by skill, not by item. A skill was last asked when any item that tests it was last answered; an item is as stale as its stalest skill. The session takes the stalest first, and between equally stale items the one answered longest ago, as before.
+- A session's items test different skills where the pool allows: each pick prefers an item that adds a skill the session isn't asking about yet.
+- Everything else stands: one card a topic, two items, at least one of them code or a prediction, the rating rules, items carried from a session left half-way, review labs.
+- The topics are not split.
+
+**How existing schedules move.** They don't. This changes which items a review asks, not when it is due or how it is rated. No stored event changes.
+
+**Why not split the topics.** A topic's id is in every event a learner has saved. Splitting `csa.net.dns` into five topics would leave its history under an id that no longer exists: the learner's Learned and Mastered marks and review schedule for 49 topics would be gone or need a mapping written by hand, and the log is append-only. The length itself is already handled on the page: a topic is shown in parts with a time for each (ADR-0025), and a missed skill already comes back by itself (ADR-0011). What was left was the review's reach, which this fixes.
+
+**Alternatives considered.**
+
+- _Split each long topic into four or five._ Above: it costs the learner's history, and rewrites 49 topics and the track's outline.
+- _One card per skill._ The most exact: each skill would have its own schedule. But it multiplies the reviews due (five cards where there was one), changes what Mastered means (ADR-0002), and discards the personal forgetting curve fitted to topic reviews. Worth considering again once there is a year of review data.
+- _Three items a session for a long topic._ Reaches the skills sooner but makes every cloud review half as long again, and the simulated load (the amendment of 2026-11-16) was sized for two.
+
+**Consequences.**
+
+- A five-skill topic has every skill asked within three reviews; before, there was no bound.
+- Which two items a given review asks changes for most topics from the next review on.
+- On 2026-12-07, 27 ready topics had a skill that no review-pool item tests (all 1,485 pool items name a skill). Those skills can't be reached by this rule; adding a pool item for each is content work still to do.
