@@ -20,6 +20,7 @@ import {
 } from '../checkpoints/Unstuck.tsx'
 import { SUGGEST_STEPS_AFTER } from '../checkpoints/versions.ts'
 import {
+  capstoneWord,
   getTopic,
   getTrack,
   isOpen,
@@ -1132,7 +1133,9 @@ function CheckpointIntro({ content }: { content: TopicContent }) {
   return (
     <section aria-labelledby="about" className="space-y-4">
       <SectionHeading id="about">
-        {capstone ? 'About this capstone' : 'About this checkpoint'}
+        {capstone
+          ? `About this ${capstoneWord(content.topic.id)}`
+          : 'About this checkpoint'}
       </SectionHeading>
       <div className={PROSE}>
         <p>
@@ -1233,7 +1236,7 @@ function TopicHeader({
           {/* The track's name matters once there's more than one. */}
           {tracks().length > 1 && `${place.track.title} · `}
           {place.role === 'capstone'
-            ? `Capstone, after module ${place.number}: `
+            ? `${capstoneWord(topic.id) === 'project' ? 'Project' : 'Capstone'}, after module ${place.number}: `
             : `Module ${place.number}: `}
           {place.module.title}
         </p>
@@ -1256,7 +1259,7 @@ function TopicHeader({
       <p className="text-sm text-muted">
         About {paced(topic.estimated_minutes, pace)} minutes for the whole{' '}
         {place?.role === 'capstone'
-          ? 'capstone'
+          ? capstoneWord(topic.id)
           : topic.kind === 'checkpoint'
             ? 'checkpoint'
             : 'topic'}

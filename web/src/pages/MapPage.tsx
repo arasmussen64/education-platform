@@ -11,6 +11,7 @@ import {
   YOU_ARE_HERE,
 } from '../components/styles.ts'
 import {
+  capstoneWord,
   getTopic,
   getTrack,
   isOpen,
@@ -436,7 +437,9 @@ function ModuleSection({
       </li>
       {capstone && (
         <li className="space-y-3">
-          <h2 className="text-xl font-semibold">Capstone</h2>
+          <h2 className="text-xl font-semibold">
+            {capstoneWord(capstone.id) === 'project' ? 'Project' : 'Capstone'}
+          </h2>
           {view === 'picture' ? (
             // A capstone stands on every module before it, so it gets a
             // box of its own and no lines.
