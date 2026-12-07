@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 
+- Getting around by keyboard and screen reader (item 12 of the top-tier plan). Every page names itself in the browser tab ("Variables · Switchback", "Topic map: Python Foundations · Switchback"), where before every tab said only the app's name. Opening another page moves keyboard focus to its main heading, so a screen reader announces it; a link to a place inside a page is left to that page. The first Tab on any page reaches "Skip to the content", which jumps past the header. Under every code editor one quiet line says "Tab indents. To leave the editor with the keyboard, press Esc, then Tab.", and the editor points a screen reader at it. And when the system asks for less motion, nothing in the app eases, fades or glides.
 - The app says so when it can't reach the server: a line under the header on every page, "Can't reach the server", with a "Try again" button, in place of an empty Today page and a "Sign in" link that fails. It appears when sign-in hasn't settled after five seconds or comes back signed out, and the server's health address gives no answer; when the server answers again (the button, or the browser coming back online) the page loads again and the saved sign-in returns. Found on 2026-12-06, when Supabase had paused the unused free project; [setup.md](docs/setup.md) says how to restore one.
 - [The top-tier plan](docs/plans/top-tier/README.md): what a review of the whole app found on 2026-12-06, and the order it's being built in.
 

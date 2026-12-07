@@ -167,6 +167,14 @@
     outline-offset: 2px;
   }
 
+  /* A page's main heading takes the focus when the page opens (so a screen
+     reader announces it: components/useFocusOnNewPage.ts). Tab never stops
+     on it, and a ring round a heading would look like a mistake to someone
+     who only clicked a link, so it has none. */
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
   ::selection {
     background-color: var(--forward);
     color: var(--on-forward);
@@ -271,4 +279,24 @@
    twice, so it is the stronger rule and wins. */
 .cm-editor.cm-editor .cm-scroller {
   font-family: var(--font-mono);
+}
+
+/* Less motion, for a learner whose system asks for it (a setting people
+   with motion sickness or vestibular disorders turn on): nothing eases,
+   slides or fades, and a jump within a page is instant. It sits outside the
+   layers and uses !important so that it beats every rule in the app,
+   Tailwind's `transition-*` classes and CodeMirror's own styles included.
+   The times are almost zero, not zero, so code waiting for a transition or
+   animation to end still hears that it did. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

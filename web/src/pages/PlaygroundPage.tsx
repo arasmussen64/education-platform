@@ -1,4 +1,5 @@
 import { CodeRunner } from '../components/CodeRunner.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 
 const GREETING = `name = input("What's your name? ")
 print(f"Hello, {name}!")
@@ -24,6 +25,7 @@ def test_swaps():
 
 // A temporary page for trying the Python runner until topic pages exist.
 export function PlaygroundPage() {
+  usePageTitle('Playground')
   return (
     <div className="space-y-10">
       <section>

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useLocation, useParams } from 'react-router'
 import { FoundationsList } from '../components/FoundationsList.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import {
   BAR_FILL,
   BAR_TRACK,
@@ -112,6 +113,9 @@ function TrackHeader({
   track: Track
   children?: ReactNode
 }) {
+  // The track is in the title, so two tracks' maps can be told apart in
+  // the browser's tabs and history.
+  usePageTitle(`Topic map: ${track.title}`)
   return (
     <header className="space-y-3">
       <h1 className="text-3xl font-bold sm:text-4xl">Topic map</h1>
@@ -331,6 +335,7 @@ function ModuleSection({
 }
 
 function UnknownTrack() {
+  usePageTitle('No such track')
   return (
     <section className="space-y-3">
       <h1 className="text-3xl font-bold sm:text-4xl">No such track</h1>

@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
 import { useRouteError } from 'react-router'
 import { BUTTON } from '../components/styles.ts'
+import { usePageTitle } from '../components/usePageTitle.ts'
 
 // Shown inside the layout when a page fails to load. The usual cause: the app
 // was updated while it was open, so the old version's page files are gone.
 // Reloading fetches the new version.
 export function ErrorPage() {
   const error = useRouteError()
+  usePageTitle('Something went wrong')
 
   useEffect(() => {
     // Keep the details for whoever opens the browser's developer console.
