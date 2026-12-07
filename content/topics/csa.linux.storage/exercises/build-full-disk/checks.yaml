@@ -18,12 +18,12 @@ checks:
     expect:
       equals: active
   - id: held-file-emptied
-    description: "No deleted-but-open file on /srv/shop still holds space (it was truncated, not the process killed)."
+    description: "The space that df counted and du couldn't find is free: nothing that has been deleted still holds space on /srv/shop."
     command: lsof +L1 2>/dev/null | awk '$(NF-1) ~ "^/srv/shop/" && $7 > 0' | wc -l
     expect:
       equals: "0"
   - id: inodes-freed
-    description: "/srv/shop/uploads is under 50% of its inodes."
+    description: "/srv/shop/uploads takes new files again, with the leftovers in uploads/tmp cleared away."
     command: df --output=ipcent /srv/shop/uploads | tail -n 1 | tr -d ' %'
     expect:
       lt: 50

@@ -4,15 +4,15 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 2
+rev: 3
 title: "Contain the leak"
 prompt: |
   Something on the shop's server is eating memory: in `free -m`, `available` falls second after second. About every forty seconds it jumps back up, and then the fall starts again. Two of the shop's services are running, `shop-indexer` and `shop-db`. Contain the problem the way a container would, without stopping the services:
 
-  1. Run `free -m` a few times, a second or two apart, and watch `available`. Then find the process that holds the most memory (`ps -eo pid,comm,rss --sort=-rss`) and the service it belongs to (`systemctl status PID`, with that process's PID, names it). Read how much that service's cgroup is using and has peaked at (`memory.current` and `memory.peak`, in the service's folder under `/sys/fs/cgroup/system.slice/`), and save the peak, in bytes as the file reports it, to `~/report/peak.txt` before you change anything.
-  2. Give that service a hard limit of 128 MB and no swap, with a drop-in (`sudo systemctl edit NAME` opens one for the service called NAME; `MemoryMax=` and `MemorySwapMax=` go under `[Service]`), then reload systemd and restart the service.
-  3. Confirm the kernel now kills it when it reaches the limit, and that systemd restarts it: `journalctl -u NAME`, `systemctl show NAME -p NRestarts`, and the kernel's line in `journalctl -k`.
-  4. The database must be the last thing the kernel would ever kill: give `shop-db` an `OOMScoreAdjust=` of -900 in a drop-in, restart it, and check the running process's `/proc/PID/oom_score_adj`.
+  1. Watch `available` fall for a few seconds. Then find the process that holds the most memory, and the service it belongs to. Read how much that service's cgroup is using and what it has peaked at, and save the peak, in bytes as the cgroup's file reports it, to `~/report/peak.txt` before you change anything.
+  2. Give that service a hard memory limit of 128 MB and no swap, as systemd settings of the service's own that last after a reboot, and have it running under them.
+  3. Confirm that the kernel now kills it when it reaches the limit, and that systemd starts it again: the service's journal, systemd's count of its restarts and the kernel's own log each say so.
+  4. The database must be the last thing the kernel would ever kill: give `shop-db` an OOM score adjustment of -900, as a setting of its own too, and check that its running process has it.
 
   Then run the checks.
 skills: [container-memory, oom-killer, virtual-memory]

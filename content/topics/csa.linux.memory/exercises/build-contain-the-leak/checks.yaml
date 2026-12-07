@@ -5,12 +5,12 @@
 # before any attempt.
 checks:
   - id: limit-set
-    description: "The leaking service has a hard memory limit of 128 MB (MemoryMax)."
+    description: "The leaking service has a hard memory limit of 128 MB, in systemd's settings."
     command: systemctl show shop-indexer -p MemoryMax --value
     expect:
       equals: "134217728"
   - id: swap-off
-    description: "The leaking service may not swap (its MemorySwapMax is 0)."
+    description: "The leaking service may not swap."
     command: systemctl show shop-indexer -p MemorySwapMax --value
     expect:
       equals: "0"
