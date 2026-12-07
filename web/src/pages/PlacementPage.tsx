@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/useAuth.ts'
 import { McqQuestion } from '../components/McqQuestion.tsx'
 import { PracticeItem } from '../components/PracticeItem.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import {
   BUTTON,
   CARD,
@@ -70,6 +71,7 @@ import { type ProgressState, useProgress } from '../progress/useProgress.ts'
 // 2026-11-21). It walks that list's topics and nothing else.
 export function PlacementPage() {
   const auth = useAuth()
+  usePageTitle('Placement test')
   const [params] = useSearchParams()
   const forTrack = params.get('for')
   const forModule = params.get('module')

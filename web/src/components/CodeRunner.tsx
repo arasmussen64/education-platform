@@ -235,12 +235,11 @@ export function CodeRunner({
         // fresh editor instead of being lost.
         focusOnStart={startOvers > 0}
       />
-      <p className="text-xs text-muted">
-        {draft.restored &&
-          startOvers === 0 &&
-          'This is your code from last time, kept on this device. '}
-        Tip: press Esc, then Tab, to move out of the editor.
-      </p>
+      {draft.restored && startOvers === 0 && (
+        <p className="text-xs text-muted">
+          This is your code from last time, kept on this device.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

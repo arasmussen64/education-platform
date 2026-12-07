@@ -30,6 +30,33 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **Next:** more figures (a subnet explorer, a vector projection, gradient descent, a packet's path), each its own pull request; item 3, questions whose numbers change.
 
+## 2026-12-06, item 12: titles, a skip link, focus and the editor's way out
+
+Item 12 of [the top-tier plan](plans/top-tier/README.md): four things a learner using a keyboard or a screen reader (a program that reads the page aloud) was missing, and one for a learner who has asked their system for less motion.
+
+**What changed.**
+
+- **A title per page.** Every browser tab used to say only the app's name. `usePageTitle` (`web/src/components/usePageTitle.ts`) sets "<page> · <app name>", the name coming from `config.ts` as always (ADR-0006). Each page calls it beside its `<h1>` with the same words; a topic page uses the topic's title, and the map adds its track ("Topic map: Python Foundations"). "Topic not found", "No such track", "Page not found" and the error page have theirs too.
+- **Focus on a new page.** The app swaps pages without reloading, so the keyboard's place stayed on the link just pressed and a screen reader said nothing. `useFocusOnNewPage`, called once in `Layout`, moves focus to the new page's `<h1>` when the path changes. It does nothing when the app first opens, when only the part after "?" or "#" changes, or when the address has a "#place": the topic page and the map scroll to that place themselves, and focusing the heading would pull the screen back up. A page with no heading yet gets the focus on `<main>`.
+- **A skip link.** "Skip to the content" is the first stop for Tab on every page, hidden until it has focus. It moves focus to `<main>` by hand and leaves the address alone, because a "#content" in the address would look, to a topic page, like a link to a place in it.
+- **Leaving the code editor.** Tab indents inside the editor, so Tab alone can't reach Run. CodeMirror's way out (Esc, then Tab within two seconds) already worked, and `CodeRunner` already had a tip about it. The line now belongs to `CodeEditor` itself, says why ("Tab indents. To leave the editor with the keyboard, press Esc, then Tab."), and the editor's text area points at it with `aria-describedby`, so a screen reader reads it on the way in.
+- **Less motion.** One rule at the end of `index.css`, under `prefers-reduced-motion: reduce`: transitions and animations take next to no time and smooth scrolling is off, everywhere, CodeMirror included.
+
+**Tests.** `Layout.test.tsx`: the title of all thirteen addresses, and that it changes with the page; focus stays put on first load, moves to the heading of a plain page and of a lazily loaded topic, and is left alone with a "#" and when only "?" or "#" changes; the skip link is the first Tab stop and Enter puts focus on `<main>`. `CodeEditor.test.tsx`: the hint is on the page and is the editor's accessible description; Tab indents; after Esc the next Tab is not taken by the editor, and the one after is. `motion.test.ts` reads `index.css` for the rule and its place outside the layers. All 2,612 web tests pass.
+
+**Author notes:**
+
+- _A hook in each page, not a title in the route table._ A topic's title and the map's track are only known inside the page, and the hook sits beside the `<h1>` it repeats, where a change to one is seen with the other.
+- _The heading has no focus ring._ Tab never stops on it, and a ring round a heading after a mouse click looks like a fault. The ring everywhere else is unchanged.
+- _Focusing the heading scrolls it into view._ So a new page now starts at its top even if the last one was scrolled far down. Wanted, and it doesn't touch a page opened at a "#place".
+- _The review said there was "no word on how to leave" the editor; there was one,_ small, under each runner. It is now worded with the reason first and tied to the editor for screen readers. The pages that render the test stand-in for the editor don't show it; the real editor's own test covers it.
+- _The skip link's padding is a `focus:` class._ Tailwind's `not-sr-only` sets padding to 0 and would have won over a plain `px-4`. Found by reading the built CSS, since the test browser applies no styles.
+- _Almost zero, not zero,_ for the reduced-motion times, so that code waiting for a transition to end still hears it end. `BackToTop`'s own check stays: it chooses the scroll behaviour in code, which CSS can't override.
+- _Seen while testing, not changed:_ Tab in the editor indents by two spaces (CodeMirror's default unit), where Python's own style guide and the lessons use four. Worth an item of its own.
+- _Not checked in a real browser or with a real screen reader._ The tests run in jsdom, which lays nothing out. Item 14 (a test in a real browser) is where a Tab-through belongs.
+
+**Next:** the items before this one in the plan's order that are still open, from item 2 (figures in lessons).
+
 ## 2026-12-06: the review, the paused database, and the build resumes
 
 **The owner asked:** "Review this app and let me know what would make it top tier." Then: "Start building all of these."

@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import { listedTerms } from '../content/glossary.ts'
 import { Markdown } from '../components/Markdown.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 
 /** /glossary: every term the topics teach, with where each is taught. */
 export function GlossaryPage() {
   const terms = listedTerms()
+  usePageTitle('Glossary')
   return (
     <section aria-labelledby="glossary" className="space-y-6">
       <div className="space-y-2">

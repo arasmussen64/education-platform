@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { displayName } from '../auth/authContext.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { BUTTON, PROSE } from '../components/styles.ts'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import { CalibrationSummary } from '../confidence/CalibrationSummary.tsx'
 import { EventLogContext } from '../events/eventLogContext.ts'
 import { couldNotSave, keptAndRetried } from '../events/refusedText.ts'
@@ -22,6 +23,7 @@ import { useStudyPlan } from '../studyplan/useStudyPlan.ts'
 // (ADR-0029).
 export function AccountPage() {
   const auth = useAuth()
+  usePageTitle('Your account')
   return (
     <section className="space-y-8">
       <header className="space-y-2">
