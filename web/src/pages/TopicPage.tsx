@@ -56,6 +56,7 @@ import {
   SECONDARY_BUTTON,
 } from '../components/styles.ts'
 import { TopicOutline } from '../components/TopicOutline.tsx'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import { useRecordEvent } from '../events/useEvents.ts'
 import { ExplainCheck, ExplainClosed } from '../explain/ExplainCheck.tsx'
 import { fetchAttempts, mergeAttempts } from '../followups/history.ts'
@@ -1106,6 +1107,7 @@ function TopicHeader({
   /** The learner's pace, which stretches the time shown (pace.ts). */
   pace: Pace | null
 }) {
+  usePageTitle(topic.title)
   const place = placeOf(topic.id)
   const prerequisites = topic.prerequisites
     .map((id) => getTopic(id))
@@ -1655,6 +1657,7 @@ function ProofProgress({
 }
 
 function UnknownTopic() {
+  usePageTitle('Topic not found')
   return (
     <section>
       <h1 className="text-3xl font-bold sm:text-4xl">Topic not found</h1>

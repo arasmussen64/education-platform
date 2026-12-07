@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { displayName } from '../auth/authContext.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { BUTTON, CARD, TEXT_INPUT } from '../components/styles.ts'
+import { usePageTitle } from '../components/usePageTitle.ts'
 import { signInMethod } from '../supabase/config.ts'
 
 function describe(error: unknown): string {
@@ -12,6 +13,7 @@ function describe(error: unknown): string {
 // Signing in is what lets the platform save progress (v1 spec, F1).
 export function SignInPage() {
   const auth = useAuth()
+  usePageTitle(auth.status === 'signed-in' ? 'Signed in' : 'Sign in')
 
   if (auth.status === 'loading') {
     return <p className="text-muted">Loading…</p>

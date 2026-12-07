@@ -7,6 +7,7 @@ import { BackToTop } from './BackToTop.tsx'
 import { SaveStatus } from './SaveStatus.tsx'
 import { ServerNotice } from './ServerNotice.tsx'
 import { YOU_ARE_HERE } from './styles.ts'
+import { useFocusOnNewPage } from './useFocusOnNewPage.ts'
 
 // NavLink tells us whether its link matches the current page, so the
 // current page's tab can be highlighted.
@@ -25,8 +26,28 @@ export function Layout() {
   const loading = useNavigation().state === 'loading'
   // "Back to top" puts keyboard focus here, so the next Tab is the app name.
   const header = useRef<HTMLElement>(null)
+  // The skip link puts keyboard focus here, and so does a new page that has
+  // no heading yet.
+  const main = useRef<HTMLElement>(null)
+  useFocusOnNewPage(main)
   return (
     <div className="min-h-screen bg-paper text-ink">
+      {/* The first stop for the Tab key on every page: a way past the
+          header's links, straight to the page. Hidden until it has focus,
+          so only keyboard users meet it. */}
+      <a
+        href="#content"
+        onClick={(event) => {
+          // Focus is moved by hand, and the address is left alone: a "#" in
+          // it would look, to a topic page, like a link to a place in it.
+          event.preventDefault()
+          main.current?.focus()
+        }}
+        // The padding is a focus: class because "not-sr-only" resets it to 0.
+        className="sr-only rounded-lg bg-ink text-sm font-semibold text-card focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:px-4 focus:py-2"
+      >
+        Skip to the content
+      </a>
       <header
         ref={header}
         tabIndex={-1}
@@ -66,9 +87,13 @@ export function Layout() {
       </header>
       <ServerNotice />
       <main
+        ref={main}
+        id="content"
+        // -1: code can put focus here, but Tab never stops on it.
+        tabIndex={-1}
         aria-busy={loading}
         // pb-20 leaves room under the last line for the "Back to top" button.
-        className={`mx-auto max-w-5xl px-4 pt-8 pb-20 transition-opacity ${loading ? 'opacity-60' : ''}`}
+        className={`mx-auto max-w-5xl px-4 pt-8 pb-20 outline-none transition-opacity ${loading ? 'opacity-60' : ''}`}
       >
         <Outlet />
       </main>

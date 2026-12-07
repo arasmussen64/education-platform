@@ -3,7 +3,7 @@ import { python } from '@codemirror/lang-python'
 import { Compartment } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { basicSetup } from 'codemirror'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { editorTheme, paletteFor } from './editorThemes.ts'
 
 type Props = {
@@ -21,7 +21,20 @@ type Props = {
   focusOnStart?: boolean
 }
 
-/** A Python code editor (CodeMirror 6) with highlighting and indentation. */
+/**
+ * How to get out of the editor with the keyboard. Inside it Tab indents the
+ * code, as in any code editor, so Tab alone can't move on to the Run button.
+ * CodeMirror's own way out: after Esc, the next Tab (within two seconds) is
+ * left to the browser, which moves to the next control. Shift+Tab the same,
+ * backwards. CodeEditor.test.tsx checks that this still works.
+ */
+export const LEAVE_HINT =
+  'Tab indents. To leave the editor with the keyboard, press Esc, then Tab.'
+
+/**
+ * A Python code editor (CodeMirror 6) with highlighting and indentation,
+ * and one quiet line under it that says how to leave it by keyboard.
+ */
 export function CodeEditor({
   initialCode,
   onChange,
@@ -29,8 +42,11 @@ export function CodeEditor({
   focusOnStart = false,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
+  // The hint's id: the editor points at it (aria-describedby), so a screen
+  // reader reads the hint when the cursor enters the editor.
+  const hintId = useId()
   const onChangeRef = useRef(onChange)
-  const firstPropsRef = useRef({ initialCode, label, focusOnStart })
+  const firstPropsRef = useRef({ initialCode, label, focusOnStart, hintId })
 
   // Always call the latest onChange without rebuilding the editor.
   useEffect(() => {
@@ -58,6 +74,7 @@ export function CodeEditor({
         keymap.of([indentWithTab]),
         EditorView.contentAttributes.of({
           'aria-label': firstPropsRef.current.label,
+          'aria-describedby': firstPropsRef.current.hintId,
         }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -82,10 +99,15 @@ export function CodeEditor({
   }, [])
 
   return (
-    <div
-      ref={hostRef}
-      // The colours inside come from the editor's theme (editorThemes.ts).
-      className="overflow-hidden rounded-md border border-line-strong text-sm"
-    />
+    <div className="space-y-1">
+      <div
+        ref={hostRef}
+        // The colours inside come from the editor's theme (editorThemes.ts).
+        className="overflow-hidden rounded-md border border-line-strong text-sm"
+      />
+      <p id={hintId} className="text-xs text-muted">
+        {LEAVE_HINT}
+      </p>
+    </div>
   )
 }
