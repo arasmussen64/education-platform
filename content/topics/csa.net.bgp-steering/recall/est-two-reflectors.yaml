@@ -1,6 +1,6 @@
 id: est-two-reflectors
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The same AS of 12 routers is redesigned: 2 of them become route reflectors, which peer with each other, and each of the other 10 routers peers with both reflectors and with nothing else. How many iBGP sessions does the AS have now? Exactly.
 unit: sessions
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Each of the 10 clients has a session with each of the 2 reflectors: 10 x 2 = 20. The two reflectors also peer with each other, 1 more: 21, against the full mesh's 66. Two reflectors, not one, so the AS keeps working when one fails; a client that peers with both hears every route twice, and the cluster list and originator stop those copies looping.
 skills: [route-reflection]
+variants:
+  - id: b
+    prompt: |
+      The same AS of 8 routers is redesigned: 2 of them become route reflectors, which peer with each other, and each of the other 6 routers peers with both reflectors and with nothing else. How many iBGP sessions does the AS have now? Exactly.
+    given: { reflectors: 2, clients: 6 }
+    answer: 13
+    mistakes:
+      - id: no-reflector-session
+        value: 12
+        why: "That counts the clients' sessions and leaves out the one between the two reflectors, which they need to pass each other their clients' routes."
+      - id: one-reflector
+        value: 7
+        why: "That gives each client one session. Here each client peers with both reflectors, so that either can fail."
+    explanation: |
+      Each of the 6 clients has a session with each of the 2 reflectors: 6 x 2 = 12. The two reflectors also peer with each other, 1 more: 13, against the full mesh's 28. Two reflectors, not one, so the AS keeps working when one fails; a client that peers with both hears every route twice, and the cluster list and originator stop those copies looping.
+  - id: c
+    prompt: |
+      The same AS of 15 routers is redesigned: 2 of them become route reflectors, which peer with each other, and each of the other 13 routers peers with both reflectors and with nothing else. How many iBGP sessions does the AS have now? Exactly.
+    given: { reflectors: 2, clients: 13 }
+    answer: 27
+    mistakes:
+      - id: no-reflector-session
+        value: 26
+        why: "That counts the clients' sessions and leaves out the one between the two reflectors, which they need to pass each other their clients' routes."
+      - id: one-reflector
+        value: 14
+        why: "That gives each client one session. Here each client peers with both reflectors, so that either can fail."
+    explanation: |
+      Each of the 13 clients has a session with each of the 2 reflectors: 13 x 2 = 26. The two reflectors also peer with each other, 1 more: 27, against the full mesh's 105. Two reflectors, not one, so the AS keeps working when one fails; a client that peers with both hears every route twice, and the cluster list and originator stop those copies looping.

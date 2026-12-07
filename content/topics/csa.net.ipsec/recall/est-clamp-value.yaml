@@ -1,6 +1,6 @@
 id: est-clamp-value
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The office's new line carries packets of at most 1400 bytes, and its routers send no "fragmentation needed". The tunnel uses AES-GCM without NAT traversal, which adds 54 bytes of ESP in all, with no padding at this size. What is the largest MSS that vpn may clamp TCP's SYNs to, so that every segment fits? Exactly.
 unit: bytes
@@ -25,3 +25,38 @@ mistakes:
 explanation: |
   1400 − 54 − 40 = 1306. Clamp to that or a little under (the debug's fix uses 1300, which leaves a margin), in both directions on the tunnel interface. Azure clamps on its own side to 1,360 bytes for IPv4 over the internet; on a path this narrow that would still be too big.
 skills: [tunnel-mtu]
+variants:
+  - id: b
+    prompt: |
+      The warehouse's new line carries packets of at most 1380 bytes, and its routers send no "fragmentation needed". The tunnel uses AES-GCM without NAT traversal, which adds 54 bytes of ESP in all, with no padding at this size. What is the largest MSS that vpn may clamp TCP's SYNs to, so that every segment fits? Exactly.
+    given: { line: 1380, esp: 54 }
+    answer: 1286
+    mistakes:
+      - id: forgot-esp
+        value: 1340
+        why: "That is the MSS of a 1380-byte line with no tunnel. Each segment is also wrapped in 54 bytes of ESP before it crosses the line."
+      - id: stopped-at-inner-packet
+        value: 1326
+        why: "That is the largest inner packet. The MSS is the TCP payload inside it, 40 bytes less for its IPv4 and TCP headers."
+      - id: aws-figure
+        value: 1406
+        why: "That is AWS's MSS for AES-GCM on a 1500-byte path. This line is 120 bytes smaller."
+    explanation: |
+      1380 − 54 − 40 = 1286. Clamp to that or a little under, to leave a margin (on its 1400-byte line, the debug's fix uses 1300 where this sum gives 1306), in both directions on the tunnel interface. Azure clamps on its own side to 1,360 bytes for IPv4 over the internet; on a path this narrow that would still be too big.
+  - id: c
+    prompt: |
+      The clinic's new line carries packets of at most 1360 bytes, and its routers send no "fragmentation needed". The tunnel uses AES-GCM without NAT traversal, which adds 54 bytes of ESP in all, with no padding at this size. What is the largest MSS that vpn may clamp TCP's SYNs to, so that every segment fits? Exactly.
+    given: { line: 1360, esp: 54 }
+    answer: 1266
+    mistakes:
+      - id: forgot-esp
+        value: 1320
+        why: "That is the MSS of a 1360-byte line with no tunnel. Each segment is also wrapped in 54 bytes of ESP before it crosses the line."
+      - id: stopped-at-inner-packet
+        value: 1306
+        why: "That is the largest inner packet. The MSS is the TCP payload inside it, 40 bytes less for its IPv4 and TCP headers."
+      - id: aws-figure
+        value: 1406
+        why: "That is AWS's MSS for AES-GCM on a 1500-byte path. This line is 140 bytes smaller."
+    explanation: |
+      1360 − 54 − 40 = 1266. Clamp to that or a little under, to leave a margin (on its 1400-byte line, the debug's fix uses 1300 where this sum gives 1306), in both directions on the tunnel interface. Azure clamps on its own side to 1,360 bytes for IPv4 over the internet; on a path this narrow that would still be too big.

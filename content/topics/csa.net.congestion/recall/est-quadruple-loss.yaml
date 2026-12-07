@@ -1,6 +1,6 @@
 id: est-quadruple-loss
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A loss-based connection gets 20 Mbit/s on a path that loses 0.1% of packets. If the same path starts losing 0.4%, about how many Mbit/s will it get? Exactly.
 unit: Mbit/s
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The ceiling is about 1.2 × MSS ÷ (RTT × √p). Four times the loss divides it by √4 = 2: 20 ÷ 2 = 10 Mbit/s. Loss hurts less than distance, but it adds up: sixteen times the loss would leave a quarter.
 skills: [loss-latency-math]
+variants:
+  - id: b
+    prompt: |
+      A loss-based connection gets 36 Mbit/s on a path that loses 0.05% of packets. If the same path starts losing 0.8%, about how many Mbit/s will it get? Exactly.
+    given: { speed: 36, before: 0.05, after: 0.8 }
+    answer: 9
+    mistakes:
+      - id: linear
+        value: 2.25
+        why: "That divides by the loss rate itself. The ceiling falls with the square root of the loss rate, and √16 is 4."
+      - id: unchanged
+        value: 36
+        why: "A loss-based sender cuts its window at every loss, so more loss means a smaller average window and a lower rate."
+    explanation: |
+      The ceiling is about 1.2 × MSS ÷ (RTT × √p). Sixteen times the loss divides it by √16 = 4: 36 ÷ 4 = 9 Mbit/s. Loss hurts less than distance, but it adds up: a hundred times the loss would leave a tenth.
+  - id: c
+    prompt: |
+      A loss-based connection gets 48 Mbit/s on a path that loses 0.25% of packets. If the same path starts losing 1%, about how many Mbit/s will it get? Exactly.
+    given: { speed: 48, before: 0.25, after: 1 }
+    answer: 24
+    mistakes:
+      - id: linear
+        value: 12
+        why: "That divides by the loss rate itself. The ceiling falls with the square root of the loss rate, and √4 is 2."
+      - id: unchanged
+        value: 48
+        why: "A loss-based sender cuts its window at every loss, so more loss means a smaller average window and a lower rate."
+    explanation: |
+      The ceiling is about 1.2 × MSS ÷ (RTT × √p). Four times the loss divides it by √4 = 2: 48 ÷ 2 = 24 Mbit/s. Loss hurts less than distance, but it adds up: sixteen times the loss would leave a quarter.

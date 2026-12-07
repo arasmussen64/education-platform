@@ -1,6 +1,6 @@
 id: est-transfer-hours
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A 30 GB backup (30,000,000,000 bytes) crosses a path where its one connection gets 6 Mbit/s. How many hours does it take? Within 5%.
 unit: hours
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   30,000,000,000 × 8 = 240,000,000,000 bits, at 6,000,000 a second = 40,000 seconds, ÷ 3,600 = 11.1 hours. A nightly backup that takes eleven hours doesn't fit in a night. At 45 Mbit/s, what BBR got across the lab's lossy link, it would take about 1.5 hours.
 skills: [loss-latency-math]
+variants:
+  - id: b
+    prompt: |
+      A 45 GB database dump (45,000,000,000 bytes) crosses a path where its one connection gets 5 Mbit/s. How many hours does it take? Within 5%.
+    given: { size: 45, rate: 5 }
+    answer: 20
+    mistakes:
+      - id: bytes
+        value: 2.5
+        why: "That treats 5 Mbit/s as 5 megabytes a second. A byte is 8 bits, so it takes 8 times as long."
+      - id: minutes
+        value: 1200
+        why: "That's minutes. Divide by 3,600 for hours."
+    explanation: |
+      45,000,000,000 × 8 = 360,000,000,000 bits, at 5,000,000 a second = 72,000 seconds, ÷ 3,600 = 20 hours. A nightly dump that takes twenty hours doesn't fit in a night. At 45 Mbit/s, what BBR got across the lab's lossy link, it would take about 2.2 hours.
+  - id: c
+    prompt: |
+      A 54 GB video archive (54,000,000,000 bytes) crosses a path where its one connection gets 8 Mbit/s. How many hours does it take? Within 5%.
+    given: { size: 54, rate: 8 }
+    answer: 15
+    mistakes:
+      - id: bytes
+        value: 1.875
+        why: "That treats 8 Mbit/s as 8 megabytes a second. A byte is 8 bits, so it takes 8 times as long."
+      - id: minutes
+        value: 900
+        why: "That's minutes. Divide by 3,600 for hours."
+    explanation: |
+      54,000,000,000 × 8 = 432,000,000,000 bits, at 8,000,000 a second = 54,000 seconds, ÷ 3,600 = 15 hours. A nightly archive that takes fifteen hours doesn't fit in a night. At 45 Mbit/s, what BBR got across the lab's lossy link, it would take about 2.7 hours.

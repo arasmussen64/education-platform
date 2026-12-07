@@ -1,6 +1,6 @@
 id: est-slow-start-bytes
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A new connection starts with a congestion window of 10 segments of 1,448 bytes, and doubles it every round trip. At most how many bytes can it deliver in its first 4 round trips? Exactly.
 unit: bytes
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   (10 + 20 + 40 + 80) × 1,448 = 150 × 1,448 = 217,200 bytes. So a 200 KB page needs four round trips however fast the link is: 400 ms to a server 100 ms away, on a 10 Mbit/s line or a 10 Gbit/s one. That's why moving content closer to users (a CDN's edge) or reusing an open connection helps small transfers more than a faster link does.
 skills: [loss-based-cc, loss-latency-math]
+variants:
+  - id: b
+    prompt: |
+      A new connection to a web server starts with a congestion window of 10 segments of 1,460 bytes, and doubles it every round trip. At most how many bytes can the server deliver in the connection's first 4 round trips? Exactly.
+    given: { start: 10, mss: 1460 }
+    answer: 219000
+    mistakes:
+      - id: last-round-only
+        value: 116800
+        why: "That's only the fourth round trip's window, 80 segments. The first three round trips delivered their windows too."
+      - id: no-doubling
+        value: 58400
+        why: "That keeps the window at 10 segments for all four round trips. In slow start it doubles each round trip."
+    explanation: |
+      (10 + 20 + 40 + 80) × 1,460 = 150 × 1,460 = 219,000 bytes. So a 200 KB page needs four round trips however fast the link is: 400 ms to a server 100 ms away, on a 10 Mbit/s line or a 10 Gbit/s one. That's why moving content closer to users (a CDN's edge) or reusing an open connection helps small transfers more than a faster link does.
+  - id: c
+    prompt: |
+      A CDN sets its servers to start every new connection with a congestion window of 20 segments of 1,448 bytes, which doubles every round trip. At most how many bytes can such a connection deliver in its first 4 round trips? Exactly.
+    given: { start: 20, mss: 1448 }
+    answer: 434400
+    mistakes:
+      - id: last-round-only
+        value: 231680
+        why: "That's only the fourth round trip's window, 160 segments. The first three round trips delivered their windows too."
+      - id: no-doubling
+        value: 115840
+        why: "That keeps the window at 20 segments for all four round trips. In slow start it doubles each round trip."
+    explanation: |
+      (20 + 40 + 80 + 160) × 1,448 = 300 × 1,448 = 434,400 bytes. So a 400 KB page needs four round trips however fast the link is: 400 ms to a server 100 ms away, on a 10 Mbit/s line or a 10 Gbit/s one. That's why moving content closer to users (a CDN's edge) or reusing an open connection helps small transfers more than a faster link does.

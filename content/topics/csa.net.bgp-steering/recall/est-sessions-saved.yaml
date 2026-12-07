@@ -1,6 +1,6 @@
 id: est-sessions-saved
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An AS of 20 routers could run a full mesh of iBGP sessions, or 2 route reflectors that peer with each other and serve the other 18 routers, each of which peers with both reflectors and nothing else. How many fewer sessions does the reflector design need? Exactly.
 unit: sessions
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The full mesh: 20 x 19 / 2 = 190 sessions. The reflector design: 18 clients x 2 reflectors = 36, plus the 1 between the reflectors, 37. 190 - 37 = 153 fewer. Adding a 21st router would cost the mesh 20 new sessions, one with every router already there, and the reflector design 2.
 skills: [route-reflection]
+variants:
+  - id: b
+    prompt: |
+      An AS of 30 routers could run a full mesh of iBGP sessions, or 2 route reflectors that peer with each other and serve the other 28 routers, each of which peers with both reflectors and nothing else. How many fewer sessions does the reflector design need? Exactly.
+    given: { routers: 30, reflectors: 2, clients: 28 }
+    answer: 378
+    mistakes:
+      - id: no-reflector-session
+        value: 379
+        why: "That leaves out the session between the two reflectors, which the design needs so each passes the other its clients' routes."
+      - id: mesh-both-ends
+        value: 813
+        why: "That counts the full mesh's sessions from both ends. 30 routers with 29 sessions each is 870 ends, and each session has two of them."
+    explanation: |
+      The full mesh: 30 x 29 / 2 = 435 sessions. The reflector design: 28 clients x 2 reflectors = 56, plus the 1 between the reflectors, 57. 435 - 57 = 378 fewer. Adding a 31st router would cost the mesh 30 new sessions, one with every router already there, and the reflector design 2.
+  - id: c
+    prompt: |
+      An AS of 16 routers could run a full mesh of iBGP sessions, or 2 route reflectors that peer with each other and serve the other 14 routers, each of which peers with both reflectors and nothing else. How many fewer sessions does the reflector design need? Exactly.
+    given: { routers: 16, reflectors: 2, clients: 14 }
+    answer: 91
+    mistakes:
+      - id: no-reflector-session
+        value: 92
+        why: "That leaves out the session between the two reflectors, which the design needs so each passes the other its clients' routes."
+      - id: mesh-both-ends
+        value: 211
+        why: "That counts the full mesh's sessions from both ends. 16 routers with 15 sessions each is 240 ends, and each session has two of them."
+    explanation: |
+      The full mesh: 16 x 15 / 2 = 120 sessions. The reflector design: 14 clients x 2 reflectors = 28, plus the 1 between the reflectors, 29. 120 - 29 = 91 fewer. Adding a 17th router would cost the mesh 16 new sessions, one with every router already there, and the reflector design 2.

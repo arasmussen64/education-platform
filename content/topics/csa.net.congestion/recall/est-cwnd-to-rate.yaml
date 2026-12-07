@@ -1,6 +1,6 @@
 id: est-cwnd-to-rate
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `ss -tni` on a sender shows a connection with `cwnd:21`, `mss:1448` and `rtt:51.089` (milliseconds). If it sends one full window every round trip, how many Mbit/s is that? Within 3%.
 unit: Mbit/s
@@ -19,5 +19,34 @@ mistakes:
     working: cwnd * mss * 8 / rtt / 1000000
     why: That divides by 51 as if it were seconds. ss shows the round trip in milliseconds, 0.051 s.
 explanation: |
-  21 × 1,448 = 30,408 bytes, 243,264 bits, every 0.051089 s: 4,761,574 bits a second, about 4.76 Mbit/s. It's ss's own `send 4761573bps` on the same line, which is exactly this sum (captured in this topic's lab, CUBIC across a 50 Mbit/s link that loses 1% of packets). A window of 21 segments is what CUBIC was cut down to by the random losses: on that link the window, not the link, sets the speed.
+  21 × 1,448 = 30,408 bytes, 243,264 bits, every 0.051089 s: 4,761,573 bits a second, about 4.76 Mbit/s. It's ss's own `send 4761573bps` on the same line, which is exactly this sum (captured in this topic's lab, CUBIC across a 50 Mbit/s link that loses 1% of packets). A window of 21 segments is what CUBIC was cut down to by the random losses: on that link the window, not the link, sets the speed.
 skills: [loss-latency-math, loss-based-cc]
+variants:
+  - id: b
+    prompt: |
+      `ss -tni` on a sender shows a connection with `cwnd:30`, `mss:1448` and `rtt:98.214` (milliseconds). If it sends one full window every round trip, how many Mbit/s is that? Within 3%.
+    given: { cwnd: 30, mss: 1448, rtt: 98.214 }
+    answer: 3.54
+    mistakes:
+      - id: bytes
+        value: 0.4
+        why: "That's megabytes a second. Rates on links are in megabits, so multiply by 8."
+      - id: seconds-not-ms
+        value: 0.004
+        why: "That divides by 98 as if it were seconds. ss shows the round trip in milliseconds, 0.098 s."
+    explanation: |
+      30 × 1,448 = 43,440 bytes, 347,520 bits, every 0.098214 s: 3,538,396 bits a second, about 3.54 Mbit/s. ss works out exactly this sum itself and prints it on the same line, here as `send 3538396bps`. A window of only 30 segments is what random losses cut a loss-based sender such as CUBIC down to: on a path like that the window, not the link, sets the speed, as this topic's lab showed across a 50 Mbit/s link that loses 1% of packets.
+  - id: c
+    prompt: |
+      `ss -tni` on a sender shows a connection with `cwnd:14`, `mss:1448` and `rtt:30.652` (milliseconds). If it sends one full window every round trip, how many Mbit/s is that? Within 3%.
+    given: { cwnd: 14, mss: 1448, rtt: 30.652 }
+    answer: 5.29
+    mistakes:
+      - id: bytes
+        value: 0.7
+        why: "That's megabytes a second. Rates on links are in megabits, so multiply by 8."
+      - id: seconds-not-ms
+        value: 0.005
+        why: "That divides by 31 as if it were seconds. ss shows the round trip in milliseconds, 0.031 s."
+    explanation: |
+      14 × 1,448 = 20,272 bytes, 162,176 bits, every 0.030652 s: 5,290,878 bits a second, about 5.29 Mbit/s. ss works out exactly this sum itself and prints it on the same line, here as `send 5290878bps`. A window of only 14 segments is what random losses cut a loss-based sender such as CUBIC down to: on a path like that the window, not the link, sets the speed, as this topic's lab showed across a 50 Mbit/s link that loses 1% of packets.

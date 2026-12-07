@@ -1,6 +1,6 @@
 id: est-days-left
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `openssl x509 -noout -enddate` on a server's certificate says `notAfter=Apr 10 12:00:00 2027 GMT`. It is now 12:00 GMT on 2 March 2027. How many whole days does the certificate have left? Exactly.
 unit: days
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   From 12:00 on 2 March to 12:00 on 31 March is 29 days, and from there to 12:00 on 10 April another 10: 39. In a script, `date -d "Apr 10 12:00:00 2027 GMT" +%s` minus `date +%s`, divided by 86400 with `$(( ))`, gives the same, rounded down, which is how a certificate report counts. 39 days is more than a third of a 100-day certificate's life, the most a public CA may issue from March 2027, so an ACME client that renews at two-thirds wouldn't have renewed it yet.
 skills: [cert-chains]
+variants:
+  - id: b
+    prompt: |
+      `openssl x509 -noout -enddate` on a server's certificate says `notAfter=Jun 20 12:00:00 2027 GMT`. It is now 12:00 GMT on 9 May 2027. How many whole days does the certificate have left? Exactly.
+    given: { today: 9, expiry_day: 20 }
+    answer: 42
+    mistakes:
+      - id: thirty-day-month
+        value: 41
+        why: "That gives May 30 days. May has 31, so 22 of them are left after the 9th."
+      - id: both-ends
+        value: 43
+        why: "That counts the first day and the last both. From noon on 9 May to noon on 20 June is 22 days to the end of May and 20 more."
+    explanation: |
+      From 12:00 on 9 May to 12:00 on 31 May is 22 days, and from there to 12:00 on 20 June another 20: 42. In a script, `date -d "Jun 20 12:00:00 2027 GMT" +%s` minus `date +%s`, divided by 86400 with `$(( ))`, gives the same, rounded down, which is how a certificate report counts. 42 days is more than a third of a 100-day certificate's life, the most a public CA may issue from March 2027, so an ACME client that renews at two-thirds wouldn't have renewed it yet.
+  - id: c
+    prompt: |
+      `openssl x509 -noout -enddate` on a server's certificate says `notAfter=Aug 14 12:00:00 2027 GMT`. It is now 12:00 GMT on 20 July 2027. How many whole days does the certificate have left? Exactly.
+    given: { today: 20, expiry_day: 14 }
+    answer: 25
+    mistakes:
+      - id: thirty-day-month
+        value: 24
+        why: "That gives July 30 days. July has 31, so 11 of them are left after the 20th."
+      - id: both-ends
+        value: 26
+        why: "That counts the first day and the last both. From noon on 20 July to noon on 14 August is 11 days to the end of July and 14 more."
+    explanation: |
+      From 12:00 on 20 July to 12:00 on 31 July is 11 days, and from there to 12:00 on 14 August another 14: 25. In a script, `date -d "Aug 14 12:00:00 2027 GMT" +%s` minus `date +%s`, divided by 86400 with `$(( ))`, gives the same, rounded down, which is how a certificate report counts. 25 days is less than a third of a 100-day certificate's life, the most a public CA may issue from March 2027, so an ACME client that renews at two-thirds should have renewed it already: a report that shows this is one to look into.

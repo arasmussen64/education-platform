@@ -1,6 +1,6 @@
 id: est-mss-with-nat-t
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A branch's VPN gateway sits behind its provider's NAT, so its tunnel uses NAT traversal: each ESP packet also gets a UDP header of 8 bytes (port 4500). The line's MTU is 1500, and ESP with AES-GCM adds an outer IPv4 header of 20 bytes, an ESP header of 8, an IV of 8, a trailer of 2 and an integrity check value of 16, with no padding needed. What is the largest MSS (TCP payload) a connection through the tunnel can use without fragmenting? Exactly.
 unit: bytes
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   1500 − 20 − 8 (UDP) − 8 − 8 − 2 − 16 = 1438 for the inner packet, and 1438 − 40 = 1398 for TCP's payload: AWS's figures for AES-GCM with NAT traversal (MTU 1438, MSS 1398). The UDP header is NAT traversal's price, on every packet.
 skills: [tunnel-mtu]
+variants:
+  - id: b
+    prompt: |
+      A shop's VPN gateway sits behind its provider's NAT, so its tunnel uses NAT traversal: each ESP packet also gets a UDP header of 8 bytes (port 4500). The line's MTU is 1480, and ESP with AES-GCM adds an outer IPv4 header of 20 bytes, an ESP header of 8, an IV of 8, a trailer of 2 and an integrity check value of 16, with no padding needed. What is the largest MSS (TCP payload) a connection through the tunnel can use without fragmenting? Exactly.
+    given: { line: 1480, udp: 8, outer: 20, esp: 8, iv: 8, trailer: 2, icv: 16 }
+    answer: 1378
+    mistakes:
+      - id: forgot-udp
+        value: 1386
+        why: "That is the MSS without NAT traversal. Behind a NAT, ESP is wrapped in UDP as well, 8 bytes more on every packet."
+      - id: stopped-at-inner-packet
+        value: 1418
+        why: "That is the largest inner packet. The MSS is the TCP payload inside it, 40 bytes less for its IPv4 and TCP headers."
+    explanation: |
+      1480 − 20 − 8 (UDP) − 8 − 8 − 2 − 16 = 1418 for the inner packet, and 1418 − 40 = 1378 for TCP's payload. On a 1500-byte line the same sums give AWS's figures for AES-GCM with NAT traversal (MTU 1438, MSS 1398). The UDP header is NAT traversal's price, on every packet.
+  - id: c
+    prompt: |
+      A home office's VPN gateway sits behind its provider's NAT, so its tunnel uses NAT traversal: each ESP packet also gets a UDP header of 8 bytes (port 4500). The line's MTU is 1420, and ESP with AES-GCM adds an outer IPv4 header of 20 bytes, an ESP header of 8, an IV of 8, a trailer of 2 and an integrity check value of 16, with no padding needed. What is the largest MSS (TCP payload) a connection through the tunnel can use without fragmenting? Exactly.
+    given: { line: 1420, udp: 8, outer: 20, esp: 8, iv: 8, trailer: 2, icv: 16 }
+    answer: 1318
+    mistakes:
+      - id: forgot-udp
+        value: 1326
+        why: "That is the MSS without NAT traversal. Behind a NAT, ESP is wrapped in UDP as well, 8 bytes more on every packet."
+      - id: stopped-at-inner-packet
+        value: 1358
+        why: "That is the largest inner packet. The MSS is the TCP payload inside it, 40 bytes less for its IPv4 and TCP headers."
+    explanation: |
+      1420 − 20 − 8 (UDP) − 8 − 8 − 2 − 16 = 1358 for the inner packet, and 1358 − 40 = 1318 for TCP's payload. On a 1500-byte line the same sums give AWS's figures for AES-GCM with NAT traversal (MTU 1438, MSS 1398). The UDP header is NAT traversal's price, on every packet.

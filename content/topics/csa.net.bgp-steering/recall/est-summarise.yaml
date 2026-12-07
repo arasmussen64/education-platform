@@ -1,6 +1,6 @@
 id: est-summarise
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A site uses the 8 networks 10.40.0.0/24 to 10.40.7.0/24 (third numbers 0 to 7), and must announce them to a provider as one prefix that covers all of them and nothing more. How long is that prefix: what number goes after the slash? Exactly.
 unit: bits
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   Eight /24s side by side, starting at a multiple of 8 (0), make one block 8 times as big, and each bit taken off the length doubles the block: /23 is two /24s, /22 four, /21 eight. So 10.40.0.0/21 covers 10.40.0.0 to 10.40.7.255, exactly the eight networks: one route instead of eight, well inside a provider's limit (AWS's 100 on a private virtual interface).
 skills: [cloud-circuits]
+variants:
+  - id: b
+    prompt: |
+      A site uses the 8 networks 10.8.0.0/16 to 10.15.0.0/16 (second numbers 8 to 15), and must announce them to a provider as one prefix that covers all of them and nothing more. How long is that prefix: what number goes after the slash? Exactly.
+    given: { length: 16, networks: 8 }
+    answer: 13
+    mistakes:
+      - id: minus-count
+        value: 8
+        why: "That takes off one bit for each network. Each bit taken off doubles the block: 3 bits make 2 x 2 x 2 = 8 networks."
+      - id: plus-bits
+        value: 19
+        why: "A longer prefix is a smaller block: a /19 is an eighth of one /16. To cover eight /16s the prefix gets shorter by 3 bits."
+    explanation: |
+      Eight /16s side by side, starting at a multiple of 8 (8), make one block 8 times as big, and each bit taken off the length doubles the block: /15 is two /16s, /14 four, /13 eight. So 10.8.0.0/13 covers 10.8.0.0 to 10.15.255.255, exactly the eight networks: one route instead of eight, well inside a provider's limit (AWS's 100 on a private virtual interface).
+  - id: c
+    prompt: |
+      A site uses the 8 networks 172.20.0.0/20 to 172.20.112.0/20 (third numbers 0, 16, 32 and so on up to 112), and must announce them to a provider as one prefix that covers all of them and nothing more. How long is that prefix: what number goes after the slash? Exactly.
+    given: { length: 20, networks: 8 }
+    answer: 17
+    mistakes:
+      - id: minus-count
+        value: 12
+        why: "That takes off one bit for each network. Each bit taken off doubles the block: 3 bits make 2 x 2 x 2 = 8 networks."
+      - id: plus-bits
+        value: 23
+        why: "A longer prefix is a smaller block: a /23 is an eighth of one /20. To cover eight /20s the prefix gets shorter by 3 bits."
+    explanation: |
+      Eight /20s side by side, starting where a /17 starts (third number 0), make one block 8 times as big, and each bit taken off the length doubles the block: /19 is two /20s, /18 four, /17 eight. So 172.20.0.0/17 covers 172.20.0.0 to 172.20.127.255, exactly the eight networks: one route instead of eight, well inside a provider's limit (AWS's 100 on a private virtual interface).

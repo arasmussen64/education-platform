@@ -1,6 +1,6 @@
 id: est-page-of-four
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A router shares traffic between 2 equal paths, choosing a path for each new connection at random, and 1 of the paths drops web traffic. A page needs 4 separate connections to load (its HTML, a style sheet, a script and an image), and it fails if any one of them does. What percentage of page loads fail? Within 1.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   A page loads only if all 4 connections take the good path: (1 − 1/2)⁴ = 1/16 = 6.25% of the time. So 100 − 6.25 = 93.75% of page loads fail. That's why one bad path of two feels like "the site is down" to a person with a browser, while a monitor that makes one connection a try reports one failure in two. Measure with the tool that matches what users do, or work the sum out.
 skills: [measure-intermittent]
+variants:
+  - id: b
+    prompt: |
+      A router shares traffic between 2 equal paths, choosing a path for each new connection at random, and 1 of the paths drops web traffic. A page needs 3 separate connections to load (its HTML, a style sheet and a script), and it fails if any one of them does. What percentage of page loads fail? Within 1.
+    given: { paths: 2, dead: 1, connections: 3 }
+    answer: 87.5
+    mistakes:
+      - id: one-connection
+        value: 50
+        why: "That's the share of single connections that fail. A page needs all three to work."
+      - id: all-four
+        value: 12.5
+        why: "That's the share of page loads where all three connections fail. One failed connection is enough to break the page."
+    explanation: |
+      A page loads only if all 3 connections take the good path: (1 − 1/2)³ = 1/8 = 12.5% of the time. So 100 − 12.5 = 87.5% of page loads fail. That's why one bad path of two feels like "the site is down" to a person with a browser, while a monitor that makes one connection a try reports one failure in two. Measure with the tool that matches what users do, or work the sum out.
+  - id: c
+    prompt: |
+      A router shares traffic between 2 equal paths, choosing a path for each new connection at random, and 1 of the paths drops web traffic. A page needs 5 separate connections to load (its HTML, a style sheet, a script, a font and an image), and it fails if any one of them does. What percentage of page loads fail? Within 1.
+    given: { paths: 2, dead: 1, connections: 5 }
+    answer: 96.875
+    mistakes:
+      - id: one-connection
+        value: 50
+        why: "That's the share of single connections that fail. A page needs all five to work."
+      - id: all-four
+        value: 3.125
+        why: "That's the share of page loads where all five connections fail. One failed connection is enough to break the page."
+    explanation: |
+      A page loads only if all 5 connections take the good path: (1 − 1/2)⁵ = 1/32 = 3.125% of the time. So 100 − 3.125 = 96.875% of page loads fail. That's why one bad path of two feels like "the site is down" to a person with a browser, while a monitor that makes one connection a try reports one failure in two. Measure with the tool that matches what users do, or work the sum out.

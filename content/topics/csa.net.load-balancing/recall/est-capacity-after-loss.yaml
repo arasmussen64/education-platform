@@ -1,6 +1,6 @@
 id: est-capacity-after-loss
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   At the evening peak the shop's 4 web servers each run at 60% of their CPU. One of them fails, and the balancer spreads its share evenly over the others. What percentage of its CPU does each remaining server run at? Exactly.
 unit: "%"
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   The total work is 4 × 60 = 240% of one server. Spread over the 3 that remain, it's 240 ÷ 3 = 80% each. That's **N+1** thinking: if any one of N servers can fail, the other N − 1 must carry the peak, so size for the load at N − 1, not at N. At 80% the shop may be slow but still up; at four servers running 80% each, losing one would mean 107%, and the survivors fall over one after another.
 skills: [failover-math]
+variants:
+  - id: b
+    prompt: |
+      At the lunchtime peak a bank's 5 API servers each run at 68% of their CPU. One of them fails, and the balancer spreads its share evenly over the others. What percentage of its CPU does each remaining server run at? Exactly.
+    given: { servers: 5, load: 68 }
+    answer: 85
+    mistakes:
+      - id: shrank-it
+        value: 54.4
+        why: "That shares the load as if it had shrunk. The total work, 5 × 68 = 340% of one server, stays the same and now falls on 4 servers."
+      - id: unchanged
+        value: 68
+        why: "The failed server's share doesn't vanish: its customers move to the others."
+      - id: added-a-quarter
+        value: 81.6
+        why: "That adds a fifth of one server's load. The failed server's whole 68% is spread over the 4 that are left, 17% each."
+    explanation: |
+      The total work is 5 × 68 = 340% of one server. Spread over the 4 that remain, it's 340 ÷ 4 = 85% each. That's **N+1** thinking: if any one of N servers can fail, the other N − 1 must carry the peak, so size for the load at N − 1, not at N. At 85% the bank may be slow but still up; at five servers running 85% each, losing one would mean 106%, and the survivors fall over one after another.
+  - id: c
+    prompt: |
+      On a sale day a ticket site's 3 web servers each run at 60% of their CPU. One of them fails, and the balancer spreads its share evenly over the others. What percentage of its CPU does each remaining server run at? Exactly.
+    given: { servers: 3, load: 60 }
+    answer: 90
+    mistakes:
+      - id: shrank-it
+        value: 40
+        why: "That shares the load as if it had shrunk. The total work, 3 × 60 = 180% of one server, stays the same and now falls on 2 servers."
+      - id: unchanged
+        value: 60
+        why: "The failed server's share doesn't vanish: its customers move to the others."
+      - id: added-a-quarter
+        value: 80
+        why: "That adds a third of one server's load. The failed server's whole 60% is spread over the 2 that are left, 30% each."
+    explanation: |
+      The total work is 3 × 60 = 180% of one server. Spread over the 2 that remain, it's 180 ÷ 2 = 90% each. That's **N+1** thinking: if any one of N servers can fail, the other N − 1 must carry the peak, so size for the load at N − 1, not at N. At 90% the site may be slow but still up; at three servers running 90% each, losing one would mean 135%, and the survivors fall over one after another.

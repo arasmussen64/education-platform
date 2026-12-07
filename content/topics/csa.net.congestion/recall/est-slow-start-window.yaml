@@ -1,6 +1,6 @@
 id: est-slow-start-window
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A new TCP connection starts with a congestion window of 10 segments and, in slow start, doubles it every round trip. If nothing is lost, how many segments is the window after 5 round trips? Exactly.
 unit: segments
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   10 × 2⁵ = 10 × 32 = 320 segments: 20, 40, 80, 160, 320. Each acknowledged segment adds one more to the window, so a full window acknowledged doubles it. With 1,448-byte segments, 320 segments is about 463 KB in flight, reached in five round trips: a quarter of a second at a 50 ms round trip. The growth is fast, but it's counted in round trips, which is why a short transfer to a far server is slow whatever the link's speed.
 skills: [loss-based-cc]
+variants:
+  - id: b
+    prompt: |
+      A new TCP connection starts with a congestion window of 10 segments and, in slow start, doubles it every round trip. If nothing is lost, how many segments is the window after 6 round trips? Exactly.
+    given: { start: 10, rounds: 6 }
+    answer: 640
+    mistakes:
+      - id: added
+        value: 70
+        why: "That adds 10 segments a round trip. Slow start doubles the window each round trip; adding a little each time is congestion avoidance's shape, later."
+      - id: one-short
+        value: 320
+        why: "That's five doublings. After 1 round trip the window is 20, after 2 it's 40, so after 6 it has doubled 6 times."
+    explanation: |
+      10 × 2⁶ = 10 × 64 = 640 segments: 20, 40, 80, 160, 320, 640. Each acknowledged segment adds one more to the window, so a full window acknowledged doubles it. With 1,448-byte segments, 640 segments is about 927 KB in flight, reached in six round trips: three-tenths of a second at a 50 ms round trip. The growth is fast, but it's counted in round trips, which is why a short transfer to a far server is slow whatever the link's speed.
+  - id: c
+    prompt: |
+      A new TCP connection starts with a congestion window of 10 segments and, in slow start, doubles it every round trip. If nothing is lost, how many segments is the window after 4 round trips? Exactly.
+    given: { start: 10, rounds: 4 }
+    answer: 160
+    mistakes:
+      - id: added
+        value: 50
+        why: "That adds 10 segments a round trip. Slow start doubles the window each round trip; adding a little each time is congestion avoidance's shape, later."
+      - id: one-short
+        value: 80
+        why: "That's three doublings. After 1 round trip the window is 20, after 2 it's 40, so after 4 it has doubled 4 times."
+    explanation: |
+      10 × 2⁴ = 10 × 16 = 160 segments: 20, 40, 80, 160. Each acknowledged segment adds one more to the window, so a full window acknowledged doubles it. With 1,448-byte segments, 160 segments is about 232 KB in flight, reached in four round trips: a fifth of a second at a 50 ms round trip. The growth is fast, but it's counted in round trips, which is why a short transfer to a far server is slow whatever the link's speed.

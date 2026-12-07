@@ -1,6 +1,6 @@
 id: est-pfs-drop
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A tunnel's CHILD_SA is set to rekey every 60 minutes, and strongSwan gives it a hard lifetime 10% longer than its rekey time. The two ends' ESP proposals disagree about the DH group, so every rekey fails, and the first CHILD_SA carries the traffic until its hard lifetime runs out. How many minutes after the tunnel came up does the office's traffic stop? Exactly.
 unit: minutes
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   60 + 60 × 10 / 100 = 66 minutes: the tunnel works for an hour and six minutes after every restart, then stops, which is what makes a PFS mismatch so confusing. strongSwan's own defaults are these: a CHILD_SA rekeys after an hour and its `life_time` defaults to 110% of its `rekey_time`. The walkthrough's first CHILD_SA showed it: `rekeying in 3500s, expires in 3960s`.
 skills: [ipsec-building-blocks]
+variants:
+  - id: b
+    prompt: |
+      A tunnel's CHILD_SA is set to rekey every 30 minutes, and strongSwan gives it a hard lifetime 10% longer than its rekey time. The two ends' ESP proposals disagree about the DH group, so every rekey fails, and the first CHILD_SA carries the traffic until its hard lifetime runs out. How many minutes after the tunnel came up does the branch's traffic stop? Exactly.
+    given: { rekey: 30, longer: 10 }
+    answer: 33
+    mistakes:
+      - id: rekey-time
+        value: 30
+        why: "The rekey is only the first try. When it fails, the old CHILD_SA keeps working, and strongSwan tries again, until the hard lifetime ends it."
+      - id: ten-minutes
+        value: 40
+        why: "The hard lifetime is 10% longer than the rekey time, not 10 minutes longer. 10% of 30 minutes is 3."
+      - id: ike-rekey
+        value: 240
+        why: "That is the IKE_SA's rekey time, 4 hours by default. The CHILD_SA, which carries the traffic, has its own, shorter lifetime and runs out first."
+    explanation: |
+      30 + 30 × 10 / 100 = 33 minutes: the tunnel works for 33 minutes after every restart, then stops, which is what makes a PFS mismatch so confusing. The 10% is strongSwan's own default: a CHILD_SA's `life_time` defaults to 110% of its `rekey_time`, which is an hour unless it is set, as here. The walkthrough's first CHILD_SA, left at an hour, showed it: `rekeying in 3500s, expires in 3960s`.
+  - id: c
+    prompt: |
+      A tunnel's CHILD_SA is set to rekey every 90 minutes, and strongSwan gives it a hard lifetime 10% longer than its rekey time. The two ends' ESP proposals disagree about the DH group, so every rekey fails, and the first CHILD_SA carries the traffic until its hard lifetime runs out. How many minutes after the tunnel came up does the warehouse's traffic stop? Exactly.
+    given: { rekey: 90, longer: 10 }
+    answer: 99
+    mistakes:
+      - id: rekey-time
+        value: 90
+        why: "The rekey is only the first try. When it fails, the old CHILD_SA keeps working, and strongSwan tries again, until the hard lifetime ends it."
+      - id: ten-minutes
+        value: 100
+        why: "The hard lifetime is 10% longer than the rekey time, not 10 minutes longer. 10% of 90 minutes is 9."
+      - id: ike-rekey
+        value: 240
+        why: "That is the IKE_SA's rekey time, 4 hours by default. The CHILD_SA, which carries the traffic, has its own, shorter lifetime and runs out first."
+    explanation: |
+      90 + 90 × 10 / 100 = 99 minutes: the tunnel works for an hour and 39 minutes after every restart, then stops, which is what makes a PFS mismatch so confusing. The 10% is strongSwan's own default: a CHILD_SA's `life_time` defaults to 110% of its `rekey_time`, which is an hour unless it is set, as here. The walkthrough's first CHILD_SA, left at an hour, showed it: `rekeying in 3500s, expires in 3960s`.
