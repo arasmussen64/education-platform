@@ -23,7 +23,7 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **One slip in a base item, fixed.** `est-walk-the-book` said the order takes "200 of the 500 offered at $50.30". The 500 are at $50.60; the order takes all 200 that are offered at $50.30. Its explanation now says so.
 
-**Checked.** The full validator, the harness and tool tests, ruff, and in `web/` the tests and the build.
+**Checked.** The full validator (no problems), the harness and tool tests (934 passed), ruff, and in `web/` the format check and the build. The web tests were run in full three times: 2,729 of 2,730 passed each time, with a different one failing (`TodayPage.test.tsx`, `ServerNotice.test.tsx`, and the browser-Python run of `ml.hw.profiling/write-hot-spots`, a profiling exercise). Each passes on its own and none reads an estimate, so they look like timing on a busy machine; CI's run is the one that counts.
 
 **Author notes:**
 
