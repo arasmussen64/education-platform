@@ -2,6 +2,65 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 9: Python from the site itself, only where it's needed
+
+**The gap.** Three things the review found about the browser's Python (Pyodide). It came from another host, jsDelivr, a CDN (a company's network of servers that hands out files). It started downloading on every page, Sign in and the map included, also on mobile data. And a program that ran past its time limit was stopped by throwing the whole worker away (the background thread Python runs in), so after any endless loop Python loaded again from nothing.
+
+**Part A: Python starts only where there's an editor.** `web/src/python/preload.ts` holds the rule and `main.tsx` asks it about the page the app opened on and every page the learner moves to.
+
+- It starts Python, once the browser is idle, on the pages that can show a code editor: Today, a session, a topic, the placement test and the Playground. Not on Sign in, the map, the glossary, Account or a page that doesn't exist.
+- Never for a learner whose browser says they're saving data (`navigator.connection.saveData`, which Chrome and Edge have; Firefox and Safari don't, and are treated as not saving).
+- An editor that finds Python not started still starts it and says "Starting Python…": nothing depends on the early start.
+
+**Part B: the site serves Python.** Six files at `/pyodide/v314.0.7/`, none in git.
+
+| File | Bytes | From |
+| --- | --- | --- |
+| `pyodide.asm.wasm` | 9,598,218 | the `pyodide` npm package |
+| `python_stdlib.zip` | 2,545,637 | the npm package |
+| `pyodide.asm.mjs` | 1,250,344 | the npm package |
+| `pyodide-lock.json` | 119,077 | the npm package |
+| `pyodide.mjs` | 17,931 | the npm package |
+| `numpy-2.4.6-…-wasm32.whl` | 2,960,568 | downloaded at build time, sha256 checked |
+
+16,491,775 bytes in all (15.7 MiB). The built site is now 6,011 files and 31.4 MiB.
+
+- **Which packages.** Every topic that declares any declares `packages: [numpy]` (39 topics), and NumPy depends on nothing in Pyodide's lock file, so it is one file. The build reads the topics and the lock file each time, so a new package, with what it depends on, is fetched and served without anyone listing it.
+- **The download** (`web/src/tooling/pythonFiles.ts`). From jsDelivr, once, into `node_modules/pyodide/`, which is where Pyodide in Node already kept its copy for the tests; the build and the tests share it, in either order. It's checked against the sha256 in `pyodide-lock.json`: a wrong file is never kept or served and fails the build. A failed download is tried four times, waiting 1, 2 and 4 seconds. It's written under another name and renamed, so a stopped build can't leave half a file.
+- **The plugin** (`pythonFiles` in `vite.config.ts`) hands the six files to the build, and on the dev server answers the same addresses from `node_modules` (only those six: anything else under the address is a 404). The tests, and `npm run time:content`, run the npm package in Node as before and don't come through it.
+- **The worker** builds the address from its own origin and loads `pyodide.mjs` from there. Pyodide looks for packages beside its lock file, so they come from the same folder with no setting.
+- **The security policy** (`web/public/_headers`): `script-src` is now `'self' 'wasm-unsafe-eval'` and `connect-src` is the site and Supabase. jsDelivr is gone from both. `headers.test.ts` holds the policy to exactly that, and still fails if a file in `src/python` names an outside host the policy doesn't allow.
+- **Caching.** The version is in the address, so a `/pyodide/*` rule sends `Cache-Control: public, max-age=31536000, immutable`: a browser keeps the files for a year without asking again, and a new Pyodide gets a new address.
+- **Cloudflare's limits,** read today from [its limits page](https://developers.cloudflare.com/workers/platform/limits/): 25 MiB a file and 20,000 files a version on the free plan. The largest file here is 9.2 MiB.
+- [ADR-0023](decisions/0023-packages-in-both-runtimes.md) had set aside hosting the packages ("not now"); an amendment, Proposed, records the change and why.
+
+**Part C: stopping a program without reloading Python. Built, and left switched off.**
+
+_How it works._ Pyodide can be interrupted through a byte of memory the page and the worker share (`setInterruptBuffer`): the page writes 2, the number of the interrupt signal, and Python raises `KeyboardInterrupt`, as Ctrl+C does in a terminal. The runner now does this at the time limit, waits up to a second for the worker to answer, and tells the caller `{ kind: 'timeout' }`, exactly what a time-out has always been; the worker stays and takes the next Run at once. If Python doesn't answer (a program that catches the interrupt, or one long step that never looks for it), the worker is replaced as before. A package's download that takes too long always replaces the worker: there's no Python running to interrupt. The harness needed no change: its handlers catch `Exception`, which `KeyboardInterrupt` isn't, and its `finally` blocks put `print` and `input` back.
+
+_Why it's off._ Shared memory (a `SharedArrayBuffer`) exists only on a page the browser calls cross-origin isolated, which a site asks for with two headers: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`. What they'd do here, from the documentation as it stands today:
+
+- **Pictures in readings: fine, with `credentialless`.** Under `require-corp` every picture from another site must opt in with a header, and most don't. Under `credentialless` they load without that, with no cookies sent ([MDN, Cross-Origin-Embedder-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy)). MDN's compatibility data has `credentialless` in Chrome 96 and Firefox 119 on the desktop, and not in Firefox for Android or any Safari. A browser that doesn't know the value doesn't isolate the page, so pictures work there too and the runner takes the old path.
+- **Lesson videos: blocked in Firefox.** Under either value, an embedded page from another site must send its own embedder policy, or the browser won't load it ("Iframes without those headers will not be loaded by the browser", [Chrome's post on iframe credentialless](https://developer.chrome.com/blog/iframe-credentialless)). YouTube's no-cookie player sends `Cross-Origin-Resource-Policy: cross-origin` but its embedder policy only as `-Report-Only`, which doesn't count (read from its response headers today). The way round is the `credentialless` attribute on the `<iframe>`, which Chrome has had since 110 and neither Firefox nor Safari has (MDN's compatibility data marks it experimental; [the attribute on MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)). So in desktop Firefox, which honours the header but not the attribute, every lesson video would be blocked. In Chrome the player would load with no cookies and storage that's thrown away with the page; whether it plays that way wasn't tested.
+- **Sign-in: not broken, by the rules.** `same-origin` puts the tab in a new group of windows when it goes to GitHub and again when it comes back ([MDN, Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy)). What that cuts is the link between a window and the one that opened it, which matters to sign-in in a popup. This site signs in by sending the whole tab away and back, and keeps what it needs across the trip in the browser's storage, which a new group doesn't clear. Reasoned from the documentation, not tried.
+
+A lesson without its video costs more learning than a few seconds after an endless loop, so the headers are not sent. `headers.test.ts` says so, so turning them on has to be a decision. The runner checks `crossOriginIsolated` itself, so if they're ever sent it starts interrupting with no other change.
+
+**Tests.** 8 in `preload.test.ts` (which pages; data saving; once only; waits for the idle moment; every page in `routes.tsx` is on one list or the other). 12 in `pythonFiles.test.ts` (the runtime's files exist and are under Cloudflare's limit; they're everything `pyodide.mjs` asks for by name; a package's dependencies; the real lock file and topics give a few files; a download kept, reused, replaced when damaged, retried, and refused on a wrong checksum, with a made-up network). 9 new in `runner.test.ts` with the fake worker (asked to stop and kept; the next Run on the same worker; a late result is still a time-out; no answer replaces the worker; Check and Step through; a package's download; a crash while waiting). 4 in `session.pyodide.test.ts` in real Pyodide: a Run, a Run that catches every `Exception`, a Check and a Step through are each stopped by the interrupt, and the next one runs clean. `headers.test.ts` has 3 more. By hand, on a dev server of my own on another port, in Chrome: the Playground's Run started Python from `/pyodide/v314.0.7/` and ran the program, and all six files came back with the right types.
+
+**Author notes:**
+
+- _Today is on the list of pages that start Python._ Its reviews and the mistakes that come back can show an editor, and it's where a session begins. That means a signed-out visitor to the front page still starts the download. Leaving Today out would have made the first review of code wait instead.
+- _Download at build time, not commit, not stay on the CDN._ The amendment has the reasons. The build now needs jsDelivr to be reachable; a learner no longer does.
+- _CI's workflow file is unchanged._ The Test step runs before Build, and the Pyodide tests fetch NumPy into the same folder, so the build finds it there. Keeping the file between runs would need a change to the workflow, which wasn't needed.
+- _The source map isn't served._ `pyodide.mjs` names `pyodide.mjs.map`, which only a browser's developer tools ask for.
+- _One second to answer an interrupt._ A loop answers in thousandths of a second; a second covers a slow machine. It's `INTERRUPT_GRACE_MS`.
+- _A stopped program's answer is thrown away,_ even a real result that arrived a moment after the limit: over the limit is over the limit, as it was when the worker was replaced.
+- _No browser other than Chrome was run,_ and the built site with its real headers wasn't opened in any: the dev server has no security policy, and a built app talks to the live database, which a check must not. The pull request's preview is where that's seen.
+- _An old page asking for an old version's files_ after a Pyodide bump would get the app's page back in their place (the site answers unknown addresses that way) and Python wouldn't start until the page is reloaded. The same was true of any old page after a deploy; the year-long caching makes it no worse for files a browser already has.
+
+**Next:** the coordinator checks the preview in a browser (Python starts from the site; nothing asks jsDelivr; the policy blocks nothing; NumPy loads on an ML topic). If Firefox ships the `credentialless` attribute for iframes, look at Part C's headers again.
+
 ## 2026-12-06, item 4: proofs that give less away (Python, finance, ML Module 3)
 
 Item 4 of [the top-tier plan](plans/top-tier/README.md). A topic is Learned after three proofs, and the first is a build "from a blank editor" (ADR-0002). The review found builds whose prompt or test descriptions gave the answer away, so that the proof was typing out the spec. This pull request covers the builds of three places: Python Foundations, Finance and Markets, and the ML track's Module 3. Content only; no code in the app changed.

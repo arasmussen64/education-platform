@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PYODIDE_INDEX_URL } from './python/constants.ts'
+import { PYODIDE_PATH, PYODIDE_VERSION } from './python/constants.ts'
 
 /**
  * public/_headers lists where the page may load things from (its
@@ -44,13 +44,49 @@ describe('the security headers', () => {
     expect(sources('connect-src')).toContain(`wss://${supabaseHost}`)
   })
 
-  it('let Python load from its CDN: the script, and its packages', () => {
-    const cdn = new URL(PYODIDE_INDEX_URL).origin
-    expect(sources('script-src')).toContain(cdn)
-    expect(sources('connect-src')).toContain(cdn)
-    // Python is WebAssembly, which needs this to start.
-    expect(sources('script-src')).toContain("'wasm-unsafe-eval'")
+  it('let Python load from this site, and from nowhere else', () => {
+    // An address on this site: it starts with one slash and names no host.
+    expect(PYODIDE_PATH).toMatch(/^\/[^/]/)
+    // Python is WebAssembly, which needs 'wasm-unsafe-eval' to start.
+    expect(sources('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"])
+    expect(sources('connect-src')).toContain("'self'")
     expect(sources('worker-src')).toContain("'self'")
+  })
+
+  it('know every outside address the code that runs Python names', () => {
+    // Today that code names none (the test above holds the policy to that).
+    // If a file in src/python ever names another host again, even in a
+    // comment, this fails until the policy allows that host, for scripts
+    // and for requests: the live site is the only place it would show.
+    const folder = new URL('./python/', import.meta.url)
+    const hosts = new Set<string>()
+    for (const name of readdirSync(folder)) {
+      if (!name.endsWith('.ts') || name.includes('.test.')) continue
+      const code = readFileSync(new URL(name, folder), 'utf8')
+      for (const [address] of code.matchAll(/https?:\/\/[\w.-]+/g)) {
+        hosts.add(address)
+      }
+    }
+    for (const host of hosts) {
+      expect(sources('script-src')).toContain(host)
+      expect(sources('connect-src')).toContain(host)
+    }
+  })
+
+  it("let the browser keep Python's files, whose address has the version", () => {
+    expect(PYODIDE_PATH).toBe(`/pyodide/v${PYODIDE_VERSION}/`)
+    // The rule covers the folder the files are served from.
+    expect(headers).toMatch(
+      /^\/pyodide\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m,
+    )
+  })
+
+  it("don't ask for cross-origin isolation, which would block the videos", () => {
+    // In Firefox, a page with these two headers can't show YouTube's player
+    // (docs/devlog.md, 2026-12-06, item 9). Turning them on is a decision,
+    // so it has to change this test too.
+    expect(headers).not.toMatch(/^\s+Cross-Origin-Embedder-Policy:/m)
+    expect(headers).not.toMatch(/^\s+Cross-Origin-Opener-Policy:/m)
   })
 
   it("let YouTube's no-cookie player show a lesson's video", () => {
