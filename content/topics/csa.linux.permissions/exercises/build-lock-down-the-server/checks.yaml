@@ -3,17 +3,17 @@
 # for real over SSH.
 checks:
   - id: api-key
-    description: "The API key belongs to shop, mode 600."
+    description: "The API key belongs to shop, and only shop can read or write it."
     command: stat -c '%U %a' /srv/shop/secrets/api-key
     expect:
       equals: "shop 600"
   - id: secrets-folder
-    description: "The secrets folder belongs to shop, mode 700."
+    description: "The secrets folder belongs to shop, and shop alone can list it, enter it and change what's in it."
     command: stat -c '%U %a' /srv/shop/secrets
     expect:
       equals: "shop 700"
   - id: deploy-script
-    description: "deploy.sh belongs to shop:deploy with mode 750."
+    description: "deploy.sh belongs to shop and the deploy group: shop can do everything with it, the group can read and run it, and others nothing."
     command: stat -c '%U:%G %a' /srv/shop/deploy.sh
     expect:
       equals: "shop:deploy 750"
@@ -30,7 +30,7 @@ checks:
       contains: "/usr/bin/systemctl restart shop-api"
       not_contains: "NOPASSWD: ALL"
   - id: ssh-files
-    description: "Ben's ~/.ssh is his, mode 700, and his authorized_keys mode 600."
+    description: "Ben's ~/.ssh and the authorized_keys in it are his and closed to everyone else: the folder his alone to list, enter and change, the file his alone to read and write."
     command: stat -c '%U %a' /home/ben/.ssh /home/ben/.ssh/authorized_keys | tr '\n' ' '
     expect:
       equals: "ben 700 ben 600"

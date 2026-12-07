@@ -2,7 +2,7 @@
 # still running, the API is weighted and uncapped, and the report file says so.
 checks:
   - id: report-capped
-    description: "shop-report has a quota of a quarter of a CPU (250ms per second; cpu.max 25000 100000)."
+    description: "shop-report is capped at a quarter of one CPU, in systemd's settings and in its cgroup."
     command: echo "$(systemctl show shop-report -p CPUQuotaPerSecUSec --value) $(cat /sys/fs/cgroup/system.slice/shop-report.service/cpu.max)"
     expect:
       equals: "250ms 25000 100000"
@@ -27,7 +27,7 @@ checks:
     expect:
       equals: active
   - id: api-weighted
-    description: "shop-api's cgroup has cpu.weight 300."
+    description: "shop-api's cgroup has three times the default CPU weight."
     command: cat /sys/fs/cgroup/system.slice/shop-api.service/cpu.weight
     expect:
       equals: "300"
@@ -37,7 +37,7 @@ checks:
     expect:
       equals: infinity
   - id: report-file
-    description: "~/report/cpu.txt holds the report's cpu.max line and the API's cpu.weight line."
+    description: "~/report/cpu.txt holds the report's limit and the API's weight, each as its cgroup file prints it."
     command: grep -c -x -e '25000 100000' -e '300' /home/learner/report/cpu.txt
     expect:
       equals: "2"

@@ -7,7 +7,7 @@ checks:
     expect:
       equals: "1.1 6.8.0-2"
   - id: report-kept-back
-    description: "shop-report is still 2.0, and held so an upgrade won't take it."
+    description: "shop-report is still 2.0, and apt has been told to keep it there, so a later upgrade won't take it."
     command: echo "$(dpkg-query -W -f='${Version}' shop-report) $(apt-mark showhold | tr '\n' ' ')"
     expect:
       equals: "2.0 shop-report"
@@ -25,7 +25,7 @@ checks:
     expect:
       equals: "1 1"
   - id: reboot-file
-    description: "~/report/reboot.txt says yes, because the kernel package was upgraded."
+    description: "~/report/reboot.txt gives the right answer for this server, once it is patched."
     command: cat /home/learner/report/reboot.txt
     expect:
       equals: "yes"
