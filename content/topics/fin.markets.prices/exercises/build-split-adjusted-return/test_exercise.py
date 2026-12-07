@@ -36,7 +36,7 @@ def test_leaves_the_closes_alone():
 
 
 def test_total_return():
-    """total_return is the last price over the first, minus 1."""
+    """total_return gives the return from the first price to the last, as a decimal."""
     total_return = function("total_return")
     assert abs(total_return([30.0, 31.0, 31.5, 33.0]) - 0.1) < 1e-9
     assert abs(total_return([50.0, 40.0]) - (-0.2)) < 1e-9

@@ -9,7 +9,17 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, normalizePath, type Plugin } from 'vite'
 import { parse as parseYaml } from 'yaml'
 import { readGlossary } from './src/tooling/glossaryFiles.ts'
+import { PYODIDE_PATH } from './src/python/constants.ts'
 import { limiter } from './src/tooling/limiter.ts'
+import {
+  contentTypeOf,
+  declaredPackages,
+  type Lockfile,
+  type PackageFile,
+  packageFileBytes,
+  packageFiles,
+  RUNTIME_FILES,
+} from './src/tooling/pythonFiles.ts'
 import {
   type GlossaryTerm,
   remarkGlossary,
@@ -216,6 +226,88 @@ function glossaryLoader(): () => Promise<GlossaryTerm[]> {
   }
 }
 
+// The browser's Python (Pyodide), served by the site itself at PYODIDE_PATH
+// and not by another host: no outside address in the security policy
+// (public/_headers), and Python still starts when that host is down. The
+// files are about 16 MB and none is in git: the runtime is read out of the
+// `pyodide` npm package, and each package a topic declares (ADR-0023) is
+// downloaded once and checked against its checksum (src/tooling/
+// pythonFiles.ts has the details).
+//
+// The build copies six files into dist/. The dev server answers the same
+// addresses from node_modules. The tests don't come through here: they run
+// the npm package in Node directly.
+function pythonFiles(): Plugin {
+  const pyodideFolder = fileURLToPath(
+    new URL('./node_modules/pyodide/', import.meta.url),
+  )
+  const topicsFolder = fileURLToPath(
+    new URL('../content/topics/', import.meta.url),
+  )
+  // The package files to serve, worked out once: it reads every topic.yaml.
+  let listing: Promise<PackageFile[]> | null = null
+  const listPackageFiles = () =>
+    (listing ??= (async () => {
+      const lock = JSON.parse(
+        await readFile(join(pyodideFolder, 'pyodide-lock.json'), 'utf-8'),
+      ) as Lockfile
+      return packageFiles(lock, await declaredPackages(topicsFolder))
+    })())
+
+  return {
+    name: 'python-files',
+    async generateBundle() {
+      for (const fileName of RUNTIME_FILES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: PYODIDE_PATH.slice(1) + fileName,
+          source: await readFile(join(pyodideFolder, fileName)),
+        })
+      }
+      for (const file of await listPackageFiles()) {
+        this.emitFile({
+          type: 'asset',
+          fileName: PYODIDE_PATH.slice(1) + file.fileName,
+          source: await packageFileBytes(pyodideFolder, file),
+        })
+      }
+    },
+    configureServer(server) {
+      // Added here, it runs before the dev server's own handlers, which
+      // would answer an address they don't know with the app's page.
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? '').split('?')[0]
+        if (!path.startsWith(PYODIDE_PATH)) {
+          next()
+          return
+        }
+        const fileName = path.slice(PYODIDE_PATH.length)
+        const send = (bytes: Uint8Array) => {
+          response.setHeader('Content-Type', contentTypeOf(fileName))
+          response.end(bytes)
+        }
+        const serve = async () => {
+          // Only the files the build would copy: nothing else in the folder.
+          if (RUNTIME_FILES.includes(fileName)) {
+            send(await readFile(join(pyodideFolder, fileName)))
+            return
+          }
+          const file = (await listPackageFiles()).find(
+            (candidate) => candidate.fileName === fileName,
+          )
+          if (file) {
+            send(await packageFileBytes(pyodideFolder, file))
+            return
+          }
+          response.statusCode = 404
+          response.end('Not one of the Python files the site serves.')
+        }
+        serve().catch(next)
+      })
+    },
+  }
+}
+
 // The git commit being built. It's saved with every learner event, so each
 // answer can be matched to the exact content it was given (ADR-0008).
 function gitCommit(): string {
@@ -262,6 +354,7 @@ export default defineConfig({
     contentYaml(),
     rawFilesAFewAtATime(),
     skillIndex(),
+    pythonFiles(),
     watchOutsideFolders(),
     appTitle(),
   ],

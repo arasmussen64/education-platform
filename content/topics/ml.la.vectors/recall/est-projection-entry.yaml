@@ -1,0 +1,26 @@
+id: est-projection-entry
+type: estimate
+rev: 1
+prompt: |
+  Project `v = [2, 4]` onto the line through `w = [3, 1]`. What is the first entry of the projection? Exactly.
+unit: "(the first entry)"
+answer: 3
+tolerance: { absolute: 0 }
+given: { v1: 2, v2: 4, w1: 3, w2: 1 }
+working: (v1 * w1 + v2 * w2) / (w1 * w1 + w2 * w2) * w1
+mistakes:
+  - id: no-division
+    value: 30
+    working: (v1 * w1 + v2 * w2) * w1
+    why: "That multiplies `w` by the dot product alone, which is right only when `w` has length 1. Divide by `w @ w` first: here that's 10."
+  - id: divided-by-v
+    value: 1
+    working: (v1 * w1 + v2 * w2) / (v1 * v1 + v2 * v2) * v1
+    why: "That's the projection of `w` onto `v`. Projecting onto `w` divides by `w @ w` and multiplies `w`."
+  - id: dot-product
+    value: 10
+    working: v1 * w1 + v2 * w2
+    why: "That's the dot product `v @ w`, a single number. The projection is a vector along `w`: divide by `w @ w` and multiply `w` by the result."
+explanation: |
+  The projection of `v` onto the line through `w` is `(v @ w) / (w @ w) * w`. Here `v @ w` is 2 × 3 + 4 × 1 = 10 and `w @ w` is 3 × 3 + 1 × 1 = 10, so the projection is 10 / 10 = 1 times `w`: `[3, 1]`, and its first entry is 3. What's left of `v`, `[-1, 3]`, is perpendicular to `w`.
+skills: [projection]

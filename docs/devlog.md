@@ -40,6 +40,114 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **Next:** the `partsDone` fix above; then the plan's next open item.
 
+## 2026-12-06, item 9: Python from the site itself, only where it's needed
+
+**The gap.** Three things the review found about the browser's Python (Pyodide). It came from another host, jsDelivr, a CDN (a company's network of servers that hands out files). It started downloading on every page, Sign in and the map included, also on mobile data. And a program that ran past its time limit was stopped by throwing the whole worker away (the background thread Python runs in), so after any endless loop Python loaded again from nothing.
+
+**Part A: Python starts only where there's an editor.** `web/src/python/preload.ts` holds the rule and `main.tsx` asks it about the page the app opened on and every page the learner moves to.
+
+- It starts Python, once the browser is idle, on the pages that can show a code editor: Today, a session, a topic, the placement test and the Playground. Not on Sign in, the map, the glossary, Account or a page that doesn't exist.
+- Never for a learner whose browser says they're saving data (`navigator.connection.saveData`, which Chrome and Edge have; Firefox and Safari don't, and are treated as not saving).
+- An editor that finds Python not started still starts it and says "Starting Python…": nothing depends on the early start.
+
+**Part B: the site serves Python.** Six files at `/pyodide/v314.0.7/`, none in git.
+
+| File | Bytes | From |
+| --- | --- | --- |
+| `pyodide.asm.wasm` | 9,598,218 | the `pyodide` npm package |
+| `python_stdlib.zip` | 2,545,637 | the npm package |
+| `pyodide.asm.mjs` | 1,250,344 | the npm package |
+| `pyodide-lock.json` | 119,077 | the npm package |
+| `pyodide.mjs` | 17,931 | the npm package |
+| `numpy-2.4.6-…-wasm32.whl` | 2,960,568 | downloaded at build time, sha256 checked |
+
+16,491,775 bytes in all (15.7 MiB). The built site is now 6,011 files and 31.4 MiB.
+
+- **Which packages.** Every topic that declares any declares `packages: [numpy]` (39 topics), and NumPy depends on nothing in Pyodide's lock file, so it is one file. The build reads the topics and the lock file each time, so a new package, with what it depends on, is fetched and served without anyone listing it.
+- **The download** (`web/src/tooling/pythonFiles.ts`). From jsDelivr, once, into `node_modules/pyodide/`, which is where Pyodide in Node already kept its copy for the tests; the build and the tests share it, in either order. It's checked against the sha256 in `pyodide-lock.json`: a wrong file is never kept or served and fails the build. A failed download is tried four times, waiting 1, 2 and 4 seconds. It's written under another name and renamed, so a stopped build can't leave half a file.
+- **The plugin** (`pythonFiles` in `vite.config.ts`) hands the six files to the build, and on the dev server answers the same addresses from `node_modules` (only those six: anything else under the address is a 404). The tests, and `npm run time:content`, run the npm package in Node as before and don't come through it.
+- **The worker** builds the address from its own origin and loads `pyodide.mjs` from there. Pyodide looks for packages beside its lock file, so they come from the same folder with no setting.
+- **The security policy** (`web/public/_headers`): `script-src` is now `'self' 'wasm-unsafe-eval'` and `connect-src` is the site and Supabase. jsDelivr is gone from both. `headers.test.ts` holds the policy to exactly that, and still fails if a file in `src/python` names an outside host the policy doesn't allow.
+- **Caching.** The version is in the address, so a `/pyodide/*` rule sends `Cache-Control: public, max-age=31536000, immutable`: a browser keeps the files for a year without asking again, and a new Pyodide gets a new address.
+- **Cloudflare's limits,** read today from [its limits page](https://developers.cloudflare.com/workers/platform/limits/): 25 MiB a file and 20,000 files a version on the free plan. The largest file here is 9.2 MiB.
+- [ADR-0023](decisions/0023-packages-in-both-runtimes.md) had set aside hosting the packages ("not now"); an amendment, Proposed, records the change and why.
+
+**Part C: stopping a program without reloading Python. Built, and left switched off.**
+
+_How it works._ Pyodide can be interrupted through a byte of memory the page and the worker share (`setInterruptBuffer`): the page writes 2, the number of the interrupt signal, and Python raises `KeyboardInterrupt`, as Ctrl+C does in a terminal. The runner now does this at the time limit, waits up to a second for the worker to answer, and tells the caller `{ kind: 'timeout' }`, exactly what a time-out has always been; the worker stays and takes the next Run at once. If Python doesn't answer (a program that catches the interrupt, or one long step that never looks for it), the worker is replaced as before. A package's download that takes too long always replaces the worker: there's no Python running to interrupt. The harness needed no change: its handlers catch `Exception`, which `KeyboardInterrupt` isn't, and its `finally` blocks put `print` and `input` back.
+
+_Why it's off._ Shared memory (a `SharedArrayBuffer`) exists only on a page the browser calls cross-origin isolated, which a site asks for with two headers: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`. What they'd do here, from the documentation as it stands today:
+
+- **Pictures in readings: fine, with `credentialless`.** Under `require-corp` every picture from another site must opt in with a header, and most don't. Under `credentialless` they load without that, with no cookies sent ([MDN, Cross-Origin-Embedder-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy)). MDN's compatibility data has `credentialless` in Chrome 96 and Firefox 119 on the desktop, and not in Firefox for Android or any Safari. A browser that doesn't know the value doesn't isolate the page, so pictures work there too and the runner takes the old path.
+- **Lesson videos: blocked in Firefox.** Under either value, an embedded page from another site must send its own embedder policy, or the browser won't load it ("Iframes without those headers will not be loaded by the browser", [Chrome's post on iframe credentialless](https://developer.chrome.com/blog/iframe-credentialless)). YouTube's no-cookie player sends `Cross-Origin-Resource-Policy: cross-origin` but its embedder policy only as `-Report-Only`, which doesn't count (read from its response headers today). The way round is the `credentialless` attribute on the `<iframe>`, which Chrome has had since 110 and neither Firefox nor Safari has (MDN's compatibility data marks it experimental; [the attribute on MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)). So in desktop Firefox, which honours the header but not the attribute, every lesson video would be blocked. In Chrome the player would load with no cookies and storage that's thrown away with the page; whether it plays that way wasn't tested.
+- **Sign-in: not broken, by the rules.** `same-origin` puts the tab in a new group of windows when it goes to GitHub and again when it comes back ([MDN, Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy)). What that cuts is the link between a window and the one that opened it, which matters to sign-in in a popup. This site signs in by sending the whole tab away and back, and keeps what it needs across the trip in the browser's storage, which a new group doesn't clear. Reasoned from the documentation, not tried.
+
+A lesson without its video costs more learning than a few seconds after an endless loop, so the headers are not sent. `headers.test.ts` says so, so turning them on has to be a decision. The runner checks `crossOriginIsolated` itself, so if they're ever sent it starts interrupting with no other change.
+
+**Tests.** 8 in `preload.test.ts` (which pages; data saving; once only; waits for the idle moment; every page in `routes.tsx` is on one list or the other). 12 in `pythonFiles.test.ts` (the runtime's files exist and are under Cloudflare's limit; they're everything `pyodide.mjs` asks for by name; a package's dependencies; the real lock file and topics give a few files; a download kept, reused, replaced when damaged, retried, and refused on a wrong checksum, with a made-up network). 9 new in `runner.test.ts` with the fake worker (asked to stop and kept; the next Run on the same worker; a late result is still a time-out; no answer replaces the worker; Check and Step through; a package's download; a crash while waiting). 4 in `session.pyodide.test.ts` in real Pyodide: a Run, a Run that catches every `Exception`, a Check and a Step through are each stopped by the interrupt, and the next one runs clean. `headers.test.ts` has 3 more. By hand, on a dev server of my own on another port, in Chrome: the Playground's Run started Python from `/pyodide/v314.0.7/` and ran the program, and all six files came back with the right types.
+
+**Author notes:**
+
+- _Today is on the list of pages that start Python._ Its reviews and the mistakes that come back can show an editor, and it's where a session begins. That means a signed-out visitor to the front page still starts the download. Leaving Today out would have made the first review of code wait instead.
+- _Download at build time, not commit, not stay on the CDN._ The amendment has the reasons. The build now needs jsDelivr to be reachable; a learner no longer does.
+- _CI's workflow file is unchanged._ The Test step runs before Build, and the Pyodide tests fetch NumPy into the same folder, so the build finds it there. Keeping the file between runs would need a change to the workflow, which wasn't needed.
+- _The source map isn't served._ `pyodide.mjs` names `pyodide.mjs.map`, which only a browser's developer tools ask for.
+- _One second to answer an interrupt._ A loop answers in thousandths of a second; a second covers a slow machine. It's `INTERRUPT_GRACE_MS`.
+- _A stopped program's answer is thrown away,_ even a real result that arrived a moment after the limit: over the limit is over the limit, as it was when the worker was replaced.
+- _No browser other than Chrome was run,_ and the built site with its real headers wasn't opened in any: the dev server has no security policy, and a built app talks to the live database, which a check must not. The pull request's preview is where that's seen.
+- _An old page asking for an old version's files_ after a Pyodide bump would get the app's page back in their place (the site answers unknown addresses that way) and Python wouldn't start until the page is reloaded. The same was true of any old page after a deploy; the year-long caching makes it no worse for files a browser already has.
+
+**Next:** the coordinator checks the preview in a browser (Python starts from the site; nothing asks jsDelivr; the policy blocks nothing; NumPy loads on an ML topic). If Firefox ships the `credentialless` attribute for iframes, look at Part C's headers again.
+
+## 2026-12-06, item 4: proofs that give less away (Python, finance, ML Module 3)
+
+Item 4 of [the top-tier plan](plans/top-tier/README.md). A topic is Learned after three proofs, and the first is a build "from a blank editor" (ADR-0002). The review found builds whose prompt or test descriptions gave the answer away, so that the proof was typing out the spec. This pull request covers the builds of three places: Python Foundations, Finance and Markets, and the ML track's Module 3. Content only; no code in the app changed.
+
+**What a learner sees, and when.** A build shows its prompt, and nothing about its tests until the first press of Check. Then each test shows the first line of its docstring (the sentence in triple quotes under `def test_…`) with a tick or a cross; a build hides the failure message (`stages.ts`, `hiddenTests`; `CodeRunner.tsx`, `TestRow`; the sentence comes from `harness/testrunner.py`). Check can be pressed on an empty editor, so the descriptions are free to read before any work is done. They have to be written as if they were part of the prompt.
+
+**The audit.** Every build of every ready topic in the three places, the fresh versions of checkpoint builds included: 72 builds. Each was put in one or more classes: (a) the prompt states a formula or the steps that the lesson teaches and the build is meant to prove; (b) a test description names the edge case that is the insight; (c) the build is a practice item again with new names; (d) fine.
+
+| Track                    | Builds | (a) | (b) | (c) | (d) | Changed |
+| ------------------------ | ------ | --- | --- | --- | --- | ------- |
+| Python Foundations       | 48     | 4   | 6   | 3   | 36  | 10      |
+| Finance and Markets      | 14     | 6   | 7   | 0   | 6   | 8       |
+| ML Module 3              | 10     | 10  | 4   | 0   | 0   | 10      |
+
+Ten builds are in both (a) and (b), which is why a row adds up to more than its builds. 28 builds changed; two of the three in (c) were left (below). No build in scope has hints, so there was nothing there to hand a formula back.
+
+**What changed, with three examples.**
+
+- _A formula out of a prompt_ (`ml.la.vectors`, `build-projection`). Before: "write `project(v, onto)`, the projection of `v` onto the line through `onto`: `(v @ onto) / (onto @ onto) * onto`, the shadow of `v` on that line." After: "write `project(v, onto)`, the projection of `v` onto the line through `onto`: the shadow of `v` on that line." The example output, and the sentence saying it must work whatever the length of `onto`, stay.
+- _A test description_ (`py.m3.checkpoint`, `build-text-stats`). Before: "The last word counts too, even though no space follows it: far, here." After: "Counts the words and finds the longest in two more sentences: we go far, and to be or not to be here." The test is the same test; the learner can still type those sentences in and see what their program does. The checkpoint's objective that said "handle the last word, which has no space after it" now says "for every word in the line", because objectives are on the page too.
+- _A build in another story_ (`py.variables`, `build-swap-and-print`). The topic's fill-in, its review exercise, its debug and its build were all "swap two names and print them". The build is now the end of a turn in a game: `playing` and `waiting` change places and `turns` goes up by 1, which also asks for the running-total idea the topic's Parsons puzzle teaches. A third known-wrong solution sets `turns = 1` instead of adding 1; the check that reruns the program with other starting values catches it.
+
+The rest, by track:
+
+- _Python._ "(catch the `ValueError`)" is gone from Exceptions; Modules names the `statistics` and `random` modules, not `statistics.mean` and `random.choice`; From spec to program no longer says "`math.ceil` helps" or lists the boundaries to test ("think about 60 and 61 minutes, 0 minutes, and the daily maximum"), since finding the boundaries is that topic; Checkpoint 3's number version lost "Build each number up from its digits as text, then turn it into a number with `int()` when it ends". Descriptions reworded in Accumulator patterns ("the largest isn't always the last"), Booleans ("because 30 is not above 30"), Tracing code ("50 counts as at least 50, so it gets the bonus") and all three versions of Checkpoint 3.
+- _Finance._ Checkpoint 1's three builds lost the payment formula, "the balance owed times the monthly rate", the simple-return and annualized-return formulas and the recipe for the sample standard deviation; they keep what each function returns, "sample", and that the report annualizes monthly (or weekly) returns. Bonds lost the discounting formula; Prices lost "every close before `split_day` divided by `ratio`" and "the last price divided by the first, minus 1"; Trading names price-time priority where it spelled the rule out, and no longer lists the edge cases the checks try; Risk no longer warns that "the highest price of all isn't always where the worst fall starts", in the prompt or in a description.
+- _ML Module 3._ All ten. Besides projection: the steady-state recipe in Eigenvalues (the two tools no practice item uses, `np.abs` and `.argmin()`, stay as a note), the residual and R² formulas in Least squares, the composition identity in Matrices as maps, "one expression with `mean`, `std`, an axis and broadcasting" in NumPy arrays, the reconstruct formula and the four-step recipe in PCA, the system's rows and `solve` and `matrix_rank` in Systems, and the normal equations and the PCA recipe in all three versions of the checkpoint.
+
+**Four new quick questions,** so that a formula is produced in practice before its proof asks for it. Each topic taught the formula in its recap, but practice only had the learner recognise it, or a review asked it after the proof: `est-projection-entry` (Vectors), `typed-steady-eigenvalue` (Eigenvalues: which eigenvalue goes with the settled split), `est-r-squared` (Least squares) and `est-rebuild-a-sample` (PCA). Each is the last or near-last item in its topic's practice, and each topic's time went up by two minutes. Finance needed none: every formula taken out has estimate items in the topic that teaches it.
+
+**The rule is written down** in [content/README.md](../content/README.md), step 4 of "Writing a topic": what a build's prompt gives, what it leaves out, and how to write a test description.
+
+**Tests.** The full `validate_content.py` passes: every reference solution passes its tests and every known-wrong solution still fails, so no test changed what it accepts. Only docstrings changed in test files, apart from the Variables build, whose two tests were rewritten for the new story (the same two checks: the printed output, and a rerun with other starting values). `pytest`, `ruff` and the web checks pass. Every changed exercise's `rev` went up by one; no id changed.
+
+**Author notes:**
+
+- _A description names the input, not the reason._ A build hides failure messages, so a description is all a learner has to go on. Each reworded one says what was tried ("a temperature of exactly 30", "[100, 90, 95, 60, 100, 130, 91]") so the learner can run that input themselves, and stops there.
+- _What stayed in a prompt as a spec._ Things no lesson before the proof teaches: comparing characters with `"0" <= ch <= "9"` (Checkpoint 4), `np.abs` and `.argmin()` (Eigenvalues, added on purpose in #207), `round(x, 2)` in Return values (the Arithmetic recap mentions it and no item practises it), the kilometre-to-mile factor, the leap-year rule. Also every sentence that fixes a convention the tests depend on: "sample" standard deviation, `std()`, "keep the first on a tie", the `1e-12` tolerance for a zero determinant.
+- _The terms of R² stay, the formula goes._ The Least squares recap gives `R² = 1 - SS_res / SS_tot` without saying what the two sums are, so the build still defines them and leaves the learner to put them together. The new estimate item's explanation defines them too.
+- _Input ranges weren't treated as giveaways._ "The items may all be negative" (Lists), "whatever the length of `onto`" (Vectors) and "up to and including 1 kg" (if, elif, else) each point at a classic mistake, but they say which inputs the function must handle, and a spec that hid that would be unfair.
+- _A description that repeats the prompt was left alone,_ for example "the number itself counts when it's even" in for and range, where the prompt says the same and shows it.
+- _Trading's rule became its name._ The prompt now asks for the order "an exchange matches a buyer with first (price-time priority)". That is the lesson's own term, and the rule behind it is practised by a Parsons puzzle and a predict item. The contract on the list (a used-up order is removed, a partly used one keeps its place) stays: it says what the function does to its argument.
+- _Two near-copies left._ `py.while-loops`' build is the worked example's countdown with `input()` and another last line, and `py.reading-errors`' build is its worked example with another sentence. Both are first-week topics whose builds are meant to be small; a new story for each means new tests and wrong solutions, and wasn't cheap enough to do here.
+- _Checkpoint steps weren't touched._ A stuck learner's steps (ADR-0012) are the build in parts with hints, and repeat its wording on purpose.
+- _The NumPy arrays recap still shows the build's line_ (`(x - x.mean(axis=0)) / x.std(axis=0)`, "this topic's build"). The lesson is where a formula belongs, and the proof is from a blank editor, but the lesson can be open in another tab. Hiding the lesson during a proof is a product question, not a wording one.
+- _Hiding test descriptions until the first real attempt_ was considered and not built: a small change in `CodeRunner.tsx` could hold a build's descriptions back until a Check with some code in the editor. It doesn't replace the rewording, since the second Check would show them anyway.
+
+**Next:** the same audit for the cloud track and the rest of the ML track. A rough pattern search (not a reading) over the other ready builds: of the ML track's 70 builds outside Module 3, about 50 have a prompt with a formula or code in it and 6 a description that explains itself; of the cloud track's 67 build labs, about 17 and 29. The cloud ones are labs, whose check descriptions are on the page before the first attempt.
+
 ## 2026-12-06, item 5: what went wrong, from the known-wrong solutions
 
 **The gap.** When a learner's code failed a practice exercise, the page said which tests failed and what they expected. Every exercise also has known-wrong solutions (`wrong/simple-interest.py`, `wrong/a-row-short.py`): 1,567 of them, each a named mistake, read only by the validator.

@@ -1,0 +1,22 @@
+id: est-rebuild-a-sample
+type: estimate
+rev: 1
+prompt: |
+  PCA kept a single component, `[0.6, 0.8]`, from data whose mean is `[5, 3]`. A sample's score along that component is 2. What is the first coordinate of the sample rebuilt from its score? Exactly.
+unit: "(the first coordinate)"
+answer: 6.2
+tolerance: { absolute: 0 }
+given: { c1: 0.6, c2: 0.8, m1: 5, m2: 3, score: 2 }
+working: score * c1 + m1
+mistakes:
+  - id: no-mean
+    value: 1.2
+    working: score * c1
+    why: "That's still centered data. The mean was subtracted before PCA, so add it back: 1.2 + 5."
+  - id: second-coordinate
+    value: 4.6
+    working: score * c2 + m2
+    why: "That's the second coordinate, 2 × 0.8 + 3. The first uses the component's first entry and the mean's first entry."
+explanation: |
+  Rebuilding undoes the two steps that made the score: `scores @ components.T + mean`. The score times the component gives the centered point, 2 × `[0.6, 0.8]` = `[1.2, 1.6]`, and adding the mean back gives `[6.2, 4.6]`. With one component kept out of two it's the nearest point on the component's line, not the sample itself.
+skills: [project]

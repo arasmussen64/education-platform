@@ -8,11 +8,12 @@
 #
 # One line per kind of thing:
 #   default-src   anything not listed below: this site only
-#   script-src    scripts: this site, and Python (Pyodide) from its CDN;
-#                 'wasm-unsafe-eval' lets Python's WebAssembly start
+#   script-src    scripts: this site only, which serves Python (Pyodide)
+#                 itself; 'wasm-unsafe-eval' lets Python's WebAssembly start
 #   worker-src    the background thread that runs Python
-#   connect-src   requests: Supabase (the database and sign-in, also over a
-#                 live connection, wss:) and the Python CDN (its packages)
+#   connect-src   requests: this site (Python's files and packages) and
+#                 Supabase (the database and sign-in, also over a live
+#                 connection, wss:)
 #   style-src     styles: this site; the code editor writes styles into the
 #                 page as it runs, which 'unsafe-inline' allows
 #   img-src       pictures: readings copied from other sites keep their
@@ -23,9 +24,21 @@
 #
 # web/src/headers.test.ts checks this file against the addresses the app
 # uses, so a new host can't be added in code and forgotten here.
+#
+# Two headers are left out on purpose: Cross-Origin-Opener-Policy and
+# Cross-Origin-Embedder-Policy. Together they would let the page stop a
+# runaway program without loading Python again (src/python/runner.ts is
+# ready for them), but in Firefox they would also block every lesson's video
+# (docs/devlog.md, 2026-12-06, item 9). Don't add them without reading that.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://fretenazxzmfakjxvtwd.supabase.co wss://fretenazxzmfakjxvtwd.supabase.co https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://fretenazxzmfakjxvtwd.supabase.co wss://fretenazxzmfakjxvtwd.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Frame-Options: DENY
+
+# Python's files (src/python/constants.ts, PYODIDE_PATH). The version is in
+# the address, so a file at an address never changes: the browser may keep
+# it for a year without asking again. A new version gets a new address.
+/pyodide/*
+  Cache-Control: public, max-age=31536000, immutable

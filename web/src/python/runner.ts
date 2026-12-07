@@ -1,5 +1,6 @@
 import {
   DEFAULT_TIME_LIMIT_MS,
+  INTERRUPT_GRACE_MS,
   PACKAGE_LOAD_TIME_LIMIT_MS,
 } from './constants.ts'
 import type {
@@ -67,6 +68,30 @@ const createBrowserWorker: CreateWorker = () =>
     type: 'module',
   }) as unknown as WorkerLike
 
+/**
+ * Makes the memory a worker and the page share, through which the page can
+ * stop a running program, or gives null where the browser doesn't allow it.
+ * Tests pass their own.
+ */
+export type CreateInterruptBuffer = () => Uint8Array | null
+
+/** What the page writes to stop Python: the number of the SIGINT signal. */
+const SIGINT = 2
+
+/**
+ * Memory shared between threads (a SharedArrayBuffer) exists only on a page
+ * the browser calls "cross-origin isolated", which a site asks for with two
+ * response headers. This site doesn't send them today, because they'd stop
+ * lesson videos in Firefox (the devlog, 2026-12-06, item 9), so this gives
+ * null and a time-out replaces the worker, as it always has. If the headers
+ * are ever sent, this starts working with no other change.
+ */
+const createBrowserInterruptBuffer: CreateInterruptBuffer = () => {
+  const isolated = globalThis.crossOriginIsolated === true
+  if (!isolated || typeof SharedArrayBuffer === 'undefined') return null
+  return new Uint8Array(new SharedArrayBuffer(1))
+}
+
 type RequestBody =
   | { type: 'run'; code: string; stdin: string; seed: number | null }
   | { type: 'check'; code: string; tests: string }
@@ -82,6 +107,8 @@ type Pending = {
   id: number
   resolve: (reply: Reply) => void
   timer: ReturnType<typeof setTimeout>
+  /** True once the time limit passed and Python was asked to stop. */
+  interrupted: boolean
 }
 
 function describe(error: unknown): string {
@@ -91,13 +118,20 @@ function describe(error: unknown): string {
 /**
  * Runs learner Python in a background worker, one request at a time.
  *
- * Python running in a worker can't be interrupted from outside, so when code
- * runs past its time limit the runner throws the whole worker away and starts
- * a fresh one.
+ * When code runs past its time limit, the runner stops it one of two ways.
+ * Where the browser lets the page share memory with the worker, it asks
+ * Python to stop (a KeyboardInterrupt, as Ctrl+C gives in a terminal) and the
+ * same worker takes the next request at once. Everywhere else, and when
+ * Python doesn't answer, it throws the whole worker away and starts a fresh
+ * one, which has to load Python again. Either way the caller is told the
+ * same thing: `{ kind: 'timeout' }`.
  */
 export class PythonRunner {
   private readonly createWorker: CreateWorker
+  private readonly createInterruptBuffer: CreateInterruptBuffer
   private worker: WorkerLike | null = null
+  /** The current worker's way to be stopped, or null if it has none. */
+  private interruptBuffer: Uint8Array | null = null
   private booting: Promise<WorkerLike> | null = null
   private pending: Pending | null = null
   private queue: Promise<unknown> = Promise.resolve()
@@ -105,8 +139,12 @@ export class PythonRunner {
   /** The packages the current worker has loaded (ADR-0023). */
   private loaded = new Set<string>()
 
-  constructor(createWorker: CreateWorker = createBrowserWorker) {
+  constructor(
+    createWorker: CreateWorker = createBrowserWorker,
+    createInterruptBuffer: CreateInterruptBuffer = createBrowserInterruptBuffer,
+  ) {
     this.createWorker = createWorker
+    this.createInterruptBuffer = createInterruptBuffer
   }
 
   /** Starts loading Python, if it isn't already. Resolves once it's ready. */
@@ -209,6 +247,14 @@ export class PythonRunner {
           const message = event.data
           if (message.type === 'ready') {
             this.worker = worker
+            // Each worker gets memory of its own, before its first request.
+            this.interruptBuffer = this.createInterruptBuffer()
+            if (this.interruptBuffer) {
+              worker.postMessage({
+                type: 'use-interrupts',
+                buffer: this.interruptBuffer,
+              })
+            }
             resolve(worker)
           } else if (message.type === 'load-error') {
             worker.terminate()
@@ -255,12 +301,27 @@ export class PythonRunner {
     }
     const id = this.nextId++
     return new Promise<Reply>((resolve) => {
-      const timer = setTimeout(() => {
+      const giveUp = () => {
         this.pending = null
         this.restart()
         resolve({ kind: 'timeout' })
-      }, timeLimitMs)
-      this.pending = { id, resolve, timer }
+      }
+      const outOfTime = () => {
+        const buffer = this.interruptBuffer
+        // Loading a package is a download, not Python running, so there's
+        // nothing a KeyboardInterrupt would stop.
+        if (!buffer || !this.pending || body.type === 'load') {
+          giveUp()
+          return
+        }
+        // Ask Python to stop. Its answer, whatever it says, settles this
+        // request as a time-out (settle). No answer in time: start over.
+        buffer[0] = SIGINT
+        this.pending.interrupted = true
+        this.pending.timer = setTimeout(giveUp, INTERRUPT_GRACE_MS)
+      }
+      const timer = setTimeout(outOfTime, timeLimitMs)
+      this.pending = { id, resolve, timer, interrupted: false }
       worker.postMessage({ ...body, id })
     })
   }
@@ -270,7 +331,13 @@ export class PythonRunner {
     if (!pending || !('id' in message) || message.id !== pending.id) return
     clearTimeout(pending.timer)
     this.pending = null
-    if (message.type === 'internal-error') {
+    if (pending.interrupted) {
+      // The program was stopped at its time limit, and the worker lives on.
+      // What it sent back (the KeyboardInterrupt, or a result that finished
+      // a moment late) isn't shown: a time-out reads the same however the
+      // program was stopped.
+      pending.resolve({ kind: 'timeout' })
+    } else if (message.type === 'internal-error') {
       pending.resolve({ kind: 'failed', message: message.message })
     } else {
       pending.resolve({ kind: 'done', message })
@@ -292,6 +359,7 @@ export class PythonRunner {
   private restart(): void {
     this.worker?.terminate()
     this.worker = null
+    this.interruptBuffer = null
     this.booting = null
     // A fresh worker starts with nothing loaded.
     this.loaded = new Set()

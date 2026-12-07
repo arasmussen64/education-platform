@@ -91,7 +91,7 @@ def test_layout():
 
 
 def test_simple_returns():
-    """simple_returns gives each price over the one before, minus 1."""
+    """simple_returns gives one simple return for each price after the first."""
     simple_returns = function("simple_returns")
     got = simple_returns([50.0, 55.0, 44.0])
     assert len(got) == 2 and close(got[0], 0.1, 1e-9) and close(got[1], -0.2, 1e-9)
@@ -106,7 +106,7 @@ def test_annualized_return():
 
 
 def test_volatility():
-    """volatility is the sample standard deviation of the returns (divided by n - 1)."""
+    """volatility is the sample standard deviation of the returns."""
     volatility = function("volatility")
     assert close(volatility([0.1, -0.1, 0.05, -0.05]), 0.0912870929, 1e-8)
     assert close(volatility([0.02, 0.04]), 0.0141421356, 1e-8)

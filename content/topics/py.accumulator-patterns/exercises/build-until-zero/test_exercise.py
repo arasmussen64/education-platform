@@ -15,5 +15,5 @@ def test_none():
 
 
 def test_largest_first():
-    """Typing 5, 1, 2, 0 prints Largest: 5: the largest isn't always the last."""
+    """Typing 5, 1, 2, 0 prints Count: 3, Total: 8, Largest: 5."""
     assert run("5\n1\n2\n0\n") == "Count: 3\nTotal: 8\nLargest: 5\n"
