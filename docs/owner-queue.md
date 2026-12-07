@@ -26,6 +26,15 @@ The Module 4 design left some images on your Docker that nothing uses now: `lab-
 - **Step:** say "remove them" and Claude does, by name, or leave them: they only take disk space (a few gigabytes).
 - **Holds up:** nothing.
 
+### Push the `client_errors` migration to the live database
+
+Item 7 of the top-tier plan added error reporting: when the app crashes for you, your browser saves a short report to a new table, `client_errors`. The table exists locally and in CI, but not in the live database, because only you put migrations there.
+
+- **Step:** say "push it" and Claude runs it, or run it yourself from the repository root: `npx supabase db push --remote --dry-run` (it should list only `20261207161344_client_errors.sql`), then `npx supabase db push --remote --yes`. If the live project has paused again, restore it in the dashboard first.
+- **Recommendation:** yes. It adds one empty table and changes nothing else.
+- **Holds up:** error reports only. Until then the app works as before: the first report of a visit fails quietly and no more are tried. "Are you remembering?" on the Account page doesn't need it.
+- **Afterwards:** the SQL to read the reports is in [supabase/README.md](../supabase/README.md#client-errors).
+
 ### 1. Check the $10 spending limit in the Anthropic Console
 
 The AI proxy's fixes went live on 2026-11-21 (see _Answered_). One step of that item was always yours: in the Anthropic Console, check that the $10 monthly spending limit is set. It's the backstop [ADR-0013](decisions/0013-explain-grading.md) names, and nothing records it as set.
@@ -59,6 +68,10 @@ Module 2 is complete without them: every topic is proven locally, for free. Thes
 - **Holds up:** only the Azure lab's place among the proofs.
 
 ## Decided for you
+
+- **2026-12-07, crashes are reported, and what a report holds** (item 7 of the top-tier plan). When the app crashes while you're signed in, your browser saves the error's message, the top of its stack (the list of functions that were running), the page's path, the app's build and the browser's name, with your user id. It never saves your code, your answers or an address's query string, and it saves nothing for a signed-out visitor. You can't read the rows from the site; you read them in the Supabase dashboard. **Why:** before this, a crash told nobody. It uses the database you already have: no new service, nothing to pay. **To overturn it,** say "no error reports" (removing one line in `main.tsx` stops them).
+- **2026-12-07, error reports may be deleted after 90 days.** They aren't learning history, so the append-only rule doesn't cover them: a report has done its job once the bug is fixed. Nothing deletes them automatically; the one-line SQL is in `supabase/README.md`. **To overturn it,** name another period, or say "keep them".
+- **2026-12-07, "Are you remembering?" is a section of the Account page, not a page of its own,** and it stays silent until you have 20 reviews. It sits just above "Your forgetting curve", which is the other half of the same story (one says how the predictions have turned out, the other what the app did about it). **Why:** it's a few lines and a small table, read now and then; a new entry in the navigation would promise more than that. Below 20 reviews one forgotten topic moves the share by five points or more, so any reading would be noise. **To overturn it,** say "give it its own page" or name another minimum.
 
 - **2026-12-06, one practice question at a time** ([ADR-0025](decisions/0025-topics-in-parts.md), a fifth amendment, marked Proposed). A topic's Practice part used to be one long list with every question showing. Now it shows one: you answer it, read the feedback, and press "Next question" to get the next. A wrong answer doesn't hold you there (it comes back later by itself), and an exercise you haven't passed has a quiet "Skip for now". A row above the question says "Question 3 of 8" and has the numbered squares, so you can still jump to any item; when nothing is left the part ends with a card saying how it went. Nothing about what is saved changed. **Why:** you can't read ahead, the question in hand has your whole attention, and each answer ends in a step forward. **To overturn it for yourself,** press "Show all questions" above the question: the old list comes back and stays on that device. **To overturn it for everyone,** say "show all questions by default" (a one-line change), or say "accept it".
 

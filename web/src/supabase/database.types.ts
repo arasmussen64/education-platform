@@ -49,6 +49,43 @@ export type Database = {
         }
         Relationships: []
       }
+      client_errors: {
+        Row: {
+          build: string
+          created_at: string
+          id: string
+          message: string
+          path: string
+          source: string
+          stack: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          build: string
+          created_at?: string
+          id?: string
+          message: string
+          path: string
+          source: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          build?: string
+          created_at?: string
+          id?: string
+          message?: string
+          path?: string
+          source?: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           content_build: string
