@@ -1,14 +1,14 @@
 id: build-intervals-and-coverage
 stage: build
-rev: 1
+rev: 2
 title: "Intervals, and how often they're right"
 prompt: |
   Starting from a blank editor, write the tools that put an honest range around a sample statistic:
 
-  - `standard_error(sample)`: the sample's standard deviation with `ddof=1` over the square root of its size, as a float.
-  - `confidence_interval(sample, z=1.96)`: the mean minus and plus `z` standard errors, as a pair of floats.
+  - `standard_error(sample)`: the standard error of the sample's mean, from the sample's standard deviation with `ddof=1`, as a float.
+  - `confidence_interval(sample, z=1.96)`: the confidence interval for the mean, as a pair of floats, low end first. `z` is the normal's width for the level wanted: 1.96 for 95 percent.
   - `coverage(rng, draw, truth, n, trials)`: `draw(rng, n)` returns a fresh sample of size `n`; build the 95 percent interval for each of `trials` samples and return the fraction of intervals that contain `truth` (strictly inside).
-  - `bootstrap_interval(rng, sample, statistic, draws=2000)`: resample with replacement to the sample's size `draws` times, apply `statistic`, and return the 2.5th and 97.5th percentiles as a pair of floats.
+  - `bootstrap_interval(rng, sample, statistic, draws=2000)`: the 95 percent bootstrap interval for `statistic` (a function of a sample, such as `np.median`), from `draws` resamples, as a pair of floats. Draw each resample with one call of `rng.choice`, so that your numbers match the ones below.
 
   Then, with `rng = np.random.default_rng(8)` and a sample of 50 exponential waits with mean 10 (`rng.exponential(10, size=50)`), print the standard error rounded to 3, the interval rounded to 2, the coverage over 2,000 fresh samples of 50 from the same population (`lambda rng, n: rng.exponential(10, size=n)`, truth 10), and the sample's median with its bootstrap interval rounded to 2:
 

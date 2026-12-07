@@ -1,0 +1,61 @@
+id: est-mse-gradient-of-one-prediction
+type: estimate
+rev: 1
+prompt: |
+  A model makes 8 predictions, and they are scored with mean squared error. One of the predictions is 7 and its target is 4. What is the gradient of the loss with respect to that one prediction? Exactly.
+unit: "(the gradient)"
+answer: 0.75
+tolerance: { absolute: 0 }
+given: { n: 8, pred: 7, target: 4 }
+working: 2 * (pred - target) / n
+mistakes:
+  - id: not-divided-by-n
+    value: 6
+    working: 2 * (pred - target)
+    why: "That's the gradient of this one squared miss. The loss is the **mean** over all 8 predictions, so each one's share is divided by 8."
+  - id: no-two
+    value: 0.375
+    working: (pred - target) / n
+    why: "That's the miss over the count. Differentiating a square brings down a 2: the derivative of `(pred - target) ** 2` is `2 * (pred - target)`."
+  - id: target-minus-prediction
+    value: -0.75
+    working: 2 * (target - pred) / n
+    why: "The size is right and the sign is flipped. The prediction is too high, so raising it raises the loss: the gradient is positive. It's the prediction minus the target."
+explanation: |
+  The loss is the mean of the squared misses, so its gradient with respect to one prediction is `2 * (pred - target) / n`: the 2 from differentiating the square, the miss itself, and the `n` from the mean. Here that's 2 × (7 − 4) / 8 = 0.75. It's positive because the prediction is too high: descent, stepping against the gradient, will lower it.
+skills: [mse, gradient]
+variants:
+  - id: b
+    prompt: |
+      A model makes 5 predictions, and they are scored with mean squared error. One of the predictions is 3 and its target is 6. What is the gradient of the loss with respect to that one prediction? Exactly.
+    given: { n: 5, pred: 3, target: 6 }
+    answer: -1.2
+    mistakes:
+      - id: not-divided-by-n
+        value: -6
+        why: "That's the gradient of this one squared miss. The loss is the **mean** over all 5 predictions, so each one's share is divided by 5."
+      - id: no-two
+        value: -0.6
+        why: "That's the miss over the count. Differentiating a square brings down a 2: the derivative of `(pred - target) ** 2` is `2 * (pred - target)`."
+      - id: target-minus-prediction
+        value: 1.2
+        why: "The size is right and the sign is flipped. The prediction is too low, so raising it lowers the loss: the gradient is negative. It's the prediction minus the target."
+    explanation: |
+      The loss is the mean of the squared misses, so its gradient with respect to one prediction is `2 * (pred - target) / n`: the 2 from differentiating the square, the miss itself, and the `n` from the mean. Here that's 2 × (3 − 6) / 5 = −1.2. It's negative because the prediction is too low: descent, stepping against the gradient, will raise it.
+  - id: c
+    prompt: |
+      A batch of 10 house prices is predicted, in thousands, and scored with mean squared error. One prediction is 12 where the target is 7. What is the gradient of the loss with respect to that one prediction? Exactly.
+    given: { n: 10, pred: 12, target: 7 }
+    answer: 1
+    mistakes:
+      - id: not-divided-by-n
+        value: 10
+        why: "That's the gradient of this one squared miss. The loss is the **mean** over all 10 predictions, so each one's share is divided by 10."
+      - id: no-two
+        value: 0.5
+        why: "That's the miss over the count. Differentiating a square brings down a 2: the derivative of `(pred - target) ** 2` is `2 * (pred - target)`."
+      - id: target-minus-prediction
+        value: -1
+        why: "The size is right and the sign is flipped. The prediction is too high, so raising it raises the loss: the gradient is positive. It's the prediction minus the target."
+    explanation: |
+      The loss is the mean of the squared misses, so its gradient with respect to one prediction is `2 * (pred - target) / n`: the 2 from differentiating the square, the miss itself, and the `n` from the mean. Here that's 2 × (12 − 7) / 10 = 1. It's positive because the prediction is too high: descent, stepping against the gradient, will lower it.

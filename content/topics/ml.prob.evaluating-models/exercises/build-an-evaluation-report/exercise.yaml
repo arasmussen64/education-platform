@@ -1,6 +1,6 @@
 id: build-an-evaluation-report
 stage: build
-rev: 1
+rev: 2
 title: "An evaluation report"
 prompt: |
   Starting from a blank editor, write the tools an honest evaluation needs:
@@ -8,7 +8,7 @@ prompt: |
   - `confusion(y, pred)`: the counts `(tp, fp, fn, tn)` as plain ints, from arrays of true labels and predictions (1s and 0s).
   - `metrics(tp, fp, fn, tn)`: accuracy, precision, recall and F1, as a tuple of floats.
   - `accuracy_interval(correct, z=1.96)`: the 95 percent interval for an accuracy from an array of 1s and 0s, as a pair of floats.
-  - `paired_bootstrap(rng, correct_a, correct_b, draws=2000)`: the mean of the per-example differences `correct_a - correct_b`, and the 2.5th and 97.5th percentiles of that mean over `draws` resamples **of the differences** with replacement, as three floats.
+  - `paired_bootstrap(rng, correct_a, correct_b, draws=2000)`: compares two models scored on the same examples, from arrays of 1s (right) and 0s (wrong) for each. Returns three floats: A's accuracy minus B's, then the low and high ends of a 95 percent bootstrap interval for that difference, from `draws` resamples, with the two models kept **paired**. Draw each resample with one call of `rng.choice`, so that your numbers match the ones below.
 
   Then, with the data below (two models' scores on 200 held-out examples, generated from a seeded generator), print each model's confusion counts and metrics rounded to 3, the interval for A's accuracy, and the paired comparison, rounded to 3:
 

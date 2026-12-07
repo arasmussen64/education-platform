@@ -1,0 +1,61 @@
+id: est-a-partial-at-a-point
+type: estimate
+rev: 1
+prompt: |
+  `f(x, y) = x y² + 4 y`. What is the partial derivative of `f` with respect to `y` at the point `(3, 2)`? Exactly.
+unit: "(the partial derivative)"
+answer: 16
+tolerance: { absolute: 0 }
+given: { x: 3, y: 2, c: 4 }
+working: 2 * x * y + c
+mistakes:
+  - id: with-respect-to-x
+    value: 4
+    working: y ** 2
+    why: "That's the partial with respect to `x`, which holds `y` fixed. The question holds `x` fixed and moves `y`."
+  - id: dropped-a-term
+    value: 12
+    working: 2 * x * y
+    why: "That's the first term's share. The second term changes with `y` too: its derivative is the number in front of the `y`."
+  - id: both-variables
+    value: 20
+    working: y ** 2 + 2 * x * y + c
+    why: "That adds the partial with respect to `x` as well. A partial derivative moves one variable and holds the others fixed."
+explanation: |
+  Hold `x` fixed, so it behaves like a constant, and differentiate with respect to `y`: `x y²` gives `2 x y` and `4 y` gives 4. The partial is `2 x y + 4`, and at `(3, 2)` that's 2 × 3 × 2 + 4 = 16.
+skills: [partial]
+variants:
+  - id: b
+    prompt: |
+      `f(x, y) = x y² + 5 y`. What is the partial derivative of `f` with respect to `y` at the point `(2, 3)`? Exactly.
+    given: { x: 2, y: 3, c: 5 }
+    answer: 17
+    mistakes:
+      - id: with-respect-to-x
+        value: 9
+        why: "That's the partial with respect to `x`, which holds `y` fixed. The question holds `x` fixed and moves `y`."
+      - id: dropped-a-term
+        value: 12
+        why: "That's the first term's share. The second term changes with `y` too: its derivative is the number in front of the `y`."
+      - id: both-variables
+        value: 26
+        why: "That adds the partial with respect to `x` as well. A partial derivative moves one variable and holds the others fixed."
+    explanation: |
+      Hold `x` fixed, so it behaves like a constant, and differentiate with respect to `y`: `x y²` gives `2 x y` and `5 y` gives 5. The partial is `2 x y + 5`, and at `(2, 3)` that's 2 × 2 × 3 + 5 = 17.
+  - id: c
+    prompt: |
+      A hill's height is `f(x, y) = x y² + 3 y`. Standing at the point `(4, 5)`, what is the partial derivative of `f` with respect to `y`? Exactly.
+    given: { x: 4, y: 5, c: 3 }
+    answer: 43
+    mistakes:
+      - id: with-respect-to-x
+        value: 25
+        why: "That's the partial with respect to `x`, which holds `y` fixed. The question holds `x` fixed and moves `y`."
+      - id: dropped-a-term
+        value: 40
+        why: "That's the first term's share. The second term changes with `y` too: its derivative is the number in front of the `y`."
+      - id: both-variables
+        value: 68
+        why: "That adds the partial with respect to `x` as well. A partial derivative moves one variable and holds the others fixed."
+    explanation: |
+      Hold `x` fixed, so it behaves like a constant, and differentiate with respect to `y`: `x y²` gives `2 x y` and `3 y` gives 3. The partial is `2 x y + 3`, and at `(4, 5)` that's 2 × 4 × 5 + 3 = 43.
