@@ -41,6 +41,81 @@ function appTitle(): Plugin {
   }
 }
 
+// Makes the app installable: the web manifest, the file a phone or a
+// browser reads to put the app on a home screen with its own name and icon.
+// It's written here, not kept in public/, so the name comes from
+// src/config.ts like everywhere else (ADR-0006). The colours are the night
+// theme's page colour (src/index.css, --paper), which the icons are drawn on.
+const MANIFEST_FILE = 'manifest.webmanifest'
+const INSTALL_COLOR = '#111914'
+
+function webManifest(): Plugin {
+  const manifest = JSON.stringify(
+    {
+      name: APP_NAME,
+      short_name: APP_NAME,
+      description: 'Learn computer science by building, and keep it.',
+      start_url: '/',
+      scope: '/',
+      // Its own window, without the browser's address bar.
+      display: 'standalone',
+      background_color: INSTALL_COLOR,
+      theme_color: INSTALL_COLOR,
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        {
+          // "maskable": the system may crop it to its own shape.
+          src: '/icons/icon-maskable-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+      ],
+    },
+    null,
+    2,
+  )
+  return {
+    name: 'web-manifest',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'link',
+          attrs: { rel: 'manifest', href: `/${MANIFEST_FILE}` },
+          injectTo: 'head',
+        },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'apple-touch-icon',
+            href: '/icons/apple-touch-icon.png',
+          },
+          injectTo: 'head',
+        },
+        {
+          tag: 'meta',
+          attrs: { name: 'theme-color', content: INSTALL_COLOR },
+          injectTo: 'head',
+        },
+      ]
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: MANIFEST_FILE,
+        source: manifest,
+      })
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${MANIFEST_FILE}`, (_request, response) => {
+        response.setHeader('Content-Type', 'application/manifest+json')
+        response.end(manifest)
+      })
+    },
+  }
+}
+
 // What a topic's outline leaves out: the parts of topic.yaml only the
 // topic's own page reads (TopicDetails in src/content/types.ts). The app
 // bundles every topic's outline, so these would be downloaded by every
@@ -437,6 +512,7 @@ export default defineConfig({
     },
     react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
     tailwindcss(),
+    webManifest(),
     contentYaml(),
     topicContent(),
     rawFilesAFewAtATime(),

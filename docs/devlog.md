@@ -2,6 +2,30 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 13: installable, and opens offline
+
+**The gap.** The app couldn't be added to a phone's home screen as an app, and with no network it showed the browser's "no internet" page, even for a lesson read the day before and a Python that was already on the device.
+
+**What changed.**
+
+- **Installable.** A web manifest, the file that tells a phone or browser the app's name, colours and icons, is written by a small plugin in `vite.config.ts` (so the name comes from `APP_NAME`, ADR-0006) and linked from the page with a theme colour and an Apple touch icon. Four icons in `web/public/icons/`, drawn from the logo in `favicon.svg`: 192 and 512 pixels, a "maskable" one whose colour fills the square so a phone can crop it to its own shape, and one for iOS.
+- **Offline.** `web/public/sw.js` is a service worker: a script the browser keeps and runs beside the app, which sees each request the app makes to its own site and may answer from a store of its own. It keeps three things. The page (the same `index.html` for every address): the newest from the network, the kept one when there's no network. The files under `/assets/`, `/pyodide/` and `/icons/`: their names change when their contents do, so a kept copy is used without asking. Nothing else: requests to Supabase, anything that isn't a GET, and files whose name doesn't change pass straight through.
+- **Telling the worker what's running** (`web/src/offline/register.ts`). On a first visit the page has loaded its files before the worker exists. Once the worker is in charge the page sends it the list of files it loaded, so they're kept too, and the page itself is fetched and kept. When the app is a newer version than the device last ran, files of the old one are dropped, and so is any Python but the current one.
+- **Headers.** `/sw.js` is served with `Cache-Control: no-cache`, so the browser always asks for the newest worker. The content security policy needed no change: the manifest and the worker come from the site itself.
+- **Not on the dev server.** There files change under the same address, which the worker assumes never happens; it registers only in the built app.
+
+**Checked in a browser.** The built site served from my own short-lived server (it stops itself after 35 seconds), in Chrome, signed out. Opened `/topic/py.variables` once; waited for the server to stop; opened it again: the page, its outline, its lesson and its figure showed with no server. `/map`, never visited, opened too. The first try showed the error page instead: the lesson's figure had been fetched in the moment between the page loading and the worker taking charge, so it was in neither list. The page now waits until the worker is in charge before reporting, and reports once more five seconds later.
+
+**Tests.** `sw.test.ts` (10) runs the real `public/sw.js` against a pretend browser with a store and a network that can be switched off: the newest page online and the kept one offline at any address; failing as the network does when nothing is kept; an app file kept once and never asked for again; no error kept under a file's name; standing aside for other sites, for saving and for files that may change; keeping what loaded before it was in charge, the page included; dropping an older version's files and an older Python and only those; clearing an earlier worker's stores. `register.test.ts` (2): only this site's app files are reported, once each, and whether the version is new.
+
+**Author notes:**
+
+- _Offline shows content, not progress._ A signed-in learner's history comes from the server, so offline the pages say it couldn't be loaded. Keeping the history on the device would fix that; it wasn't in the item and it's a bigger decision (a copy of the learner's log in the browser's storage).
+- _Only what was opened is kept._ Keeping every topic ahead of time would be a download of tens of megabytes nobody asked for. A "keep this module for offline" button would be the next step.
+- _Written by hand, with no library._ The usual library (Workbox) would add a dependency and a build step to do what these 120 lines do, and the owner couldn't read it.
+- _Not seen on a phone,_ nor the install prompt itself, nor in Firefox or Safari. On the live site the worker will be checked after the deploy.
+- _The "theme colour" is the night theme's page colour in both themes._ The manifest takes one colour; the icons are drawn on it.
+
 ## 2026-12-07, item 6: the history read once, and content a topic at a time
 
 **The gap.** Two things made every page slower than it needed to be. Each page asked the server for the learner's whole history again (`useProgress` kept it in the page's own state), so going from the map to a topic meant waiting on the same answer twice. And the app's first download, fetched before anything shows, was 512 kB compressed.

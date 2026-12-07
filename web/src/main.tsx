@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { EventsProvider } from './events/EventsProvider.tsx'
 import './index.css'
+import { registerOffline } from './offline/register.ts'
 import { pythonPreloader } from './python/preload.ts'
 import { getPythonRunner } from './python/runner.ts'
 import { routes } from './routes.tsx'
@@ -37,3 +38,7 @@ const preloadPython = pythonPreloader(() => {
 // The page the app opened on, then every page the learner moves to.
 preloadPython(router.state.location.pathname)
 router.subscribe((state) => preloadPython(state.location.pathname))
+
+// Keep the app's files on the device, so it opens without a network
+// (public/sw.js). The build's commit tells one app version from the next.
+registerOffline(__CONTENT_BUILD__)
