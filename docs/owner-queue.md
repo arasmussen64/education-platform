@@ -34,15 +34,6 @@ Item 14 of the top-tier plan added `npm run test:browser`: it opens the built ap
 - **Recommendation:** merge it. It adds about a minute to the Web app job and downloads nothing: GitHub's machines already have Chrome.
 - **Holds up:** nothing. The size budget already runs in CI, inside the build.
 
-### Push the `client_errors` migration to the live database
-
-Item 7 of the top-tier plan added error reporting: when the app crashes for you, your browser saves a short report to a new table, `client_errors`. The table exists locally and in CI, but not in the live database, because only you put migrations there.
-
-- **Step:** say "push it" and Claude runs it, or run it yourself from the repository root: `npx supabase db push --remote --dry-run` (it should list only `20261207161344_client_errors.sql`), then `npx supabase db push --remote --yes`. If the live project has paused again, restore it in the dashboard first.
-- **Recommendation:** yes. It adds one empty table and changes nothing else.
-- **Holds up:** error reports only. Until then the app works as before: the first report of a visit fails quietly and no more are tried. "Are you remembering?" on the Account page doesn't need it.
-- **Afterwards:** the SQL to read the reports is in [supabase/README.md](../supabase/README.md#client-errors).
-
 ### 1. Check the $10 spending limit in the Anthropic Console
 
 The AI proxy's fixes went live on 2026-11-21 (see _Answered_). One step of that item was always yours: in the Anthropic Console, check that the $10 monthly spending limit is set. It's the backstop [ADR-0013](decisions/0013-explain-grading.md) names, and nothing records it as set.
@@ -183,6 +174,7 @@ Cloud Module 1, hardened after the audit (#209, #223 to #227, #233):
 
 ## Answered
 
+- **2026-12-07, push the `client_errors` migration: "for item 2 you can push it."** Claude ran the dry run (it listed only `20261207161344_client_errors.sql`), then `npx supabase db push --remote --yes`; a second dry run said the live database is up to date. Crash reports are saved from now on. The SQL to read them is in [supabase/README.md](../supabase/README.md#client-errors).
 - **2026-12-06, the build resumes, on the review's list.** You asked for a review ("what would make it top tier"), then said: "Start building all of these." The list and its order are in [plans/top-tier](plans/top-tier/README.md); cloud Module 5 waits behind it unless you say otherwise.
 - **2026-12-06, the paused database.** Supabase had paused the live project for being unused (free projects are paused after about a week). You restored it, and chose to restore it by hand when it happens again rather than have a scheduled job touch the live database each week: "I'll restore by hand." The app now says when it can't reach the server, and [setup.md](setup.md) has the steps.
 - **2026-11-22, the erase-history migration.** "push it": a dry run of `npx supabase db push --remote` listed exactly `20261122200000_erase_my_history.sql`; it was applied, and a second dry run reports the live database up to date. "Start everything over" on the live site now deletes your history for good ([ADR-0029](decisions/0029-starting-a-track-over.md), second amendment). It can't be undone: "Download my data" first if you want a copy.

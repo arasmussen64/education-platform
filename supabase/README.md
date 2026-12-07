@@ -118,7 +118,7 @@ delete from public.client_errors
 where created_at < now() - interval '90 days';
 ```
 
-**Waiting on 2026-12-07** ([owner queue](../docs/owner-queue.md)): the live database doesn't have the table yet. Its migration, `20261207161344_client_errors.sql`, reaches it with `npx supabase db push --remote --yes`, on the owner's go-ahead. Until then the app works as before: the first report of a visit fails quietly and no more are tried.
+**Live since 2026-12-07:** the owner said to push the migration, `20261207161344_client_errors.sql`, and it was applied that day.
 
 ## Backups
 

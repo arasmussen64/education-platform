@@ -16,7 +16,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 4   | Proofs that give less away                                       | S to M | Begun  |
 | 5   | Feedback from the known-wrong solutions                          | M      | Begun  |
 | 6   | Load the history once and keep it; load content a topic at a time | M     | Done   |
-| 7   | Error reporting, and an "am I remembering?" page                 | M      | Done, error reports wait for a migration |
+| 7   | Error reporting, and an "am I remembering?" page                 | M      | Done   |
 | 8   | Security headers                                                 | S      | Done   |
 | 9   | Python: hosted by the site, loaded only where there's an editor, stopped without a reload | M | Done, the last part switched off |
 | 10  | One practice question at a time                                  | M      | Done   |
