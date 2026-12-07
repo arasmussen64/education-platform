@@ -222,6 +222,43 @@ export const ESTIMATE: EstimateItem = {
 }
 
 /**
+ * The estimate with two more sets of numbers (ADR-0024, amended
+ * 2026-12-06): three in all, so "Another one" has somewhere to go. Its
+ * money is made up, since an item with real prices can't have variants.
+ */
+export const ESTIMATE_WITH_VARIANTS: EstimateItem = {
+  ...ESTIMATE,
+  id: 'estimate-cost-sets',
+  prices_as_of: undefined,
+  prices_source: undefined,
+  amounts: 'made-up',
+  variants: [
+    {
+      id: 'b',
+      prompt: 'A VM costs $0.20 an hour, and its disk $0.05. 730 hours.',
+      given: { vm: 0.2, disk: 0.05, hours: 730 },
+      answer: 182.5,
+      mistakes: [
+        { id: 'vm-only', value: 146, why: 'The VM alone, at $0.20.' },
+        { id: 'one-day', value: 6, why: 'One day, at $0.25 an hour.' },
+      ],
+      explanation: '(0.20 + 0.05) × 730 = 182.50 dollars.',
+    },
+    {
+      id: 'c',
+      prompt: 'A VM costs $0.40 an hour, and its disk $0.10. 730 hours.',
+      given: { vm: 0.4, disk: 0.1, hours: 730 },
+      answer: 365,
+      mistakes: [
+        { id: 'vm-only', value: 292, why: 'The VM alone, at $0.40.' },
+        { id: 'one-day', value: 12, why: 'One day, at $0.50 an hour.' },
+      ],
+      explanation: '(0.40 + 0.10) × 730 = 365 dollars.',
+    },
+  ],
+}
+
+/**
  * A typed command (ADR-0027), with a known mistake. Not in the shared
  * recall map, like PARSONS.
  */

@@ -2,6 +2,51 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 15: "Another one", and right twice in a row
+
+**The gap.** The review's words: "Two tries before the proof, and no way to ask for another." A learner met each practice question once. After a miss, the second try the same day was the same question with the same numbers, right under the explanation that had just given the answer. After a lucky right answer there was nothing more to try.
+
+**What changed.** Since item 3 a "work it out" question can hold variants: the same sum with other numbers. The app picked one by the calendar day. Now the learner can ask for the others ([ADR-0024](decisions/0024-estimate-questions.md), a third amendment, Proposed).
+
+- **"Another one"** appears under the feedback once the numbers on screen are answered, right or wrong. Pressing it shows the next set of numbers, fresh: an empty box, and "how sure are you?" asked again. The sets go round in turn from the day's own, so the next is never the one just shown (`estimateAtTurn` in `web/src/content/estimates.ts`; `estimateOnDay` is now built from it and `turnOnDay`).
+- **The goal.** Under such a question: "Goal: right twice in a row on different numbers · 1 of 2", then "Right twice in a row on different numbers ✓". It is worked out from the item's answer events (`web/src/anotherone/streak.ts`, pure functions): a wrong answer starts it over, the same numbers twice count once, and once met it stays met.
+- **Where it is.** A topic's practice, one question at a time and "Show all questions", and a question inside a lesson. Not in a proof, a review session, a mistake coming back on Today, the quick check or the placement test. A page turns it on with one word (`another` on `PracticeItem`), and the item still refuses outside practice.
+- **How the pieces fit** (`web/src/anotherone/`). `PracticeItem` counts the presses and gives the estimate a new `key` each time, which is how React is told to throw a component away and start a fresh one. The topic page hands every question its saved answers through a React "context" (`savedAnswers.ts`), a way to pass something to components deep inside a page without every layer between passing it along. `AnotherOne.tsx` draws the goal and the button.
+- **The history** read from the server now includes each answer's `variant` (`followups/history.ts`), which the goal needs.
+- **Keyboard and screen readers.** Pressing the button moves focus to the question's heading, which now carries the note "The same question with different numbers.", so a screen reader reads both. The goal is an `<output>`, which is read out when it changes. Nothing is animated. The button is an ordinary one; "Next question" is still the page's one lime button.
+- **The clock.** An attempt on fresh numbers is timed from the press (`restart` in `useAttemptTimer.ts`), not from the answer before it, so reading the last explanation isn't counted as time on the new sum.
+
+**"Done" did not change.** A practice item is Done after one right answer, as before. See the first author note.
+
+**What is recorded.** Every answer is an ordinary `answer` event with its `variant`, as since item 3. The button records nothing. No new event type, no migration, nothing rewritten.
+
+**What extra answers can and can't do,** read from the code and then pinned (`anotherone/recorded.test.ts`):
+
+- Learned, Mastered, the review card and the credit a topic passes to its prerequisites: untouched. They come from proofs and review sessions only.
+- Mistakes coming back: the rules a same-day second try already followed. Any wrong answer to a question in a day makes that day a miss, so a miss on "Another one" brings the skill back tomorrow, and a right answer on other numbers doesn't cancel a miss. A variant is the same item, so it can't relearn a skill missed on that item while the skill has another question. Many right answers in a day are one day.
+- The usual answer time: each timed right answer counts, as any practice answer does.
+- "How hard is this for you": only ever the first answer to an item.
+
+**Tests.** `anotherone/streak.test.ts` (8: the goal's states, the same numbers twice, a wrong answer, staying met; reading the answers out of the history; an answer given on the card counted once). `anotherone/recorded.test.ts` (9, above). `content/estimates.test.ts` (3 more: the turn order, never the same set twice running from any day, an item with one set). `components/PracticeItem.another.test.tsx` (18: the button only after an answer, after a wrong one too, a fresh question, round every set, focus and the note, not lime, what is saved, the clock; absent for one set of numbers, in a proof, a review, the placement test, and where the page didn't ask; the goal's states, its announcement, carrying on from saved answers). `pages/TopicPage.another.test.tsx` (5: beside "Next question", staying on the item, the goal from saved answers, one right answer still Done, the whole-list view). `components/LessonView.test.tsx` (1 more: a lesson's question). `followups/history.test.ts` (1 more: the variant is read). Tests that depend on the day pin the clock.
+
+**Checks run,** in `web/`: `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run build`, all clean; `npm test`, 2,876 of 2,877 on the full run, the one failure being `TodayPage.test.tsx` "brings a missed skill back the next day", which is known to time out under load (my dev server was starting at that moment) and passed when run alone (50 of 50). `ruff format --check` for the docs. The build on this branch has no size-budget step; the first script was 100.8 kB compressed.
+
+**Checked by eye.** My own dev server on port 5186 (stopped by its own timer), signed out, in Chrome, dark theme, about 1,570 pixels wide: `fin.money.compounding`, practice question 4 (a rule-of-72 estimate). The goal read "0 of 2"; a right answer showed "1 of 2" with "Another one" beside it and the lime "Next question" under them; pressing it showed the question with 9 years where it had said 6, an empty box, the three "how sure" buttons and the note; keyboard focus was on the heading, described by the note; nothing scrolled sideways. **Not seen in a browser:** a signed-in learner (the goal carried over from saved answers is covered by tests), the whole-list view, a lesson's question, light theme, a phone's width, a screen reader.
+
+**Author notes:**
+
+- _Done stays one right answer; the goal is shown beside it._ Making Done wait for two in a row would un-tick every estimate with variants that was answered once, and its part, and send "Next question" back to a question just got right. Practice gates nothing, so that would change only what the squares say. And a second right answer a minute later is bunched practice: students who did three times as many maths problems of one kind in one sitting scored no better one and four weeks later (Rohrer and Taylor, 2006). The spacing that keeps a skill is already the reviews' job. In the owner queue, to overturn in a line.
+- _Once met, the goal stays met._ The brief said "a wrong answer resets it", and it does until the goal is met. After that a reset would punish asking for one more, the very thing the button is for.
+- _A miss on "Another one" is a miss._ It opens a follow-up like any wrong answer. Softer would be kinder and less true: the learner did get the sum wrong.
+- _Answers in any context but the placement test count towards the goal,_ so two reviews on different days with different numbers meet it. It's a statement about the learner and the sum, wherever they did it.
+- _The numbers a question opens with still come from the calendar,_ not from which sets the learner has met. The amendment of 2026-12-06 chose that so nothing has to load first; "Another one" is the way to the others.
+- _Saved answers before the card opened, plus the card's own._ A signed-in learner's answer is in the saved history a moment after it's given, and a signed-out visitor's never is. Cutting the saved list at the moment the card opened and adding the card's own answers gives both the same count without counting anything twice.
+- _The lesson's questions got it too._ It was one word in `LessonView.tsx`, and the context means the lesson needed nothing passed down.
+- _Not in the checkpoint's "more parts" or "unstuck" questions,_ which are help on the way to a proof. They can have it later if it's missed.
+- _When this was built, six questions had variants_ (`fin.money.compounding`). A pull request adding 84 more (#402) was open, so the button will show across the finance track once that lands.
+
+**Next.** Item 16 (the Python and ML lessons), 18 and 19, and the rest of the estimates' variants a topic at a time.
+
 ## 2026-12-07, item 3: variants for the finance track's estimates
 
 **What changed.** 84 more estimate questions hold two variants each, the same sum with other numbers ([ADR-0024](decisions/0024-estimate-questions.md), amended 2026-12-06): 168 variants. Content only: no app code and no validator rule changed.

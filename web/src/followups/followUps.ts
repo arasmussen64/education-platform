@@ -56,6 +56,12 @@ export type Attempt = {
    * its data, whose right answers make practice on its skills optional.
    */
   quick_check?: boolean
+  /**
+   * For an answer to an estimate asked with a variant's numbers: the
+   * variant's id (ADR-0024, amended 2026-12-06). Left out for the item's
+   * own numbers. The "right twice in a row" goal reads it.
+   */
+  variant?: string
 }
 
 /** A skill the learner missed and is relearning. */

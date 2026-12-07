@@ -131,3 +131,50 @@ variants:
 - Adding variants changes an item, so its `rev` goes up by one.
 - No database change: `variant` is one more field of an answer's data.
 
+## Amendment (2026-12-07): "Another one", and right twice in a row
+
+**Status:** Proposed. Built on under the owner's instruction of 2026-12-06 ("Start building all of these", [the top-tier plan](../plans/top-tier/README.md), item 15), and listed in [the owner queue](../owner-queue.md) under "Decided for you".
+
+A review of the whole app found "two tries before the proof, and no way to ask for another". A learner met a practice question once. If they got it wrong, or right by luck, there was nothing more to try it on: the same day's second try showed the same numbers, with the answer just read. Variants (the amendment above) give a question other numbers; this lets the learner ask for them.
+
+**"Another one".** In practice, once an estimate that has variants is answered, right or wrong, a button under the feedback asks the same question with its next set of numbers: an empty box, and "how sure are you?" asked again. Each press takes the next set in turn, starting from the day's (`estimateAtTurn`, `web/src/content/estimates.ts`) and going round after the last, so it is never the numbers just shown. There is no limit.
+
+- **Where.** A topic's practice, one question at a time or all showing, and a question asked inside a lesson. **Not** in a proof, a review session, a mistake coming back on the Today page, the quick check or the placement test: each of those measures, so it asks once. The page has to turn it on (`another` on `PracticeItem`), and the item refuses outside practice even then.
+- **An item without variants** has no button and no goal. Nothing about it changes.
+- **This replaces one line of the amendment above** for practice only: "all day the numbers stay the same" is still how a question opens, on every page, but the learner can now ask for others.
+
+**The goal: right twice in a row on different numbers.** Under such a question the page says how far along the learner is: "0 of 2", "1 of 2", or done. It is worked out from the item's answer events, each of which already says which numbers it was asked with (`streakOf`, `web/src/anotherone/streak.ts`); nothing new is stored.
+
+- A right answer counts when it starts a run or its numbers differ from the right answer before it. The same numbers again add nothing.
+- A wrong answer ends the run: back to 0.
+- Once met it stays met. It says "you did this", which stays true, and nobody should lose it by asking for more practice.
+- Answers anywhere but the placement test count, so two reviews on different days with different numbers meet it too.
+
+**"Done" does not change.** A practice item is still Done after one right answer ([ADR-0025](0025-topics-in-parts.md)), and the goal is shown beside that, not in place of it. Weighed by the three tests:
+
+- _The best learning experience._ Making Done wait for the goal would take away ticks already earned (every estimate with variants answered once would go back to "not done", and its part with it), and would send "Next question" back to an item the learner has just got right. Practice gates nothing, so the only thing changed would be what the squares say.
+- _The best retention._ A second right answer minutes after the first is practice bunched together. In the study closest to this case, students who worked three times as many maths problems of one kind in one sitting scored no better one and four weeks later (Rohrer and Taylor, 2006, "The effects of overlearning and distributed practise on the retention of mathematics knowledge", _Applied Cognitive Psychology_). What keeps a skill is meeting it again after a gap, which the reviews and mistakes coming back already do, with the day's numbers. So the goal is worth offering and not worth requiring.
+- _Free._ Either way costs nothing.
+
+**What is recorded.** Each answer is an ordinary `answer` event, exactly as before, with `variant` in its data. Pressing the button records nothing. An attempt on fresh numbers is timed from the press, not from the answer before it. No new event type, no migration; the log is only ever added to.
+
+**What several answers to one item in a day can and can't do** (pinned by `web/src/anotherone/recorded.test.ts`):
+
+- _Learned, Mastered and the review schedule:_ nothing. Those come from proof checks and review sessions; a practice answer reaches none of them.
+- _Mistakes coming back ([ADR-0011](0011-mistakes-come-back.md)):_ the rules a same-day second try already followed. A question is missed on a day if any answer to it that day was wrong, so a miss on "Another one" brings the skill back tomorrow even after a right answer, and a right answer on other numbers doesn't cancel a miss. A variant is the same item, so getting it right on a later day can't relearn a skill missed on that item while the skill has another question. Many right answers in a day are one day of relearning.
+- _The usual answer time (ADR-0009, amended 2026-11-16):_ each timed right answer counts, as any practice answer does. They are real sums on numbers the learner hadn't just answered.
+- _"How hard is this for you" (first tries):_ only the first answer to an item ever counted.
+- _Practice time:_ the minutes spent are counted, since they were spent practising.
+
+**Alternatives considered**
+
+- **Done means two in a row.** Above: it takes away earned ticks and requires bunched practice, for a mark that gates nothing.
+- **The goal resets after it is met.** Stricter, and it would punish the learner who asks for one more.
+- **"Another one" in reviews and proofs.** A review's rating would then depend on how many times the learner pressed a button, and a proof must be one honest attempt.
+- **A new question on the same skill instead of new numbers.** That is what a mistake coming back already asks for, the next day. Here the point is the same sum again, at once, while the explanation is fresh.
+
+**Consequences**
+
+- Estimates without variants (most of them, until each topic gets its sets) are unchanged, so the button appears a topic at a time as variants are written.
+- A learner can answer one item many times a day. The log grows by one event an answer, as it does for any practice.
+- The history read from the server now includes each answer's `variant` (one more field of the same query).
