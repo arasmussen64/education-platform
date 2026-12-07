@@ -1,6 +1,6 @@
 id: est-subnets-for-zones
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A /16 VPC is split into equal subnets: one for each of 6 zones × 4 tiers, with room for the number of subnets to double. What prefix length does each subnet get? Exactly.
 unit: "bits: the N in /N"
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   6 × 4 = 24 subnets, 48 with room to double. 32 is too few, 64 is enough: 2⁶, so 6 more network bits, 16 + 6 = 22. Each subnet is a /22 of 1,024 addresses (1,019 usable on AWS), and the /16 holds 64 of them.
 skills: [split-and-summarise]
+variants:
+  - id: b
+    prompt: |
+      A /18 VPC is split into equal subnets: one for each of 5 zones × 4 tiers, with room for the number of subnets to double. What prefix length does each subnet get? Exactly.
+    given: { p: 18, zones: 5, tiers: 4 }
+    answer: 24
+    mistakes:
+      - id: no-room
+        value: 23
+        why: "32 subnets hold today's 20, but not the 40 that room to double asks for."
+      - id: one-too-far
+        value: 25
+        why: "128 subnets would do, but 64 already hold 40, and each would be half the size."
+    explanation: |
+      5 × 4 = 20 subnets, 40 with room to double. 32 is too few, 64 is enough: 2⁶, so 6 more network bits, 18 + 6 = 24. Each subnet is a /24 of 256 addresses (251 usable on AWS), and the /18 holds 64 of them.
+  - id: c
+    prompt: |
+      A /20 VPC is split into equal subnets: one for each of 3 zones × 6 tiers, with room for the number of subnets to double. What prefix length does each subnet get? Exactly.
+    given: { p: 20, zones: 3, tiers: 6 }
+    answer: 26
+    mistakes:
+      - id: no-room
+        value: 25
+        why: "32 subnets hold today's 18, but not the 36 that room to double asks for."
+      - id: one-too-far
+        value: 27
+        why: "128 subnets would do, but 64 already hold 36, and each would be half the size."
+    explanation: |
+      3 × 6 = 18 subnets, 36 with room to double. 32 is too few, 64 is enough: 2⁶, so 6 more network bits, 20 + 6 = 26. Each subnet is a /26 of 64 addresses (59 usable on AWS), and the /20 holds 64 of them.

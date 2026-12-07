@@ -1,6 +1,6 @@
 id: est-spec-drill
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A /14 is split evenly into subnets of one size: one each for 4 regions × 3 zones × 3 tiers, with room for the number of subnets to double later. What prefix length does each subnet get? Exactly.
 unit: "bits: the N in /N"
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   4 × 3 × 3 = 36 subnets, and room to double makes 72. Splitting a block in two adds one network bit, so the question is which power of two first reaches 72: 64 doesn't, 128 does, and 128 is 2⁷. So each subnet has 14 + 7 = 21 network bits: a /21 of 2,048 addresses, and 128 of them fit in the /14.
 skills: [split-and-summarise]
+variants:
+  - id: b
+    prompt: |
+      A /12 is split evenly into subnets of one size: one each for 5 regions × 3 zones × 3 tiers, with room for the number of subnets to double later. What prefix length does each subnet get? Exactly.
+    given: { p: 12, regions: 5, zones: 3, tiers: 3 }
+    answer: 19
+    mistakes:
+      - id: no-room
+        value: 18
+        why: "Splitting into 64 holds the 45 subnets of today, but not the 90 that room to double asks for."
+      - id: one-too-far
+        value: 20
+        why: "256 subnets would do, but 128 already hold 90. Going one bit further halves every subnet for no reason."
+    explanation: |
+      5 × 3 × 3 = 45 subnets, and room to double makes 90. Splitting a block in two adds one network bit, so the question is which power of two first reaches 90: 64 doesn't, 128 does, and 128 is 2⁷. So each subnet has 12 + 7 = 19 network bits: a /19 of 8,192 addresses, and 128 of them fit in the /12.
+  - id: c
+    prompt: |
+      A /13 is split evenly into subnets of one size: one each for 4 regions × 4 zones × 3 tiers, with room for the number of subnets to double later. What prefix length does each subnet get? Exactly.
+    given: { p: 13, regions: 4, zones: 4, tiers: 3 }
+    answer: 20
+    mistakes:
+      - id: no-room
+        value: 19
+        why: "Splitting into 64 holds the 48 subnets of today, but not the 96 that room to double asks for."
+      - id: one-too-far
+        value: 21
+        why: "256 subnets would do, but 128 already hold 96. Going one bit further halves every subnet for no reason."
+    explanation: |
+      4 × 4 × 3 = 48 subnets, and room to double makes 96. Splitting a block in two adds one network bit, so the question is which power of two first reaches 96: 64 doesn't, 128 does, and 128 is 2⁷. So each subnet has 13 + 7 = 20 network bits: a /20 of 4,096 addresses, and 128 of them fit in the /13.

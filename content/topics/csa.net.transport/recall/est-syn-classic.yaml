@@ -1,6 +1,6 @@
 id: est-syn-classic
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An older Linux client connects to an address whose firewall drops every SYN without an answer. It waits 1 second before it sends the SYN again, doubles the wait each time, sends it again 6 times, then waits once more, twice as long as the last wait, and gives up. How many seconds after the first SYN does `connect()` fail? Exactly.
 unit: seconds
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   The waits are 1, 2, 4, 8, 16 and 32 seconds before each of the 6 resends, so the last SYN leaves at 63 s, and then a last wait of 64 s: 127 s in all, when the application hears "Connection timed out". Current kernels resend the first few SYNs 1 second apart before doubling, and their documentation says the attempt fails after 131 seconds (the lab measured 134). Either way it's about two minutes of an application stuck on one connect, which is why applications set a connect timeout of their own, a few seconds.
 skills: [tcp-timers]
+variants:
+  - id: b
+    prompt: |
+      A Linux client that is set to give up sooner connects to an address whose firewall drops every SYN without an answer. It waits 1 second before it sends the SYN again, doubles the wait each time, sends it again 4 times, then waits once more, twice as long as the last wait, and gives up. How many seconds after the first SYN does `connect()` fail? Exactly.
+    given: { first: 1, resends: 4 }
+    answer: 31
+    mistakes:
+      - id: last-resend
+        value: 15
+        why: "That's when the last SYN goes out. The client then waits 16 seconds more for an answer before it gives up."
+      - id: count
+        value: 4
+        why: "That's how many times the SYN was sent again, not how long it took."
+    explanation: |
+      The waits are 1, 2, 4 and 8 seconds before each of the 4 resends, so the last SYN leaves at 15 s, and then a last wait of 16 s: 31 s in all, when the application hears "Connection timed out". With the 6 resends Linux is usually set to, the same sum gives 127 s, about two minutes of an application stuck on one connect, which is why applications set a connect timeout of their own, a few seconds.
+  - id: c
+    prompt: |
+      A client with a slower first timer connects to an address whose firewall drops every SYN without an answer. It waits 3 seconds before it sends the SYN again, doubles the wait each time, sends it again 5 times, then waits once more, twice as long as the last wait, and gives up. How many seconds after the first SYN does `connect()` fail? Exactly.
+    given: { first: 3, resends: 5 }
+    answer: 189
+    mistakes:
+      - id: last-resend
+        value: 93
+        why: "That's when the last SYN goes out. The client then waits 96 seconds more for an answer before it gives up."
+      - id: count
+        value: 5
+        why: "That's how many times the SYN was sent again, not how long it took."
+    explanation: |
+      The waits are 3, 6, 12, 24 and 48 seconds before each of the 5 resends, so the last SYN leaves at 93 s, and then a last wait of 96 s: 189 s in all, when the application hears "Connection timed out". That's more than three minutes of an application stuck on one connect, which is why applications set a connect timeout of their own, a few seconds.

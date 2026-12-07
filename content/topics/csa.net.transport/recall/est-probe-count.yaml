@@ -1,6 +1,6 @@
 id: est-probe-count
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A connection crosses a NAT gateway that forgets it after 350 seconds of quiet. Its keepalive starts after 200 seconds of quiet and probes every 20 seconds while they go unanswered. You want a dead peer noticed no later than 300 seconds after the last packet. What's the largest probe count you can set? Exactly.
 unit: probes
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   A dead peer is noticed idle + interval × count seconds after the last packet, so 200 + 20 × count ≤ 300: count ≤ 100 ÷ 20 = 5. The NAT's 350 seconds decide when probing must start (200 is well inside it), not how many probes you can afford.
 skills: [idle-cuts, tcp-timers]
+variants:
+  - id: b
+    prompt: |
+      A connection crosses a NAT gateway that forgets it after 350 seconds of quiet. Its keepalive starts after 180 seconds of quiet and probes every 30 seconds while they go unanswered. You want a dead peer noticed no later than 300 seconds after the last packet. What's the largest probe count you can set? Exactly.
+    given: { idle: 180, gap: 30, limit: 300 }
+    answer: 4
+    mistakes:
+      - id: whole-limit
+        value: 10
+        why: "That counts probes from the last packet. Probing only starts after the 180 seconds of quiet."
+      - id: nat-instead
+        value: 5
+        why: "That uses the NAT's 350 seconds. The limit you want is 300."
+    explanation: |
+      A dead peer is noticed idle + interval × count seconds after the last packet, so 180 + 30 × count ≤ 300: count ≤ 120 ÷ 30 = 4. The NAT's 350 seconds decide when probing must start (180 is well inside it), not how many probes you can afford.
+  - id: c
+    prompt: |
+      A connection crosses a NAT gateway that forgets it after 350 seconds of quiet. Its keepalive starts after 240 seconds of quiet and probes every 10 seconds while they go unanswered. You want a dead peer noticed no later than 320 seconds after the last packet. What's the largest probe count you can set? Exactly.
+    given: { idle: 240, gap: 10, limit: 320 }
+    answer: 8
+    mistakes:
+      - id: whole-limit
+        value: 32
+        why: "That counts probes from the last packet. Probing only starts after the 240 seconds of quiet."
+      - id: nat-instead
+        value: 11
+        why: "That uses the NAT's 350 seconds. The limit you want is 320."
+    explanation: |
+      A dead peer is noticed idle + interval × count seconds after the last packet, so 240 + 10 × count ≤ 320: count ≤ 80 ÷ 10 = 8. The NAT's 350 seconds decide when probing must start (240 is well inside it), not how many probes you can afford.

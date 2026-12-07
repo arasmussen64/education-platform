@@ -1,6 +1,6 @@
 id: est-zone-subnets
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A large company has a /40. Its plan gives one hex digit (4 bits) to the region, the next one (4 bits) to the site and the next (4 bits) to the zone. The bits after those, up to /64, number the subnets in a zone. How many /64 subnets does one zone get? Exactly.
 unit: subnets
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   The /40 fixes 40 bits; region, site and zone take 4 more each, which brings it to a /52 for each zone. 64 − 52 = 12 bits remain: 2¹² = 4,096 subnets per zone, three hex digits of the address. Counting in bits keeps a plan honest: every field is one or more hex digits, so each one can be read straight off an address.
 skills: [v6-plan]
+variants:
+  - id: b
+    prompt: |
+      A large company has a /44. Its plan gives one hex digit (4 bits) to the region, the next one (4 bits) to the site and the next (4 bits) to the zone. The bits after those, up to /64, number the subnets in a zone. How many /64 subnets does one zone get? Exactly.
+    given: { org: 44, region: 4, site: 4, zone: 4, sub: 64 }
+    answer: 256
+    mistakes:
+      - id: bits-not-subnets
+        value: 8
+        why: "That's the number of bits left for subnets. 8 bits make 2 to the 8th subnets."
+      - id: as-if-a-48
+        value: 65536
+        why: "That's a whole /48's worth of subnets. The region, site and zone digits take 12 bits after the /44, which leaves 8, not 16."
+      - id: one-digit-too-many
+        value: 16
+        why: "That takes one hex digit too many. The /44 and the three digits come to 56 bits, which leaves 8 bits for subnets."
+    explanation: |
+      The /44 fixes 44 bits; region, site and zone take 4 more each, which brings it to a /56 for each zone. 64 − 56 = 8 bits remain: 2⁸ = 256 subnets per zone, two hex digits of the address. Counting in bits keeps a plan honest: every field is one or more hex digits, so each one can be read straight off an address.
+  - id: c
+    prompt: |
+      A large company has a /40. Its plan gives one hex digit (4 bits) to the region, the next two (8 bits) to the site and the next two (8 bits) to the zone. The bits after those, up to /64, number the subnets in a zone. How many /64 subnets does one zone get? Exactly.
+    given: { org: 40, region: 4, site: 8, zone: 8, sub: 64 }
+    answer: 16
+    mistakes:
+      - id: bits-not-subnets
+        value: 4
+        why: "That's the number of bits left for subnets. 4 bits make 2 to the 4th subnets."
+      - id: as-if-a-48
+        value: 65536
+        why: "That's a whole /48's worth of subnets. The region, site and zone digits take 20 bits after the /40, which leaves 4, not 16."
+      - id: one-digit-too-many
+        value: 1
+        why: "That takes one hex digit too many. The /40 and the three fields come to 60 bits, which leaves 4 bits for subnets."
+    explanation: |
+      The /40 fixes 40 bits; the region takes 4 more and the site and the zone 8 each, which brings it to a /60 for each zone. 64 − 60 = 4 bits remain: 2⁴ = 16 subnets per zone, one hex digit of the address. Counting in bits keeps a plan honest: every field is one or more hex digits, so each one can be read straight off an address.

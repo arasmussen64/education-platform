@@ -1,6 +1,6 @@
 id: est-aws-gateways
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fleet holds 500000 connections at once to one destination (one address, port 443, TCP) through zonal AWS NAT gateways. A zonal gateway takes at most 8 IPv4 addresses, and each address supports up to 55000 simultaneous connections to each unique destination. Spreading the fleet's subnets across gateways, how many gateways does it need, at least? Exactly.
 unit: NAT gateways
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   One zonal gateway with all 8 addresses carries 8 × 55000 = 440000 connections to one destination. 500000 / 440000 = 1.14, rounded up to 2 gateways, each serving some of the subnets (AWS's troubleshooting page suggests exactly that split). A regional NAT gateway, which takes up to 32 addresses in each Availability Zone, could do it alone (AWS's pages, read 2026-11-12). Half a million connections to one API is also a sign the clients should reuse their connections.
 skills: [nat-sizing]
+variants:
+  - id: b
+    prompt: |
+      A fleet holds 1000000 connections at once to one destination (one address, port 443, TCP) through zonal AWS NAT gateways. A zonal gateway takes at most 8 IPv4 addresses, and each address supports up to 55000 simultaneous connections to each unique destination. Spreading the fleet's subnets across gateways, how many gateways does it need, at least? Exactly.
+    given: { conns: 1000000, max_ips: 8, per_ip: 55000 }
+    answer: 3
+    mistakes:
+      - id: rounded-down
+        value: 2
+        why: "Two full gateways carry 2 × 440000 = 880000 connections to that destination, 120000 short: round up."
+      - id: addresses-not-gateways
+        value: 19
+        why: "That's how many addresses the connections need. A zonal gateway takes up to 8 of them, so 19 addresses need 3 gateways."
+    explanation: |
+      One zonal gateway with all 8 addresses carries 8 × 55000 = 440000 connections to one destination. 1000000 / 440000 = 2.27, rounded up to 3 gateways, each serving some of the subnets (AWS's troubleshooting page suggests exactly that split). A regional NAT gateway, which takes up to 32 addresses in each Availability Zone, could do it alone (AWS's pages, read 2026-11-12). A million connections to one API is also a sign the clients should reuse their connections.
+  - id: c
+    prompt: |
+      A fleet holds 1500000 connections at once to one destination (one address, port 443, TCP) through zonal AWS NAT gateways. A zonal gateway takes at most 8 IPv4 addresses, and each address supports up to 55000 simultaneous connections to each unique destination. Spreading the fleet's subnets across gateways, how many gateways does it need, at least? Exactly.
+    given: { conns: 1500000, max_ips: 8, per_ip: 55000 }
+    answer: 4
+    mistakes:
+      - id: rounded-down
+        value: 3
+        why: "Three full gateways carry 3 × 440000 = 1320000 connections to that destination, 180000 short: round up."
+      - id: addresses-not-gateways
+        value: 28
+        why: "That's how many addresses the connections need. A zonal gateway takes up to 8 of them, so 28 addresses need 4 gateways."
+    explanation: |
+      One zonal gateway with all 8 addresses carries 8 × 55000 = 440000 connections to one destination. 1500000 / 440000 = 3.41, rounded up to 4 gateways, each serving some of the subnets (AWS's troubleshooting page suggests exactly that split). A regional NAT gateway, which takes up to 32 addresses in each Availability Zone, could do it alone (AWS's pages, read 2026-11-12). A million and a half connections to one API is also a sign the clients should reuse their connections.

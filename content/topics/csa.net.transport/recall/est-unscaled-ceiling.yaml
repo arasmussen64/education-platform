@@ -1,6 +1,6 @@
 id: est-unscaled-ceiling
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A firewall strips the window scale option from every SYN, so the receiver's window can't grow past 65,535 bytes. The round trip is 40 ms. What's the most one connection can carry, in Mbit/s? Within 2%.
 unit: Mbit/s
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   The sender may have at most one window, 65,535 bytes, unacknowledged at a time, so it sends at most one window per round trip: 65,535 × 8 = 524,280 bits every 0.04 s, which is 13,107,000 bits a second, about 13.1 Mbit/s. That's the ceiling whatever the link's speed: on a 1 Gbit/s link this connection still gets 13. Halve the round trip and the ceiling doubles; that's why the same firewall can go unnoticed inside one region and hurt across an ocean.
 skills: [window-math]
+variants:
+  - id: b
+    prompt: |
+      A firewall strips the window scale option from every SYN, so the receiver's window can't grow past 65,535 bytes. The round trip is 20 ms. What's the most one connection can carry, in Mbit/s? Within 2%.
+    given: { window: 65535, rtt: 20 }
+    answer: 26.214
+    mistakes:
+      - id: bytes-a-second
+        value: 3.277
+        why: "That's megabytes a second. Links are measured in megabits, so multiply by 8."
+      - id: seconds-not-ms
+        value: 0.026
+        why: "That divides by 20 as if it were seconds. 20 ms is 0.02 s."
+    explanation: |
+      The sender may have at most one window, 65,535 bytes, unacknowledged at a time, so it sends at most one window per round trip: 65,535 × 8 = 524,280 bits every 0.02 s, which is 26,214,000 bits a second, about 26.2 Mbit/s. That's the ceiling whatever the link's speed: on a 1 Gbit/s link this connection still gets 26. Halve the round trip and the ceiling doubles; that's why the same firewall can go unnoticed inside one region and hurt across an ocean.
+  - id: c
+    prompt: |
+      A firewall strips the window scale option from every SYN, so the receiver's window can't grow past 65,535 bytes. The round trip is 60 ms. What's the most one connection can carry, in Mbit/s? Within 2%.
+    given: { window: 65535, rtt: 60 }
+    answer: 8.738
+    mistakes:
+      - id: bytes-a-second
+        value: 1.092
+        why: "That's megabytes a second. Links are measured in megabits, so multiply by 8."
+      - id: seconds-not-ms
+        value: 0.009
+        why: "That divides by 60 as if it were seconds. 60 ms is 0.06 s."
+    explanation: |
+      The sender may have at most one window, 65,535 bytes, unacknowledged at a time, so it sends at most one window per round trip: 65,535 × 8 = 524,280 bits every 0.06 s, which is 8,738,000 bits a second, about 8.7 Mbit/s. That's the ceiling whatever the link's speed: on a 1 Gbit/s link this connection still gets under 9. Halve the round trip and the ceiling doubles; that's why the same firewall can go unnoticed inside one region and hurt across an ocean.

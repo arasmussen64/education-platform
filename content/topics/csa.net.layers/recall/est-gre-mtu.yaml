@@ -1,6 +1,6 @@
 id: est-gre-mtu
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Two VMs in a Google Cloud network with the default MTU of 1460 bytes build a GRE tunnel between them. GRE adds a 20-byte outer IPv4 header and a 4-byte GRE header to each packet. What MTU should the tunnel interface have, so that nothing on it ever needs fragmenting? Exactly.
 unit: bytes
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   1460 − 20 − 4 = 1436. Google's VPC networks default to 1460 and allow 1300 to 8896 (Google Cloud's MTU page, read 2026-11-12), and VPC networks support GRE version 0; Azure blocks GRE inside a virtual network altogether.
 skills: [encapsulation-mtu]
+variants:
+  - id: b
+    prompt: |
+      Two VMs in a Google Cloud network whose MTU is set to 1400 bytes build a GRE tunnel between them. GRE adds a 20-byte outer IPv4 header and a 4-byte GRE header to each packet. What MTU should the tunnel interface have, so that nothing on it ever needs fragmenting? Exactly.
+    given: { path: 1400, outer_ip: 20, gre: 4 }
+    answer: 1376
+    mistakes:
+      - id: forgot-gre-header
+        value: 1380
+        why: "That leaves room for the outer IPv4 header only. The GRE header, 4 bytes, sits between the two and takes room too."
+      - id: added
+        value: 1424
+        why: "The headers make each packet bigger on the path, so the tunnel's MTU must be smaller than the path's, not bigger."
+      - id: kernel-default
+        value: 1476
+        why: "1476 is what Linux gives a new GRE tunnel over a 1500-byte link. This network carries 1400, so the tunnel must be 24 bytes under that."
+    explanation: |
+      1400 − 20 − 4 = 1376. Google's VPC networks default to 1460 and allow 1300 to 8896 (Google Cloud's MTU page, read 2026-11-12), and VPC networks support GRE version 0; Azure blocks GRE inside a virtual network altogether.
+  - id: c
+    prompt: |
+      Two VMs in a Google Cloud network whose MTU is set to 1300 bytes build a GRE tunnel between them. GRE adds a 20-byte outer IPv4 header and a 4-byte GRE header to each packet. What MTU should the tunnel interface have, so that nothing on it ever needs fragmenting? Exactly.
+    given: { path: 1300, outer_ip: 20, gre: 4 }
+    answer: 1276
+    mistakes:
+      - id: forgot-gre-header
+        value: 1280
+        why: "That leaves room for the outer IPv4 header only. The GRE header, 4 bytes, sits between the two and takes room too."
+      - id: added
+        value: 1324
+        why: "The headers make each packet bigger on the path, so the tunnel's MTU must be smaller than the path's, not bigger."
+      - id: kernel-default
+        value: 1476
+        why: "1476 is what Linux gives a new GRE tunnel over a 1500-byte link. This network carries 1300, so the tunnel must be 24 bytes under that."
+    explanation: |
+      1300 − 20 − 4 = 1276. Google's VPC networks default to 1460 and allow 1300 to 8896 (Google Cloud's MTU page, read 2026-11-12), and VPC networks support GRE version 0; Azure blocks GRE inside a virtual network altogether.

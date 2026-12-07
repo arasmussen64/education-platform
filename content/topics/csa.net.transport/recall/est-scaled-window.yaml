@@ -1,6 +1,6 @@
 id: est-scaled-window
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   In a capture, a receiver's SYN-ACK offered `wscale 7`, and so did the sender's SYN. A later segment from the receiver shows `win 1465`. How many bytes may the sender have in flight, unacknowledged? Exactly.
 unit: bytes
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The window field is 16 bits, so it can never say more than 65,535 on its own. With window scaling, each side announces a shift count in its SYN, and from then on its window field means that many bytes times 2 to the power of the shift: 1,465 × 2^7 = 1,465 × 128 = 187,520 bytes. The shift is never sent again after the SYN, which is why a capture that missed the handshake can't tell what `win 1465` means.
 skills: [window-math, read-a-capture]
+variants:
+  - id: b
+    prompt: |
+      In a capture, a receiver's SYN-ACK offered `wscale 8`, and so did the sender's SYN. A later segment from the receiver shows `win 513`. How many bytes may the sender have in flight, unacknowledged? Exactly.
+    given: { shift: 8, field: 513 }
+    answer: 131328
+    mistakes:
+      - id: ignored-scale
+        value: 513
+        why: "That's the window field as it's written. With scaling agreed in the SYNs, the field is multiplied by 2 to the power of the shift."
+      - id: times-shift
+        value: 4104
+        why: "That multiplies by the shift itself. The shift is a power of two, 2^8, which is 256."
+    explanation: |
+      The window field is 16 bits, so it can never say more than 65,535 on its own. With window scaling, each side announces a shift count in its SYN, and from then on its window field means that many bytes times 2 to the power of the shift: 513 × 2^8 = 513 × 256 = 131,328 bytes. The shift is never sent again after the SYN, which is why a capture that missed the handshake can't tell what `win 513` means.
+  - id: c
+    prompt: |
+      In a capture, a receiver's SYN-ACK offered `wscale 9`, and so did the sender's SYN. A later segment from the receiver shows `win 502`. How many bytes may the sender have in flight, unacknowledged? Exactly.
+    given: { shift: 9, field: 502 }
+    answer: 257024
+    mistakes:
+      - id: ignored-scale
+        value: 502
+        why: "That's the window field as it's written. With scaling agreed in the SYNs, the field is multiplied by 2 to the power of the shift."
+      - id: times-shift
+        value: 4518
+        why: "That multiplies by the shift itself. The shift is a power of two, 2^9, which is 512."
+    explanation: |
+      The window field is 16 bits, so it can never say more than 65,535 on its own. With window scaling, each side announces a shift count in its SYN, and from then on its window field means that many bytes times 2 to the power of the shift: 502 × 2^9 = 502 × 512 = 257,024 bytes. The shift is never sent again after the SYN, which is why a capture that missed the handshake can't tell what `win 502` means.

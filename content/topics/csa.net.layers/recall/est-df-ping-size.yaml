@@ -1,6 +1,6 @@
 id: est-df-ping-size
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   `tracepath` to a server at the far end of a VPN tunnel reports `pmtu 1420`. What is the largest N for which `ping -M do -s N` to that server still gets replies? The IPv4 header is 20 bytes and the ICMP header 8. Exactly.
 unit: bytes of data
@@ -24,3 +24,38 @@ mistakes:
 explanation: |
   1420 − 20 − 8 = 1392: `ping -M do -s 1392` builds exactly a 1420-byte packet (it prints `1392(1420) bytes of data`), and `-s 1393` is refused. Azure's MTU guide does the same sum: "subtract 28 from the MTU setting". 1420 is the MTU Linux gives a new tunnel of WireGuard, a common kind of VPN.
 skills: [encapsulation-mtu, pmtud-blackholes]
+variants:
+  - id: b
+    prompt: |
+      `tracepath` to a server in a Google Cloud network reports `pmtu 1460`. What is the largest N for which `ping -M do -s N` to that server still gets replies? The IPv4 header is 20 bytes and the ICMP header 8. Exactly.
+    given: { pmtu: 1460, ip: 20, icmp: 8 }
+    answer: 1432
+    mistakes:
+      - id: forgot-icmp
+        value: 1440
+        why: "That leaves room for the IPv4 header only. Ping's -s counts only the data after the 8-byte ICMP header."
+      - id: forgot-ip
+        value: 1452
+        why: "That leaves room for the ICMP header only. The path MTU counts the whole IPv4 packet, its 20-byte header included."
+      - id: pmtu-itself
+        value: 1460
+        why: "The path MTU is the whole packet. With -s 1460 ping builds a 1488-byte packet, which is too big."
+    explanation: |
+      1460 − 20 − 8 = 1432: `ping -M do -s 1432` builds exactly a 1460-byte packet (it prints `1432(1460) bytes of data`), and `-s 1433` is refused. Azure's MTU guide does the same sum: "subtract 28 from the MTU setting". 1460 is the MTU a Google Cloud network has unless someone changes it.
+  - id: c
+    prompt: |
+      `tracepath` to a server on the same office network reports `pmtu 1500`. What is the largest N for which `ping -M do -s N` to that server still gets replies? The IPv4 header is 20 bytes and the ICMP header 8. Exactly.
+    given: { pmtu: 1500, ip: 20, icmp: 8 }
+    answer: 1472
+    mistakes:
+      - id: forgot-icmp
+        value: 1480
+        why: "That leaves room for the IPv4 header only. Ping's -s counts only the data after the 8-byte ICMP header."
+      - id: forgot-ip
+        value: 1492
+        why: "That leaves room for the ICMP header only. The path MTU counts the whole IPv4 packet, its 20-byte header included."
+      - id: pmtu-itself
+        value: 1500
+        why: "The path MTU is the whole packet. With -s 1500 ping builds a 1528-byte packet, which is too big."
+    explanation: |
+      1500 − 20 − 8 = 1472: `ping -M do -s 1472` builds exactly a 1500-byte packet (it prints `1472(1500) bytes of data`), and `-s 1473` is refused. Azure's MTU guide does the same sum: "subtract 28 from the MTU setting". 1500 is the MTU of ordinary Ethernet, which makes 1472 the first size to try when a path is in doubt.

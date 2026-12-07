@@ -1,6 +1,6 @@
 id: est-64s-in-48
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A site has a /48. How many /64 subnets does it hold? Exactly.
 unit: subnets
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   The site's prefix fixes the first 48 bits and each subnet's the first 64, so the 64 − 48 = 16 bits between them number the subnets: 2¹⁶ = 65,536, in hex `0000` to `ffff`, the whole fourth group. It's the same sum as IPv4's "a /y holds 2^(x − y) blocks of /x", with bigger numbers. That's why a /48 is the usual size for a site: no plan for one site runs short of 65,536 subnets.
 skills: [v6-plan]
+variants:
+  - id: b
+    prompt: |
+      One zone in a company's plan has a /52. How many /64 subnets does it hold? Exactly.
+    given: { site: 52, sub: 64 }
+    answer: 4096
+    mistakes:
+      - id: bits-not-subnets
+        value: 12
+        why: "That's the number of bits between the two prefixes. Each bit doubles the count, so 12 bits give 2 to the 12th subnets."
+      - id: a-56s-worth
+        value: 256
+        why: "That's what a /56 holds, 8 bits of subnets. A /52 has 12 bits before the /64, so 2 to the 12th."
+    explanation: |
+      The zone's prefix fixes the first 52 bits and each subnet's the first 64, so the 64 − 52 = 12 bits between them number the subnets: 2¹² = 4,096, in hex `000` to `fff`, the last three digits of the fourth group. It's the same sum as IPv4's "a /y holds 2^(x − y) blocks of /x", with bigger numbers. A site's usual /48 holds 16 blocks of this size.
+  - id: c
+    prompt: |
+      One region in a company's plan has a /44. How many /64 subnets does it hold? Exactly.
+    given: { site: 44, sub: 64 }
+    answer: 1048576
+    mistakes:
+      - id: bits-not-subnets
+        value: 20
+        why: "That's the number of bits between the two prefixes. Each bit doubles the count, so 20 bits give 2 to the 20th subnets."
+      - id: a-56s-worth
+        value: 256
+        why: "That's what a /56 holds, 8 bits of subnets. A /44 has 20 bits before the /64, so 2 to the 20th."
+    explanation: |
+      The region's prefix fixes the first 44 bits and each subnet's the first 64, so the 64 − 44 = 20 bits between them number the subnets: 2²⁰ = 1,048,576, in hex `00000` to `fffff`, the last digit of the third group and the whole fourth. It's the same sum as IPv4's "a /y holds 2^(x − y) blocks of /x", with bigger numbers. A /44 is 16 sites of the usual /48, each with 65,536 subnets of its own.

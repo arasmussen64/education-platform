@@ -1,6 +1,6 @@
 id: est-how-many-in
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   How many /24 subnets fit in a /20? Exactly.
 unit: subnets
@@ -22,3 +22,32 @@ mistakes:
 explanation: |
   A /20 holds 2¹² = 4,096 addresses and a /24 holds 256: 4,096 ÷ 256 = 16. The quick way: the difference between the prefixes is 4, and 2⁴ = 16. A /20 that starts at 10.20.0.0 holds the /24s from 10.20.0.0 to 10.20.15.0.
 skills: [split-and-summarise]
+variants:
+  - id: b
+    prompt: |
+      How many /24 subnets fit in a /18? Exactly.
+    given: { big: 18, small: 24 }
+    answer: 64
+    mistakes:
+      - id: the-difference
+        value: 6
+        why: "6 is how many more network bits a /24 has than a /18. Each extra bit doubles the number of subnets, so 6 bits make 2⁶ = 64."
+      - id: addresses-in-one
+        value: 256
+        why: "256 is how many addresses one /24 holds. The question is how many /24s fit, which depends on the difference between the two prefixes."
+    explanation: |
+      A /18 holds 2¹⁴ = 16,384 addresses and a /24 holds 256: 16,384 ÷ 256 = 64. The quick way: the difference between the prefixes is 6, and 2⁶ = 64. A /18 that starts at 10.20.0.0 holds the /24s from 10.20.0.0 to 10.20.63.0.
+  - id: c
+    prompt: |
+      How many /24 subnets fit in a /21? Exactly.
+    given: { big: 21, small: 24 }
+    answer: 8
+    mistakes:
+      - id: the-difference
+        value: 3
+        why: "3 is how many more network bits a /24 has than a /21. Each extra bit doubles the number of subnets, so 3 bits make 2³ = 8."
+      - id: addresses-in-one
+        value: 256
+        why: "256 is how many addresses one /24 holds. The question is how many /24s fit, which depends on the difference between the two prefixes."
+    explanation: |
+      A /21 holds 2¹¹ = 2,048 addresses and a /24 holds 256: 2,048 ÷ 256 = 8. The quick way: the difference between the prefixes is 3, and 2³ = 8. A /21 that starts at 10.20.0.0 holds the /24s from 10.20.0.0 to 10.20.7.0.
