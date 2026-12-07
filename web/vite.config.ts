@@ -27,6 +27,7 @@ import {
 import { remarkLessonChecks } from './src/tooling/remarkLessonChecks.ts'
 import { remarkLessonShape } from './src/tooling/remarkLessonShape.ts'
 import { remarkTable } from './src/tooling/remarkTable.ts'
+import { readTopicBundle, topicFolders } from './src/tooling/topicBundle.ts'
 import { APP_NAME } from './src/config.ts'
 
 // Adds the product name as the page <title>, so the name only ever has to be
@@ -40,15 +41,115 @@ function appTitle(): Plugin {
   }
 }
 
+// Makes the app installable: the web manifest, the file a phone or a
+// browser reads to put the app on a home screen with its own name and icon.
+// It's written here, not kept in public/, so the name comes from
+// src/config.ts like everywhere else (ADR-0006). The colours are the night
+// theme's page colour (src/index.css, --paper), which the icons are drawn on.
+const MANIFEST_FILE = 'manifest.webmanifest'
+const INSTALL_COLOR = '#111914'
+
+function webManifest(): Plugin {
+  const manifest = JSON.stringify(
+    {
+      name: APP_NAME,
+      short_name: APP_NAME,
+      description: 'Learn computer science by building, and keep it.',
+      start_url: '/',
+      scope: '/',
+      // Its own window, without the browser's address bar.
+      display: 'standalone',
+      background_color: INSTALL_COLOR,
+      theme_color: INSTALL_COLOR,
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        {
+          // "maskable": the system may crop it to its own shape.
+          src: '/icons/icon-maskable-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+      ],
+    },
+    null,
+    2,
+  )
+  return {
+    name: 'web-manifest',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'link',
+          attrs: { rel: 'manifest', href: `/${MANIFEST_FILE}` },
+          injectTo: 'head',
+        },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'apple-touch-icon',
+            href: '/icons/apple-touch-icon.png',
+          },
+          injectTo: 'head',
+        },
+        {
+          tag: 'meta',
+          attrs: { name: 'theme-color', content: INSTALL_COLOR },
+          injectTo: 'head',
+        },
+      ]
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: MANIFEST_FILE,
+        source: manifest,
+      })
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${MANIFEST_FILE}`, (_request, response) => {
+        response.setHeader('Content-Type', 'application/manifest+json')
+        response.end(manifest)
+      })
+    },
+  }
+}
+
+// What a topic's outline leaves out: the parts of topic.yaml only the
+// topic's own page reads (TopicDetails in src/content/types.ts). The app
+// bundles every topic's outline, so these would be downloaded by every
+// visitor for every topic.
+function topicOutline(topic: unknown): unknown {
+  if (typeof topic !== 'object' || topic === null) return topic
+  const { objectives, resources, prove, ...outline } = topic as Record<
+    string,
+    unknown
+  >
+  void objectives
+  void resources
+  if (typeof prove !== 'object' || prove === null) return outline
+  const { explain, ...checks } = prove as Record<string, unknown>
+  void explain
+  return { ...outline, prove: checks }
+}
+
 // Turns the YAML content files (../content) into plain data while building, so
-// the browser never needs a YAML parser.
+// the browser never needs a YAML parser. Imported with `?outline`, a
+// topic.yaml gives its outline only.
 function contentYaml(): Plugin {
   return {
     name: 'content-yaml',
     transform(source, id) {
-      if (!id.split('?')[0].endsWith('.yaml')) return null
+      const [file, query] = id.split('?')
+      if (!file.endsWith('.yaml')) return null
+      const parsed: unknown = parseYaml(source)
+      const data =
+        query?.split('&').includes('outline') === true
+          ? topicOutline(parsed)
+          : parsed
       return {
-        code: `export default ${JSON.stringify(parseYaml(source))}`,
+        code: `export default ${JSON.stringify(data)}`,
         map: null,
       }
     },
@@ -192,6 +293,66 @@ async function readSkillIndex(topicsFolder: string) {
     index[topicId][itemId] = item
   }
   return index
+}
+
+// A topic's questions and exercises as one module each,
+// `virtual:topic-content/<topic id>` (src/tooling/topicBundle.ts), and
+// `virtual:topic-loaders`, the list that says how to download each. Each
+// becomes a file of its own in the built app, fetched when its topic opens.
+function topicContent(): Plugin {
+  const contentPrefix = 'virtual:topic-content/'
+  const loadersId = 'virtual:topic-loaders'
+  const topicsFolder = fileURLToPath(
+    new URL('../content/topics/', import.meta.url),
+  )
+  const normalizedTopics = normalizePath(topicsFolder)
+  // A few files at a time, across every topic being read (see
+  // rawFilesAFewAtATime, above).
+  const aFewAtATime = limiter(32)
+  const read = (path: string) => aFewAtATime(() => readFile(path, 'utf-8'))
+  return {
+    name: 'topic-content',
+    resolveId(source) {
+      return source === loadersId || source.startsWith(contentPrefix)
+        ? `\0${source}`
+        : null
+    },
+    async load(id) {
+      if (id === `\0${loadersId}`) {
+        const ids = await topicFolders(topicsFolder)
+        const lines = ids.map(
+          (topicId) =>
+            `${JSON.stringify(topicId)}: () => import(${JSON.stringify(contentPrefix + topicId)}),`,
+        )
+        return `export default {\n${lines.join('\n')}\n}`
+      }
+      if (!id.startsWith(`\0${contentPrefix}`)) return null
+      const topicId = id.slice(contentPrefix.length + 1)
+      const bundle = await readTopicBundle(join(topicsFolder, topicId), read)
+      return `export default ${JSON.stringify(bundle)}`
+    },
+    configureServer(server) {
+      // A file of a topic added, changed or removed: the dev server puts
+      // that topic together again the next time a page asks for it. A
+      // topic added or removed changes the list too.
+      server.watcher.on('all', (event, file) => {
+        const path = normalizePath(file)
+        if (!path.startsWith(normalizedTopics)) return
+        const [topicId = '', ...rest] = path
+          .slice(normalizedTopics.length)
+          .split('/')
+        const stale = [`\0${contentPrefix}${topicId}`]
+        const listChanged =
+          (event === 'add' || event === 'unlink') &&
+          rest.join('/') === 'topic.yaml'
+        if (listChanged) stale.push(`\0${loadersId}`)
+        for (const id of stale) {
+          const module = server.moduleGraph.getModuleById(id)
+          if (module) server.moduleGraph.invalidateModule(module)
+        }
+      })
+    },
+  }
 }
 
 // The lessons (../content) and the Python harness (../harness) live outside
@@ -351,7 +512,9 @@ export default defineConfig({
     },
     react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
     tailwindcss(),
+    webManifest(),
     contentYaml(),
+    topicContent(),
     rawFilesAFewAtATime(),
     skillIndex(),
     pythonFiles(),

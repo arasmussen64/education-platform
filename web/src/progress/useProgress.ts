@@ -3,7 +3,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
 } from 'react'
 import { useAuth } from '../auth/useAuth.ts'
@@ -24,11 +23,7 @@ import {
   localAttempt,
   mergeAttempts,
 } from '../followups/history.ts'
-import {
-  loadSkillIndex,
-  openItemsOf,
-  type SkillIndex,
-} from '../followups/skillIndex.ts'
+import { loadSkillIndex, openItemsOf } from '../followups/skillIndex.ts'
 import {
   afterResets,
   fetchResets,
@@ -36,7 +31,6 @@ import {
   localResets,
   type Resets,
   sinceFreshStart,
-  type TrackReset,
 } from '../resets/resets.ts'
 import { type UsualTimes, usualTimes } from '../reviews/answerTime.ts'
 import {
@@ -45,8 +39,14 @@ import {
   withPersonalCurve,
 } from '../reviews/personal.ts'
 import {
+  forgetHistory,
+  keptHistory,
+  type ReadHistory,
+  subscribeToHistory,
+  wantHistory,
+} from './historyCache.ts'
+import {
   progressOf,
-  type StepsOpened,
   type TopicProgress,
   withOpenFollowUps,
 } from './progress.ts'
@@ -91,25 +91,35 @@ export type ProgressState =
       personalCurve: PersonalCurve
     }
 
-/** What the server sent, and for whom, so another learner never sees it. */
-type Fetched = {
-  userId: string
-  history:
-    | {
-        attempts: Attempt[]
-        index: SkillIndex
-        /** When they opened a checkpoint's steps (ADR-0012). */
-        stepsOpened: StepsOpened[]
-        /** When they started a track over (ADR-0029). */
-        resets: TrackReset[]
-      }
-    | 'failed'
+// One reader for each `load`, so every page that reads the whole history
+// shares the one copy kept in historyCache.ts.
+const readers = new WeakMap<() => Promise<Attempt[]>, ReadHistory>()
+
+function readerFor(load: () => Promise<Attempt[]>): ReadHistory {
+  let reader = readers.get(load)
+  if (!reader) {
+    // All at once: the index downloads while the server answers. All or
+    // nothing: without the openings, the page can't tell whether a
+    // checkpoint's main build counts, and without the resets it would count
+    // what the learner chose to start over.
+    reader = async () => {
+      const [attempts, index, stepsOpened, resets] = await Promise.all([
+        load(),
+        loadSkillIndex(),
+        fetchStepsOpened(),
+        fetchResets(),
+      ])
+      return { attempts, index, stepsOpened, resets }
+    }
+    readers.set(load, reader)
+  }
+  return reader
 }
 
 /**
  * The signed-in learner's progress on these topics. The history is read
- * from the server once; after that, a check passed on this device counts
- * straight away, with no reload.
+ * from the server once and kept for every page (historyCache.ts); after
+ * that, a check passed on this device counts straight away, with no reload.
  *
  * The follow-ups come from the same history, with the skill index
  * (followups/skillIndex.ts), so a topic isn't Mastered while one of its
@@ -129,43 +139,21 @@ export function useProgress(
   const log = useContext(EventLogContext)
   const localRows = useSyncExternalStore(log.subscribe, log.getLocalRows)
   const userId = auth.status === 'signed-in' ? auth.user.id : null
-  const [fetched, setFetched] = useState<Fetched | null>(null)
-  const [tries, setTries] = useState(0)
+  const signedOut = auth.status === 'signed-out'
+  const read = readerFor(load)
+  const fetched = useSyncExternalStore(subscribeToHistory, () =>
+    keptHistory(read),
+  )
 
   useEffect(() => {
-    if (!userId) return
-    let active = true
-    // All at once: the index downloads while the server answers. All or
-    // nothing: without the openings, the page can't tell whether a
-    // checkpoint's main build counts, and without the resets it would count
-    // what the learner chose to start over.
-    Promise.all([
-      load(),
-      loadSkillIndex(),
-      fetchStepsOpened(),
-      fetchResets(),
-    ]).then(
-      ([attempts, index, stepsOpened, resets]) => {
-        if (active) {
-          setFetched({
-            userId,
-            history: { attempts, index, stepsOpened, resets },
-          })
-        }
-      },
-      () => {
-        if (active) setFetched({ userId, history: 'failed' })
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [userId, load, tries])
+    if (userId) wantHistory(userId, read)
+    // Signed out, not still finding out who's here: nothing to keep.
+    else if (signedOut) forgetHistory()
+  }, [userId, signedOut, read])
 
   const retry = useCallback(() => {
-    setFetched(null)
-    setTries((count) => count + 1)
-  }, [])
+    if (userId) wantHistory(userId, read, { again: true })
+  }, [userId, read])
 
   return useMemo<ProgressState>(() => {
     if (auth.status === 'signed-out') return { status: 'signed-out' }

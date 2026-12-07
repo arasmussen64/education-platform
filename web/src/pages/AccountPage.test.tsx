@@ -126,6 +126,18 @@ describe('the account page', () => {
     ).toBeInTheDocument()
   })
 
+  it('says "Are you remembering?" needs 20 reviews before it compares anything', async () => {
+    renderAccount()
+    expect(
+      screen.getByRole('heading', { name: 'Are you remembering?' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        /You haven't taken a review yet\. This needs 20 before it can say anything/,
+      ),
+    ).toBeInTheDocument()
+  })
+
   it("downloads the learner's data as a file, and says how much", async () => {
     const data = exported([savedEvent('a'), savedEvent('b')])
     vi.mocked(collectExport).mockResolvedValue(data)

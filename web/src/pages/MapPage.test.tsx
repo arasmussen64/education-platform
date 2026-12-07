@@ -415,3 +415,9 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 6, 23))
   return () => vi.useRealTimers()
 })
+
+// These tests are about the list, which the learner's "List" choice shows.
+// Without it the map is the picture (MapPage.picture.test.tsx).
+beforeEach(() => {
+  localStorage.setItem('map:view', 'list')
+})

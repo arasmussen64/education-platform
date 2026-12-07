@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { AuthProvider } from './auth/AuthProvider.tsx'
+import { ErrorReporting } from './errors/ErrorReporting.tsx'
 import { EventsProvider } from './events/EventsProvider.tsx'
 import './index.css'
+import { registerOffline } from './offline/register.ts'
 import { pythonPreloader } from './python/preload.ts'
 import { getPythonRunner } from './python/runner.ts'
 import { routes } from './routes.tsx'
@@ -15,6 +17,8 @@ const router = createBrowserRouter(routes)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
+      {/* Records crashes for the owner to read (errors/errorReport.ts). */}
+      <ErrorReporting />
       <EventsProvider>
         <RouterProvider router={router} />
       </EventsProvider>
@@ -37,3 +41,7 @@ const preloadPython = pythonPreloader(() => {
 // The page the app opened on, then every page the learner moves to.
 preloadPython(router.state.location.pathname)
 router.subscribe((state) => preloadPython(state.location.pathname))
+
+// Keep the app's files on the device, so it opens without a network
+// (public/sw.js). The build's commit tells one app version from the next.
+registerOffline(__CONTENT_BUILD__)

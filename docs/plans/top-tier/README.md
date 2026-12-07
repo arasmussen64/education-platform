@@ -15,18 +15,18 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 3   | Questions whose numbers change, starting with estimate questions | M      | Begun  |
 | 4   | Proofs that give less away                                       | S to M | Begun  |
 | 5   | Feedback from the known-wrong solutions                          | M      | Begun  |
-| 6   | Load the history once and keep it; load content a topic at a time | M     |        |
-| 7   | Error reporting, and an "am I remembering?" page                 | M      |        |
+| 6   | Load the history once and keep it; load content a topic at a time | M     | Done   |
+| 7   | Error reporting, and an "am I remembering?" page                 | M      | Done, error reports wait for a migration |
 | 8   | Security headers                                                 | S      | Done   |
 | 9   | Python: hosted by the site, loaded only where there's an editor, stopped without a reload | M | Done, the last part switched off |
 | 10  | One practice question at a time                                  | M      | Done   |
 | 11  | Honest time estimates                                            | S      | Done   |
 | 12  | Accessibility: page titles, a skip link, focus, leaving the editor | S    | Done   |
-| 13  | Installable, and opens offline                                   | M      |        |
+| 13  | Installable, and opens offline                                   | M      | Done   |
 | 14  | A test in a real browser, and a size budget                      | M      |        |
 | 15  | "Another one", and two right in a row (needs 3)                  | M      |        |
 | 16  | The Python and ML lessons brought up to the cloud lessons        | M to L |        |
-| 17  | A map that is a picture                                          | M      |        |
+| 17  | A map that is a picture                                          | M      | Done   |
 | 18  | Cloud topics split into shorter ones                             | L      |        |
 | 19  | A portfolio project a track                                      | L      |        |
 
