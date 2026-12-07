@@ -5,10 +5,10 @@ from checks import run, run_with
 
 
 def test_before_and_after():
-    """Prints red blue, then blue red."""
-    assert run() == "red blue\nblue red\n"
+    """Prints Ada Bob 0, then Bob Ada 1."""
+    assert run() == "Ada Bob 0\nBob Ada 1\n"
 
 
 def test_swaps_using_the_names():
-    """Swaps any two values, using the names top and bottom."""
-    assert run_with({"top": "left", "bottom": "right"}) == "left right\nright left\n"
+    """Works for any two players and any number of turns, using the names playing, waiting and turns."""
+    assert run_with({"playing": "Cy", "waiting": "Di", "turns": 4}) == "Cy Di 4\nDi Cy 5\n"

@@ -2,6 +2,55 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-06, item 4: proofs that give less away (Python, finance, ML Module 3)
+
+Item 4 of [the top-tier plan](plans/top-tier/README.md). A topic is Learned after three proofs, and the first is a build "from a blank editor" (ADR-0002). The review found builds whose prompt or test descriptions gave the answer away, so that the proof was typing out the spec. This pull request covers the builds of three places: Python Foundations, Finance and Markets, and the ML track's Module 3. Content only; no code in the app changed.
+
+**What a learner sees, and when.** A build shows its prompt, and nothing about its tests until the first press of Check. Then each test shows the first line of its docstring (the sentence in triple quotes under `def test_…`) with a tick or a cross; a build hides the failure message (`stages.ts`, `hiddenTests`; `CodeRunner.tsx`, `TestRow`; the sentence comes from `harness/testrunner.py`). Check can be pressed on an empty editor, so the descriptions are free to read before any work is done. They have to be written as if they were part of the prompt.
+
+**The audit.** Every build of every ready topic in the three places, the fresh versions of checkpoint builds included: 72 builds. Each was put in one or more classes: (a) the prompt states a formula or the steps that the lesson teaches and the build is meant to prove; (b) a test description names the edge case that is the insight; (c) the build is a practice item again with new names; (d) fine.
+
+| Track                    | Builds | (a) | (b) | (c) | (d) | Changed |
+| ------------------------ | ------ | --- | --- | --- | --- | ------- |
+| Python Foundations       | 48     | 4   | 6   | 3   | 36  | 10      |
+| Finance and Markets      | 14     | 6   | 7   | 0   | 6   | 8       |
+| ML Module 3              | 10     | 10  | 4   | 0   | 0   | 10      |
+
+Ten builds are in both (a) and (b), which is why a row adds up to more than its builds. 28 builds changed; two of the three in (c) were left (below). No build in scope has hints, so there was nothing there to hand a formula back.
+
+**What changed, with three examples.**
+
+- _A formula out of a prompt_ (`ml.la.vectors`, `build-projection`). Before: "write `project(v, onto)`, the projection of `v` onto the line through `onto`: `(v @ onto) / (onto @ onto) * onto`, the shadow of `v` on that line." After: "write `project(v, onto)`, the projection of `v` onto the line through `onto`: the shadow of `v` on that line." The example output, and the sentence saying it must work whatever the length of `onto`, stay.
+- _A test description_ (`py.m3.checkpoint`, `build-text-stats`). Before: "The last word counts too, even though no space follows it: far, here." After: "Counts the words and finds the longest in two more sentences: we go far, and to be or not to be here." The test is the same test; the learner can still type those sentences in and see what their program does. The checkpoint's objective that said "handle the last word, which has no space after it" now says "for every word in the line", because objectives are on the page too.
+- _A build in another story_ (`py.variables`, `build-swap-and-print`). The topic's fill-in, its review exercise, its debug and its build were all "swap two names and print them". The build is now the end of a turn in a game: `playing` and `waiting` change places and `turns` goes up by 1, which also asks for the running-total idea the topic's Parsons puzzle teaches. A third known-wrong solution sets `turns = 1` instead of adding 1; the check that reruns the program with other starting values catches it.
+
+The rest, by track:
+
+- _Python._ "(catch the `ValueError`)" is gone from Exceptions; Modules names the `statistics` and `random` modules, not `statistics.mean` and `random.choice`; From spec to program no longer says "`math.ceil` helps" or lists the boundaries to test ("think about 60 and 61 minutes, 0 minutes, and the daily maximum"), since finding the boundaries is that topic; Checkpoint 3's number version lost "Build each number up from its digits as text, then turn it into a number with `int()` when it ends". Descriptions reworded in Accumulator patterns ("the largest isn't always the last"), Booleans ("because 30 is not above 30"), Tracing code ("50 counts as at least 50, so it gets the bonus") and all three versions of Checkpoint 3.
+- _Finance._ Checkpoint 1's three builds lost the payment formula, "the balance owed times the monthly rate", the simple-return and annualized-return formulas and the recipe for the sample standard deviation; they keep what each function returns, "sample", and that the report annualizes monthly (or weekly) returns. Bonds lost the discounting formula; Prices lost "every close before `split_day` divided by `ratio`" and "the last price divided by the first, minus 1"; Trading names price-time priority where it spelled the rule out, and no longer lists the edge cases the checks try; Risk no longer warns that "the highest price of all isn't always where the worst fall starts", in the prompt or in a description.
+- _ML Module 3._ All ten. Besides projection: the steady-state recipe in Eigenvalues (the two tools no practice item uses, `np.abs` and `.argmin()`, stay as a note), the residual and R² formulas in Least squares, the composition identity in Matrices as maps, "one expression with `mean`, `std`, an axis and broadcasting" in NumPy arrays, the reconstruct formula and the four-step recipe in PCA, the system's rows and `solve` and `matrix_rank` in Systems, and the normal equations and the PCA recipe in all three versions of the checkpoint.
+
+**Four new quick questions,** so that a formula is produced in practice before its proof asks for it. Each topic taught the formula in its recap, but practice only had the learner recognise it, or a review asked it after the proof: `est-projection-entry` (Vectors), `typed-steady-eigenvalue` (Eigenvalues: which eigenvalue goes with the settled split), `est-r-squared` (Least squares) and `est-rebuild-a-sample` (PCA). Each is the last or near-last item in its topic's practice, and each topic's time went up by two minutes. Finance needed none: every formula taken out has estimate items in the topic that teaches it.
+
+**The rule is written down** in [content/README.md](../content/README.md), step 4 of "Writing a topic": what a build's prompt gives, what it leaves out, and how to write a test description.
+
+**Tests.** The full `validate_content.py` passes: every reference solution passes its tests and every known-wrong solution still fails, so no test changed what it accepts. Only docstrings changed in test files, apart from the Variables build, whose two tests were rewritten for the new story (the same two checks: the printed output, and a rerun with other starting values). `pytest`, `ruff` and the web checks pass. Every changed exercise's `rev` went up by one; no id changed.
+
+**Author notes:**
+
+- _A description names the input, not the reason._ A build hides failure messages, so a description is all a learner has to go on. Each reworded one says what was tried ("a temperature of exactly 30", "[100, 90, 95, 60, 100, 130, 91]") so the learner can run that input themselves, and stops there.
+- _What stayed in a prompt as a spec._ Things no lesson before the proof teaches: comparing characters with `"0" <= ch <= "9"` (Checkpoint 4), `np.abs` and `.argmin()` (Eigenvalues, added on purpose in #207), `round(x, 2)` in Return values (the Arithmetic recap mentions it and no item practises it), the kilometre-to-mile factor, the leap-year rule. Also every sentence that fixes a convention the tests depend on: "sample" standard deviation, `std()`, "keep the first on a tie", the `1e-12` tolerance for a zero determinant.
+- _The terms of R² stay, the formula goes._ The Least squares recap gives `R² = 1 - SS_res / SS_tot` without saying what the two sums are, so the build still defines them and leaves the learner to put them together. The new estimate item's explanation defines them too.
+- _Input ranges weren't treated as giveaways._ "The items may all be negative" (Lists), "whatever the length of `onto`" (Vectors) and "up to and including 1 kg" (if, elif, else) each point at a classic mistake, but they say which inputs the function must handle, and a spec that hid that would be unfair.
+- _A description that repeats the prompt was left alone,_ for example "the number itself counts when it's even" in for and range, where the prompt says the same and shows it.
+- _Trading's rule became its name._ The prompt now asks for the order "an exchange matches a buyer with first (price-time priority)". That is the lesson's own term, and the rule behind it is practised by a Parsons puzzle and a predict item. The contract on the list (a used-up order is removed, a partly used one keeps its place) stays: it says what the function does to its argument.
+- _Two near-copies left._ `py.while-loops`' build is the worked example's countdown with `input()` and another last line, and `py.reading-errors`' build is its worked example with another sentence. Both are first-week topics whose builds are meant to be small; a new story for each means new tests and wrong solutions, and wasn't cheap enough to do here.
+- _Checkpoint steps weren't touched._ A stuck learner's steps (ADR-0012) are the build in parts with hints, and repeat its wording on purpose.
+- _The NumPy arrays recap still shows the build's line_ (`(x - x.mean(axis=0)) / x.std(axis=0)`, "this topic's build"). The lesson is where a formula belongs, and the proof is from a blank editor, but the lesson can be open in another tab. Hiding the lesson during a proof is a product question, not a wording one.
+- _Hiding test descriptions until the first real attempt_ was considered and not built: a small change in `CodeRunner.tsx` could hold a build's descriptions back until a Check with some code in the editor. It doesn't replace the rewording, since the second Check would show them anyway.
+
+**Next:** the same audit for the cloud track and the rest of the ML track. A rough pattern search (not a reading) over the other ready builds: of the ML track's 70 builds outside Module 3, about 50 have a prompt with a formula or code in it and 6 a description that explains itself; of the cloud track's 67 build labs, about 17 and 29. The cloud ones are labs, whose check descriptions are on the page before the first attempt.
+
 ## 2026-12-06, item 2: figures in lessons, and the first three
 
 **What changed.** A lesson can show a picture. `<Figure name="…" alt="…" caption="…" />` is a fifth lesson building block ([ADR-0032](decisions/0032-figures-in-lessons.md), Proposed): `name` is a file in `web/src/figures`, a React component that is either a drawing or a chart the learner can change.

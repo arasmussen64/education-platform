@@ -15,7 +15,7 @@ def test_exactly_twenty():
 
 
 def test_thirty_is_not_above_thirty():
-    """Typing 30 prints Above 30: False, because 30 is not above 30."""
+    """Gives the right three answers for a temperature of exactly 30."""
     assert run("30\n") == "Below zero: False\nAbove 30: False\nExactly 20: False\n"
 
 

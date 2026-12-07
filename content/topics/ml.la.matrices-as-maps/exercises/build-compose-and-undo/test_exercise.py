@@ -12,7 +12,7 @@ def test_the_output():
 
 
 def test_compose_applies_in_order():
-    """compose(A, B, C) @ v is C @ (B @ (A @ v)), and compose(A) is A."""
+    """compose applies three matrices in the order given, and compose(A) is A."""
     compose = function("compose")
     A = np.array([[1.0, 2.0], [0.0, 1.0]])
     B = np.array([[0.0, -1.0], [1.0, 0.0]])

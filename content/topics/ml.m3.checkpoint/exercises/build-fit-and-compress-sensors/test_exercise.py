@@ -23,7 +23,7 @@ def test_fit_matches_lstsq():
 
 
 def test_compress():
-    """compress returns shares that sum to 1 in descending order; three components rebuild exactly, two leave an error of sqrt((n - 1) times the smallest eigenvalue)."""
+    """compress returns shares that sum to 1 in descending order; three components rebuild exactly, and two leave exactly the error the dropped component accounts for."""
     compress = function("compress")
     other = np.array([[1.0, 1.0, 2.0], [2.0, 0.0, 7.0], [0.0, 3.0, -1.0], [4.0, 2.0, 9.5], [3.0, 3.0, 5.0]])
     shares, rebuilt = compress(other, 3)

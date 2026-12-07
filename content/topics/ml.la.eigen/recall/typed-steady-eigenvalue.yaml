@@ -1,0 +1,19 @@
+id: typed-steady-eigenvalue
+type: typed
+rev: 1
+prompt: |
+  Every column of a transition matrix sums to 1, and every entry of this one is positive, so whatever the populations start as, they settle into the same split. That split is an eigenvector of the matrix. Which eigenvalue goes with it? Type the number.
+kind: text
+answers:
+  - "1"
+  - "1.0"
+mistakes:
+  - id: zero
+    answers: ["0", "0.0"]
+    why: "An eigenvalue of 0 means the matrix squashes that direction to nothing. A settled split is left exactly as it was, and that's a stretch of 1."
+  - id: the-largest
+    answers: ["the largest", "largest", "the biggest"]
+    why: "It is the largest for a transition matrix, but say which number that is: applying the matrix leaves the settled split unchanged, so its stretch is 1."
+explanation: |
+  Settled means another year changes nothing: `T @ s` equals `s`, which is the definition of an eigenvector with eigenvalue 1. So the steady state is the eigenvector for the eigenvalue 1, divided by the sum of its entries so that it reads as shares. `np.linalg.eig` promises no order, and rounding can make that eigenvalue `0.9999999999999999`, so pick the one closest to 1, not the first and not the one that `== 1`.
+skills: [diagonalize]

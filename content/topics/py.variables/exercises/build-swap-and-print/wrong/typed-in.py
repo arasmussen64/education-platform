@@ -1,6 +1,8 @@
-top = "red"
-bottom = "blue"
-print(top, bottom)
-top = "blue"
-bottom = "red"
-print(top, bottom)
+playing = "Ada"
+waiting = "Bob"
+turns = 0
+print(playing, waiting, turns)
+playing = "Bob"
+waiting = "Ada"
+turns = 1
+print(playing, waiting, turns)
