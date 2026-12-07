@@ -1,0 +1,23 @@
+id: step-good-and-problems
+stage: fill_in
+rev: 1
+title: "Step 2: every row"
+prompt: |
+  `parse_hike` is written now. This step is about the three functions around it: `read_rows`, which mustn't stop when there's no log file yet, and `good_hikes` and `problems`, which each go through every row and let `parse_hike` decide.
+
+  Replace each `...` in those three functions. Remember what the spec says about line numbers: the header is line 1 of the file. As in the last step, every `...` stands where a value or a name goes, so the program runs before they're filled in and stops with an error. Running the finished program should print:
+
+  ```
+  hikelog: all checks passed
+  Hikes: 5
+  Problems: 4
+  line 4: km must be a number above 0
+  line 6: trail is missing
+  line 8: date must look like 2026-03-07
+  line 9: minutes must be a whole number above 0
+  ```
+hints:
+  - "Opening a file that isn't there raises `FileNotFoundError`. The spec says what a missing log counts as: a log with no rows, which is an empty list."
+  - "In `good_hikes`, the thing to append is what `parse_hike` returns for the row. When it raises instead, which kind of error is it? That's the one to name after `except`."
+  - "In `problems`, `i` is the row's position in the list, starting at 0. The row at position 0 is the file's second line, because the header is the first. What do you add to `i`?"
+  - "`except ValueError as error:` keeps the error under the name `error`, and putting `{error}` in an f-string shows its message."

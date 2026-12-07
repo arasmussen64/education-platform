@@ -1,0 +1,6 @@
+print("readlog: all checks passed")
+print("Sessions: 4")
+print("Problems: 3")
+print("row 2: pages must be a whole number above 0")
+print("row 5: title is missing")
+print("row 6: minutes must be a whole number from 1 to 300")

@@ -122,3 +122,20 @@ Decided under the owner's delegation of 2026-11-11 and recorded in [docs/owner-q
 - One field in `Prove` (`tools/content_model.py`), a few validator checks, `partsPassed` in `progress.ts`, a component for the parts (`web/src/checkpoints/MoreParts.tsx`), and their tests. No migration.
 - Writers of Checkpoints 2, 3, 5 and 7 can match their spec. A checkpoint with three parts takes longer; its `estimated_minutes` says so.
 - The map's note on a checkpoint in progress ("Proof checks passed: build, debug and explain") doesn't count further parts yet, so it can list all three while a part is still to do. It should list the parts before a checkpoint with them is `ready`.
+
+## Amendment (2026-12-07): a capstone's brief
+
+- **Status:** Proposed (written while the owner was away; say "accept it" or what to change)
+
+**Context.** The review of 2026-12-06 found "no portfolio projects beyond the checkpoints" (item 19 of [the top-tier plan](../plans/top-tier/README.md)). The content model already had what a larger project needs: a module may name a `capstone`, a checkpoint that stands on every module before it, and a checkpoint may have further parts. What it had no place for is the half of a portfolio project that can't be machine-checked: taking the program out of the app and making it the learner's own.
+
+**Decision.**
+
+1. **A track may end in a capstone,** as its portfolio project: one program built in stages (the build, the debug and the further parts), with the support every checkpoint has. Python Foundations' is `py.capstone`.
+2. **A capstone may carry a brief:** its `lesson.mdx`, plain text, shown after everything that's checked under "Make it yours", with a line saying it isn't checked. It tells the learner how to move the project to their own machine, extend it and present it.
+3. **The brief never counts.** A capstone is Passed exactly as a checkpoint is: its build (or a fresh version), its debug, every further part and its explanation. Nothing is recorded for the brief: no event, no migration.
+4. **A capstone that ends a track gates nothing.** No topic lists it as a prerequisite, so a learner who goes straight on to another track is not held back. (The cloud track's capstones, which end a stage, keep the place its spec gives them.)
+
+**Why not check the brief.** What makes a project worth showing is that it is the learner's own: another story, their data, features nobody specified. A machine check would need a fixed spec, which is the opposite. An AI review of a pasted repository was considered and left for later: it costs money per review, and the explain check already asks the learner to defend the design. ADR-0002 is untouched: mastery of a topic is still its four parts, and a capstone, like a checkpoint, has no delayed review of its own, since its tests bring back the topics' skills.
+
+**Consequences.** `CheckpointView` shows a checkpoint's lesson, when it has one, after the way through; a capstone's page says "capstone" and "the track so far" where a checkpoint's says "checkpoint" and "this module". No change to the content model or the validator, which already check a `lesson.mdx` wherever one exists.

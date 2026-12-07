@@ -1,0 +1,63 @@
+The four stages above are checked by the app. This part isn't: nothing here is run, marked or waited for, and the capstone counts as passed without it. It's here because a project only becomes yours once it has left the place that taught it. A **portfolio** is the small set of things you've built that you'd show someone to prove you can build, and this is how hikelog becomes the first thing in yours.
+
+### 1. Get it onto your own computer
+
+You need Python itself, which is free from python.org, and any plain-text editor. Then:
+
+1. Make a folder called `hikelog`, and in it a file called `hikelog.py`.
+2. Copy your own code out of each stage's editor and paste it into that one file. Leave out `write_sample` and the `sample_hikes` functions: from now on the hikes come from a real file.
+3. Make a file called `hikes.csv` beside it. Its first line is `date,trail,km,minutes`, and each line after it is one hike.
+4. Open a **terminal** (the window where you type commands to your computer: Terminal on a Mac, PowerShell on Windows), move into the folder with `cd`, and type `python hikelog.py`.
+
+### 2. Join the stages into one program
+
+In the app each stage was a file of its own, so each one started from a sample. On your computer they're one program, and joining them is the first real piece of work that is all yours:
+
+- `main` starts by reading `hikes.csv` with Stage 1's `read_rows`, keeps `good_hikes`, and prints the `problems` once, so the person knows which of their lines were skipped.
+- The commands of Stage 4 work on those hikes instead of on a sample.
+- Add a `report` command that shows Stage 3's `report_lines`, and decide whether it should write `report.txt` as well.
+- Add a command for something from Stage 2's statistics, such as `longest`.
+- `quit` already saves what Stage 1 can read back. Check that it does: add a hike, quit, start the program again and count.
+
+Two stages may have given different functions the same name. Python keeps only the second one, so rename one of them, and run your tests after every change you make. Keep the habit the stages asked for: functions that work something out return it, and only the loop in `main` prints.
+
+### 3. Change the story, then extend it
+
+Hiking was our story. The same program fits any log a person keeps by hand: runs, books, music practice, a garden, what you spent, the films you've watched. Pick one you'd really keep, change the columns and the rules to suit it, and type in a few weeks of your own rows. A tool you use yourself is the one you'll go on improving, and that shows when you talk about it.
+
+Then extend it. Three ideas, each harder than the last. Do them in order, or swap in your own of about the same size.
+
+**A first step: one more command, with its tests.** Something your log makes you curious about: `month 2026-05` to list one month, `fastest` for the best pace, `since 2026-04-01` for everything from a date on. Write its examples first, then its asserts, then the code, as From spec to program taught. Small as it is, it's the first feature nobody specified for you.
+
+**A bigger step: behave like a real command-line tool.** Let the person name the file when they start the program, as in `python hikelog.py summer.csv`. The words typed after the program's name arrive in a list called `sys.argv`, which the Python documentation for the `sys` module describes. Check dates properly: `date.fromisoformat` from the standard library's `datetime` module raises a `ValueError` for a date that doesn't exist, such as the 31st of February, which the 10-character rule lets through. And move your tests into a file of their own, `test_hikelog.py`, that imports your functions from `hikelog`, the way Modules and libraries showed.
+
+**The hard one: something the tool can't do at all yet.** For example **streaks and goals**: the longest run of weeks with at least one hike, or how far you are towards 500 km this year, which needs arithmetic on dates. Or **a picture**: a chart of km per month saved as an image, using `matplotlib`, the first library you'd install yourself. Or **a report as a web page**: write an `.html` file instead of a text file and open it in a browser. Each of these means reading documentation for something this track never taught, and that is the point. Finding out how is the skill.
+
+When it works, put the folder under **version control** with Git (a tool that keeps every saved state of your files, so you can always go back) and publish it on GitHub, which is where people will look for it.
+
+### 4. Write the README
+
+A README is the file a visitor reads first; a project without one looks unfinished however good the code is. Keep it to one screen. An outline:
+
+1. **The name, and one sentence** saying what the tool does and who it's for.
+2. **What it looks like.** Paste a short session: a few commands and their answers.
+3. **How to run it.** The Python version you used and the exact command.
+4. **The log file.** The columns, the rules a row has to meet, and what happens to a row that breaks one.
+5. **How it's built.** Four or five sentences: which function decides about one row, which ones go through every row, where the commands are handled, and why only one function is allowed to change the log.
+6. **How it's tested.** How to run the tests, and what they cover.
+7. **What I'd do next,** and **what I learned.** Two or three honest lines each.
+
+### 5. What an interviewer would ask
+
+Someone who looks at this project won't ask you to recite it. They'll pick a spot and ask why. Practise answering these out loud, with the code closed:
+
+- Walk me through what happens, function by function, when I type `add` with a bad number in it.
+- Why does the function that checks a row raise an error instead of returning `None` or printing a message?
+- What happens if the file doesn't exist? If a row has too few commas? If two people's logs need merging? (It's fine to say "it breaks, and here's how I'd fix it".)
+- Why do your functions return lines instead of printing them?
+- How do you know it works? What does a test of yours catch, and what would get past your tests?
+- The log has a million rows. What gets slow first?
+- What was the hardest bug, and how did you find it?
+- What would you change if you started again?
+
+If you can answer most of those about a program you extended yourself, you have something worth showing. **It's finished** when you could hand the folder to a stranger and they could run it from the README alone. Nobody checks that but you.

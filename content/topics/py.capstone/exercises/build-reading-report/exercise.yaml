@@ -1,0 +1,73 @@
+# A fresh version of Stage 3 (build-season-report): the same skills on a
+# reading log. What differs: the months come newest first, a bar counts a
+# part of 25 pages as a whole sign (rounding up, where the hikes' bar
+# rounded down), and a book's best figure is its highest speed, in pages an
+# hour, where a trail's was its lowest pace.
+id: build-reading-report
+stage: build
+rev: 1
+title: "A fresh version of Stage 3: a reading report"
+prompt: |
+  The same job on another log. A reader's log of reading sessions is already loaded and cleaned, and they want a report of what it adds up to. Starting from a blank editor, build this spec into a program.
+
+  > **The report.** First three lines about the whole log: how many sessions, the total pages, and the longest sitting (the session with the most minutes) with its book and date. Then a blank line, the heading `By month`, and a line for each month that has a session, **newest month first** whatever order the sessions were typed in: the month as the first 7 characters of its dates, the pages read in it, and a bar with one `=` for every 25 pages or part of 25. Then a blank line, the heading `By book`, and a line for each book in alphabetical order: how many sittings (`1 sitting`, `2 sittings`), the pages, and the best speed on that book. A session's speed is how many pages an hour it works out to, and the best speed is the highest, shown with one decimal place. A log with no sessions gets a report of one line: `Nothing read yet`.
+
+  One thing you may not have used: `:.1f` in an f-string shows a number with one decimal place, the way `:.2f` shows two.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_sessions():
+      """Return the sample reading log, already loaded and cleaned: a list of sessions."""
+      return [
+          {"date": "2026-02-01", "title": "Dune", "pages": 42, "minutes": 60},
+          {"date": "2026-02-03", "title": "Emma", "pages": 30, "minutes": 45},
+          {"date": "2026-02-05", "title": "Dune", "pages": 55, "minutes": 80},
+          {"date": "2026-02-09", "title": "Emma", "pages": 28, "minutes": 40},
+          {"date": "2026-03-02", "title": "Dune", "pages": 60, "minutes": 75},
+          {"date": "2026-03-10", "title": "Walden", "pages": 25, "minutes": 50},
+          {"date": "2026-04-01", "title": "Emma", "pages": 51, "minutes": 60},
+      ]
+  ```
+
+  Then write these functions, each with a docstring. None of them changes the list it's given, or the sessions in it. How you split the work beyond them is yours to decide.
+
+  - `pages_by_month(sessions)` returns a dictionary of month to pages, like `{"2026-04": 51, ...}`, with the newest month first.
+  - `bar(pages)` returns the bar for that many pages, as text.
+  - `month_lines(sessions)` returns the lines under `By month`, as a list.
+  - `book_lines(sessions)` returns the lines under `By book`, as a list.
+  - `report_lines(sessions)` returns the whole report as a list of lines, where a blank line is an empty string.
+  - `write_report(path, lines)` writes the lines to the file, one per line, replacing what was there.
+  - `main()` works out the sample log's report, writes it to `reading.txt` and prints it.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print the lines below, and leave the same lines in `reading.txt`:
+
+  ```
+  Sessions: 7
+  Pages: 291
+  Longest sitting: 80 min on Dune, 2026-02-05
+
+  By month
+  2026-04 | 51 pages | ===
+  2026-03 | 85 pages | ====
+  2026-02 | 155 pages | =======
+
+  By book
+  Dune: 3 sittings, 157 pages, best speed 48.0 pages/hour
+  Emma: 3 sittings, 109 pages, best speed 51.0 pages/hour
+  Walden: 1 sitting, 25 pages, best speed 30.0 pages/hour
+  ```
+test_skills:
+  test_pages_by_month: [py.csv-data/summarize, py.dictionaries/lookup-update, py.strings-as-sequences/slice]
+  test_months_in_order: [py.list-algorithms/sort-slice, py.dictionaries/loop-dict]
+  test_bar: [py.arithmetic/div-mod, py.spec-to-program/read-spec]
+  test_month_lines: [py.strings-and-input/fstrings, py.dictionaries/loop-dict]
+  test_book_lines: [py.nested-data/records, py.list-algorithms/sort-slice, py.decomposition/split-jobs]
+  test_book_details: [py.accumulator-patterns/best-so-far, py.if-elif-else/if-else, py.arithmetic/operators]
+  test_report_lines: [py.decomposition/compose, py.lists/change-grow]
+  test_another_log: [py.spec-to-program/decompose-plan, py.decomposition/compose]
+  test_nothing_read: [py.spec-to-program/read-spec, py.if-elif-else/if-else]
+  test_write_report: [py.files/write-file, py.files/with-block]
+  test_leaves_sessions_alone: [py.references-and-mutation/mutating-functions]
+  test_docstrings: [py.decomposition/docstrings]
+  test_program: [py.defining-functions/main-pattern, py.return-values/return-vs-print]

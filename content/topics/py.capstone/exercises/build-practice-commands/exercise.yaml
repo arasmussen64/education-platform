@@ -1,0 +1,75 @@
+# A fresh version of Stage 4 (build-hike-commands): the same skills on a
+# practice log. What differs: other command words, the total is shown as
+# hours and minutes, a new session is typed with semicolons between its
+# three parts while the file is still saved with commas, and the word that
+# ends the program is done.
+id: build-practice-commands
+stage: build
+rev: 1
+title: "A fresh version of Stage 4: practice commands"
+prompt: |
+  The same job on another log. A piano student's practice log is already loaded and cleaned, and they want to ask it things and add to it by typing commands. Starting from a blank editor, build this spec into a program.
+
+  > **The commands.** The tool shows the prompt `> ` and reads a line. What it does depends on the line:
+  >
+  > - `sessions` shows how many sessions the log has, like `Sessions: 5`.
+  > - `time` shows the time of all the sessions as whole hours and the minutes left over, like `Time: 2 h 5 min`.
+  > - `piece` followed by a space and a piece's name shows a line for each session on that piece, in the log's order, like `2026-01-05: 30 min`. A name with no sessions gets one line, like `Nothing logged for Nocturne`.
+  > - `log` followed by a space and a session written as `date;piece;minutes`, with semicolons, puts that session at the end of the log and shows a line like `Logged: Gymnopedie, 40 min`. The minutes must be a whole number above 0, and all three parts must be there. If not, the log stays exactly as it was, and the tool shows one line that starts `Not logged: ` and then says why, in your own words.
+  > - `help` shows `Commands: sessions, time, piece NAME, log DATE;PIECE;MINUTES, help, done`.
+  > - An empty line shows nothing.
+  > - Any other line isn't a command, however close it comes: `timer` gets `Unknown command: timer`.
+  > - `done` saves the log to `practice.csv` as a CSV file with the header `date,piece,minutes`, shows a line like `Saved 6 sessions to practice.csv`, and ends the program.
+  >
+  > Nothing the user types makes the tool stop, except `done`.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_sessions():
+      """Return the sample practice log, already loaded and cleaned: a list of sessions."""
+      return [
+          {"date": "2026-01-05", "piece": "Scales", "minutes": 15},
+          {"date": "2026-01-05", "piece": "Minuet in G", "minutes": 30},
+          {"date": "2026-01-08", "piece": "Minuet in G", "minutes": 25},
+          {"date": "2026-01-10", "piece": "Gymnopedie", "minutes": 25},
+          {"date": "2026-01-12", "piece": "Scales", "minutes": 30},
+      ]
+  ```
+
+  The checks call three functions, each with a docstring. Every other function is yours to plan.
+
+  - `run_command(sessions, line)` carries out one line the user typed, other than `done`, and **returns** the lines to show as a list of text. It prints nothing. `log` is the only command that changes `sessions`; a session that's logged has `minutes` as an int, like the rest.
+  - `save_log(path, sessions)` writes the log to the file: the header `date,piece,minutes`, then a line for each session with commas between its parts, replacing what was there.
+  - `main()` starts from `sample_sessions()`, reads lines with `input("> ")` and shows what `run_command` returns for each, until `done`.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Here's a session at the keyboard, with what the user typed after each `> `:
+
+  ```
+  > time
+  Time: 2 h 5 min
+  > log 2026-01-13;Gymnopedie;40
+  Logged: Gymnopedie, 40 min
+  > time
+  Time: 2 h 45 min
+  > piece Gymnopedie
+  2026-01-10: 25 min
+  2026-01-13: 40 min
+  > hm
+  Unknown command: hm
+  > done
+  Saved 6 sessions to practice.csv
+  ```
+test_skills:
+  test_sessions_and_time: [py.accumulator-patterns/running-total, py.arithmetic/div-mod, py.strings-and-input/fstrings]
+  test_piece: [py.strings-as-sequences/slice, py.nested-data/records, py.list-algorithms/filter-transform]
+  test_log: [py.lists/change-grow, py.strings-and-input/convert, py.csv-data/split-rows]
+  test_log_refused: [py.exceptions/try-except, py.exceptions/validate-loop, py.spec-to-program/read-spec]
+  test_other_lines: [py.if-elif-else/elif-order, py.booleans-and-comparisons/compare]
+  test_only_log_changes_the_log: [py.references-and-mutation/mutating-functions]
+  test_returns_not_prints: [py.return-values/return-vs-print, py.scope-and-call-stack/pass-dont-reach]
+  test_save_log: [py.files/write-file, py.csv-data/split-rows]
+  test_whole_session: [py.while-loops/while-condition, py.strings-and-input/input-text, py.decomposition/compose]
+  test_done: [py.accumulator-patterns/break-continue, py.while-loops/while-condition]
+  test_saved_file: [py.files/write-file, py.defining-functions/main-pattern]
+  test_docstrings: [py.decomposition/docstrings]

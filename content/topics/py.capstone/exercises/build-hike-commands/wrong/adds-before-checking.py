@@ -1,0 +1,109 @@
+# Examples from the spec, worked out before the code:
+#   "count" on the sample log -> ["Hikes: 9"]
+#   "trail Lake Shore" -> three lines; "trail Nowhere" -> ["No hikes on Nowhere"]
+#   "add 2026-06-06,Mill Lane,7.2,98" -> the log has 10 hikes, the last with km 7.2
+#   "add 2026-06-06,Mill Lane,far,98" -> one "Not added: ..." line, still 9 hikes
+#   "totals" is not "total" -> ["Unknown command: totals"]
+#   "" -> [], nothing to say
+
+
+def sample_hikes():
+    """Return the sample log, already loaded and cleaned: a list of hikes."""
+    return [
+        {"date": "2026-03-07", "trail": "Ridge Loop", "km": 8.4, "minutes": 150},
+        {"date": "2026-03-21", "trail": "Lake Shore", "km": 5.5, "minutes": 80},
+        {"date": "2026-04-04", "trail": "Ridge Loop", "km": 8.4, "minutes": 160},
+        {"date": "2026-04-18", "trail": "Summit Path", "km": 12.5, "minutes": 290},
+        {"date": "2026-04-25", "trail": "Lake Shore", "km": 6.0, "minutes": 95},
+        {"date": "2026-05-02", "trail": "Lake Shore", "km": 5.5, "minutes": 77},
+        {"date": "2026-05-09", "trail": "Mill Lane", "km": 7.2, "minutes": 100},
+        {"date": "2026-05-16", "trail": "Ridge Loop", "km": 8.4, "minutes": 140},
+        {"date": "2026-05-30", "trail": "Mill Lane", "km": 7.2, "minutes": 104},
+    ]
+
+
+def total_km(hikes):
+    """Return the km of all the hikes added up."""
+    total = 0.0
+    for hike in hikes:
+        total += hike["km"]
+    return total
+
+
+def trail_lines(hikes, trail):
+    """Return a line for each hike on the trail, or one line saying there are none."""
+    lines = []
+    for hike in hikes:
+        if hike["trail"] == trail:
+            date = hike["date"]
+            km = hike["km"]
+            minutes = hike["minutes"]
+            lines.append(f"{date}: {km:.1f} km in {minutes} min")
+    if len(lines) == 0:
+        lines.append(f"No hikes on {trail}")
+    return lines
+
+
+def add_hike(hikes, text):
+    """Add the hike the text describes to the end of the log, and return what to tell the user."""
+    parts = text.split(",")
+    if len(parts) != 4:
+        return ["Not added: give date,trail,km,minutes"]
+    hike = {"date": parts[0], "trail": parts[1], "km": parts[2], "minutes": parts[3]}
+    hikes.append(hike)
+    try:
+        hike["km"] = float(parts[2])
+        hike["minutes"] = int(parts[3])
+    except ValueError:
+        return ["Not added: km must be a number and minutes a whole number"]
+    if hike["km"] <= 0 or hike["minutes"] <= 0:
+        return ["Not added: km and minutes must be above 0"]
+    trail = hike["trail"]
+    km = hike["km"]
+    return [f"Added: {trail}, {km:.1f} km"]
+
+
+def run_command(hikes, line):
+    """Carry out one command on the log and return the lines to show. Only add changes the log."""
+    if line == "":
+        return []
+    if line == "count":
+        return [f"Hikes: {len(hikes)}"]
+    if line == "total":
+        return [f"Distance: {total_km(hikes):.1f} km"]
+    if line == "help":
+        return ["Commands: count, total, trail NAME, add DATE,TRAIL,KM,MINUTES, help, quit"]
+    if line[:6] == "trail ":
+        return trail_lines(hikes, line[6:])
+    if line[:4] == "add ":
+        return add_hike(hikes, line[4:])
+    return [f"Unknown command: {line}"]
+
+
+def save_log(path, hikes):
+    """Write the log to the file as CSV, header first, replacing what was there."""
+    with open(path, "w") as f:
+        f.write("date,trail,km,minutes\n")
+        for hike in hikes:
+            date = hike["date"]
+            trail = hike["trail"]
+            km = hike["km"]
+            minutes = hike["minutes"]
+            f.write(f"{date},{trail},{km},{minutes}\n")
+
+
+def main():
+    """Take commands until quit, then save the log."""
+    hikes = sample_hikes()
+    while True:
+        line = input("> ")
+        if line == "quit":
+            break
+        for shown in run_command(hikes, line):
+            print(shown)
+    save_log("hikes.csv", hikes)
+    print(f"Saved {len(hikes)} hikes to hikes.csv")
+
+
+if __name__ == "__main__":
+    main()

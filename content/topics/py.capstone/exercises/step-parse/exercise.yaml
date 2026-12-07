@@ -1,0 +1,30 @@
+id: step-parse
+stage: fill_in
+rev: 1
+title: "Step 1: one row"
+prompt: |
+  Here is the whole of Stage 1 with one part left for you: `parse_hike`, the function that decides whether one row can be trusted. Everything else is written. Read `good_hikes` and `problems` first, to see how they use it.
+
+  Replace each `...` in `parse_hike`. The rules, in the order the spec gives them:
+
+  1. The date is exactly 10 characters long, with a `-` as its 5th and as its 8th character.
+  2. The trail isn't empty.
+  3. The km is a number above 0, with or without decimals.
+  4. The minutes are a whole number above 0.
+
+  A good row comes back as a hike with real numbers in it. Every `...` stands where a value or a name goes, so Python can run the program before you've filled them in: it just stops with an error, or turns away rows that are fine. Running the finished program should print:
+
+  ```
+  hikelog: all checks passed
+  Hikes: 5
+  Problems: 4
+  line 4: km must be a number above 0
+  line 6: trail is missing
+  line 8: date must look like 2026-03-07
+  line 9: minutes must be a whole number above 0
+  ```
+hints:
+  - "Positions count from 0, so the 5th character is `date[4]`. Which position is the 8th?"
+  - "`raise` needs the kind of error to raise, before the brackets. The spec names it, and `good_hikes` shows which kind the rest of the program expects to catch."
+  - "km may have decimals and minutes may not: one is converted with `float(...)`, the other with `int(...)`. Each raises a `ValueError` for text that isn't a number, and that's the error to name after `except`."
+  - "The hike that's returned holds the converted numbers, `km` and `minutes`, not the row's text."

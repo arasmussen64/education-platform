@@ -1055,7 +1055,28 @@ function CheckpointView({
           loadAttempts={loadAttempts}
         />
       )}
+      <MakeItYours content={content} />
     </>
+  )
+}
+
+/**
+ * A capstone's brief (its lesson.mdx), after everything that's checked: how
+ * to take the project out of the app and extend it into something to show.
+ * Nothing in it is checked, and the heading's note says so. Nothing for a
+ * checkpoint without one, which is every module's checkpoint.
+ */
+function MakeItYours({ content }: { content: TopicContent }) {
+  if (!content.Lesson) return null
+  return (
+    <section aria-labelledby="make-it-yours" className="space-y-4">
+      <SectionHeading id="make-it-yours">Make it yours</SectionHeading>
+      <p className="text-sm text-muted">
+        Not checked, and nothing waits for it: what to do with the project once
+        the parts above have passed.
+      </p>
+      <LessonView Lesson={content.Lesson} content={content} />
+    </section>
   )
 }
 
@@ -1084,31 +1105,40 @@ function inWords(count: number): string {
  */
 function checkpointProofIntro(topic: Topic): string {
   const further = furtherParts(topic).length
+  // A capstone stands on every module before it, not on one.
+  const scope = isCapstone(topic) ? 'the track so far' : 'this module'
   if (further === 0) {
-    return "Three checks show you can use everything in this module on your own: build a program from a blank editor, fix code with several bugs, and explain how it works. No hints here. If you get stuck on the build, there's a way through it below."
+    return `Three checks show you can use everything in ${scope} on your own: build a program from a blank editor, fix code with several bugs, and explain how it works. No hints here. If you get stuck on the build, there's a way through it below.`
   }
   const parts = 2 + further
-  return `These ${inWords(parts + 1)} checks show you can use everything in this module on your own: ${inWords(parts)} parts to build or fix, and an explanation of how it all works. No hints here. If you get stuck on part 1, there's a way through it below.`
+  return `These ${inWords(parts + 1)} checks show you can use everything in ${scope} on your own: ${inWords(parts)} parts to build or fix, and an explanation of how it all works. No hints here. If you get stuck on part 1, there's a way through it below.`
+}
+
+/** Whether a topic is its track's capstone: a project across modules. */
+function isCapstone(topic: Topic): boolean {
+  return placeOf(topic.id)?.role === 'capstone'
 }
 
 /** In place of a lesson: what the checkpoint brings together. */
 function CheckpointIntro({ content }: { content: TopicContent }) {
   const place = placeOf(content.topic.id)
+  const capstone = place?.role === 'capstone'
   // A capstone brings a whole stage together, so there's no short list of
   // topics to go back to.
-  const topics = (
-    place?.role === 'capstone' ? [] : (place?.module.topics ?? [])
-  )
+  const topics = (capstone ? [] : (place?.module.topics ?? []))
     .map((id) => getTopic(id))
     .filter((topic) => topic !== undefined)
 
   return (
     <section aria-labelledby="about" className="space-y-4">
-      <SectionHeading id="about">About this checkpoint</SectionHeading>
+      <SectionHeading id="about">
+        {capstone ? 'About this capstone' : 'About this checkpoint'}
+      </SectionHeading>
       <div className={PROSE}>
         <p>
-          It brings together everything in this module. Passing it shows you
-          can:
+          {capstone
+            ? 'It brings together everything in the track so far, in one project. Passing it shows you can:'
+            : 'It brings together everything in this module. Passing it shows you can:'}
         </p>
         <ul>
           {content.topic.objectives.map((objective) => (
@@ -1225,7 +1255,11 @@ function TopicHeader({
       <p className="text-lg text-muted">{topic.summary}</p>
       <p className="text-sm text-muted">
         About {paced(topic.estimated_minutes, pace)} minutes for the whole{' '}
-        {topic.kind === 'checkpoint' ? 'checkpoint' : 'topic'}
+        {place?.role === 'capstone'
+          ? 'capstone'
+          : topic.kind === 'checkpoint'
+            ? 'checkpoint'
+            : 'topic'}
         {stretches(pace) &&
           ` at your pace (${formatRatio(pace.ratio)} the estimate of ${topic.estimated_minutes})`}
         {prerequisites.length > 0 && (

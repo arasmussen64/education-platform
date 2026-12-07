@@ -1,0 +1,27 @@
+id: example-harvest-log
+stage: worked_example
+rev: 1
+title: "A harvest log"
+prompt: |
+  This program is Stage 1 in a different story: a garden's harvest log, typed by hand, with some rows that can't be trusted. It reads the file, keeps the good rows with real numbers in them, and reports each bad row by its line. Press **Run**, then read it in the order it was written: the spec and its examples, the sample file, reading, one row, every row, then the tests and `main`.
+
+  The idea to take from it is the split between two jobs. One small function knows the rules for **one row**, and says "no" by raising an error with a message. Two short loops go through **every row** and ask it, one keeping what's good and the other writing down what's wrong. Neither loop knows a single rule.
+steps:
+  - label: "The spec, then its examples"
+    lines: "3-12"
+    note: "Written before any code: an ordinary row, a row for each kind of problem, the boundary (bed 4 is fine, bed 5 isn't), and the line-number question answered once, by counting: the header is line 1, so the first row is line 2."
+  - label: "A file to work on"
+    lines: "15-24"
+    note: "Plain `write` calls make the CSV. Three of the six rows are wrong on purpose, each in a different way, so one run shows every message."
+  - label: "Read the file, or find there isn't one"
+    lines: "27-33"
+    note: "`list(...)` reads every row while the file is still open. A log that doesn't exist yet isn't a failure, it's an empty log, so `FileNotFoundError` is caught and becomes `[]`. Every value in a row is still text at this point."
+  - label: "One row: a picking, or an error that says why"
+    lines: "36-54"
+    note: "`whole_number` turns text that isn't a number into 0, which no rule allows, so each rule needs only one `if`. The rules are checked in the spec's order and the first one broken wins, because `raise` leaves the function at once. A good row comes back as a **new** dictionary; the row itself is left as text."
+  - label: "Every row: keep the good, name the bad"
+    lines: "57-76"
+    note: "Both loops call `parse_picking` inside `try`. `good_pickings` appends what it returns and skips a row that raises. `problems` throws the picking away and keeps the error's message, with `i + 2` as the line number: positions start at 0 and the header took line 1."
+  - label: "Tests, then the program"
+    lines: "79-106"
+    note: "The asserts come from the examples: the numbers of a good row, the boundary at bed 4, and a two-row list where the bad row must be reported as line 3. `main` is the only place anything is printed, and it runs after the tests, under the guard."

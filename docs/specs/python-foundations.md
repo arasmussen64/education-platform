@@ -2,7 +2,7 @@
 
 The first track takes a total beginner from their first line of code to small, real programs they can build from a blank file. It's the base for everything after it, including core CS and the ML path.
 
-- 6 modules of 5 topics, each module ending with a checkpoint.
+- 6 modules of 5 topics, each module ending with a checkpoint, and one capstone project after the last.
 - Roughly 25–30 hours of focused work, plus reviews.
 - The main resource is Harvard's **CS50P** lectures, embedded as timestamped segments. They're licensed CC BY-NC-SA 4.0, so we embed and link and never copy. Other sources fill the gaps CS50P doesn't cover.
 - Skills that matter later for ML get extra weight: tracing code, functions, lists of lists, dictionaries, and files and CSV data.
@@ -72,6 +72,7 @@ flowchart TB
   c5 --> t26
   c5 --> t29
   t30 --> c6{{"Checkpoint 6"}}
+  c6 --> cap{{"Capstone: hikelog"}}
 ```
 
 Some topics within a module can be done in either order. That gives the Today page real choices, and mixing topics helps retention.
@@ -148,7 +149,26 @@ Some topics within a module can be done in either order. That gives the Today pa
 | 29 | Modules and libraries | `py.modules-and-libraries` | import from the standard library; write your own module | CS50P Lecture 4 |
 | 30 | From spec to program | `py.spec-to-program` | plan before coding: examples, then decomposition, then tests, then small steps | Own lesson, with Think Python's "Incremental development" as the reading |
 
-**Checkpoint 6: CSV report tool** (`py.m6.checkpoint`), the track capstone. Starting from a blank file, read a CSV, handle bad rows, and write a summary report.
+**Checkpoint 6: CSV report tool** (`py.m6.checkpoint`). Starting from a blank file, read a CSV, handle bad rows, and write a summary report. It was called the track's capstone until the track got one of its own, below.
+
+### The capstone: hikelog
+
+`py.capstone`, about 5 hours, after Checkpoint 6. The track's portfolio project (item 19 of [the top-tier plan](../plans/top-tier/README.md)): a checkpoint proves one module, and this asks for one larger program that uses all six and that the learner would show someone.
+
+**hikelog** is a command-line tool for someone who keeps a log of their hikes in a CSV file. It is built in four stages, which the page shows as Parts 1 to 4. Each has a blank editor (or, for Stage 2, somebody else's code), a spec, hidden tests and known-wrong solutions, like any checkpoint part ([ADR-0012](../decisions/0012-checkpoint-support.md)):
+
+| Stage | Exercise | What it is | Mostly from |
+|---|---|---|---|
+| 1. Load the log | `build-hike-log` | Read the file; check each row against four rules; keep the good rows as records with real numbers; report each bad row by its line number and its reason; a missing file is an empty log. The learner writes its tests too. | Modules 2, 4, 6 |
+| 2. The statistics somebody else wrote | `debug-trail-stats` | Four functions by a "teammate", one bug in each: a crash on `None`, a ratio upside down, one dictionary shared by every trail, and a function that reorders the caller's list. | Modules 2, 3, 5 |
+| 3. The season report | `build-season-report` | Totals, the longest hike, km by month in calendar order with a text bar, and a line per trail in alphabetical order with its best pace. Seven named functions; the rest of the split is the learner's. | Modules 1, 3, 4, 5 |
+| 4. The commands | `build-hike-commands` | A loop that reads commands (`count`, `total`, `trail NAME`, `add ...`, `help`) until `quit`, never stops on bad input, and saves the log in the shape Stage 1 reads. Three named functions; the plan is the learner's. | Modules 2, 3, 5, 6 |
+
+- **One program, four files.** In the app each stage is its own editor, so Stages 3 and 4 start from a log that is "already loaded and cleaned" (a function in the prompt returns it) and no stage's prompt holds another's answer. The reference solutions do join into one program: what Stage 4 saves, Stage 1 loads back unchanged.
+- **Getting unstuck** is a checkpoint's: a solved sibling (a garden's harvest log), Stage 1 in three steps with hints, and two fresh versions of Stage 1 (a reading log, a music practice log). Stages 3 and 4 have one fresh version each (a reading report, practice commands). Each version changes the rules and not only the names, and a known-wrong solution proves that the steps' program pasted in doesn't pass.
+- **Explain it back** opens once Stage 1 passes, and asks about the design: why the function that checks a row raises an error, and what its two callers do with it.
+- **"Make it yours"** is the part no checkpoint has: a brief after the checked parts (the capstone's `lesson.mdx`) on taking the project out of the app. It covers getting it onto the learner's own computer, joining the stages into one program, changing the story to a log of their own, three extensions of rising difficulty (one more command with its tests; command-line arguments, real date checking and a test file of its own; then streaks and goals, a chart, or a web-page report), a README outline, and the questions an interviewer would ask. **It is not machine-checked, and the page says so.**
+- **It gates nothing.** No topic in any track lists it as a prerequisite. It is Passed like a checkpoint, by its four parts and its explanation; the brief never counts.
 
 ## Why this order
 

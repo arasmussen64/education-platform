@@ -25,12 +25,14 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 13  | Installable, and opens offline                                   | M      | Done   |
 | 14  | A test in a real browser, and a size budget                      | M      | Done, the browser test waits to be added to CI |
 | 15  | "Another one", and two right in a row (needs 3)                  | M      | Done   |
-| 16  | The Python and ML lessons brought up to the cloud lessons        | M to L | Begun: Python done, ML to come |
+| 16  | The Python and ML lessons brought up to the cloud lessons        | M to L | Done   |
 | 17  | A map that is a picture                                          | M      | Done   |
 | 18  | Cloud topics split into shorter ones                             | L      | Done another way: reviews go by skill; the topics are not split |
-| 19  | A portfolio project a track                                      | L      |        |
+| 19  | A portfolio project a track                                      | L      | Begun  |
 
 Item 9's last part, stopping a runaway program without loading Python again, is built and tested but not switched on: the two response headers it needs would block lesson videos in Firefox. The [devlog](../../devlog.md) entry for item 9 has what was found and what would change it.
+
+Item 19 has its first project: Python Foundations ends in a capstone, `py.capstone`, a command-line tool built in four stages with a brief for taking it further ([the track's spec](../../specs/python-foundations.md#the-capstone-hikelog)). The other tracks' projects are to come.
 
 Not on the list, on purpose: grading on the server and a per-learner AI limit. They matter only once the site has more than one learner.
 

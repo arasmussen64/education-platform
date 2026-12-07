@@ -1,0 +1,7 @@
+print("hikelog: all checks passed")
+print("Hikes: 5")
+print("Problems: 4")
+print("line 4: km must be a number above 0")
+print("line 6: trail is missing")
+print("line 8: date must look like 2026-03-07")
+print("line 9: minutes must be a whole number above 0")

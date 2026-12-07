@@ -1,0 +1,73 @@
+# A fresh version of Stage 1 (build-hike-log): the same skills on a reading
+# log. It isn't the build with new names: the rules come in another order
+# (the date is checked last), minutes have a top limit as well as a bottom
+# one, and a bad row is reported by its number among the rows, from 1, not
+# by its line in the file. The steps' program pasted in with the names
+# changed fails the checks (wrong/steps-pasted.py).
+id: build-reading-log
+stage: build
+rev: 1
+title: "A fresh version of Stage 1: a reading log"
+prompt: |
+  The same job on another log. Someone keeps a reading log in a CSV file and wants a tool that loads it and says which rows can't be trusted. Starting from a blank editor, build this spec into a program.
+
+  > **The log.** Each reading session is a row with the columns `date,title,pages,minutes`. A row is good when all four of these hold, and otherwise it has a **problem**, named by the first rule in this list that it breaks:
+  >
+  > 1. The title isn't empty. Problem: `title is missing`
+  > 2. The pages are a whole number above 0. Problem: `pages must be a whole number above 0`
+  > 3. The minutes are a whole number from 1 up to and including 300. Problem: `minutes must be a whole number from 1 to 300`
+  > 4. The date is exactly 10 characters long, with a `-` as its 5th and as its 8th character. Problem: `date must look like 2026-03-07`
+  >
+  > The tool never stops because of a bad row. It keeps the good rows as **sessions** and reports each bad row by its number among the rows: the row under the header is row 1. A log file that doesn't exist yet is a log with no rows.
+
+  Put this at the top of your file:
+
+  ```python
+  import csv
+
+
+  def write_sample(path):
+      """Write the sample reading log."""
+      with open(path, "w") as f:
+          f.write("date,title,pages,minutes\n")
+          f.write("2026-02-01,Dune,42,60\n")
+          f.write("2026-02-02,Dune,a few,25\n")
+          f.write("2026-02-03,Emma,30,45\n")
+          f.write("2026-02-05,Dune,55,80\n")
+          f.write("2026-02-06,,20,30\n")
+          f.write("2026-02-08,Emma,12,720\n")
+          f.write("2026-02-09,Emma,28,40\n")
+  ```
+
+  Then write these functions, each with a docstring. None of them changes the rows it's given:
+
+  - `read_rows(path)` returns the file's rows as a list of dictionaries of text, or `[]` when there's no such file.
+  - `parse_session(row)` returns a **session** for a good row: a new dictionary with the same four keys, where `pages` and `minutes` are ints. For a bad row it raises a `ValueError` whose message is the row's problem, word for word as above.
+  - `good_sessions(rows)` returns the sessions of the good rows, in order.
+  - `problems(rows)` returns one line of text for each bad row, in order, like `row 2: pages must be a whole number above 0`.
+  - `test_parse_session()` has at least four asserts that would catch a `parse_session` that got its answers wrong, and ends with `print("readlog: all checks passed")`.
+  - `main()` writes the sample to `reading.csv`, reads it, and prints how many sessions and how many problems there are, then each problem.
+
+  Finish with `if __name__ == "__main__":`, calling `test_parse_session()` and then `main()`. Running the program should print:
+
+  ```
+  readlog: all checks passed
+  Sessions: 4
+  Problems: 3
+  row 2: pages must be a whole number above 0
+  row 5: title is missing
+  row 6: minutes must be a whole number from 1 to 300
+  ```
+test_skills:
+  test_read_rows: [py.csv-data/dict-reader, py.files/with-block]
+  test_no_file: [py.files/with-block, py.exceptions/try-except]
+  test_parse_good: [py.strings-and-input/convert, py.nested-data/records]
+  test_parse_bad_numbers: [py.exceptions/raise, py.exceptions/try-except, py.spec-to-program/read-spec]
+  test_parse_bad_text: [py.strings-as-sequences/index, py.exceptions/raise, py.logical-operators/and-or]
+  test_first_problem: [py.if-elif-else/elif-order, py.spec-to-program/read-spec]
+  test_good_sessions: [py.list-algorithms/filter-transform, py.exceptions/try-except]
+  test_problems: [py.lists/loop-lists, py.strings-and-input/fstrings, py.exceptions/try-except]
+  test_leaves_rows_alone: [py.references-and-mutation/mutating-functions]
+  test_docstrings: [py.decomposition/docstrings]
+  test_tests: [py.testing-with-assert/choose-cases, py.spec-to-program/test-first]
+  test_program: [py.modules-and-libraries/own-module, py.decomposition/compose]
