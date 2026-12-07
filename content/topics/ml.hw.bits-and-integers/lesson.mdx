@@ -1,12 +1,111 @@
 <Intro>
 
+<Puzzle question="A program counts one user's clicks in a NumPy array set up to use as little memory as possible, the smallest slot NumPy offers for each count. The count climbs to 125, 126, 127. The user clicks once more. What does the count read now?">
+
+It reads -128, and nothing warns you. That smallest slot is eight **bits**, eight switches that are each 0 or 1, and eight switches have only 256 patterns. NumPy's `int8` reads those patterns as the numbers -128 to 127, so there is no pattern for 128. Adding 1 to 127 gives the next pattern round, and that is the one that means -128. A report that shows negative counts for the busiest users is this.
+
+</Puzzle>
+
 Every number a model touches is stored in a fixed handful of **bits**, and the handful decides what can go wrong: a counter that turns negative, a dataset that is eight times bigger in memory than on disk, a flag test that never fires. This topic is the whole number's half of that story: how a **byte** holds a value, why a **fixed-width integer** wraps around, why Python's own `int` doesn't, how to size an array before you load it, and the bit operations that masks and flags are made of. The next topic does the same for fractions.
 
-The main resource is **NumPy's user guide page on data types**: the table of integer and float types with their ranges, and the short section on overflow; about 15 minutes. The Python documentation's section on bitwise operations is the reference for `&`, `|`, `^`, `~` and the shifts, and Wikipedia's _Two's complement_ explains the top bit. Watch for:
+**Bits and bytes.** A **bit** is one switch: a 0 or a 1. A **byte** is eight bits in a row, and it holds a number the way decimal digits do, except that each place is worth twice the one to its right instead of ten times. The eight places are worth 128, 64, 32, 16, 8, 4, 2 and 1. To read a byte, add up the places that hold a 1: `01001101` has 1s under 64, 8, 4 and 1, so it is 64 + 8 + 4 + 1 = 77. All zeros is 0 and all ones is 255, so a byte has 256 patterns. Writing a number as its bits is called **binary**.
 
-- **The ranges**: int8 is -128 to 127, uint8 is 0 to 255, and so on up to 64 bits.
-- **Overflow**: what NumPy does when a result doesn't fit.
-- **The top bit** counts as negative in a signed type.
+**Hexadecimal** (hex for short) is a shorthand for binary. It has sixteen digits, `0` to `9` and then `a` to `f` for ten to fifteen, so one hex digit stands for exactly four bits and a byte is always two hex digits. `01001101` splits into `0100`, which is 4, and `1101`, which is 13 and so written `d`: the byte is `4d`. Python reads and writes all three ways:
+
+```python
+print(bin(77), hex(77), hex(200))
+print(int("01001101", 2), int("c8", 16), 0b101, 0x1F)
+print(f"{77:08b}", f"{6:04b}")
+```
+
+```
+0b1001101 0x4d 0xc8
+77 200 5 31
+01001101 0110
+```
+
+`bin` and `hex` turn a number into text, with `0b` or `0x` in front to say which way it is written; `bin` leaves out leading zeros. `int(text, 2)` and `int(text, 16)` read such text back: `c8` is 12 × 16 + 8 = 200. A number typed with `0b` or `0x` in front is an ordinary number, so `0x1F` is 16 + 15 = 31 (capital or small letters both work). Inside an f-string, `:08b` means "in binary, padded with zeros to 8 digits", which shows a whole byte.
+
+<Check item="predict-three-bases" />
+
+**Fixed width, and where the negatives go.** A **fixed-width integer** is a number stored in a set number of bits. It has a set number of patterns, and it can't hold anything outside them. In NumPy the **dtype**, the type every element of an array shares, names the width. `uint8` is 8 bits read as a plain place-value number, 0 to 255; the `u` is for **unsigned**, meaning no minus sign. A signed type has to give some of its patterns to negative numbers, and the rule nearly every computer uses is **two's complement**: the top place counts as negative. Take a toy 4-bit number whose places are worth -8, 4, 2 and 1. `0111` is 4 + 2 + 1 = 7, the largest it can hold. `1000` is -8, the smallest. `1101` is -8 + 4 + 1 = -3, and `1111` is -8 + 7 = -1. That is sixteen patterns covering -8 to 7. NumPy's `int8`, `int16`, `int32` and `int64` work the same way with 8, 16, 32 and 64 bits.
+
+<Check item="mcq-why-127" />
+
+**Wrapping.** Add 1 to the toy's `0111`, which is 7, and the bits become `1000`, which reads as -8. Arithmetic that runs off one end of the range **wraps** round to the other end, and in a NumPy array it does so without a word:
+
+```python
+import numpy as np
+
+small = np.array([50, 120, 127], dtype=np.int8)
+print(small + 10)
+level = np.array([3, 250], dtype=np.uint8)
+print(level + 10, level - 5)
+print(127 + 10, 2**64)
+```
+
+```
+[  60 -126 -119]
+[13  4] [254 245]
+137 18446744073709551616
+```
+
+50 + 10 fits. 120 + 10 is 130, three past 127, so it lands three steps into the negatives: -128, -127, -126. On the `uint8`, 250 + 10 runs past 255 and comes round to 4, and 3 - 5 runs below 0 and comes round to 254. The last line is plain Python, whose own `int` has no fixed width: it takes as many bits as the value needs, so it never wraps, and `2 ** 64` is simply a 20-digit number. That freedom costs time and memory on every operation. Arrays use fixed widths so that every element takes the same few bytes and the processor can run through them quickly.
+
+<Check item="predict-a-wrap" />
+
+**Sizing an array.** Because every element has the same width, an array's size is one multiplication: the number of elements times the bytes each one takes. The smaller integer dtypes and what they hold:
+
+| dtype    | Bytes | Smallest       | Largest       |
+| -------- | ----- | -------------- | ------------- |
+| `int8`   | 1     | -128           | 127           |
+| `uint8`  | 1     | 0              | 255           |
+| `int16`  | 2     | -32,768        | 32,767        |
+| `uint16` | 2     | 0              | 65,535        |
+| `int32`  | 4     | -2,147,483,648 | 2,147,483,647 |
+
+`int64` takes 8 bytes and reaches about 9.2 billion billion either side of zero. Say a dataset is 10,000 colour pictures of 32 by 32 pixels, with three numbers (red, green and blue) for each pixel:
+
+```python
+elements = 10_000 * 32 * 32 * 3
+for name in ("uint8", "float32", "float64"):
+    size = np.dtype(name).itemsize
+    print(name, size, f"{elements * size:,}")
+```
+
+```
+uint8 1 30,720,000
+float32 4 122,880,000
+float64 8 245,760,000
+```
+
+`np.dtype(name).itemsize` is the bytes one element takes, and an array you already have reports its total as `array.nbytes`. Each colour number is 0 to 255, so the file stores it as `uint8`: about 31 megabytes (a megabyte is a million bytes). `float32` and `float64` are the two usual widths for numbers with a fraction, 4 and 8 bytes; they are the next topic's subject, which also shows why a `float32` can't hold every whole number past 16,777,216, so it is no place for a count. Dividing the pixels by 255 gives `float64`, NumPy's default, and the same pictures now take 246 megabytes, eight times as much. Choosing a dtype for a column means taking the smallest one whose range holds every value the column will ever have. Sums are done in a wider one such as `int64`, because a total outgrows a range long before any single value does.
+
+<Check item="mcq-which-dtype-for-counts" />
+
+**Bit operations.** Python can work on an integer's bits directly. `&` (and) keeps a bit only where both numbers have it. `|` (or) sets a bit where either has it. `^` (xor) sets it where exactly one has it. `~` flips every bit. `<<` and `>>` slide the whole pattern left or right, which multiplies or divides by 2 for each place moved. Their main use is **flags**: several yes-or-no facts kept in one integer, one bit each. A **mask** is a number with only the bits you care about set.
+
+```python
+BOLD, ITALIC, UNDERLINE = 1, 2, 4
+style = BOLD | UNDERLINE
+print(style, f"{style:03b}")
+print(style & UNDERLINE, style & ITALIC)
+style = style | ITALIC
+style = style & ~BOLD
+print(style, f"{style:03b}")
+print(5 << 2, 40 >> 3)
+```
+
+```
+5 101
+4 0
+6 110
+20 5
+```
+
+The three flags are 1, 2 and 4, which in binary are `001`, `010` and `100`: one bit each. `|` combines bold and underline into `101`. `&` with a mask tests a flag, and look at what comes back: `style & UNDERLINE` is 4, not 1, because the bit stays in its own place, and a flag that is off gives 0. So test a flag with `if style & UNDERLINE:` or by comparing with 0, never with `== 1`. `| ITALIC` switches a flag on, and `& ~BOLD` switches one off, since `~BOLD` has every bit set except bold's; that leaves `110`. Shifting 5 left by two places multiplies it by 4, and shifting 40 right by three divides it by 8. Shifts and masks together pack several small numbers into one integer and pull them out again, which the practice does with a colour.
+
+**Read now:** NumPy's user guide page on data types, below: the table of integer and float types, and the short section on overflow; about 15 minutes. Read the table for the ranges (int8 is -128 to 127, uint8 is 0 to 255, and so on up to 64 bits), and the overflow section for what NumPy does when a result doesn't fit. Listed after the lesson, the Python documentation's section on bitwise operations is the reference for `&`, `|`, `^`, `~` and the shifts, and Wikipedia's _Two's complement_ explains the top bit that counts as negative.
 
 </Intro>
 

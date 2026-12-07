@@ -1,5 +1,11 @@
 <Intro>
 
+<Puzzle question="A new network sorts pictures into 10 classes. Before any training it knows nothing, so it should give each class about the same chance, 1 in 10. Its loss is minus the log of the chance it gives the right class. What should the first loss be?">
+
+About 2.30, which is `-log(0.1)`. That number is a free test. A first loss of 2.3 says the network starts out guessing evenly, as it should. A first loss of 9 says something is wrong before a single step of training: starting weights so large that the network is confidently wrong, a loss function with a bug, or labels that aren't what you think. It is the first of this lesson's checks, each as cheap as this one.
+
+</Puzzle>
+
 Every network that fails to learn fails quietly: the loss sits still, or climbs, or turns to NaN, and nothing says why. The temptation is to change the model, the optimizer and the epochs at once. This topic is the checklist that practitioners use instead, each step cheap and each one ruling something in or out: the first loss, one batch, the gradient check, the curve, the dead units, the gradient norm, the data, and one change at a time. Every failure in it is produced on purpose so that the signs are seen before they're met.
 
 **Bug, setup or data.** A run that won't learn has one of three kinds of cause. The code is wrong: a bug in the loss, in a `backward`, or in the update. Or the code is right and the **setup** is wrong: the learning rate, the starting weights. A setting like these, chosen by hand and not learned, is called a **hyperparameter**. Or code and setup are both fine and the **data** is wrong. The checklist goes in that order, because a bug can't be tuned away: no rate rescues a network whose gradients are wrong. So the first three checks ask only "does the code work?", and each takes seconds.

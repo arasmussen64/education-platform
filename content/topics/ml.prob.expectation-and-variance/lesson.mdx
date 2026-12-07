@@ -1,12 +1,109 @@
 <Intro>
 
+<Puzzle question="You flip a fair coin 100 times. On average, that gives 50 heads. Guess the chance of getting exactly 50 heads.">
+
+About 8 percent (0.0796). Fifty is the single most likely count, and it is still missed 92 times in 100. The average over many runs of 100 flips is 50, but one run only lands near it: between 45 and 55 heads about 73 percent of the time, and between 40 and 60 about 96 percent. So a random number needs two descriptions: where its draws land on average, and how far a single draw strays from that. This lesson computes both.
+
+</Puzzle>
+
 The last topic gave a random variable a table of chances. This one boils the table down to two numbers: the **expected value**, where the draws land on average, and the **variance**, how far they spread. Those two obey simple rules (expectations add; variances of independent things add; scaling by `a` scales the variance by `a²`) that explain why averaging noisy measurements works and why a long run settles down, which is the **law of large numbers**, watched here in a simulation rather than taken on trust.
 
-The main resource is **OpenStax _Introductory Statistics 2e_, section 4.2**, the mean and standard deviation of a discrete random variable, with section 6.1's first pages for z-scores; about 25 minutes. StatQuest's video on expected values is the short picture version. Watch for:
+**The expected value: each value times its chance.** The last topic's raffle ticket pays 0 with probability 0.90, 5 with probability 0.09 and 100 with probability 0.01. Picture 100 tickets that come out exactly as the table says: 90 pay nothing, 9 pay 5 and 1 pays 100. Together they pay 145, which is 1.45 a ticket. The same number comes straight from the table: multiply each value by its probability and add the results up. That sum is the **expected value** of the random variable, also called its mean. When the variable is named `X`, it is written `E[X]`.
 
-- **Each value times its probability, summed:** the expected value, which is a long-run average and not a prediction of one draw.
-- **The standard deviation of a table**, built the same way from squared distances.
-- **A z-score** as "how many standard deviations from the mean".
+```python
+import numpy as np
+
+values = np.array([0.0, 5.0, 100.0])
+probs = np.array([0.90, 0.09, 0.01])
+print(values * probs)
+expected = (values * probs).sum()
+print(round(float(expected), 2))
+```
+
+```
+[0.   0.45 1.  ]
+1.45
+```
+
+`values * probs` multiplies the two arrays entry by entry, and `.sum()` adds the three products. Notice that no ticket ever pays 1.45. An expected value is not a forecast of one draw; it is the average that many draws come to. That makes it the number to look at before doing anything many times. If a ticket costs 2, each one brings in 1.45 on average and costs 2, so the **expected profit** is `1.45 - 2`, a loss of 0.55 a ticket, however the first few tickets happen to go.
+
+<Check item="mcq-expected-profit" />
+
+**Variance and standard deviation: how far from the mean.** A ticket that paid 1.45 every single time would have the same expected value as the raffle ticket and be a very different thing to hold. The second number measures the spread. Take each value's distance from the mean, square it (so that distances below and above both count as positive, and far misses count for more), and average the squares with the same probabilities as weights. That is the **variance**, written `Var[X]`. Its square root is the **standard deviation**, which is back in the variable's own units and is the one to read.
+
+```python
+distance = values - expected
+print(distance)
+variance = (distance**2 * probs).sum()
+print(round(float(variance), 4), round(float(np.sqrt(variance)), 3))
+```
+
+```
+[-1.45  3.55 98.55]
+100.1475 10.007
+```
+
+The standard deviation is about 10, against a mean of 1.45: this ticket is nearly all spread. Almost all of the variance comes from the rare big prize, `98.55**2 * 0.01`, which is 97.12 of the 100.15.
+
+**The law of large numbers.** The table says what many draws should average. A simulation shows them doing it. `rng.choice(values, size=100000, p=probs)` draws 100,000 tickets, picking each value with its probability, and `draws[:n]` is the first `n` of them.
+
+```python
+rng = np.random.default_rng(3)
+draws = rng.choice(values, size=100000, p=probs)
+print(draws[:10])
+for n in (10, 100, 1000, 10000, 100000):
+    print(n, round(float(draws[:n].mean()), 3))
+print(round(float(draws.var()), 2))
+```
+
+```
+[0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+10 0.0
+100 0.35
+1000 1.195
+10000 1.385
+100000 1.429
+97.92
+```
+
+The first ten tickets all paid nothing, so their mean is 0. After 100 tickets it is 0.35, after 1,000 it is 1.195, and after 100,000 it is 1.429, close to the table's 1.45. This is the **law of large numbers**: as the number of draws grows, the sample's mean settles on the expected value. The sample's variance, `draws.var()`, does the same: 97.92 against the table's 100.15.
+
+How it settles matters as much as the fact that it does. Nothing made up for the ten losing tickets at the start. No run of winners was owed afterwards; the ten losers were simply buried, ten draws among 100,000. The mean settles by **swamping** early luck, not by correcting it. Every ticket has the same 0.01 chance of the big prize whatever came before it, because chance has no memory. Believing that a streak makes the opposite result "due" is the **gambler's fallacy**.
+
+<Check item="mcq-gamblers-fallacy" />
+
+**Rules for scaling and adding.** Three rules save redoing the table every time a variable is changed. Here `a` and `b` are fixed numbers, and `X` and `Y` are random variables.
+
+- **Expectations follow along.** `E[aX + b] = a E[X] + b`, and `E[X + Y] = E[X] + E[Y]`, always. This is called **linearity**.
+- **A shift doesn't change the spread, and a scale changes it by the square.** Adding `b` moves every value by the same amount, so no distance from the mean changes. Multiplying by `a` multiplies every distance by `a`, so every squared distance by `a²`: `Var[aX + b] = a² Var[X]`.
+- **Variances add for independent variables.** `Var[X + Y] = Var[X] + Var[Y]` when `X` and `Y` are **independent**, meaning that one's result tells you nothing about the other's.
+
+The simulation has all three. Split the draws into two halves: adding them gives the payout of two different tickets, and doubling the first half gives one ticket with its prizes doubled.
+
+```python
+first, second = draws[:50000], draws[50000:]
+two_tickets = first + second
+one_doubled = 2 * first
+print(round(float(first.mean()), 3), round(float(first.var()), 2))
+print(round(float(two_tickets.mean()), 3), round(float(two_tickets.var()), 2))
+print(round(float(one_doubled.mean()), 3), round(float(one_doubled.var()), 2))
+```
+
+```
+1.426 97.44
+2.858 198.11
+2.853 389.75
+```
+
+Two tickets and one doubled ticket have the same mean, about twice one ticket's. Their spreads differ. Two tickets have about twice the variance of one (198.11 against 97.44). The doubled ticket has four times the variance (389.75, exactly `4 * 97.44` before rounding), because its one piece of luck is counted twice, while two separate tickets rarely win together.
+
+<Check item="predict-linearity" />
+
+**Why averaging helps, and the z-score.** The rules explain something used everywhere. Add up `n` independent copies of a variable and the variance is `n * Var[X]`. Divide the sum by `n` to get the average, and the variance is divided by `n²`, which leaves `Var[X] / n`. So the standard deviation of an average shrinks like `1 / sqrt(n)`: averaging four measurements halves the noise, and averaging a hundred cuts it to a tenth.
+
+The mean and the standard deviation together also give a common scale. A value's **z-score** is `z = (x - mean) / sd`, with `sd` for the standard deviation: how many standard deviations the value sits from the mean. A delivery that took 45 minutes, when deliveries average 30 with a standard deviation of 5, has `z = 3`, which is far out. Turning values into z-scores is called **standardizing**, and it lets values on different scales be compared.
+
+**Read now:** sections 4.2 and 6.1 of OpenStax _Introductory Statistics 2e_, below; about 25 minutes. Section 4.2 works out the mean and the standard deviation of a discrete random variable from its table by hand, and section 6.1's first pages cover z-scores. The book writes `μ` for the expected value and `σ` for the standard deviation. StatQuest's video on expected values, under **More resources**, is the short picture version.
 
 </Intro>
 

@@ -1,12 +1,91 @@
 <Intro>
 
+<Puzzle question="Someone picks a whole number from 1 to 1,000,000 at random. You may ask only yes-or-no questions. Guess the fewest questions that are certain to find the number.">
+
+Twenty. Ask "is it in the lower half of what's left?" every time, and each answer halves the possibilities: a million, then half a million, then a quarter of a million. Twenty halvings are enough because `2 ** 20` is 1,048,576, just over a million; nineteen reach only 524,288. One halving is the unit that information is measured in, the **bit**. Learning which number in a million it was is worth about 20 bits, and so is seeing anything else that had a one-in-a-million chance.
+
+</Puzzle>
+
 Module 4 named a loss "cross-entropy" and the maximum-likelihood topic showed it was a negative log-likelihood. This topic gives it its real name. **Surprise** is how unexpected an outcome is, measured in bits; **entropy** is a distribution's average surprise; **cross-entropy** is the average surprise when the world runs on one distribution and you believe another; and the gap between the two, the **KL divergence**, is the price of believing the wrong thing. A classifier's loss is that price, averaged over a dataset, which is why minimizing it makes the model's probabilities match the data's.
 
-The main resource is the first half of **3Blue1Brown's _Solving Wordle using information theory_**, which builds the idea of a bit of information out of guesses (about 15 minutes of a 30-minute video), then **StatQuest's _Entropy (for data science)_**, 15 minutes on surprise and entropy with numbers. Wikipedia's article has the definitions as text. Watch for:
+**Surprise, in bits.** An outcome with probability a half cuts the possibilities in two, as one answer in the puzzle does: 1 bit. An outcome with probability a quarter is two halvings: 2 bits. In general, the **surprise** of an outcome with probability `p` is the number of halvings it takes to get from 1 down to `p`, and a logarithm counts them. `log2(x)` is the power 2 must be raised to in order to give `x`, so `log2(8)` is 3 and `log2(1/8)` is -3. The surprise is `-log2(p)`; the minus sign makes it positive.
 
-- **Halving the possibilities is one bit.**
-- **Entropy is an expected value**, the average surprise, so the last topics' tools apply.
-- **The most entropy comes from the most even distribution.**
+```python
+import numpy as np
+
+for p in (0.5, 0.0625, 0.9, 0.001):
+    print(p, round(float(-np.log2(p)), 3))
+```
+
+```
+0.5 1.0
+0.0625 4.0
+0.9 0.152
+0.001 9.966
+```
+
+A one-in-sixteen event (0.0625) carries 4 bits. Something that happens nine times in ten carries hardly any, and a one-in-a-thousand event carries almost 10. A certainty, `p = 1`, carries none. Rarer means more surprising, and the log makes surprises add: two independent events with chances 1/2 and 1/8 happen together with chance 1/16, and 1 bit plus 3 bits is 4 bits.
+
+Bits come from `log2`. With the natural log, `np.log`, the same quantity is measured in **nats**, and 1 nat is 1.443 bits. Module 4's loss used `np.log`, so it was in nats.
+
+**Entropy: the average surprise.** One outcome has a surprise; a whole distribution has an average one. Its **entropy** is the expected value of the surprise: each outcome's surprise times its probability, added up. It is written `H(P) = -Σ p log2 p`, where `P` is the distribution and `Σ` means "add up over every outcome".
+
+```python
+def entropy(p):
+    p = np.array(p)
+    return float(-(p * np.log2(p)).sum())
+
+print(entropy([0.5, 0.5]))
+print(entropy([1 / 8] * 8))
+print(round(entropy([0.8, 0.1, 0.1]), 3))
+print(round(entropy([0.99, 0.01]), 3))
+```
+
+```
+1.0
+3.0
+0.922
+0.081
+```
+
+A fair coin has 1 bit of entropy: every flip is one full yes-or-no question's worth of news. Eight equally likely outcomes have 3 bits. A three-way forecast that is 80 percent sure has 0.922, and a coin that lands the same way 99 times in 100 has 0.081: you nearly always know what's coming, so on average there is little to learn. (An outcome with `p = 0` never happens and adds nothing to the sum. `log2(0)` isn't a number, so code leaves those entries out, as the worked example does.)
+
+<Check item="predict-surprise-in-bits" />
+
+**The most even distribution is the most uncertain.** Look at the four results again. Entropy measures how unpredictable the outcome is, and nothing is harder to predict than options that are all equally likely. For `n` equally likely outcomes the entropy is `log2(n)` bits (1 for the coin's two, 3 for eight), and no distribution over `n` outcomes has more. Any tilt towards one outcome lowers it, all the way down to 0 for a certainty. So high entropy means much uncertainty. It is not a measure of how useful a forecast is: the confident forecast is the one with low entropy.
+
+<Check item="mcq-the-most-uncertain" />
+
+**Cross-entropy: surprise measured with the wrong belief.** Now there are two distributions. Outcomes really arrive according to the truth, `P`. You hold a belief, `Q`, and your surprise at an outcome is `-log2` of the probability **you** gave it. The **cross-entropy** `H(P, Q) = -Σ p log2 q` is your average surprise: each outcome's surprise under your belief, weighted by how often it really happens.
+
+```python
+def cross_entropy(p, q):
+    p, q = np.array(p), np.array(q)
+    return float(-(p * np.log2(q)).sum())
+
+truth = [0.5, 0.25, 0.25]
+print(entropy(truth))
+for belief in ([0.5, 0.25, 0.25], [0.25, 0.25, 0.5], [0.9, 0.05, 0.05]):
+    ce = cross_entropy(truth, belief)
+    print(belief, round(ce, 3), round(ce - entropy(truth), 3))
+```
+
+```
+1.5
+[0.5, 0.25, 0.25] 1.5 0.0
+[0.25, 0.25, 0.5] 1.75 0.25
+[0.9, 0.05, 0.05] 2.237 0.737
+```
+
+The truth's own entropy is 1.5 bits. A belief that matches the truth costs exactly that. A belief with the probabilities in the wrong places costs 1.75, and an overconfident one costs 2.237, because the two outcomes it gave 0.05 each really happen half the time, at 4.32 bits apiece. This is a rule, not a feature of these numbers: **cross-entropy is never below the entropy**, `H(P, Q) ≥ H(P)`, and the two are equal only when `Q` is `P`. A wrong belief can only add surprise on average. The entropy is a floor, and only the true probabilities reach it.
+
+<Check item="mcq-never-below-the-entropy" />
+
+**KL divergence: the gap.** The last column above is the cross-entropy minus the entropy. That gap is the **KL divergence** (named after Kullback and Leibler), written `D(P ‖ Q) = H(P, Q) - H(P)`: the extra bits per outcome that believing `Q` costs when the truth is `P`. It is 0 when the belief is right and positive otherwise. It is **not symmetric**: with a truth of `[0.9, 0.1]` and a belief of `[0.5, 0.5]` it is 0.531 bits, and with the two swapped it is 0.737. Hedging when the truth is lopsided and being confident when the truth is even are different mistakes with different prices, so always say which is the truth.
+
+**The loss, by its name.** In a labelled example the truth is certain: all its probability is on the true class. Every other term of `-Σ p log q` is then multiplied by 0, and what is left is minus the log of the probability the model gave the true class. A model that gave the right answer 0.8 pays 0.322 bits, which is 0.223 nats: `-np.log(0.8)`, exactly Module 4's cross-entropy loss for that example. Averaged over a dataset, that loss is the cross-entropy between the data and the model. The data's entropy is fixed, so pushing the loss down can only shrink the gap, the KL divergence, and that means moving the model's probabilities towards the data's.
+
+**Watch now:** the first half of 3Blue1Brown's _Solving Wordle using information theory_, below: about 15 minutes of a 30-minute video. It builds the idea of a bit of information out of guesses in a word game; watch for halving the possibilities being worth one bit, and for entropy as an average. StatQuest's _Entropy (for data science)_, 15 minutes on surprise and entropy with numbers, plays under **More resources**, and Wikipedia's article, also listed there, has the definitions as text.
 
 </Intro>
 

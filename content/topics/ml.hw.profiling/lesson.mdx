@@ -1,12 +1,111 @@
 <Intro>
 
+<Puzzle question="A program makes a list of 2,000 random numbers, sorts it, and then, for each number, uses `in` to check whether it is also in a second list of 2,000. Which of the three steps takes most of the running time?">
+
+The checks, and nearly all of it. Sorting the 2,000 numbers took about 19,000 comparisons. But `in` on a list looks at the items one at a time, so 2,000 checks against 2,000 items came to nearly 4 million comparisons, about 200 times as many. On one laptop the checks were about 97 percent of the run (yours will differ a little). Most people guess the sort. Guesses about where a program's time goes are usually wrong, and this lesson is about the tool that measures it instead.
+
+</Puzzle>
+
 Everything in this module so far says what things cost in principle. This topic is about finding out what a particular program costs in fact, which is nearly always different from what its author thinks. A **profiler** runs the program and records, for every function, how often it was called and how long it took; a memory tracer records what was allocated and where. Reading those two tables is the skill, and the discipline that goes with it is simple: **measure before you optimize, and measure again after**.
 
-The main resource is **the Python standard library's page on the profilers**: how to run cProfile and how to read the table that pstats prints, column by column; about 20 minutes. The tracemalloc page covers current and peak memory and the snapshot that says which lines allocated the most, and Wikipedia's _Profiling_ article says what kinds of profiler exist. Watch for:
+**Running a profiler.** Python's profiler is the standard library module `cProfile`. Make a `cProfile.Profile()`, call `enable()`, run the code, call `disable()`: everything that ran in between was recorded. A second module, `pstats`, turns the record into a table. Here is a small program to profile: it counts the vowels in 20,000 words.
 
-- **`ncalls`, `tottime`, `cumtime`**: calls, own time, and time including callees.
-- **`sort_stats`**: by cumulative time to see where the time goes, by own time to see who does the work.
-- **`get_traced_memory`**: the current and the peak.
+```python
+import cProfile
+import pstats
+
+
+def is_vowel(letter):
+    return letter in "aeiou"
+
+
+def count_vowels(word):
+    total = 0
+    for letter in word:
+        if is_vowel(letter):
+            total += 1
+    return total
+
+
+def main():
+    words = ["measure", "before", "you", "optimize"] * 5000
+    total = 0
+    for word in words:
+        total += count_vowels(word)
+    return total
+
+
+profiler = cProfile.Profile()
+profiler.enable()
+main()
+profiler.disable()
+stats = pstats.Stats(profiler)
+stats.sort_stats("cumtime").print_stats()
+```
+
+On one laptop the table it printed held these rows (the times are in seconds, and yours will differ; the first column will not):
+
+| ncalls | tottime | cumtime | function     |
+| ------ | ------- | ------- | ------------ |
+| 1      | 0.007   | 0.058   | main         |
+| 20000  | 0.035   | 0.051   | count_vowels |
+| 120000 | 0.017   | 0.017   | is_vowel     |
+
+**Reading the columns.** Each row is one function.
+
+- `ncalls` is how many times it ran. The four words have 6 letters on average, so 20,000 words made 120,000 calls to `is_vowel`.
+- `tottime` is the time spent in the function's **own** body, with the time of the functions it calls (its **callees**) taken out.
+- `cumtime`, cumulative time, is the time from entering the function to leaving it, callees included. `main` has nearly all the cumulative time, 0.058 seconds, and almost none of its own, 0.007: it spends its time waiting for `count_vowels`.
+- The real table also has two `percall` columns, each time divided by the calls.
+
+`sort_stats("cumtime")` puts the biggest cumulative time first, so the table reads from the top like a map: the time flows from `main` down into `count_vowels`. Sorting by `"tottime"` instead puts first the function whose own body is doing the work, here `count_vowels` with 0.035. The place that holds most of a program's time is its **hot spot**, and it has one of two shapes: a big own time, or a small function with a huge `ncalls`.
+
+<Check item="mcq-reading-the-columns" />
+
+**Counts are exact, times are not.** Run the program again and every time changes a little, because the machine is busy with other things. The call counts never change. So a claim you want to check, or test, is best made about counts. The numbers behind the table are in `stats.stats`, a dictionary. Each key is a tuple `(file, line, name)` and each value is a tuple whose second entry, `row[1]`, is the call count:
+
+```python
+counts = {name: row[1] for (file, line, name), row in stats.stats.items()}
+print(counts["main"], counts["count_vowels"], counts["is_vowel"])
+```
+
+```
+1 20000 120000
+```
+
+The loop unpacks each key into three names and keeps only the function's name. A profile adds up everything that ran between `enable()` and `disable()`: had `main()` been called twice there, the line would read `2 40000 240000`.
+
+<Check item="predict-call-counts" />
+
+**Memory: current and peak.** The standard library's `tracemalloc` does for memory what cProfile does for time. To **allocate** memory is to ask for some to hold a new object. After `tracemalloc.start()`, every allocation is traced, and `tracemalloc.get_traced_memory()` returns two numbers of bytes: **current**, what is allocated right now, and **peak**, the most that was ever allocated at one moment since the start.
+
+```python
+import tracemalloc
+
+tracemalloc.start()
+big = [float(i) for i in range(100_000)]
+del big
+small = [float(i) for i in range(1_000)]
+current, peak = tracemalloc.get_traced_memory()
+tracemalloc.stop()
+print(peak > 50 * current)
+```
+
+```
+True
+```
+
+The big list was deleted before the reading, so current counts only the small one: about 33,000 bytes on one laptop, against a peak of about 3.2 million (the exact bytes depend on the machine). The program still needed those 3.2 million bytes for a moment. A run that needs more memory at its peak than the machine has fails right there, however little it holds at the end, so peak is the number that says whether a run fits. To find where the bytes went, `tracemalloc.take_snapshot().statistics("lineno")` lists the lines of code that allocated the most.
+
+<Check item="mcq-current-and-peak" />
+
+**What to change, and how to show it worked.** Change what the profile points at and nothing else. When the hot spot is a small function with a huge call count, the cost is the calls, so remove them: `word.count("a")` for each vowel, or one NumPy operation, in place of 120,000 trips through `is_vowel`. Then profile again. The proof of a fix is the second profile: the calls gone, the time down, and the same answer as before.
+
+**The profiler's own cost.** Recording a call takes time, and cProfile pays that on every call. On one laptop `main()` took about 11 milliseconds on its own and about 63 under the profiler, nearly six times as long, because its 140,000 calls each do very little. So a tiny function called many times looks far worse in a profile than it is. Read a profile for which rows are big compared with the others, and before rewriting anything, time the program without the profiler: `time.perf_counter()` before and after, and subtract.
+
+<Check item="mcq-the-profiler-overhead" />
+
+**Read now:** the Python documentation's page on the profilers, below; about 20 minutes. It shows how to run cProfile and reads the table that pstats prints column by column; read for `ncalls`, `tottime` and `cumtime`, and for what `sort_stats` does. Listed after the lesson, the tracemalloc page covers current and peak memory and the snapshot that says which lines allocated the most, and Wikipedia's _Profiling_ article says what kinds of profiler exist.
 
 </Intro>
 

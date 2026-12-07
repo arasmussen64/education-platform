@@ -2,6 +2,54 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 16 (part): the ML lessons of Modules 5 to 8 brought up to the cloud lessons
+
+**The gap.** The review's words: "Thin Python and ML lessons. Mostly a 'watch for' list and a video." This entry is the Machine Learning Foundations track's Modules 5 to 8: probability and statistics, data structures and algorithms, how computers and GPUs work, and neural networks from scratch. 28 ready lessons (the four checkpoints have none). Other pull requests do the Python track and ML Modules 1 to 4.
+
+**Before.** Read one by one against three finished lessons (`fin.money.compounding`, `csa.linux.shell`, `csa.net.bgp`):
+
+| What a lesson had                                   | Lessons |
+| --------------------------------------------------- | ------- |
+| An opening puzzle                                   | 2       |
+| A question inside the lesson (`<Check>`)            | 10      |
+| Its own teaching with code and real output          | 10      |
+| Only a paragraph, a "watch for" list and a recap    | 18      |
+
+The ten that already taught were the ones rewritten on 2026-11-21 because their reading couldn't be shown in the page (ADR-0031, step 3). The eighteen thin ones had a video or a copied reading, and leaned on it.
+
+**What changed.**
+
+- **Eighteen lessons rewritten above the resource.** Each now opens with a puzzle, teaches the topic's ideas in the recap's order in 1,000 to 1,300 words with three to six small programs and the output each prints, asks three or four of the topic's practice questions each right after the section that teaches it, and ends the intro with "Watch now" or "Read now", which says what the video or reading adds. The recaps are unchanged. They are:
+  - Probability: `ml.prob.expectation-and-variance`, `bayes`, `entropy`, `maximum-likelihood`, `sampling-and-confidence` (15 questions placed).
+  - How computers work: `ml.hw.bits-and-integers`, `floating-point`, `memory-and-caches`, `vectorization`, `profiling`, `parallelism-and-gpus`, `cost-of-a-model` (27 placed).
+  - Neural networks: `ml.nn.neurons-and-layers`, `backward-layers`, `training-loop`, `initialization-and-activations`, `regularization`, `convolution` (23 placed).
+- **Eight lessons gained a puzzle** and nothing else, since they already taught and asked: `ml.prob.evaluating-models`, six of the seven data-structures lessons (`complexity`, `arrays-and-hashing`, `stacks-queues-recursion`, `sorting-and-searching`, `trees-and-heaps`, `graphs`) and `ml.nn.debugging-training`.
+- **Two left alone:** `ml.prob.distributions` and `ml.dsa.dynamic-programming` had all of it already.
+- **Some of the puzzles.** A fraud alarm that catches 99% and wrongly flags 2%: an alarm is fraud about 5% of the time. Exactly 50 heads in 100 flips: about 8%. A count in the smallest NumPy slot, one past 127: -128. A 100-minute job with 90 shareable minutes on 1,000 computers: 10.09 minutes. A hundred multiply-and-add machines in a row: still a straight line. 7 billion weights and a trillion pieces of text on one graphics card: about 133 years.
+- **Times.** A lesson is never shown shorter than what's in it (item 11), so twelve totals were below what `lessonParts.content.test.tsx` asks and were raised to the next multiple of 5 that passes (`ml.hw.bits-and-integers` 45 to 60, `ml.hw.floating-point` and `ml.hw.vectorization` 55 to 70, `ml.nn.regularization` 55 to 70, `ml.prob.expectation-and-variance` 70 to 80 and seven more). The other six rewritten topics passed the test and went up by 10, for about 1,200 more words each.
+- **`rev: 2`** on the 26 changed topics.
+
+**After.** 28 of 28 lessons open with a puzzle (2 before), 28 ask at least three questions inside the lesson (10 before), and 28 teach with code and real output (10 before). No recall item, exercise, recap or glossary was changed, and no question was written: every placed question was already in the topic's practice list, so the ladder below each lesson is three or four questions shorter and the lesson holds them.
+
+**How it was written.** Four agents, each with its own topics, one brief (kept outside the repository) and one checker: a script that pulls every Python block out of a lesson, runs them in order under the project's Python 3.14 and NumPy 2.4.6, and compares what they print with the output block under each. All 18 lessons match. Puzzle and prose numbers came from the same runs. I wrote the eight puzzles for the longer lessons from numbers those lessons already hold, read the puzzles of all 26 and three lessons end to end, and fixed what the read found (below).
+
+**Checks.** `tools/validate_content.py`, `pytest`, `ruff format --check`, `ruff check`; in `web/`, `format:check`, `npm test` and `npm run build` (the size budget: 312.3 kB of 360). On the final files a full `npm test` failed one test twice, `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), which passed alone: it is the flaky one of #404, and nothing here touches it. Three lessons were looked at in a browser on a dev server with no database (`ml.hw.vectorization`, `ml.prob.bayes`, `ml.nn.regularization`): the puzzle, the questions, code with its output, a table and a glossary word all draw.
+
+**Author notes:**
+
+- _Timings in the hardware lessons are in prose, never in an output block._ "About 600 times" (`ml.hw.vectorization`), "about five times slower" (`ml.hw.memory-and-caches`) and the profiler's shares (`ml.hw.profiling`) are from one run on the owner's PC while other work was running, and each says that yours will differ. The profiler's table is a Markdown table labelled as one laptop's run, with the call counts, which are exact, in a real output block after it.
+- _A loop over a plain list is only about 6 times slower than NumPy on Python 3.14._ The several-hundred-times gap is for a loop over a NumPy array's rows, which is the case the vectorization lesson and its puzzle use. The recap's "tens to hundreds of times" still holds.
+- _The memory ladder's figures_ (1 to 20 nanoseconds for a cache, about 100 for main memory) are the recap's rough ones, not measured, and the lesson calls them rough.
+- _No stories._ A `<Story>` needs a public source opened and read; none was looked for. Floating point (the Patriot missile's clock, Ariane 5's overflow) and integers are the lessons where one would fit, if the sources are opened first.
+- _Longer than asked._ The brief was 500 to 1,000 words of new teaching a lesson; most came to 1,000 to 1,200, because each placed question needs its idea taught above it. None was trimmed.
+- _One clause added after the read:_ `ml.hw.bits-and-integers` places a question whose right choice mentions that a `float32` can't hold every whole number past 16,777,216, which is the next topic's. The lesson now says so in a clause before the question.
+- _Glossaries not touched._ New words in bold (callee, hot spot, utilization) were not added to any `glossary.yaml`; that's a pass of its own.
+- _Lesson code is not run by the validator,_ only by the scratch checker. One output (`ml.nn.training-loop`'s run that diverges at a rate of 1.2) prints numbers to three significant digits that another machine's linear algebra library could in principle change in the last digit.
+- _The topic's `rev`_ is what the explanation check and lesson feedback save. Answers to an earlier `rev` still count; only an explanation draft left on the device for `rev: 1` isn't brought back.
+- _`ml.nn.backward-layers`' main resource is titled "chapters 3 and 4" but its address is chapter 3's video;_ the lesson says chapter 4 is the next video in the series. Chapter 4 could have a record of its own.
+
+**Next.** The same for the Python track and ML Modules 1 to 4 (other pull requests); stories for the two lessons above; glossary entries for the new terms.
+
 ## 2026-12-07, tests that failed at random
 
 **The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.

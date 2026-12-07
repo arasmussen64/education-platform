@@ -1,12 +1,129 @@
 <Intro>
 
+<Puzzle question="Python says `0.1 + 0.2 == 0.3` is `False`. What does `print(0.1 + 0.2)` show, and what is to blame: a bug in Python, a flaw in the processor, or the number 0.1 itself?">
+
+It shows `0.30000000000000004`, and the number 0.1 is to blame. A computer stores a fraction in binary, as a sum of halves, quarters, eighths and so on. One tenth can't be written exactly that way, just as one third can't be written exactly in decimal. What is stored for `0.1` is the nearest value that fits, a touch too big. `0.2` and `0.3` are rounded as well, and the rounded pieces don't quite line up. Every language that uses the processor's own fractions gives the same answer.
+
+</Puzzle>
+
 Every number in a model, the weights it learns, the activations it computes on the way and the loss that says how wrong it is, is a **float**, and floats are approximations with rules. `0.1 + 0.2` is not `0.3`; a float32 can't tell 16,777,216 from 16,777,217; a million small additions drift; `exp(1000)` is infinity and infinity divided by infinity is a value that poisons everything it touches. This topic opens a float up (sign, exponent, mantissa), measures how much precision each kind has, watches rounding accumulate and fixes it, and ends with the one trick every cross-entropy loss relies on: **log-sum-exp**.
 
-The main resource is **the Python tutorial's chapter on floating-point arithmetic**, which walks through why 0.1 is stored approximately and what to do about it; about 20 minutes. Wikipedia's _Single-precision floating-point format_ has the bit layout, and its _Kahan summation algorithm_ page has the carried-error sum. Watch for:
+**Binary fractions.** In the last topic the places of a binary number were worth 8, 4, 2 and 1. Carry on past the point and the places are worth a half, a quarter, an eighth, a sixteenth, each half the one before. So 0.375 is a quarter plus an eighth, which is `0.011` in binary, and it is stored exactly. A fraction comes out exact only when it is a whole number of halves, quarters, eighths or some later place: when its denominator (the bottom of the fraction) is a power of two. One tenth isn't. In binary it goes on for ever, `0.000110011001100...`, the way a third is 0.333... in decimal, so the computer keeps as many digits as it has room for and rounds the last one.
 
-- **Binary fractions**: which decimals come out exact and which repeat.
-- **`repr` and rounding**: what Python shows you and what is stored.
-- **`math.fsum`**: the exact sum, and what a plain running total loses.
+```python
+print(0.125 + 0.375 == 0.5, 0.1 + 0.7 == 0.8)
+print(0.1 + 0.7, round(0.1 + 0.7, 10) == 0.8)
+print(f"{0.375:.20f}")
+print(f"{0.1:.20f}")
+```
+
+```
+True False
+0.7999999999999999 True
+0.37500000000000000000
+0.10000000000000000555
+```
+
+An eighth and three eighths are exact, so their sum is exactly a half. `0.1`, `0.7` and `0.8` are each rounded when they are stored, and the sum of the first two rounded values lands one step below the rounded `0.8`. `round(x, 10)` rounds to 10 decimal places, which hides a difference that far out. The format `.20f` prints 20 decimal places, more than Python normally shows: `0.375` is all zeros after its digits, and the stored `0.1` is slightly more than a tenth. Python's ordinary `print` shows the shortest decimal that reads back as the same stored value, which is why `0.1` looks exact until you do arithmetic with it.
+
+<Check item="predict-a-tenth" />
+
+**Sign, exponent, mantissa.** A **float**, short for floating-point number, is scientific notation in binary. In decimal, 6,250,000 can be written 6.25 × 10⁶: a few digits, and a power of ten that says where the point goes. A float stores three things: one **sign** bit for plus or minus, an **exponent**, which is the power of two, and a **mantissa**, which is the digits. A `float32` is 32 bits: 1 for the sign, 8 for the exponent and 23 for the mantissa. A `float64`, which is what Python's own `float` is, has 1, 11 and 52. The exponent lets a float be huge or tiny. The mantissa decides how many digits it keeps, wherever the point is: a float32 keeps 24 significant bits (the 23 stored, and a leading 1 that is always there and so isn't stored), about 7 decimal digits, and a float64 keeps 53 bits, about 16 digits.
+
+```python
+import numpy as np
+
+print(float(np.float32(0.1)))
+print(float(np.float32(123456789)), float(np.float64(123456789)))
+print(2.0**53 + 1 == 2.0**53)
+print(float(np.finfo(np.float32).eps), float(np.finfo(np.float64).eps))
+```
+
+```
+0.10000000149011612
+123456792.0 123456789.0
+True
+1.1920928955078125e-07 2.220446049250313e-16
+```
+
+A float32's tenth goes wrong after 8 digits, where the float64 one above held for 17. The nine-digit number 123,456,789 needs more digits than a float32 has, so it is stored as the nearest value it can hold, 123,456,792: at that size neighbouring float32 values are 8 apart. A float64 holds it exactly, but it has the same limit further out: `2.0**53` is about 9 million billion, and adding 1 to it changes nothing, because the next float64 up is 2 away. The last line is **machine epsilon**, the gap between 1 and the next float above it, which `np.finfo` reports. `e-07` means "times ten to the minus 7", so the gap is about 0.00000012 for float32 and far smaller for float64. It is the size of one rounding step for numbers near 1.
+
+**Compare with a tolerance.** Since nearly every computed float carries a rounding step or two, testing two of them with `==` asks a question that fails by accident. Ask instead whether they are close enough:
+
+```python
+import math
+
+a = 0.1 * 7
+print(a, a == 0.7, math.isclose(a, 0.7))
+print(math.isclose(1e-20, 0.0), math.isclose(1e-20, 0.0, abs_tol=1e-9))
+```
+
+```
+0.7000000000000001 False True
+False True
+```
+
+`math.isclose(a, b)` is `True` when the two differ by less than about a billionth of their own size, a **relative tolerance**; `np.isclose` does the same for arrays. Relative to its own size, nothing is close to zero, so the second line needs `abs_tol`, an **absolute tolerance**: a fixed distance that counts as close. Rounding the numbers first, or switching to a float with fewer digits, doesn't make an exact test safe; a tolerance does.
+
+<Check item="mcq-comparing-floats" />
+
+**Rounding accumulates.** One rounding step is tiny. A loop that adds thousands of numbers takes thousands of them:
+
+```python
+cents = [0.01] * 100
+total = 0.0
+for cent in cents:
+    total += cent
+print(total, total == 1.0)
+print(sum(cents), math.fsum(cents))
+```
+
+```
+1.0000000000000007 False
+1.0 1.0
+```
+
+A hundred hundredths added one at a time miss 1 in the sixteenth decimal place. Each `+=` rounds its result to fit the running total, and the errors pile up. Two tools avoid it: `math.fsum` keeps track of the exact sum and rounds once at the end, and Python's built-in `sum` has corrected for the rounding as it goes since version 3.12. In float32 the drift is big enough to see: a hundred thousand tenths added one at a time come to 9,998.56 instead of 10,000, because once the total is in the thousands each tenth loses its low digits as it is added. NumPy's `np.sum` gets 10,000.001 from the same numbers by adding them in pairs, so that the two numbers in each addition are always of similar size.
+
+<Check item="predict-ten-tenths" />
+
+**Infinity and NaN.** The largest float64 is about 1.8 × 10³⁰⁸. A result beyond it **overflows** to a special value, `inf`, infinity. Some sums with infinity have no answer at all, and for those there is a second special value, `nan`, "not a number":
+
+```python
+inf = 1e308 * 10
+nan = inf - inf
+print(inf, nan, inf / inf)
+print(nan == nan, nan + 1, math.isnan(nan))
+```
+
+```
+inf nan nan
+False nan True
+```
+
+`1e308` is 10³⁰⁸, and ten times that is past the top. Infinity minus infinity and infinity over infinity are both `nan`. Two things about `nan` matter. It spreads: anything computed from a `nan` is `nan`, so one of them in a million numbers makes their sum and their mean `nan`. And it is not equal to anything, itself included, so `==` can never find it; `math.isnan`, or `np.isnan` for arrays, can. The usual sources are an overflow, the logarithm of zero, and zero divided by zero.
+
+<Check item="mcq-nan-spreads" />
+
+**Log-sum-exp.** The **softmax** from Module 4 turns a model's raw scores, its **logits**, into probabilities: `exp` of each score, divided by the sum of those. `exp` grows so fast that a score of 800 is already past the largest float:
+
+```python
+scores = np.array([800.0, 802.0])
+with np.errstate(over="ignore", invalid="ignore"):
+    naive = np.exp(scores) / np.exp(scores).sum()
+print(naive)
+shifted = np.exp(scores - scores.max())
+print(shifted / shifted.sum())
+```
+
+```
+[nan nan]
+[0.11920292 0.88079708]
+```
+
+The first version computes infinity over infinity (the `errstate` line only silences NumPy's warnings so the result can be shown). The second subtracts the largest score from every score first, so the scores become -2 and 0. Subtracting the same number from every score divides every `exp` by the same amount, which leaves their ratios, and so the probabilities, unchanged; and now no `exp` is bigger than 1. The same move, with the maximum added back afterwards, keeps the logarithm of a sum of exponentials finite, which gives the trick its name: **log-sum-exp**. The recap has the formula.
+
+**Read now:** the Python tutorial's chapter on floating-point arithmetic, below. It walks through why 0.1 is stored approximately and what to do about it; about 20 minutes. Watch for which decimals come out exact and which repeat in binary, the difference between what Python shows you and what is stored, and `math.fsum` against a plain running total. Listed after the lesson, Wikipedia's _Single-precision floating-point format_ has the bit layout, and its _Kahan summation algorithm_ page has the carried-error sum that the practice asks you to write.
 
 </Intro>
 

@@ -1,12 +1,74 @@
 <Intro>
 
+<Puzzle question="A job takes 100 minutes on one computer. 90 of those minutes are work that can be shared out equally among any number of computers; the other 10 minutes can't be shared at all. How long does the job take with 1,000 computers?">
+
+About 10.09 minutes, not a fraction of a minute. The 90 shareable minutes shrink to 90 / 1,000 of a minute, about five seconds, but the 10 minutes that can't be shared are still 10 minutes. A thousand computers make the job 9.9 times faster, and no number of computers can make it more than 10 times faster. Even 8 computers already give 4.7 times. The part that can't be shared sets the limit. This is Amdahl's law, and it is why adding machines so often disappoints.
+
+</Puzzle>
+
 Why vectorized code is fast made each operation cheap; this one asks how many can run at once. A laptop has a handful of cores, a server dozens, a GPU thousands, and the question is always the same: which parts of the work can be shared out, and what is left over when they are. This topic computes **Amdahl's law**, says what a **GPU** is and what it is built for, counts the operations and bytes of a **matrix multiply** to show why it suits one, and ends with the two things that make a GPU slow in practice, a batch that is too small and data that keeps crossing the bus. There is no GPU in the browser, so everything here is counted.
 
-The main resource is **Wikipedia's _Amdahl's law_ page**: the formula, where it comes from, and the graph of speed-up against workers that flattens out at one over the serial fraction; about 15 minutes. The _Graphics processing unit_ page says what the hardware is, and the _Roofline model_ page is where arithmetic intensity and the ridge point come from. Watch for:
+**Work that splits and work that doesn't.** A **core** is the part of a processor that runs instructions, one after another. One such stream of instructions is a **thread**. A machine with 8 cores can run 8 threads at the same moment, but only if the work can be cut into pieces that don't need each other. Squaring a million numbers splits perfectly: give each of 8 workers 125,000 of them, and none has to wait for another. The same operation on different pieces of the data is **data parallelism**. A running total doesn't split: each step needs the result of the step before (a sequential dependence, from Why vectorized code is fast), so 8 workers still take a million steps, one at a time. Most programs are a mix of the two.
 
-- **The serial fraction**: the part of the time that no number of workers shortens.
-- **Same instruction, different data**: the one thing a GPU does, thousands of times over.
-- **Arithmetic intensity** and the **ridge point**: FLOPs (floating-point operations, one add or one multiply each) per byte, and the number a machine needs to stay busy.
+**Amdahl's law.** Say a fraction `p` of a job's time is parallel (it splits) and the rest, `1 - p`, is **serial** (it doesn't). Call the time on one worker 1. With `w` workers the parallel part takes `p / w`, and the serial part still takes `1 - p`. The **speed-up** is the old time divided by the new time:
+
+```python
+def speedup(parallel_fraction, workers):
+    serial = 1 - parallel_fraction
+    return 1 / (serial + parallel_fraction / workers)
+
+
+for workers in (2, 4, 100, 1_000_000):
+    print(workers, round(speedup(0.75, workers), 2))
+```
+
+```
+2 1.6
+4 2.29
+100 3.88
+1000000 4.0
+```
+
+The job is three-quarters parallel. Two workers give 1.6 times, not 2. A hundred give 3.88, and a million can't pass 4, because the serial quarter keeps its whole time: the limit is `1 / (1 - p)`, here 1 / 0.25. Past a few workers, the way to go faster is to shrink the serial part, not to add workers.
+
+<Check item="predict-amdahl" />
+
+**What a GPU is.** A CPU has a few cores, each fast and able to run any program, branches and all. A **GPU** (graphics processing unit) makes the opposite trade: thousands of simple cores, each with a slower clock than a CPU core, arranged in groups that all run the **same instruction on different data** at the same moment. It also has its own memory, separate from the computer's main memory, with a much higher **bandwidth**: the number of bytes per second that memory can deliver. So a GPU is built for data parallelism at a huge scale, one operation over a large array. It is poor at work that branches a different way for each item, at sequential chains, and at small arrays, where most of its cores have nothing to do. It doesn't run Python: a library hands it a whole array operation.
+
+<Check item="mcq-what-a-gpu-is" />
+
+**Counting a matrix multiply.** The operation a network does most is a matrix multiply, and counting its work shows why it suits a GPU. A **FLOP** is one floating-point operation: one add or one multiply of two decimal numbers. `A @ B` with shapes `(m, k)` and `(k, n)` has `m * n` outputs, each a sum of `k` products: a multiply and an add per product, so `2 * m * k * n` FLOPs. It must also move data: read both inputs and write the output, `m * k + k * n + m * n` numbers, times the bytes each takes (4 for a float32, 8 for a float64).
+
+```python
+def matmul_cost(m, k, n, itemsize):
+    flops = 2 * m * k * n
+    bytes_moved = (m * k + k * n + m * n) * itemsize
+    return flops, bytes_moved
+
+
+print(matmul_cost(3, 2, 5, 4))
+flops, bytes_moved = matmul_cost(512, 512, 512, 4)
+print(flops, bytes_moved, round(flops / bytes_moved, 1))
+```
+
+```
+(60, 124)
+268435456 3145728 85.3
+```
+
+`(3, 2) @ (2, 5)` has 15 outputs of 2 products each: 30 multiplies and 30 adds, 60 FLOPs, over 6 + 10 + 15 = 31 numbers of 4 bytes. The second line is two 512-by-512 matrices: 268 million FLOPs over about 3 million bytes. Their ratio, FLOPs per byte, is the **arithmetic intensity**: 85.3 operations for every byte moved. Every one of the 262,144 outputs can be computed without waiting for any other, which is data parallelism again. Compare adding two arrays of a million float32 values: a million FLOPs over 12 million bytes (two arrays read, one written), 1 FLOP for every 12 bytes.
+
+<Check item="predict-matmul-counts" />
+
+**Busy or waiting.** A machine can do so many FLOPs a second and move so many bytes a second. Take a GPU of round numbers: 10 trillion FLOPs a second and 500 billion bytes (500 GB) a second. Divide one by the other: it can do 20 FLOPs in the time it moves one byte. That number is its **ridge**. An operation with an arithmetic intensity above the ridge is **compute-bound**: the arithmetic takes longer than the data traffic, and the cores are busy. Below the ridge it is **memory-bound**: the cores wait for bytes. The 512-by-512 multiply, at 85.3, keeps this GPU busy; the array add, at 1/12, leaves it waiting on memory.
+
+This is why networks are fed a **batch**, many examples at once. A layer with a `(2048, 2048)` weight matrix multiplies a `(batch, 2048)` input by it, and the weights are read once however many rows the batch has. `matmul_cost(1, 2048, 2048, 4)` gives 0.5 FLOPs per byte: 16 megabytes of weights fetched for one row of arithmetic. A batch of 32 gives 15.5, and 512 gives 170.7, well over the ridge. The same weights and the same arithmetic per row, but now the GPU is working instead of waiting.
+
+<Check item="mcq-why-batches-help" />
+
+**Crossing the bus.** The GPU's memory and the computer's are joined by a **bus**, a connection that carries tens of gigabytes a second and makes every transfer wait a fixed moment, its **latency**, before the first byte moves. Many small transfers pay that wait many times over. So move data to the GPU once, in large pieces, and keep it there.
+
+**Read now:** Wikipedia's _Amdahl's law_ article, below; about 15 minutes. It has the formula, where it comes from, and the graph of speed-up against workers that flattens out at one over the serial fraction; read for the serial fraction and for that flat line. Listed after the lesson, the _Graphics processing unit_ article says what the hardware is, the _Roofline model_ article is where arithmetic intensity and the ridge point come from, and a short Computerphile video compares a CPU with a GPU.
 
 </Intro>
 
