@@ -27,6 +27,8 @@ for x in (np.array([3.0, 1.0]), np.array([1.0, 2.0])):
 
 For the first input the sum is 2 × 3 + (-4) × 1 - 1 = 1, and ReLU keeps it. For the second it is 2 - 8 - 1 = -7, and ReLU gives 0: the neuron is silent. Read the weights as votes. The first input pushes this neuron up by 2 for every unit, and the second pushes it down by 4. The bias is where the sum starts before any input has voted, so it sets how much the inputs must add before a ReLU neuron gives anything but 0.
 
+<Figure name="neuron" alt="A neuron. Two inputs, 3 and 1. The line from the first carries 3 times its weight 2, which is 6; the line from the second carries 1 times its weight -4, which is -4. A bias of -1 comes in from above. A box adds them: z = 1. An arrow leads to a ReLU box, max(z, 0), and on to the output, 1. A note: inputs 1 and 2 give z = -7 and output 0." caption="One neuron, in the order it works: each input times the weight on its line, the products and the bias added into `z`, then ReLU. The weights belong to the connections, one for each input." />
+
 <Check item="predict-one-neuron" />
 
 **A layer is one matrix multiply.** A **layer** is several neurons that all read the same inputs. Stand their weight vectors side by side as the columns of a matrix `W` with shape `(inputs, outputs)`: column `k` is neuron `k`'s weights, so `W[j, k]` is the weight from input `j` to neuron `k`, and `b[k]` is neuron `k`'s bias. Then `x @ W + b` works out every neuron at once. It also takes a whole **batch**, a matrix `X` with one example in each row:

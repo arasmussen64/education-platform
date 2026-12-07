@@ -68,6 +68,8 @@ The top half runs the chain from the input to the output and keeps every value a
 
 The loop is the **backward pass**. It starts at the output with 1 and multiplies in the local derivatives from the output end inwards: the log's, then the addition's, then the square's. The running product has a meaning at every step: it is the derivative of `y` with respect to the value at that point of the chain. So `y` changes 0.25 times as fast as `v`, 0.25 times as fast as `u`, and 0.5 times as fast as `x`. The last is the answer, `dy/dx = 0.5`.
 
+<Figure name="chain-rule-passes" alt="A chain, top to bottom: x = 1, a link that squares, u = 1, a link that adds 3, v = 4, a link that takes the log, y = 1.386. Beside each link is its local derivative: 2, 1 and 0.25. A forward arrow points down past the values. A backward arrow points up past the running products: dy/dy = 1 at the bottom, then dy/dv = 0.25, dy/du = 0.25 and dy/dx = 0.5 at the top." caption="Forward, the values go down the chain. Backward, start from 1 at `y` and multiply by each link's local derivative on the way up: the number beside each value is the derivative of `y` with respect to that value." />
+
 <Check item="predict-chain-of-three" />
 
 **Why this trains networks.** A network is a very long chain, and its loss is one number at the end. Nobody writes one formula for the derivative of the whole thing. Each layer only has to know its own local derivative. Going backwards from the loss, each layer takes the product so far, multiplies its own factor in and passes the result on, and along the way that product is the derivative of the loss with respect to every value it passes. One backward pass gives every weight's derivative.
