@@ -23,7 +23,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 11  | Honest time estimates                                            | S      | Done   |
 | 12  | Accessibility: page titles, a skip link, focus, leaving the editor | S    | Done   |
 | 13  | Installable, and opens offline                                   | M      | Done   |
-| 14  | A test in a real browser, and a size budget                      | M      |        |
+| 14  | A test in a real browser, and a size budget                      | M      | Done, the browser test waits to be added to CI |
 | 15  | "Another one", and two right in a row (needs 3)                  | M      |        |
 | 16  | The Python and ML lessons brought up to the cloud lessons        | M to L |        |
 | 17  | A map that is a picture                                          | M      | Done   |
