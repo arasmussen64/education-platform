@@ -357,3 +357,92 @@ def test_an_estimate_is_produced_so_it_meets_the_review_pool_rule(
         "or review_code item" in p
         for p in found
     )
+
+
+# --- Variants: the same question with other numbers (amended 2026-12-06) ----
+
+# Made-up money, since an item with real prices can't have variants.
+MADE_UP = (
+    "prices_as_of: 2026-11-10\nprices_source: https://example.com/prices\n",
+    "amounts: made-up\n",
+)
+
+VARIANT = """variants:
+  - id: b
+    prompt: |
+      A VM costs $0.20 an hour, and its disk $0.05 an hour. Use 730 hours a
+      month. What do the two cost in a month? Within 10% is close enough.
+    given: { vm: 0.20, disk: 0.05, hours: 730 }
+    answer: 182.5
+    mistakes:
+      - id: vm-only
+        value: 146
+        why: That's the VM alone; its disk is billed too.
+      - id: one-day
+        value: 6
+        why: That's one day. A month is 730 hours.
+    explanation: (0.20 + 0.05) × 730 = 182.50 dollars.
+"""
+
+
+def variant_with(tree: Path, *changes: tuple[str, str]) -> list[str]:
+    """The problems found once the estimate has a variant with these changes."""
+    variant = VARIANT
+    for old, new in changes:
+        assert old in variant, f"{old!r} isn't in the variant"
+        variant = variant.replace(old, new)
+    write(tree, ESTIMATE_FILE, ESTIMATE.replace(*MADE_UP) + variant)
+    return problems(tree)
+
+
+def test_a_good_variant_passes(tree: Path) -> None:
+    assert variant_with(tree) == []
+
+
+def test_a_variants_answer_is_proved_by_the_items_working(tree: Path) -> None:
+    found = variant_with(tree, ("answer: 182.5", "answer: 180.0"))
+    assert_one_problem(
+        found, "variant 'b': the working gives 182.5, but the answer is 180"
+    )
+
+
+def test_a_variants_mistake_is_proved_by_the_items_working(tree: Path) -> None:
+    found = variant_with(tree, ("value: 146", "value: 150"))
+    assert_one_problem(found, "variant 'b': mistake 'vm-only': its working gives 146")
+
+
+def test_a_variants_givens_must_be_in_its_own_prompt(tree: Path) -> None:
+    found = variant_with(tree, ("$0.20 an hour", "$0.10 an hour"))
+    assert_one_problem(found, "variant 'b': ")
+
+
+def test_a_variant_needs_another_answer(tree: Path) -> None:
+    # Other givens that come to the item's own 87.6.
+    found = variant_with(
+        tree,
+        ("$0.20 an hour", "$0.08 an hour"),
+        ("$0.05 an hour", "$0.04 an hour"),
+        (
+            "given: { vm: 0.20, disk: 0.05, hours: 730 }",
+            "given: { vm: 0.08, disk: 0.04, hours: 730 }",
+        ),
+        ("answer: 182.5", "answer: 87.6"),
+        ("value: 146", "value: 58.4"),
+        ("value: 6", "value: 2.88"),
+    )
+    assert_one_problem(found, "variant 'b' has the same answer as the item itself")
+
+
+def test_a_variant_keeps_the_items_given_names(tree: Path) -> None:
+    found = variant_with(tree, ("hours: 730 }", "hrs: 730 }"))
+    assert_refused(found, "its given must have the item's names")
+
+
+def test_a_variant_keeps_the_items_mistakes(tree: Path) -> None:
+    found = variant_with(tree, ("      - id: one-day", "      - id: a-day"))
+    assert_refused(found, "its mistakes must be the item's")
+
+
+def test_an_item_with_real_prices_cant_have_variants(tree: Path) -> None:
+    write(tree, ESTIMATE_FILE, ESTIMATE + VARIANT)
+    assert_one_problem(problems(tree), "so it can't have variants")

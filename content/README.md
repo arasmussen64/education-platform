@@ -159,6 +159,20 @@ simple-interest:
 - Proofs (`build`, and anything under hidden tests) can't have feedback: naming the mistake there would be help.
 
 The page shows the `why` only when a learner's Check gives the same result, test for test, as the wrong solution's.
+### Variants: an estimate with other numbers
+
+A typed number can be remembered, so an estimate may hold `variants` ([ADR-0024](../docs/decisions/0024-estimate-questions.md), amended 2026-12-06): the same question with other numbers, which the app asks in turn, a day each.
+
+```
+python -m uv run python tools/make_variant.py content/topics/<topic>/recall/<item>.yaml b present=4000 rate=5 years=20
+```
+
+prints a variant with its answer and every mistake's value worked out. Paste it under `variants:` at the end of the item, then rewrite its prompt, each `why` and the explanation so that every number in them is the variant's (the tool copies the item's text for you to change). Add 1 to the item's `rev`.
+
+- Give two variants where you can, with numbers that keep what the question tests: if the point is "four doublings", the variant's years are four doublings at its rate too.
+- Change the story a little as well as the numbers (an aunt for a grandparent), so the prompt doesn't read as the same sentence.
+- The validator proves each variant from the item's workings, checks that its givens are in its own prompt, and refuses one whose answer another set already has.
+- An item with `prices_as_of` asks about real prices, so it can't have variants.
 
 ### `<Check>`: a question inside the lesson
 

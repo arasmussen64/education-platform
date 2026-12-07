@@ -79,6 +79,7 @@ from content_model import (
     STAGES_WITH_HIDDEN_TESTS,
     Diagnostic,
     EstimateItem,
+    EstimateVariant,
     Exercise,
     Glossary,
     GlossaryEntry,
@@ -1481,6 +1482,65 @@ def check_estimate(path: Path, item: EstimateItem, report: Report) -> None:
             "shows today's (or amounts: made-up, when the money is invented "
             "for the question and isn't anyone's price)",
         )
+    check_variants(path, item, report)
+
+
+def with_variant(item: EstimateItem, variant: EstimateVariant) -> EstimateItem:
+    """The item as it's asked with a variant's numbers: the variant's prompt,
+    givens, answer and explanation, and each mistake's value and words, with
+    the item's own workings. The app builds the same thing
+    (web/src/content/estimates.ts)."""
+    mistakes = [
+        mistake.model_copy(update={"value": other.value, "why": other.why})
+        for mistake, other in zip(item.mistakes, variant.mistakes, strict=True)
+    ]
+    return item.model_copy(
+        update={
+            "prompt": variant.prompt,
+            "given": variant.given,
+            "answer": variant.answer,
+            "mistakes": mistakes,
+            "explanation": variant.explanation,
+            "variants": [],
+        }
+    )
+
+
+def check_variants(path: Path, item: EstimateItem, report: Report) -> None:
+    """Each variant is proved like the item (ADR-0024, amended 2026-12-06):
+    the item's working gives the variant's answer from the variant's givens,
+    each mistake's working gives its value there, and the tolerance still
+    tells them apart. And a variant must be another question: other givens,
+    and another answer, or a learner who remembers the number is right."""
+    if not item.variants:
+        return
+    if item.prices_as_of is not None:
+        report.add(
+            path,
+            "an item with prices_as_of asks about real prices read on a day; "
+            "other numbers would be made up, so it can't have variants",
+        )
+    seen = {arithmetic.exact(item.answer): "the item itself"}
+    for variant in item.variants:
+        asked = with_variant(item, variant)
+        found = Report(root=report.root)
+        given = {name: arithmetic.exact(value) for name, value in asked.given.items()}
+        answer = arithmetic.exact(asked.answer)
+        check_given(path, asked, given, found)
+        check_working(path, asked, given, answer, found)
+        check_mistakes(path, asked, given, answer, found)
+        where = f"variant {variant.id!r}"
+        for problem in found.problems:
+            # A problem reads "<file>: <message>"; the message is what's new.
+            report.add(path, f"{where}: {problem.partition(': ')[2]}")
+        if answer in seen:
+            report.add(
+                path,
+                f"{where} has the same answer as {seen[answer]}, "
+                f"{arithmetic.show(answer)}; a learner who remembers the number "
+                "would be right without working it out, so change the givens",
+            )
+        seen.setdefault(answer, where)
 
 
 def check_given(
