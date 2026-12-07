@@ -1,0 +1,100 @@
+id: build-fund-comparison
+stage: build
+rev: 1
+title: "Stage 4: the comparison"
+prompt: |
+  A fund's numbers mean little on their own. The last part of the fact sheet sets the fund beside the market and beside something steadier, and asks the question an advert never does: what would a mix have done?
+
+  This stage starts from monthly returns that are already worked out, for three funds over the same months. The risk numbers are the ones you put right in Stage 2. That code is yours now: bring over what you need, or write it again.
+
+  > **A fund's three numbers,** all from its monthly returns: its **return** a year, the steady yearly rate that grows money as much as the returns did; its **volatility** a year, the sample standard deviation of the monthly returns scaled up to a year; and its **worst fall**, the largest fall of the money's value from an earlier high, where the amount put in counts as the first high.
+  >
+  > **A mix** of two funds starts every month with the same share of its money in the first fund and the rest in the second: whatever the month did, the money is put back to those shares before the next one.
+  >
+  > **The report** has three parts with an empty line between them. First a line for each fund, in the dictionary's order. Then the chosen fund against each of the others, in the same order: in how many of the months its return was the higher one, and their correlation. Then mixes of the chosen fund and one other, with 100%, 75%, 50%, 25% and 0% in the chosen fund, and last the steadiest mix: of every whole percent from 0 to 100, the share in the chosen fund that gives the lowest volatility.
+
+  Put this at the top of your file (every return in it is made up):
+
+  ```python
+  def returns_of(values):
+      """Return the simple return from each value to the next, as decimals."""
+      returns = []
+      for i in range(1, len(values)):
+          returns.append(values[i] / values[i - 1] - 1)
+      return returns
+
+
+  def sample_funds():
+      """Return three funds' monthly returns over the same 24 months, by name.
+
+      Each comes from what 10,000 in the fund was worth at each month-end. Every value is made up.
+      """
+      return {
+          "Tarn Growth Fund": returns_of([
+              10000.00, 10400.00, 10187.50, 10737.50, 11050.00,
+              10762.50, 11362.50, 11802.91, 11475.75, 11853.24,
+              12230.73, 12885.05, 12696.30, 13279.17, 12620.28,
+              11479.89, 11885.36, 11074.42, 11644.61, 12231.95,
+              12819.29, 12538.39, 13227.87, 13764.14, 13559.85,
+          ]),
+          "Wide Market Index": returns_of([
+              10000.00, 10147.00, 9845.63, 10009.07, 10183.23,
+              9694.43, 10311.00, 10547.12, 10504.93, 10723.44,
+              11064.44, 11372.03, 11431.17, 11870.12, 11680.20,
+              11061.15, 11501.39, 11128.74, 11539.39, 11959.43,
+              12516.73, 12191.30, 12781.36, 13171.19, 12930.16,
+          ]),
+          "Harbour Bond Fund": returns_of([
+              10000.00, 10086.00, 10207.03, 10189.68, 10123.45,
+              10151.79, 10079.72, 10189.58, 10183.47, 10230.31,
+              10061.51, 10051.45, 10188.15, 10160.64, 10118.99,
+              10215.12, 10238.61, 10319.50, 10277.19, 10257.66,
+              10235.09, 10213.60, 10215.64, 10268.76, 10375.56,
+          ]),
+      }
+  ```
+
+  Then write these functions. Each returns unrounded numbers, as decimals, and none of them changes a list or the dictionary it's given. You'll want more functions than these; how you split the work beyond them is yours to decide.
+
+  - `summary(returns)` returns a fund's three numbers as a dictionary with the keys `"return"`, `"volatility"` and `"worst fall"`. A fall of 25% is `0.25`.
+  - `mix_returns(a, b, share_a)` returns the monthly returns of a mix with the share `share_a` in the fund whose returns are `a` and the rest in `b`.
+  - `months_ahead(a, b)` returns in how many months `a`'s return was higher than `b`'s.
+  - `correlation(a, b)` returns the correlation of the two lists of returns.
+  - `steadiest_mix(a, b)` returns two values, the share in `a` of the steadiest mix, as a decimal (`0.08` for 8%), and that mix's volatility a year: `return share, volatility`. If two shares come out the same, keep the smaller.
+  - `report_lines(funds, name, other)` returns the whole report as a list of lines, where an empty line is an empty string. `name` is the chosen fund and `other` the one it's mixed with.
+  - `main()` prints the report for the sample funds, with the Tarn Growth Fund chosen and the Harbour Bond Fund as the other.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  Tarn Growth Fund: +16.4% a year, volatility 15.2%, worst fall 16.6%
+  Wide Market Index: +13.7% a year, volatility 11.2%, worst fall 6.8%
+  Harbour Bond Fund: +1.9% a year, volatility 2.5%, worst fall 1.7%
+
+  Tarn Growth Fund against Wide Market Index: ahead in 17 of 24 months, correlation 0.91
+  Tarn Growth Fund against Harbour Bond Fund: ahead in 15 of 24 months, correlation -0.40
+
+  Mixes of Tarn Growth Fund and Harbour Bond Fund
+  100% and 0%: +16.4% a year, volatility 15.2%, worst fall 16.6%
+  75% and 25%: +12.9% a year, volatility 11.1%, worst fall 12.2%
+  50% and 50%: +9.3% a year, volatility 7.2%, worst fall 7.7%
+  25% and 75%: +5.6% a year, volatility 3.5%, worst fall 3.1%
+  0% and 100%: +1.9% a year, volatility 2.5%, worst fall 1.7%
+  Steadiest mix: 8% in Tarn Growth Fund, volatility 2.1%
+  ```
+
+  `:.0%` in an f-string shows a decimal as a whole percentage, so `0.08` as `8%`. Look at the last line beside the one above it. What a record like this can and can't tell anyone is the subject of Explain it back.
+# Every test names the module skills it checks (ADR-0012), so a failed test
+# says which topics to revisit.
+test_skills:
+  test_summary_return: [fin.money.returns/annualize, fin.money.returns/compound-returns]
+  test_summary_volatility: [fin.money.risk/volatility]
+  test_summary_worst_fall: [fin.money.risk/drawdown]
+  test_mix_returns: [fin.money.diversification/portfolio-volatility]
+  test_months_ahead: [fin.money.risk/risk-return]
+  test_correlation: [fin.money.diversification/correlation]
+  test_steadiest_mix: [fin.money.diversification/portfolio-volatility, fin.money.diversification/diversify]
+  test_report_lines: [fin.money.risk/risk-return, fin.money.diversification/diversify]
+  test_another_report: [fin.money.risk/risk-return, fin.money.diversification/correlation]
+  test_leaves_funds_alone: [fin.money.diversification/portfolio-volatility]
+  test_program: [fin.money.risk/risk-return, fin.money.diversification/diversify]

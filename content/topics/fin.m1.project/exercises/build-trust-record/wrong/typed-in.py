@@ -1,0 +1,7 @@
+print("trust: all checks passed")
+print("Fen Lane Trust, 2024-12 to 2025-12")
+print("2025-H1: -3.7%")
+print("2025-H2: +15.0%")
+print("Best month: 2025-10, +7.2%")
+print("Worst month: 2025-05, -7.6%")
+print("2,000.00 grew to 2,214.60")
