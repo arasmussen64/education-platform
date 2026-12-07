@@ -30,13 +30,17 @@ import {
   subjectOfFoundations,
 } from '../placement/history.ts'
 import { usePlacements } from '../placement/usePlacements.ts'
+import { type MapSizes, sizesFor } from '../map/mapLayout.ts'
+import { type MapView, recallMapView, rememberMapView } from '../map/mapView.ts'
+import { ModulePicture, PictureNode } from '../map/ModulePicture.tsx'
+import { badgeOf, type TopicBadge } from '../map/topicBadge.ts'
+import { useElementWidth } from '../map/useElementWidth.ts'
 import {
   furtherParts,
+  nextUp,
   PROOFS,
-  STATE_LABELS,
   stateOf,
   type TopicProgress,
-  type TopicState,
 } from '../progress/progress.ts'
 import { countModule } from '../progress/modules.ts'
 import { type ProgressState, useProgress } from '../progress/useProgress.ts'
@@ -44,8 +48,9 @@ import { memoryPercent } from '../reviews/reviews.ts'
 
 // The topic map: every topic in a track, by module (v1 spec, F9), each with
 // its state for the signed-in learner (F8). /map shows the first track, and
-// /map/<track id> another. The graph view arrives later; the list is what
-// narrow screens get anyway.
+// /map/<track id> another. It can be seen two ways: as a picture of what
+// rests on what (map/ModulePicture.tsx), or as a list with each topic's
+// summary and memory. The learner switches between them.
 export function MapPage() {
   const { trackId } = useParams()
   const track = trackId ? getTrack(trackId) : mainTrack()
@@ -160,6 +165,23 @@ function LoadedTrackMap({ track }: { track: Track }) {
   const anythingReady = topics.some((topic) => topic.status === 'ready')
   // Read the clock once, when the map opens, for the memory percentages.
   const [now] = useState(() => new Date().toISOString())
+  // Picture or list: the learner's choice, kept on this device.
+  const [view, setView] = useState<MapView>(recallMapView)
+  const chooseView = (chosen: MapView) => {
+    rememberMapView(chosen)
+    setView(chosen)
+  }
+  // How wide the modules are on this screen decides how many columns the
+  // picture has: two on a phone, up to five on a laptop.
+  const [modulesRef, width] = useElementWidth<HTMLOListElement>(720)
+  // Less 2: the picture's box has a one-pixel border on each side.
+  const sizes = useMemo(() => sizesFor(width - 2), [width])
+  // The picture marks the topic to work on next in this track (F12's rule:
+  // the one in progress, else the first Available).
+  const nextId = useMemo(() => {
+    if (progress.status !== 'ready') return undefined
+    return nextUp(topics.filter(isOpen), progress.progress)?.topic.id
+  }, [topics, progress])
 
   return (
     <section className="space-y-8">
@@ -172,13 +194,17 @@ function LoadedTrackMap({ track }: { track: Track }) {
         )}
         <ProgressStatus state={progress} />
       </TrackHeader>
-      <ol className="space-y-8">
+      <ViewSwitch view={view} onChoose={chooseView} />
+      <ol ref={modulesRef} className="space-y-8">
         {track.modules.map((module, index) => (
           <ModuleSection
             key={module.id}
             track={track}
             module={module}
             number={index + 1}
+            view={view}
+            sizes={sizes}
+            nextId={nextId}
             foundations={foundations[index]}
             placement={
               placements.status === 'ready'
@@ -191,6 +217,61 @@ function LoadedTrackMap({ track }: { track: Track }) {
         ))}
       </ol>
     </section>
+  )
+}
+
+/**
+ * The two ways to see the map. Two buttons, the pressed one said to a
+ * screen reader with aria-pressed and shown to the eye with a tick as well
+ * as the darker fill. Under them, how to read the picture.
+ */
+function ViewSwitch({
+  view,
+  onChoose,
+}: {
+  view: MapView
+  onChoose: (view: MapView) => void
+}) {
+  const choices: { view: MapView; label: string }[] = [
+    { view: 'picture', label: 'Picture' },
+    { view: 'list', label: 'List' },
+  ]
+  return (
+    <div className="space-y-2">
+      <fieldset className="inline-flex rounded-xl border border-line-strong bg-card p-1">
+        <legend className="sr-only">Show the map as</legend>
+        {choices.map((choice) => {
+          const pressed = choice.view === view
+          return (
+            <button
+              key={choice.view}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => onChoose(choice.view)}
+              className={`rounded-lg px-4 py-1.5 text-sm font-medium ${
+                pressed ? 'bg-ink text-paper' : 'text-ink hover:bg-sunken'
+              }`}
+            >
+              {pressed && <span aria-hidden="true">✓ </span>}
+              {choice.label}
+            </button>
+          )
+        })}
+      </fieldset>
+      {view === 'picture' ? (
+        <p className="max-w-2xl text-sm text-muted">
+          Read each module from the top down. An arrow runs from a topic to one
+          that rests on it, and every module ends at its checkpoint. A dotted
+          tick on a topic's top edge means it also rests on something from an
+          earlier module or another track. The list has each topic's summary and
+          how well you remember it.
+        </p>
+      ) : (
+        <p className="max-w-2xl text-sm text-muted">
+          The picture shows what each topic rests on.
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -242,6 +323,9 @@ function ModuleSection({
   track,
   module,
   number,
+  view,
+  sizes,
+  nextId,
   foundations,
   placement,
   progress,
@@ -250,6 +334,11 @@ function ModuleSection({
   track: Track
   module: Module
   number: number
+  view: MapView
+  /** The picture's sizes for this screen. */
+  sizes: MapSizes
+  /** The track's next topic, which the picture marks. */
+  nextId?: string
   /** The other tracks' topics this module builds on. */
   foundations?: ModuleFoundations
   /** The latest placement test of that list alone (ADR-0021). */
@@ -257,18 +346,28 @@ function ModuleSection({
   progress: ProgressState
   now: string
 }) {
+  // A state needs the learner's progress, and a topic that can be opened.
+  // The list and the picture both get their labels here, so they can't
+  // disagree.
+  const known = (topic: Topic) =>
+    progress.status === 'ready' && isOpen(topic) ? progress.progress : undefined
+  const badgeFor = (topic: Topic): TopicBadge => {
+    const learnerProgress = known(topic)
+    return badgeOf(
+      topic,
+      learnerProgress ? stateOf(topic, learnerProgress) : undefined,
+    )
+  }
   const rows = (ids: string[]) =>
     ids.map((topicId) => {
       const topic = getTopic(topicId)
       if (!topic) return null
-      // A state needs the learner's progress, and a topic that can be opened.
-      const known = progress.status === 'ready' && isOpen(topic)
       return (
         <TopicRow
           key={topicId}
           topic={topic}
-          progress={known ? progress.progress.get(topicId) : undefined}
-          state={known ? stateOf(topic, progress.progress) : undefined}
+          progress={known(topic)?.get(topicId)}
+          badge={badgeFor(topic)}
           now={now}
         />
       )
@@ -320,14 +419,42 @@ function ModuleSection({
             }
           />
         )}
-        <ol className="space-y-2">
-          {rows([...module.topics, module.checkpoint])}
-        </ol>
+        {view === 'picture' ? (
+          <ModulePicture
+            track={track}
+            module={module}
+            number={number}
+            sizes={sizes}
+            badgeFor={badgeFor}
+            nextId={nextId}
+          />
+        ) : (
+          <ol className="space-y-2">
+            {rows([...module.topics, module.checkpoint])}
+          </ol>
+        )}
       </li>
       {capstone && (
         <li className="space-y-3">
           <h2 className="text-xl font-semibold">Capstone</h2>
-          <ol className="space-y-2">{rows([capstone.id])}</ol>
+          {view === 'picture' ? (
+            // A capstone stands on every module before it, so it gets a
+            // box of its own and no lines.
+            <div
+              className="max-w-full"
+              style={{ width: 2 * sizes.nodeWidth, height: sizes.nodeHeight }}
+            >
+              <PictureNode
+                topic={capstone}
+                badge={badgeFor(capstone)}
+                description="Rests on every module so far."
+                isNext={capstone.id === nextId}
+                isBar
+              />
+            </div>
+          ) : (
+            <ol className="space-y-2">{rows([capstone.id])}</ol>
+          )}
         </li>
       )}
     </>
@@ -372,21 +499,6 @@ function ProgressStatus({ state }: { state: ProgressState }) {
   return null
 }
 
-/** The states whose label is drawn as a progress fill: proven and kept. */
-const DONE_STATES = new Set<TopicState>(['learned', 'mastered', 'passed'])
-
-// Never color alone: each state has an icon and a word (F9).
-const AVAILABILITY = {
-  ready: { icon: '●', label: 'Ready' },
-  draft: { icon: '✎', label: 'Draft' },
-  soon: { icon: '○', label: 'Coming soon' },
-} as const
-
-function availability(topic: Topic) {
-  if (!isOpen(topic)) return AVAILABILITY.soon
-  return topic.status === 'draft' ? AVAILABILITY.draft : AVAILABILITY.ready
-}
-
 /** "build", "build and debug", "build, debug and explain". */
 function listOf(words: string[]): string {
   if (words.length < 2) return words.join('')
@@ -420,19 +532,19 @@ function passedNote(topic: Topic, progress: TopicProgress): string | null {
 function TopicRow({
   topic,
   progress,
-  state,
+  badge,
   now,
 }: {
   topic: Topic
   /** The learner's progress, once it has loaded. */
   progress?: TopicProgress
-  /** The topic's state for the learner, once known (F8). */
-  state?: TopicState
+  /**
+   * A signed-in learner sees the topic's state (F8); everyone else, whether
+   * it can be opened. Never colour alone: an icon and a word (F9).
+   */
+  badge: TopicBadge
   now: string
 }) {
-  // A signed-in learner sees the topic's state; everyone else, whether it
-  // can be opened.
-  const shown = state ? STATE_LABELS[state] : availability(topic)
   const open = isOpen(topic)
   const note = progress ? passedNote(topic, progress) : null
   // The living map: a Learned topic shows how well it's predicted to be
@@ -454,9 +566,9 @@ function TopicRow({
         >
           {topic.title}
         </Link>
-        <span className={state && DONE_STATES.has(state) ? DONE_CHIP : CHIP}>
-          <span aria-hidden="true">{shown.icon} </span>
-          {shown.label}
+        <span className={badge.done ? DONE_CHIP : CHIP}>
+          <span aria-hidden="true">{badge.icon} </span>
+          {badge.label}
         </span>
       </div>
       <p className="text-sm text-muted">{topic.summary}</p>

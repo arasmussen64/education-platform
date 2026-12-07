@@ -75,7 +75,9 @@ describe('app routes', () => {
     expect(
       screen.getByRole('heading', { name: 'Module 1: First programs' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Variables' })).toHaveAttribute(
+    // The map opens as the picture, where a link also says the topic's
+    // state and what it rests on.
+    expect(screen.getByRole('link', { name: /^Variables\./ })).toHaveAttribute(
       'href',
       '/topic/py.variables',
     )
