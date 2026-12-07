@@ -1,12 +1,94 @@
 <Intro>
 
+<Puzzle question="Three points: (1, 2), (2, 3) and (3, 5). No straight line passes through all three, yet you must pick one line as the best. What would you measure to say that one line fits better than another?">
+
+How far the line misses each point: the gap, straight up or down, between the point and the line. Square each gap and add them up, and the best line is the one with the smallest total. Squaring stops a miss above the line from cancelling a miss below it, and makes one big miss count for more than several small ones. For these points the best line is `y = 1.5x + 0.33`, and it passes through none of them.
+
+</Puzzle>
+
 Checkpoint 1 found the best line through five points by stepping downhill on the error two thousand times. This topic finds it in one step, and shows why there was a step to take: the best fit is a projection, the shadow of the data onto the plane of all possible lines, and the leftover is perpendicular to that plane.
 
-The main resource is **Strang's lecture 16** from MIT's 18.06, projection matrices and least squares, which builds the normal equations from the picture; 45 minutes, and the clearest hour on the subject. Khan Academy's shorter video covers the same ground if time is short. Watch for:
+**More equations than unknowns.** A line is `y = m x + c`, with two unknowns: the slope `m` and the intercept `c` (the line's height at `x = 0`). Each point asks for one equation to hold. The puzzle's three points ask for `1m + c = 2`, `2m + c = 3` and `3m + c = 5`. As a matrix, in the last topic's way: one row for each point, one column for each unknown. The `c` column is all ones, because every equation has exactly one `c` in it. This matrix is called the **design matrix**:
 
-- **The design matrix:** one row per data point, one column per unknown, with a column of ones for the intercept.
-- **Why `solve` won't do:** more equations than unknowns, usually no exact answer.
-- **The residual is perpendicular to every column**, and that sentence is the normal equations.
+```python
+import numpy as np
+
+xs = np.array([1.0, 2.0, 3.0])
+ys = np.array([2.0, 3.0, 5.0])
+A = np.column_stack([xs, np.ones(3)])
+print(A)
+```
+
+```
+[[1. 1.]
+ [2. 1.]
+ [3. 1.]]
+```
+
+`np.column_stack` puts 1-D arrays side by side as columns. The system `A x = b` has `x = [m, c]` and `b = ys`: three equations, two unknowns. Two of the equations already pin `m` and `c` down, and the third disagrees with them, so there is no exact solution. `np.linalg.solve` won't even try: it needs a square matrix, as many equations as unknowns.
+
+**What "best" means.** For any choice of `m` and `c`, the line predicts a value at each `x`. The actual value minus the predicted one is that point's **residual**, the miss. **Least squares** chooses the line whose squared residuals add up to the least:
+
+```python
+import numpy as np
+
+xs = np.array([1.0, 2.0, 3.0])
+ys = np.array([2.0, 3.0, 5.0])
+
+
+def squared_misses(m, c):
+    residual = ys - (m * xs + c)
+    return float(residual @ residual)
+
+
+print(squared_misses(1.0, 1.0))
+print(squared_misses(1.5, 0.5))
+```
+
+```
+1.0
+0.25
+```
+
+The line `y = x + 1` hits the first two points and misses the third by 1, for a total of 1. The line `y = 1.5x + 0.5` hits the first and third and misses the middle one by half, total 0.25. A residual dotted with itself is the sum of its squares, which is why `residual @ residual` is the score. Trying lines one by one could go on for ever. The best one can be worked out directly.
+
+<Check item="mcq-what-is-minimized" />
+
+**The normal equations.** Think of `ys` as one vector with three entries, an arrow in 3-D space. Every possible line gives a vector of three predictions, `A @ x`, and all of those together fill a flat sheet in that space, a plane. It is the plane **spanned** by the two columns of `A`: everything that can be made by adding multiples of them. `ys` is not on the sheet (no line fits exactly). The nearest point of the sheet to `ys` is its shadow, its projection, exactly as in the vectors topic, and there the leftover, the residual, sticks straight out of the sheet: it is perpendicular to both columns of `A`.
+
+"Perpendicular to every column of `A`" is written `A.T @ residual = 0`, where `A.T` is the **transpose** of `A`, the matrix with its rows and columns swapped. Put `ys - A @ x` in for the residual and rearrange, and you get `(A.T @ A) @ x = A.T @ ys`. These are the **normal equations** ("normal" is another word for perpendicular). `A.T @ A` is square, 2 by 2, so `solve` works on it:
+
+```python
+import numpy as np
+
+xs = np.array([1.0, 2.0, 3.0])
+ys = np.array([2.0, 3.0, 5.0])
+A = np.column_stack([xs, np.ones(3)])
+
+coef = np.linalg.solve(A.T @ A, A.T @ ys)
+print(np.round(coef, 4))
+residual = ys - A @ coef
+print(np.round(residual, 4))
+print(round(float(residual @ residual), 4))
+print(np.round(A.T @ residual, 6) + 0.0)
+print(np.round(np.linalg.lstsq(A, ys)[0], 4))
+```
+
+```
+[1.5    0.3333]
+[ 0.1667 -0.3333  0.1667]
+0.1667
+[0. 0.]
+[1.5    0.3333]
+```
+
+The slope is 1.5 and the intercept a third: the puzzle's line. Its squared misses total 0.1667, less than either line tried above, and no line does better. The fourth line of output is the perpendicular check: the residual's dot product with each column is 0 (the `+ 0.0` only tidies a `-0.` that rounding can leave). The last line is `np.linalg.lstsq` ("least squares"), NumPy's own function for the same job. It returns several things, and `[0]` is the coefficients.
+
+<Check item="mcq-why-not-solve" />
+
+<Check item="predict-projection-onto-plane" />
+
+**Watch now:** **Strang's lecture 16** from MIT's 18.06, projection matrices and least squares, below. It builds the normal equations from the picture of the plane and the perpendicular leftover, on a blackboard; 45 minutes, and the clearest lecture on the subject. He writes the transpose as `Aᵀ` and the best answer as `x̂` ("x hat"). Khan Academy's shorter video, listed after the lesson, covers the same ground if time is short.
 
 </Intro>
 

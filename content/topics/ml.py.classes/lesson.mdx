@@ -1,15 +1,92 @@
 <Intro>
 
+<Puzzle question="A game keeps its players in three lists matched by position: `names`, `scores` and `lives`. A player quits, and the program removes them from `names` and `scores` but forgets `lives`. What goes wrong for the other players, and how could the data be stored so this can't happen?">
+
+Every player after the one who left now has the wrong lives: the lists no longer line up, so each of those names is matched with the lives of the player before them. Nothing crashes; the game is quietly wrong. The cure is to keep what belongs together in one place: one object for each player, holding that player's name, score and lives. Remove the object and all three go at once. A class is how you describe such an object.
+
+</Puzzle>
+
 So far your programs have kept data in variables, lists and dicts, and behaviour in functions. A class puts the two together: a blueprint for objects that carry their own data and know what to do with it. Every library you'll use in machine learning hands you objects made this way, so reading a class has to be second nature before writing one is.
 
-The main resource is the official Python tutorial's chapter on classes, **sections 9.3 and 9.4**. About 20 minutes; it's dense, so read 9.3 twice and skim 9.4. Watch for:
+**A class is a blueprint; an instance is one object made from it.** Here is the puzzle's player as a class:
 
-- **A class is a blueprint; an instance is one object made from it.** `Account` against `ada = Account("Ada", 100)`.
-- **`__init__`** runs when an instance is made, and stores the starting values on `self`.
-- **`self`** is the instance a method was called on. `ada.deposit(50)` is `Account.deposit(ada, 50)`.
-- **Attributes** live on the object (`self.balance`); local variables inside a method vanish when it returns.
+```python
+class Player:
+    def __init__(self, name, lives):
+        self.name = name
+        self.lives = lives
 
-Python for Everybody's chapter 14 tells the same story more slowly, if the tutorial moves too fast.
+
+ana = Player("Ana", 3)
+ben = Player("Ben", 5)
+print(ana.name, ana.lives)
+print(ben.name, ben.lives)
+```
+
+```
+Ana 3
+Ben 5
+```
+
+`class Player:` starts the blueprint. It makes no player yet. `Player("Ana", 3)` does: calling the class like a function makes one new object, an **instance** of the class. `ana` and `ben` are two instances, two separate objects, each with its own data.
+
+The function inside the class is named `__init__`, with two underscores on each side (short for "initialise", which means "set up"). Python calls it by itself every time an instance is made, and hands it the values from the brackets. Its job is to store them on the new object. `self` is that new object, and `self.name = name` puts the value on it under the name `name`. A value stored on an object is an **attribute**, and you read it with a dot: `ana.lives`. A plain `name = name` would only make a local variable, gone when `__init__` returns.
+
+<Check item="mcq-class-or-instance" />
+
+**Methods and `self`.** A function written inside a class is a **method**. It is called on an instance, with a dot, and it reads and changes that instance through `self`:
+
+```python
+class Player:
+    def __init__(self, name, lives):
+        self.name = name
+        self.lives = lives
+
+    def lose_life(self):
+        self.lives = self.lives - 1
+
+
+ana = Player("Ana", 3)
+ben = Player("Ben", 5)
+ana.lose_life()
+ana.lose_life()
+print(ana.lives)
+print(ben.lives)
+```
+
+```
+1
+5
+```
+
+`lose_life` is written with one parameter, `self`, and called with none: `ana.lose_life()`. Python fills `self` in with the object before the dot, here `ana`. So `self.lives` is Ana's lives, and Ben's are untouched. Every method lists `self` first, and callers never pass it.
+
+<Check item="mcq-what-self-is" />
+
+<Check item="predict-two-instances" />
+
+**What `print` shows.** `print(ana)` on the class above shows something like `<__main__.Player object at 0x000001F3A2B4C6D0>`: the class's name and where the object sits in memory, which tells you nothing. A method named `__repr__` (short for "representation") returns the text Python should show instead:
+
+```python
+class Player:
+    def __init__(self, name, lives):
+        self.name = name
+        self.lives = lives
+
+    def __repr__(self):
+        return f"Player({self.name!r}, {self.lives})"
+
+
+print(Player("Ana", 3))
+```
+
+```
+Player('Ana', 3)
+```
+
+The custom is to make it look like the call that would make the object again. Inside an f-string, `!r` after a value shows it as Python would write it in code, so the name keeps its quotes.
+
+**Read now:** the official Python tutorial's chapter on classes, **sections 9.3 and 9.4**, copied in below. About 20 minutes. It is dense and uses more formal words for the same ideas: where this lesson says "calling the class makes an instance" it says "instantiation", and it calls attributes that are functions "method objects". Read 9.3 with this lesson's `Player` in mind and skim 9.4. Python for Everybody's chapter 14, listed after the lesson, tells the same story more slowly.
 
 </Intro>
 

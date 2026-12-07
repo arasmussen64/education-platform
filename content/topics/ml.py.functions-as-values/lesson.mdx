@@ -1,15 +1,97 @@
 <Intro>
 
+<Puzzle question="`sorted(['pear', 'Fig', 'apple'])` gives `['Fig', 'apple', 'pear']`, because capital letters sort before small ones. You want `'apple'` first, and the words must come back spelled as they were. What could you hand to `sorted` so that it ignores capitals?">
+
+A function. `sorted(words, key=str.lower)` gives `['apple', 'Fig', 'pear']`. `sorted` calls the function on each word and compares the results (`'pear'`, `'fig'`, `'apple'`), but hands back the original words. Notice there are no brackets after `str.lower`: you aren't calling it, you are passing the function itself for `sorted` to call. A function is a value like any other, and that is this topic.
+
+</Puzzle>
+
 In Python a function is a value: you can store it in a variable, put it in a list, and hand it to another function. That one idea is behind `sorted(..., key=...)`, behind every `@decorator` you'll see above a function, and behind how machine-learning libraries let you plug in a loss or an activation function by name.
 
-The main resources are two short official pages: **Sorting HOW TO, Key Functions**, and the tutorial's section on **lambda expressions**; then the glossary's two paragraphs on **decorators**. The first is linked here, and the other two are under **More resources**, below the lesson. About 15 minutes. Watch for:
+**The function, and a call of it.** `double(5)` with brackets is a call: it runs the function and gives its result. `double` without brackets is the function itself, a value you can give another name or pass along:
 
-- **`len` versus `len(x)`:** the function itself, versus a call that gives a result.
-- **`key=`:** a function that `sorted`, `min` and `max` call on each item to get the thing to compare.
-- **`lambda`:** a one-expression function with no name, for when a `def` would be heavier than the job.
-- **A decorator** is a function that takes a function and returns a replacement.
+```python
+def double(n):
+    return n * 2
 
-Every piece of this is something you've already done with numbers and lists; the only new move is doing it with functions.
+
+def apply_twice(func, value):
+    return func(func(value))
+
+
+print(apply_twice(double, 5))
+same = double
+print(same(10))
+```
+
+```
+20
+20
+```
+
+Python's own `map(func, items)` works the same way: it calls `func` on each item. `apply_twice` receives a function in `func` and calls it: `double(5)` is 10, then `double(10)` is 20. It would work with any function of one argument. Writing `apply_twice(double(5), 5)` would pass the number 10 where a function was wanted, and fail at `func(...)`.
+
+**`key=`: a function to compare by.** `sorted`, `min` and `max` take an optional `key`, a function they call on each item to get the thing to compare. The items themselves come back unchanged:
+
+```python
+words = ["pear", "Fig", "apple"]
+print(sorted(words))
+print(sorted(words, key=str.lower))
+print(max(words, key=len))
+```
+
+```
+['Fig', 'apple', 'pear']
+['apple', 'Fig', 'pear']
+apple
+```
+
+`str.lower` is the `.lower()` method named as a function: `str.lower("Fig")` gives `'fig'`, as `"Fig".lower()` does. `max(words, key=len)` calls `len` on each word, finds the largest result, 5, and returns the word that produced it.
+
+<Check item="mcq-what-key-does" />
+
+**`lambda`: a small function with no name.** Often the key is too small to deserve a `def`. `lambda item: item[1]` is a function that takes `item` and returns `item[1]`: the word `lambda`, the parameters, a colon, and one expression whose value is returned.
+
+```python
+stock = [("tea", 12), ("cake", 3), ("jam", 7)]
+print(sorted(stock, key=lambda item: item[1]))
+```
+
+```
+[('cake', 3), ('jam', 7), ('tea', 12)]
+```
+
+Each item is a pair, and the key picks out its second entry, the count. A lambda holds one expression and nothing else. If the job needs two lines, is used in more than one place, or needs a name to be understood, write a `def`.
+
+<Check item="predict-sort-with-lambda" />
+
+<Check item="mcq-lambda-or-def" />
+
+**A decorator: a function that wraps a function.** If a function can take a function, it can also build a new one and return it:
+
+```python
+def shouted(func):
+    def wrapper(text):
+        return func(text).upper() + "!"
+
+    return wrapper
+
+
+@shouted
+def greet(name):
+    return "hello " + name
+
+
+print(greet("ada"))
+```
+
+```
+HELLO ADA!
+```
+
+`shouted` takes a function and defines `wrapper` inside itself, which calls the original and changes the result; then it returns `wrapper`, without brackets. A function used this way is a **decorator**. The line `@shouted` above `def greet` is short for `greet = shouted(greet)`: from then on the name `greet` means the wrapper. The wrapper still remembers `func`, the original, because a function made inside another keeps the variables it could see there; that is called a **closure**. The recap shows the fuller pattern you'll use in practice, with a wrapper that accepts any arguments.
+
+**Read now:** the official **Sorting HOW TO, Key Functions**, copied in below, about 5 minutes. Under **More resources**, below the lesson, are the tutorial's section on **lambda expressions** and the glossary's two paragraphs on **decorators**, another 10 minutes. Every piece of this is something you've already done with numbers and lists; the only new move is doing it with functions.
 
 </Intro>
 

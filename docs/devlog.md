@@ -2,6 +2,43 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 16: the ML lessons of Modules 1 to 4 brought up to the cloud lessons
+
+**The gap.** The review's words: "Thin Python and ML lessons. Mostly a 'watch for' list and a video." Item 16 of [the top-tier plan](plans/top-tier/README.md) is done in parts; this is the Machine Learning Foundations track's Modules 1 to 4, 28 ready lessons (`ml.math.*`, `ml.py.*`, `ml.la.*`, `ml.calc.*`). Before: none of the 28 opened with a puzzle, 10 asked a question inside the lesson, and 18 were an opening paragraph, a "watch for" list and the resource.
+
+**What changed.**
+
+| Lessons | Before | Gained |
+| --- | --- | --- |
+| Module 2, intermediate Python: all seven `ml.py.*` | a "watch for" list | a puzzle; the idea taught in our own words with 2 to 4 short programs and their output; 2 or 3 questions inside the lesson (20 in all) |
+| Module 3, linear algebra in NumPy: all seven `ml.la.*` | a "watch for" list | the same, in NumPy; 3 or 4 questions each (24 in all) |
+| Module 4: `ml.calc.derivatives`, `chain-rule`, `descent-in-many-dimensions`, `backpropagation` | a "watch for" list | the same; 3 questions each (12 in all) |
+| Module 1, the math refresher: all seven `ml.math.*`; Module 4: `ml.calc.partials-and-gradient`, `loss-functions`, `optimizers` | already taught in full, with questions | an opening puzzle only |
+
+- **After:** 28 of 28 open with a puzzle and 28 of 28 ask at least two questions inside the lesson. 56 practice questions were placed with `<Check>`, each after the paragraph that teaches it; none was written new, because every topic already had practice questions that fit. The 18 rewritten lessons went from about 9,700 words to about 21,600.
+- **Each rewritten lesson** keeps its opening paragraph and its recap, and its resource stays the main one, in ADR-0031's order (a video that plays in the page, or the copy of the reading). The "watch for" list became a "Read now" or "Watch now" paragraph that says what the resource adds to the lesson.
+- **Every program's output was run, not remembered.** A scratch script (outside the repository) takes each Python block of a lesson, runs it in CPython with the topic's packages and compares what it prints with the output block under it. It caught two outputs written from a sum done in the head: the backward pass in `ml.calc.backpropagation` (a gradient half its true size) and the diverging run in `ml.calc.descent-in-many-dimensions` (1,401 where the program prints 1,400,075).
+- **Times.** The 18 rewritten topics' `estimated_minutes` went up by 5 (to the next multiple of 5), and `ml.la.numpy-arrays` by 10, to 80, which is what `lessonParts.content.test.tsx` asks for. Puzzle-only topics kept their times.
+- **`rev`.** All 28 topics' `rev` went from 1 to 2. No recall item changed.
+
+**A cold read.** A second agent read all 28 as a beginner, with each placed question's file beside the lesson. It found three things that were wrong and sixteen that were unclear; all were fixed. The wrong ones: the classes puzzle said the lists slip the wrong way round; the derivatives puzzle said "flat near 0", which a reader takes for the score 0, where the curve is steepest; and in `ml.la.least-squares` a question whose answer names the normal equations stood two sections before them. Three more questions were moved below what they need (`ml.la.vectors`, `ml.la.systems`), and terms a placed question uses were added to the lesson above it (the identity matrix, a transition matrix, the zero vector, "spanned", `str.lower`, the median).
+
+**Checked.** The lesson script above, clean for all 18. `tools/validate_content.py`, in full. `pytest`, `ruff format --check`, `ruff check`. In `web/`: `format:check`, `npm test`, `npm run build` with its size budget.
+
+**Author notes:**
+
+- _No new questions._ The brief allowed new recall items where none fitted. Every topic had at least two multiple-choice or predict-the-output practice items on the lesson's main ideas, and placing them keeps the review pool and the skill counts as they were.
+- _Parsons problems stay in the ladder,_ right after the worked example, where content/README.md says they do the most good. The ladder is shorter now: four or five items where there were seven to nine.
+- _Each lesson's programs are new,_ not the worked example's: a learner who meets `Player` in the lesson meets `Account` in the worked example, so the example is still a second case and not a rereading.
+- _The topic's `rev` was bumped_ although nothing in the app reads it yet; it records that the lesson changed.
+- _Cosine without trigonometry_ in `ml.la.vectors`: the lesson gives the scale (1, 0, -1 for the same way, perpendicular, opposite) and says that is all it needs, since no earlier topic teaches trigonometry.
+- _`ml.calc.backpropagation` uses a network of two hidden units and one example,_ smaller than the topic's four units and four examples, so every number in the forward and backward pass can be followed by hand. One unit is switched off, which shows the mask and a dead unit in the output.
+- _No stories._ No lesson in these modules explains a public incident the way a cloud lesson does, and a story needs a source that was opened and read.
+- _No figures._ A new figure is app code, which this task didn't touch. `ml.la.vectors` (projection) and `ml.calc.descent-in-many-dimensions` (the valley) are where one would pay most.
+- _Not seen in a browser._ The lessons were compiled by the build and by the tests that read real topics, but not looked at on a dev server.
+
+**Next.** The rest of item 16 is with other agents: the Python track, and the ML track's Modules 5 to 8.
+
 ## 2026-12-07, item 16, first half: the Python lessons brought up to the cloud lessons
 
 **The gap.** The review's words: "Thin Python and ML lessons. Mostly a 'watch for' list and a video." A cloud or finance lesson opens with a puzzle, teaches the idea in its own words with a worked example, and asks a question right after each idea. A Python lesson said what to look for in the video, then played it. Of the 30 Python lessons, 3 asked a question inside the lesson (7 questions in all) and none had a puzzle.
