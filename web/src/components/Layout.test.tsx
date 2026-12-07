@@ -73,7 +73,10 @@ describe('keyboard focus on a new page', () => {
   it('moves to the heading of a page whose code loads first', async () => {
     renderApp('/map')
     await userEvent.click(screen.getByRole('link', { name: /^Variables\./ }))
-    expect(await heading('Variables')).toHaveFocus()
+    const h1 = await heading('Variables')
+    // Focus moves just after the heading is drawn: on a slow machine the
+    // heading can be found a moment before (seen in CI, 2026-12-07).
+    await waitFor(() => expect(h1).toHaveFocus())
   })
 
   it('is left alone when the address points at a place in the page', async () => {
