@@ -1,0 +1,25 @@
+id: debug-risk-numbers
+stage: debug
+rev: 1
+title: "Stage 2: the risk numbers somebody else wrote"
+prompt: |
+  On a real project you don't write every part yourself. A teammate has written fundcheck's risk numbers, the functions that say how fast the fund grew, how rough the ride was and how closely it followed the market, and handed them over with a note: "the numbers look about right".
+
+  The file starts from a record that's already been made honest: what 10,000 in the fund was worth at each month-end, and the same for a market index. Each function's docstring says what it's meant to do, and the docstrings are right. For the sample in the file, the program should print:
+
+  ```
+  Tarn Growth Fund against the Wide Market Index, 24 months
+  Return a year: fund +16.4%, index +13.7%
+  Volatility a year: fund 15.2%, index 11.2%
+  Worst fall: fund 16.6%, from 2025-01 to 2025-05
+  Worst fall: index 6.8%, from 2025-01 to 2025-03
+  Correlation: 0.91
+  ```
+
+  Instead it prints the first line and then five lines that differ from these, with other numbers or other months. It has four bugs, one in each of four functions. The sample values, `simple_returns` and `main` are fine. Getting the six lines right isn't the whole job: the checks also try each function on other numbers, so read what every docstring promises.
+test_skills:
+  test_yearly_return: [fin.money.returns/annualize, fin.money.returns/compound-returns]
+  test_yearly_volatility: [fin.money.risk/volatility]
+  test_worst_fall: [fin.money.risk/drawdown]
+  test_correlation: [fin.money.diversification/correlation]
+  test_program: [fin.money.risk/risk-return, fin.money.returns/annualize]

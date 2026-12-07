@@ -1,0 +1,65 @@
+id: fin.m1.project
+kind: checkpoint
+status: ready
+title: "Project: fundcheck, the fact sheet a fund's advert leaves out"
+summary: "Build one program in four stages from the whole of Module 1: make a fund's price record honest, fix a teammate's risk numbers, work out what an investor keeps after costs, and set the fund beside the market and a mix. Then take it out of the app and make it yours."
+prerequisites: [fin.m1.checkpoint]
+# Four parts at 50 to 80 minutes each, the explanation, and reading the
+# brief. Making the project your own, on your own machine with prices you
+# download yourself, isn't counted: it has no end.
+estimated_minutes: 320
+rev: 1
+objectives:
+  - "Turn a raw price record into returns a holder really got, counting dividends and seeing through a split, and chain them into yearly returns and the growth of an amount."
+  - "Find and fix mistakes in risk numbers you didn't write: a yearly return, a volatility, a worst fall and a correlation."
+  - "Follow one investor's money through a fee, a spread, a tax and inflation, and say how much of the fund's gain was left."
+  - "Compare a fund with a market index and a bond fund, and show what mixing two of them does to the risk."
+  - "Say what a fund's past record can tell you and what it can't."
+prove:
+  build: build-fund-record
+  debug: debug-risk-numbers
+  more:
+    - id: build-what-is-kept
+      versions: [build-adviser-costs]
+    - id: build-fund-comparison
+      versions: [build-trust-comparison]
+  explain:
+    prompt: |
+      Your tool has printed this for two made-up funds over the same 24 months:
+
+      ```
+      Alder Fund: +14.0% a year, volatility 22.0%, worst fall 31.0%
+      Birch Fund: +6.0% a year, volatility 7.0%, worst fall 9.0%
+      Correlation: 0.15
+      ```
+
+      The Alder Fund's advert calls it "the best-performing fund of the last two years". A friend reads your sheet and says: "Alder is simply the better fund. I'm putting everything in it."
+
+      Explain to your friend what the sheet says and what it can't know. What does a volatility of 22% say about how one year in Alder might turn out, next to Birch's 7%? What does a worst fall of 31% mean for 10,000, and what does it take to get back? Why does a correlation of 0.15 matter to someone who could hold both funds? And why are 24 months of the past weak evidence about the next 24? You aren't telling your friend what to buy: you're telling them how to read the numbers.
+    rubric:
+      - id: return-needs-risk
+        required: true
+        description: "A higher yearly return is one number about the past and can't rank two funds alone: it has to be read beside the risk taken to get it. A higher expected return comes with a wider range of outcomes, so Alder's 14% and Birch's 6% aren't the same kind of promise."
+      - id: volatility-as-a-range
+        required: true
+        description: "Volatility is the typical distance of a year's return from its average. With 22% around a 14% average, a year at about -8% or about +36% is ordinary for Alder, and worse is possible; Birch's ordinary years lie roughly between -1% and +13%."
+      - id: worst-fall
+        required: true
+        description: "A worst fall of 31% means 10,000 at the high was 6,900 at the low. Getting back takes a rise of about 45% (1 / 0.69 - 1), more than the fall, and a holder who needed the money or lost their nerve at the low would have taken that loss."
+      - id: correlation-and-mixing
+        required: true
+        description: "A correlation of 0.15 means the two funds mostly move independently, so their ups and downs partly cancel when held together: a mix's volatility is lower than the weighted average of 22% and 7%, while its return stays close to the weighted average of the two returns. Putting everything in one fund gives that up."
+      - id: thin-evidence
+        required: true
+        description: "Twenty-four months is a small sample from one stretch of one market, so the return, the volatility and the correlation are all rough estimates, and the past doesn't promise the future. 'Best-performing of the last two years' was chosen after the fact: some fund always is."
+      - id: not-what-is-kept
+        required: false
+        description: "The fund's return isn't the investor's: fees, the spread, tax and inflation all come out of it, and costs are the part known in advance."
+    model_answer: |
+      The sheet says Alder grew faster over these two years, and that's all the first number says. A return can't be judged alone, because it was earned by taking risk, and the other numbers measure that risk. Volatility is the typical distance of a year's return from the average. For Alder that's 22% around an average of 14%, so a year at about minus 8% is as ordinary as a year at about plus 36%, and years outside that range happen too. Birch's 7% around 6% puts its ordinary years between about minus 1% and plus 13%. Alder's higher return came with a much wider range of outcomes, which is the usual trade and not a free gift. The worst fall makes it concrete: at some point in those 24 months, 10,000 in Alder at the high was 6,900 at the low. To get back to 10,000 it then has to rise by about 45%, because 1 / 0.69 is about 1.45, so the climb back is bigger than the fall. Someone who needed the money at the low, or who couldn't bear to watch and sold, took that loss for real. The correlation of 0.15 says the two funds mostly go their own ways. That matters because when two holdings don't move together, their swings partly cancel: a mix of the two has a return close to the weighted average of 14% and 6%, but a volatility lower than the weighted average of 22% and 7%. Putting everything in Alder throws that away. Last, 24 monthly returns are a small sample from one stretch of one market. A different two years could give quite different numbers for the return, the volatility and the correlation, and nothing about the past promises the next two years. "The best-performing fund of the last two years" is a label picked afterwards: there is always a fund that came first, and the advert doesn't say how it will do next. And whatever Alder returns, you won't keep all of it: the platform's fee, the spread, tax and inflation come out of your side, and of all these numbers the costs are the only ones you know in advance. None of this says which fund to buy. It says the sheet describes what happened, with its risk, and can't tell you what will.
+# For a learner who's stuck on Stage 1 (ADR-0012): a solved sibling, the
+# stage in steps with hints, then fresh versions.
+unstuck:
+  example: example-flat-record
+  steps: [step-one-month, step-growth-and-years, step-outline]
+  versions: [build-share-record, build-trust-record]

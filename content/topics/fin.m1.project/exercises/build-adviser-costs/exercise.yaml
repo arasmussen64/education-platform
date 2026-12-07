@@ -1,0 +1,76 @@
+# A fresh version of Stage 3 (build-what-is-kept): the same skills on a bond
+# fund held through an adviser. It isn't Stage 3 with new names: the returns
+# are quarterly, there's a one-off entry charge instead of a spread, the fee
+# is a flat amount of money and not a rate, tax has an allowance, inflation
+# comes as two price-index levels and not as a rate, each step shows the
+# share it took and not the money, and the last line is another one.
+# Stage 3's program pasted in with the names changed fails the checks
+# (wrong/stage-3-pasted.py).
+id: build-adviser-costs
+stage: build
+rev: 1
+title: "A fresh version of Stage 3: a fund held through an adviser"
+prompt: |
+  The same job for another saver, with other costs. This one put their money into a bond fund through an adviser, and wants to know what they kept. Starting from a blank editor, build this spec into a program. Every figure in it is made up, the tax most of all, and nothing here is advice on what to buy.
+
+  > **The saver** puts an amount into the fund at the start and takes all of it out at the end. The fund's returns are **quarterly**. Four things come between the fund's return and theirs, each taken on top of the ones before it:
+  >
+  > 1. **The entry charge**, a share of the money put in (`0.02` is 2%). It's taken once, before anything is invested.
+  > 2. **The adviser's fee**, a flat amount of money (`25.00`). It's taken from the balance at the end of every quarter, after that quarter's return.
+  > 3. **Tax**, one flat rate on the gain, what came out less what went in, but only on the part of the gain above an **allowance**. A gain no bigger than the allowance, or a loss, isn't taxed.
+  > 4. **Inflation**, given as the level of a price index at the start and at the end. The last amount is in start-of-period money: what the money left after tax would have bought at the start's prices.
+  >
+  > The report ends with three lines. The first is the fund's yearly rate: the steady rate that takes the amount put in to the amount with no costs. The second is the saver's: the steady rate that takes the amount put in to the amount in start-of-period money. The third says how far the saver ended ahead of, or behind, the amount they put in, in start-of-period money.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_returns():
+      """Return the bond fund's quarterly returns, already worked out from its record (made up)."""
+      return [0.021, -0.008, 0.015, 0.012, -0.019, 0.024, 0.017, 0.009]
+
+
+  def sample_costs():
+      """Return what stands between the fund's return and the saver's. Every figure is made up."""
+      return {"entry": 0.02, "fee": 25.00, "tax": 0.25, "allowance": 500, "index_start": 240.0, "index_end": 251.4}
+  ```
+
+  Then write these functions. Each returns unrounded numbers, and none of them changes the list or the dictionary it's given:
+
+  - `with_fee(amount, returns, fee)` returns what the amount is worth at the end, with the flat fee taken each quarter. A fee of 0 gives the growth with no costs.
+  - `with_entry(amount, returns, entry, fee)` returns what the saver ends with: the same, with the entry charge taken first.
+  - `after_tax(received, paid, tax, allowance)` returns what's left of `received` after the tax.
+  - `in_start_money(value, index_start, index_end)` returns `value` in start-of-period money.
+  - `kept(amount, returns, costs)` returns a list of five amounts: with no costs, then after the entry charge, after the fee as well, after tax as well, and that last one in start-of-period money.
+  - `yearly_rate(start, end, quarters)` returns the steady yearly rate, as a decimal, that takes `start` to `end` in that many quarters.
+  - `cost_lines(amount, returns, costs)` returns the report as a list of lines.
+  - `main()` prints the report for 20,000 in the sample fund with the sample costs.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  20,000.00 in the fund for 8 quarters
+  No costs: 21,448.41
+  After the entry charge: 21,019.44, 2.0% less
+  After the adviser's fee: 20,812.71, 1.0% less
+  After tax on the gain: 20,734.53, 0.4% less
+  In start-of-period money: 19,794.30, 4.5% less
+  The fund returned +3.56% a year
+  The saver kept -0.52% a year, after costs and inflation
+  The saver ended 205.70 behind where they started
+  ```
+
+  Each `less` is the share of the line before it that the step took, which comes out negative when a step added money (prices can fall). A saver who ended with at least what they put in gets a last line like `The saver ended 1,498.52 ahead of where they started`. The two yearly rates are shown with two decimal places and their sign, which `:+.2%` does in an f-string. Round only when printing.
+test_skills:
+  test_with_no_fee: [fin.money.returns/compound-returns, fin.money.compounding/grow-by-loop]
+  test_with_fee: [fin.money.costs/fee-drag, fin.money.compounding/grow-by-loop]
+  test_with_entry: [fin.money.costs/fee-drag]
+  test_after_tax: [fin.money.costs/tax-deferral]
+  test_in_start_money: [fin.money.rates/deflate, fin.money.rates/real-vs-nominal]
+  test_kept: [fin.money.costs/costs-compare, fin.money.costs/tax-deferral]
+  test_kept_for_the_sample: [fin.money.costs/costs-compare, fin.money.costs/tax-deferral]
+  test_yearly_rate: [fin.money.returns/annualize]
+  test_cost_lines: [fin.money.costs/costs-compare, fin.money.rates/real-vs-nominal]
+  test_a_saver_who_came_out_ahead: [fin.money.costs/costs-compare, fin.money.rates/deflate]
+  test_leaves_arguments_alone: [fin.money.costs/costs-compare]
+  test_program: [fin.money.costs/fee-drag, fin.money.rates/real-vs-nominal]

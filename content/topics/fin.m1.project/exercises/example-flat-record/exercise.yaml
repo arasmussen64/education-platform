@@ -1,0 +1,27 @@
+id: example-flat-record
+stage: worked_example
+rev: 1
+title: "A rented flat's record"
+prompt: |
+  This program is Stage 1 in a different story: a flat that's rented out, valued once a quarter. Its value alone says what a buyer would pay for it, not what its owner got, because rent came in and repairs went out along the way. The program turns the raw record into returns that count both. Every figure in it is made up. Press **Run**, then read it in the order it was written: the spec and its examples, the sample record, one quarter, money through the returns, the years, then the tests and `main`.
+
+  The idea to take from it is to settle **one period** first, by hand, before any loop. Once it's clear what one quarter's return is, every other number is that list of returns used again: chained to follow money, chained inside each year, and never worked out a second way.
+steps:
+  - label: "The spec, then its examples"
+    lines: "1-12"
+    note: "Written before any code. Three examples with the same two values and different extras show what each key does to the return: rent adds to what the owner got, repairs take away from it. The last example is the one about chaining: +10% then -10% is not back where it started."
+  - label: "A record to work on"
+    lines: "15-25"
+    note: "A function returns the sample, so every call gets a fresh list. The first entry is only a starting value: it has no quarter before it, so its rent and repairs play no part."
+  - label: "One quarter, then every quarter"
+    lines: "28-36"
+    note: "The loop starts at position 1, because an entry needs the one before it. `got` is everything the owner has at the quarter's end for that flat, and it's compared with the value a quarter earlier. The function builds a new list and leaves the record alone."
+  - label: "Money through the returns"
+    lines: "39-44"
+    note: "The list starts with the amount itself, so it's one longer than the returns, and each new value is the last one times a growth factor, `1 + r`. Nothing is rounded: rounding belongs to printing."
+  - label: "The quarters of each year, chained"
+    lines: "47-57"
+    note: "The return at position `i` belongs to the quarter of entry `i + 1`, and a quarter's year is the first four characters of its text. Each year starts at a return of 0.0 and is chained with one quarter at a time: turn it into a growth factor, multiply, turn it back. The first entry's year, 2023, never gets a key, because no return was earned in it."
+  - label: "Tests, then the program"
+    lines: "60-91"
+    note: "The asserts are the examples from the top, each on a two-entry record small enough to check by hand, compared with `round(..., 6)` because floats rarely land exactly. `main` is the only place anything is printed, and it runs after the tests, under the guard."

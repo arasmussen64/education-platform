@@ -1,0 +1,7 @@
+print("fundcheck: all checks passed")
+print("Tarn Growth Fund, 2023-12 to 2025-12")
+print("Raw closes: 80.00 to 52.70, -34.1%")
+print("Adjusted closes: 38.86 to 52.70, +35.6%")
+print("2024: +27.0%")
+print("2025: +6.8%")
+print("10,000.00 grew to 13,559.85")

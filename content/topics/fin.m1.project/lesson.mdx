@@ -1,0 +1,86 @@
+The four stages above are checked by the app. This part isn't: nothing here is run, marked or waited for, and the project counts as passed without it. It's here because a project only becomes yours once it has left the place that taught it. The things you've built yourself are what you show someone to prove you can build, and this is how fundcheck becomes one of them.
+
+One thing first, said plainly: **nothing here is investment advice.** fundcheck describes what a fund's past prices say. It can't tell you, or anyone you show it to, what to buy or sell.
+
+### 1. Get it onto your own computer
+
+You need Python itself, which is free from python.org, and any plain-text editor. Then:
+
+1. Make a folder called `fundcheck`, and in it a file called `fundcheck.py`.
+2. Copy your own code out of each stage's editor and paste it into that one file.
+3. Open a **terminal** (the window where you type commands to your computer: Terminal on a Mac, PowerShell on Windows), move into the folder with `cd`, and type `python fundcheck.py` (on a Mac the command is often `python3`).
+
+In the app, every record came from a function such as `sample_history`. A real tool reads its record from a file. This track asked for Python only as far as functions, lists and dictionaries, so if you haven't read a file with Python yet, do two topics of Python Foundations first: **Files** and **CSV data**. They're short, and after them this step is an hour's work:
+
+- Make a file called `tarn.csv` beside your program. Its first line is `month,close,dividend,split`, and each line after it is one month, oldest first.
+- Write `read_history(path)`. Every value in a CSV file arrives as text, so it turns `close` and `dividend` into floats and `split` into a whole number, and returns the same list of dictionaries that `sample_history` did.
+
+### 2. Join the stages into one program
+
+In the app each stage was a file of its own, so each one started from a sample. On your computer they're one program, and joining them is the first real piece of work that is all yours:
+
+- `main` reads the record with `read_history`. Stage 1's `monthly_returns` and `growth_of` turn it into the returns and the values that every later stage started from.
+- Stage 2's risk numbers take those values and returns in place of `sample_fund`. The index needs a record file of its own.
+- Stage 3's `cost_lines` and Stage 4's `report_lines` take the same returns.
+- Print it as one fact sheet, in an order you choose, and decide whether it should be written to a text file as well.
+
+Three things you'll meet on the way:
+
+- **The same name twice.** Every stage has a `main` and the two lines under `if __name__`, and Stages 2 and 4 both have a `correlation` and both work out a yearly return and a volatility. Python keeps only the last function with a given name and says nothing about the others, so four stages pasted together print only the last one's report. Keep one `main`, one guard and one of each function, and run your tests after every change.
+- **A cent of difference.** Stages 2 to 4 started from values that had been rounded to the cent. Your joined program passes Stage 1's unrounded numbers along, so now and then one of its amounts is a cent away from a stage's example. The unrounded one is right: this is what "round only when printing" protects.
+- **The habit the stages asked for.** Functions that work something out return it, and only `main` prints. Keep `test_monthly_returns`, and add a test function for each stage's numbers, using small records you can check by hand.
+
+### 3. Use real prices
+
+Every price in the app was made up, because real price histories belong to the companies that sell them and the app copies none. On your own computer you can download real ones yourself, for your own use. Three places to start. Each one's terms were read for this page on 7 December 2026. Read them again on the day you download, because terms change, and it's the terms that count, not this page.
+
+- **Alpha Vantage** (alphavantage.co) gives a free key for its price service. Its monthly adjusted series has, for each month, the close, the adjusted close and the dividend, and can be saved as a CSV file. Its terms grant use that is "personal, non-commercial". That covers analysing prices for yourself. It doesn't cover handing the data on.
+- **FRED** (fred.stlouisfed.org), from the Federal Reserve Bank of St. Louis, has interest rates, exchange rates and some market series, each with a download button. Its terms say you are "free to use FRED for your own non-commercial, educational, and personal uses", that a series with a copyright notice belongs to a third party and has special restrictions, and that you should cite the source and say it was accessed via FRED.
+- **The US Bureau of Labor Statistics** (bls.gov/cpi) publishes the Consumer Price Index, the measure of inflation that Rates, inflation and real returns used. The BLS says everything it publishes is in the public domain and free to use without permission, and asks to be cited as the source. With it, Stage 3's made-up 3.1% becomes the real rise in prices over your fund's own months.
+
+Two rules follow from those terms. **Keep downloaded data out of anything you publish**: the files stay on your computer, and what you show people is a small made-up record like the app's. And **say in your README where the data can be got and under whose terms**, so a visitor can fetch their own.
+
+Real data is messier than a sample, and that's the point of using it. Months can be missing. The monthly series doesn't mark splits, so the `split` column is yours to fill in from the company's own announcements. Leave one out and the fall in that month's return will show you where. And you can now check your work against someone else's: compare your `adjusted_closes` with the source's adjusted close. Small differences are expected, because Reading market data said there's more than one way to adjust. A big one means a bug, or a split or dividend your record doesn't have.
+
+### 4. Extend it
+
+Three ideas, each harder than the last. Do them in order, or swap in your own of about the same size.
+
+**A first step: one more number, with its tests.** Something the fact sheet makes you curious about: the best and the worst month; how long the fund took to get back to its high after the worst fall; the return over each run of twelve months. Work it out by hand for a tiny record first, write the asserts, then the code. Small as it is, it's the first feature nobody specified for you.
+
+**A bigger step: behave like a real command-line tool.** Let the person name the files when they start the program, as in `python fundcheck.py tarn.csv index.csv`. The words typed after the program's name arrive in a list called `sys.argv`, which the Python documentation for the `sys` module describes. Then make it hard to break: a file that isn't there, a month with no price, a close of `n/a`. Python Foundations' **Exceptions** topic covers how a program carries on past a bad row and says which line it was. And move your tests into a file of their own, `test_fundcheck.py`, that imports your functions from `fundcheck`.
+
+**The hard one: something the tool can't do at all yet.** For example **daily prices**: real dates in place of months, which the standard library's `datetime` module handles, about 252 trading days in a year where there were 12 months, and weekends and holidays with no price at all. Or **a picture**: a chart of what 10,000 grew to, with the falls from each high drawn underneath, saved as an image using `matplotlib`, the first library you'd install yourself. Or **a regular saver**: someone who adds the same amount every month instead of once at the start, where the order of the good and bad months suddenly matters. Each of these means reading documentation for something this track hasn't taught yet, and that is the point. Finding out how is the skill.
+
+When it works, put the folder under **version control** with Git (a tool that keeps every saved state of your files, so you can always go back) and publish it on GitHub, which is where people will look for it. Before the first save, list your downloaded data files in a file called `.gitignore`, which tells Git which files to leave out.
+
+### 5. Write the README
+
+A README is the file a visitor reads first; a project without one looks unfinished however good the code is. Keep it to one screen. An outline:
+
+1. **The name, and one sentence** saying what the tool does and who it's for.
+2. **What it looks like.** Paste the fact sheet it prints for your made-up sample record.
+3. **How to run it.** The Python version you used and the exact command.
+4. **The data.** The columns of a record file, where real prices can be downloaded and under whose terms, and why none are included.
+5. **What each number means.** One line each, with the choices you made: how a dividend is counted, which standard deviation the volatility is and how it's scaled to a year, how a year is counted, when the fee is taken. Someone who disagrees with a choice should be able to see that you made it on purpose.
+6. **How it's tested.** How to run the tests, and what they cover.
+7. **What it can't tell you.** Two or three honest lines: a short record is thin evidence, the past isn't a forecast, the tax is one flat made-up rate. End with the sentence that nothing in it is investment advice.
+8. **What I'd do next,** and **what I learned.**
+
+### 6. What an interviewer would ask
+
+Someone who looks at this project won't ask you to recite it. They'll pick a spot and ask why. Practise answering these out loud, with the code closed:
+
+- Walk me through what your program does with a month that has both a split and a dividend.
+- Why do you chain returns by multiplying? What would adding them get wrong?
+- Which standard deviation is your volatility, and why that one? How do you turn a month's figure into a year's, and what does that assume about one month and the next?
+- Your volatility comes from 24 numbers. How far would you trust it?
+- Two funds have the same return and the same volatility. What else on your sheet would you look at?
+- The fund returned 16% a year and your investor kept 9%. Where did the rest go, and which parts could they have known in advance?
+- Your adjusted close doesn't match the data provider's. Who is right, and how would you find out?
+- What happens with a missing month? A record of one row? A price of zero? (It's fine to say "it breaks, and here's how I'd fix it".)
+- How do you know it works? What does a test of yours catch, and what would get past your tests?
+- The record has ten years of daily prices for five thousand funds. What gets slow first?
+- What was the hardest bug, and how did you find it?
+
+If you can answer most of those about a program you extended yourself, you have something worth showing. **It's finished** when you could hand the folder to a stranger and they could run it from the README alone. Nobody checks that but you.

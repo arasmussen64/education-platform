@@ -1,0 +1,74 @@
+# A fresh version of Stage 1 (build-fund-record): the same skills on a
+# company's shares. It isn't the build with new names: the record is newest
+# first while every answer is oldest first, extra shares are given as a
+# fraction (a bonus of 0.5), not as a split's multiplier, a payout in a bonus
+# quarter was paid on the old shares only, and the price column is rebased to
+# start at 100 instead of adjusted to end at the last close. The steps'
+# program pasted in with the names changed fails the checks
+# (wrong/steps-pasted.py).
+id: build-share-record
+stage: build
+rev: 1
+title: "A fresh version of Stage 1: a company's shares"
+prompt: |
+  The same job on another record, with other rules. Someone has a table of a company's share price, copied from a website that lists the newest quarter first, and wants to know what a holder really earned. Starting from a blank editor, build this spec into a program. The company, Kestrel Mills, and every price are made up, and nothing here is advice on what to buy.
+
+  > **The record.** One dictionary for each quarter-end, **newest first**, with four keys: `quarter` (text like `2025-Q3`), `price` (the price of one share at the end of that quarter), `payout` (the cash paid on each share during that quarter, 0 when there was none) and `bonus` (the extra shares handed out during that quarter for each share held: 0.5 is one extra share for every two, 0 when nothing happened). A payout in a quarter with bonus shares was paid before they arrived, so on the old shares only.
+  >
+  > **A quarter's return** is what a holder really got. Take one share held at the end of the quarter before. By the end of this quarter it is `1 + bonus` shares, each worth this quarter's price, and it was paid this quarter's payout once. The return compares all of that with the price a quarter earlier. The oldest record has no quarter before it, so it has no return.
+  >
+  > **A year's return** is the returns of that year's quarters, chained.
+  >
+  > **Every answer is oldest first,** even though the record is newest first.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_record():
+      """Return the company's quarter-end records, newest first. Every price is made up."""
+      return [
+          {"quarter": "2025-Q4", "price": 9.85, "payout": 0.00, "bonus": 0},
+          {"quarter": "2025-Q3", "price": 10.10, "payout": 0.15, "bonus": 0},
+          {"quarter": "2025-Q2", "price": 9.20, "payout": 0.00, "bonus": 0},
+          {"quarter": "2025-Q1", "price": 9.70, "payout": 0.25, "bonus": 0.5},
+          {"quarter": "2024-Q4", "price": 14.10, "payout": 0.20, "bonus": 0},
+          {"quarter": "2024-Q3", "price": 12.80, "payout": 0.00, "bonus": 0},
+          {"quarter": "2024-Q2", "price": 13.60, "payout": 0.20, "bonus": 0},
+          {"quarter": "2024-Q1", "price": 12.90, "payout": 0.00, "bonus": 0},
+          {"quarter": "2023-Q4", "price": 12.40, "payout": 0.00, "bonus": 0},
+      ]
+  ```
+
+  Then write these functions. Each returns unrounded numbers, with returns as decimals, and none of them changes the list it's given or its order:
+
+  - `quarterly_returns(record)` returns the quarters' returns as a list, oldest first, one for each quarter but the oldest.
+  - `growth_of(amount, returns)` returns a list that starts with `amount` and then holds what it's worth after each return.
+  - `returns_by_year(record)` returns a dictionary of year to that year's return, with the year as text and the oldest year first. Only a year with a return in it gets a key.
+  - `rebased_prices(record)` returns one price for each quarter, oldest first: the first is 100, and from each price to the next the simple return is that quarter's return.
+  - `test_quarterly_returns()` has at least four asserts, on small records you write yourself, that would catch a `quarterly_returns` that left out payouts and one that left out bonus shares. It ends with `print("shares: all checks passed")`. Compare floats with `round(value, 6)`.
+  - `main()` prints the report for the sample record.
+
+  Finish with `if __name__ == "__main__":`, calling `test_quarterly_returns()` and then `main()`. Running the program should print:
+
+  ```
+  shares: all checks passed
+  Kestrel Mills, 2023-Q4 to 2025-Q4
+  Raw prices: 12.40 to 9.85, -20.6%
+  Rebased prices: 100.00 to 126.58, +26.6%
+  2024: +17.0%
+  2025: +8.2%
+  5,000.00 grew to 6,328.99
+  ```
+
+  The second and third lines give the oldest and newest price and the simple return between them. `:+.1%` in an f-string shows a decimal as a percentage with one decimal place and always with its sign.
+test_skills:
+  test_plain_quarters: [fin.money.returns/simple-returns]
+  test_payouts: [fin.markets.prices/adjust]
+  test_bonus_shares: [fin.markets.prices/adjust]
+  test_bonus_with_payout: [fin.markets.prices/adjust]
+  test_growth_of: [fin.money.returns/compound-returns, fin.money.compounding/grow-by-loop]
+  test_returns_by_year: [fin.money.returns/compound-returns]
+  test_rebased_prices: [fin.markets.prices/adjust, fin.money.returns/simple-returns]
+  test_leaves_record_alone: [fin.markets.prices/adjust]
+  test_tests: [fin.markets.prices/adjust, fin.money.returns/simple-returns]
+  test_program: [fin.markets.prices/adjust, fin.money.returns/compound-returns]

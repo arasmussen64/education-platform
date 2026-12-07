@@ -1,0 +1,75 @@
+# A fresh version of Stage 1 (build-fund-record): the same skills on an
+# investment trust. It isn't the build with new names: the shares are merged
+# (10 old shares become 1), which is a split run backwards, the returns are
+# grouped by half-year and not by year, and in place of the adjusted closes
+# it finds the best and the worst month. The steps' program pasted in with
+# the names changed fails the checks (wrong/steps-pasted.py).
+id: build-trust-record
+stage: build
+rev: 1
+title: "A fresh version of Stage 1: an investment trust"
+prompt: |
+  The same job on another record, with other rules. An investment trust is a company whose business is holding investments, with shares of its own that trade like any other. This one, the Fen Lane Trust, traded at between 2 and 3 a share until it merged its shares, ten into one. Starting from a blank editor, build this spec into a program. The trust and every price are made up, and nothing here is advice on what to buy.
+
+  > **The record.** One dictionary for each month-end, oldest first, with four keys: `month` (text like `2025-06`), `close` (the price of one share at the end of that month), `dividend` (the cash paid on each share during that month, 0 when there was none) and `merge` (how many shares were merged into one during that month: 10 when every ten shares became one, 1 when nothing happened). A dividend in the month of a merge was paid on the new shares.
+  >
+  > **A month's return** is what a holder really got. Take one share held at the end of last month. By the end of this month it is `1 / merge` of a share (a tenth of one, when `merge` is 10), worth that part of this month's close and paid that part of this month's dividend. The return compares all of that with last month's close. The first record has no month before it, so it has no return.
+  >
+  > **A half-year's return** is the returns of its months, chained. January to June of 2025 is `2025-H1`, and July to December is `2025-H2`.
+
+  Put this at the top of your file:
+
+  ```python
+  def sample_history():
+      """Return the trust's raw month-end records, oldest first. Every price is made up."""
+      return [
+          {"month": "2024-12", "close": 2.40, "dividend": 0.00, "merge": 1},
+          {"month": "2025-01", "close": 2.52, "dividend": 0.00, "merge": 1},
+          {"month": "2025-02", "close": 2.46, "dividend": 0.00, "merge": 1},
+          {"month": "2025-03", "close": 2.31, "dividend": 0.00, "merge": 1},
+          {"month": "2025-04", "close": 2.38, "dividend": 0.00, "merge": 1},
+          {"month": "2025-05", "close": 2.20, "dividend": 0.00, "merge": 1},
+          {"month": "2025-06", "close": 2.26, "dividend": 0.05, "merge": 1},
+          {"month": "2025-07", "close": 2.35, "dividend": 0.00, "merge": 1},
+          {"month": "2025-08", "close": 24.10, "dividend": 0.00, "merge": 10},
+          {"month": "2025-09", "close": 23.50, "dividend": 0.00, "merge": 1},
+          {"month": "2025-10", "close": 25.20, "dividend": 0.00, "merge": 1},
+          {"month": "2025-11", "close": 26.00, "dividend": 0.00, "merge": 1},
+          {"month": "2025-12", "close": 25.40, "dividend": 0.60, "merge": 1},
+      ]
+  ```
+
+  Then write these functions. Each returns unrounded numbers, with returns as decimals, and none of them changes the list it's given:
+
+  - `monthly_returns(history)` returns the months' returns as a list, one for each record after the first.
+  - `growth_of(amount, returns)` returns a list that starts with `amount` and then holds what it's worth after each return.
+  - `returns_by_half(history)` returns a dictionary of half-year to that half-year's return, like `{"2025-H1": -0.04, ...}`, in the order they come. Only a half-year with a return in it gets a key.
+  - `best_and_worst(history)` returns two months, as text: the month with the highest return and the month with the lowest, `return best, worst`. When two months tie, keep the earlier.
+  - `test_monthly_returns()` has at least four asserts, on small records you write yourself, that would catch a `monthly_returns` that left out dividends and one that left out merges. It ends with `print("trust: all checks passed")`. Compare floats with `round(value, 6)`.
+  - `main()` prints the report for the sample record.
+
+  Finish with `if __name__ == "__main__":`, calling `test_monthly_returns()` and then `main()`. Running the program should print:
+
+  ```
+  trust: all checks passed
+  Fen Lane Trust, 2024-12 to 2025-12
+  2025-H1: -3.7%
+  2025-H2: +15.0%
+  Best month: 2025-10, +7.2%
+  Worst month: 2025-05, -7.6%
+  2,000.00 grew to 2,214.60
+  ```
+
+  `:+.1%` in an f-string shows a decimal as a percentage with one decimal place and always with its sign.
+test_skills:
+  test_plain_months: [fin.money.returns/simple-returns]
+  test_dividends: [fin.markets.prices/adjust]
+  test_merges: [fin.markets.prices/adjust]
+  test_merge_with_dividend: [fin.markets.prices/adjust]
+  test_growth_of: [fin.money.returns/compound-returns, fin.money.compounding/grow-by-loop]
+  test_returns_by_half: [fin.money.returns/compound-returns]
+  test_half_edges: [fin.money.returns/compound-returns, fin.markets.prices/adjust]
+  test_best_and_worst: [fin.money.returns/simple-returns, fin.markets.prices/adjust]
+  test_leaves_history_alone: [fin.markets.prices/adjust]
+  test_tests: [fin.markets.prices/adjust, fin.money.returns/simple-returns]
+  test_program: [fin.markets.prices/adjust, fin.money.returns/compound-returns]

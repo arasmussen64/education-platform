@@ -1,0 +1,81 @@
+id: build-what-is-kept
+stage: build
+rev: 1
+title: "Stage 3: what the investor keeps"
+prompt: |
+  A fund's return is not its investor's return. This stage works out the difference: it takes the fund's monthly returns, the list that Stage 1's `monthly_returns` gives, and follows one investor's money through everything that stands between the two.
+
+  > **The investor** puts an amount into the fund at the start, through an investing platform, and takes all of it out at the end. Four things come between the fund's return and theirs, and each is taken on top of the ones before it:
+  >
+  > 1. **The platform's fee**, a yearly rate (`0.009` is 0.9% a year). One twelfth of it is taken from the balance at the end of every month, after that month's return.
+  > 2. **The spread**, a share of the price (`0.004` is 0.4%). The fund's returns come from mid prices, halfway between the bid and the ask. The investor buys at the ask, half the spread above the mid, and sells at the bid, half the spread below it.
+  > 3. **Tax**, one flat rate on the gain: what came out, less what went in. A loss isn't taxed.
+  > 4. **Inflation**, a yearly rate. The last amount is in start-of-period money: what the money left after tax would have bought at the prices of the day the investor went in. Part of a year counts as part of a year, so 18 months is a year and a half of rising prices.
+  >
+  > The report ends with three lines. The first is the fund's yearly rate: the steady rate that takes the amount put in to the amount with no costs. The second is the investor's: the steady rate that takes the amount put in to the amount in start-of-period money. The third is the share of the gain that costs and inflation took: how much less the last amount is than the no-costs one, as a share of the no-costs gain. A fund with no gain before costs gets `There was no gain for costs to take from` as its third line instead.
+
+  Put this at the top of your file. Every rate in it is made up, the tax most of all: real tax rules are nothing like one flat rate.
+
+  ```python
+  def sample_returns():
+      """Return the fund's monthly returns, from what 10,000 in it was worth at each month-end (made up)."""
+      values = [
+          10000.00, 10400.00, 10187.50, 10737.50, 11050.00,
+          10762.50, 11362.50, 11802.91, 11475.75, 11853.24,
+          12230.73, 12885.05, 12696.30, 13279.17, 12620.28,
+          11479.89, 11885.36, 11074.42, 11644.61, 12231.95,
+          12819.29, 12538.39, 13227.87, 13764.14, 13559.85,
+      ]
+      returns = []
+      for i in range(1, len(values)):
+          returns.append(values[i] / values[i - 1] - 1)
+      return returns
+
+
+  def sample_costs():
+      """Return what stands between the fund's return and the investor's. Every rate is made up."""
+      return {"fee": 0.009, "spread": 0.004, "tax": 0.20, "inflation": 0.031}
+  ```
+
+  Then write these functions. Each returns unrounded numbers, and none of them changes the list or the dictionary it's given. You'll want to plan how they use each other; that part is yours.
+
+  - `with_fee(amount, returns, fee)` returns what the amount is worth at the end, with the fee taken each month. A fee of 0 gives the growth with no costs.
+  - `with_spread(amount, returns, fee, spread)` returns what the investor gets when they sell: the same, bought at the ask and sold at the bid.
+  - `after_tax(received, paid, tax)` returns what's left of `received` after the tax on the gain over `paid`.
+  - `in_start_money(value, inflation, months)` returns `value` in the money of `months` months earlier.
+  - `kept(amount, returns, costs)` returns a list of five amounts: with no costs, then after the fee, after the spread as well, after tax as well, and that last one in start-of-period money.
+  - `yearly_rate(start, end, months)` returns the steady yearly rate, as a decimal, that takes `start` to `end` in that many months.
+  - `cost_lines(amount, returns, costs)` returns the report as a list of lines.
+  - `main()` prints the report for 10,000 in the sample fund with the sample costs.
+
+  Finish with `if __name__ == "__main__":`, calling `main()`. Running the program should print:
+
+  ```
+  10,000.00 in the fund for 24 months
+  No costs: 13,559.85
+  After the platform's fee: 13,317.87, 241.98 less
+  After the spread, in and out: 13,264.70, 53.17 less
+  After tax on the gain: 12,611.76, 652.94 less
+  In start-of-period money: 11,864.74, 747.02 less
+  The fund returned +16.4% a year
+  The investor kept +8.9% a year, after costs and inflation
+  Costs and inflation took 47.6% of the gain
+  ```
+
+  Each `less` is how far that line's amount is below the line before it. Round only when printing.
+# Every test names the module skills it checks (ADR-0012), so a failed test
+# says which topics to revisit.
+test_skills:
+  test_with_no_fee: [fin.money.returns/compound-returns, fin.money.compounding/grow-by-loop]
+  test_with_fee: [fin.money.costs/fee-drag]
+  test_with_spread: [fin.markets.trading/spread]
+  test_with_spread_and_fee: [fin.markets.trading/spread, fin.money.costs/fee-drag]
+  test_after_tax: [fin.money.costs/tax-deferral]
+  test_in_start_money: [fin.money.rates/real-vs-nominal, fin.money.time-value/discount]
+  test_kept: [fin.money.costs/costs-compare, fin.money.costs/tax-deferral]
+  test_kept_at_a_loss: [fin.money.costs/tax-deferral, fin.money.costs/costs-compare]
+  test_yearly_rate: [fin.money.returns/annualize]
+  test_cost_lines: [fin.money.costs/costs-compare, fin.money.rates/real-vs-nominal]
+  test_a_fund_that_fell: [fin.money.costs/costs-compare]
+  test_leaves_arguments_alone: [fin.money.costs/costs-compare]
+  test_program: [fin.money.costs/fee-drag, fin.money.rates/real-vs-nominal]
