@@ -22,7 +22,7 @@ This is the list, in the order it's being built, one pull request an item or a s
 | 10  | One practice question at a time                                  | M      | Done   |
 | 11  | Honest time estimates                                            | S      | Done   |
 | 12  | Accessibility: page titles, a skip link, focus, leaving the editor | S    | Done   |
-| 13  | Installable, and opens offline                                   | M      |        |
+| 13  | Installable, and opens offline                                   | M      | Done   |
 | 14  | A test in a real browser, and a size budget                      | M      |        |
 | 15  | "Another one", and two right in a row (needs 3)                  | M      |        |
 | 16  | The Python and ML lessons brought up to the cloud lessons        | M to L |        |
