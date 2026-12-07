@@ -1,6 +1,6 @@
 id: est-flows-project
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A project costs $2,000 today and pays back $1,000 in a year and $1,200 in two years. Money can earn 8% a year. What is the whole project worth today, counting the cost as negative? Within $1.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   1,000 / 1.08 = 925.93 and 1,200 / 1.08 ** 2 = 1,028.81, together $1,954.73 today, against a cost of $2,000: the project is worth -$45.27. It pays back $200 more than it costs, and it still loses money, because the money could have earned 8% elsewhere. Module 5 calls this number the project's net present value.
 skills: [uneven-flows]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A market stall costs $3,000 today and pays back $1,500 in a year and $1,800 in two years. Money can earn 7% a year. What is the whole market stall worth today, counting the cost as negative? Within $1.
+    given: { cost: 3000, one: 1500, two: 1800, rate: 7 }
+    answer: -25.94
+    mistakes:
+      - id: not-discounted
+        value: 300
+        why: "That adds money paid at different dates. Discounted, the two payments back are worth less than the $3,000 cost."
+      - id: cost-discounted
+        value: -24.24
+        why: "That treats the cost as a year away and each payment one year later than it is. The cost is paid today, at power 0."
+    explanation: |
+      1,500 / 1.07 = 1,401.87 and 1,800 / 1.07 ** 2 = 1,572.19, together $2,974.06 today, against a cost of $3,000: the market stall is worth -$25.94. It pays back $300 more than it costs, and it still loses money, because the money could have earned 7% elsewhere. Module 5 calls this number the market stall's net present value.
+  - id: c
+    prompt: |
+      A delivery route costs $5,000 today and pays back $3,000 in a year and $2,500 in two years. Money can earn 9% a year. What is the whole delivery route worth today, counting the cost as negative? Within $1.
+    given: { cost: 5000, one: 3000, two: 2500, rate: 9 }
+    answer: -143.51
+    mistakes:
+      - id: not-discounted
+        value: 500
+        why: "That adds money paid at different dates. Discounted, the two payments back are worth less than the $5,000 cost."
+      - id: cost-discounted
+        value: -131.66
+        why: "That treats the cost as a year away and each payment one year later than it is. The cost is paid today, at power 0."
+    explanation: |
+      3,000 / 1.09 = 2,752.29 and 2,500 / 1.09 ** 2 = 2,104.20, together $4,856.49 today, against a cost of $5,000: the delivery route is worth -$143.51. It pays back $500 more than it costs, and it still loses money, because the money could have earned 9% elsewhere. Module 5 calls this number the delivery route's net present value.

@@ -1,6 +1,6 @@
 id: est-geo-mean
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A small-company fund returned +25%, −20% and +10% in three years. What is the geometric mean of those returns, the steady yearly rate that gives the same growth, as a percentage? Within 0.01 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   1.25 × 0.80 × 1.10 = 1.10, so the money grew 10% in three years. The cube root of 1.10 is 1.0323: 3.23% a year. The arithmetic mean, 5%, is higher, as it always is when returns differ.
 skills: [means]
+variants:
+  - id: b
+    prompt: |
+      An emerging-markets fund returned +50%, −20% and +6% in three years. What is the geometric mean of those returns, the steady yearly rate that gives the same growth, as a percentage? Within 0.01 of a percentage point.
+    given: { year_one: 50, year_two: 20, year_three: 6 }
+    answer: 8.35
+    mistakes:
+      - id: arithmetic
+        value: 12
+        why: "That's the arithmetic mean. The geometric mean multiplies the growth factors and takes the cube root."
+      - id: total
+        value: 27.2
+        why: "That's the total over the three years. The geometric mean is the yearly rate: take the cube root of 1.272 first."
+    explanation: |
+      1.50 × 0.80 × 1.06 = 1.272, so the money grew 27.2% in three years. The cube root of 1.272 is 1.0835: 8.35% a year. The arithmetic mean, 12%, is higher, as it always is when returns differ.
+  - id: c
+    prompt: |
+      A commodities fund returned +20%, −25% and +35% in three years. What is the geometric mean of those returns, the steady yearly rate that gives the same growth, as a percentage? Within 0.01 of a percentage point.
+    given: { year_one: 20, year_two: 25, year_three: 35 }
+    answer: 6.71
+    mistakes:
+      - id: arithmetic
+        value: 10
+        why: "That's the arithmetic mean. The geometric mean multiplies the growth factors and takes the cube root."
+      - id: total
+        value: 21.5
+        why: "That's the total over the three years. The geometric mean is the yearly rate: take the cube root of 1.215 first."
+    explanation: |
+      1.20 × 0.75 × 1.35 = 1.215, so the money grew 21.5% in three years. The cube root of 1.215 is 1.0671: 6.71% a year. The arithmetic mean, 10%, is higher, as it always is when returns differ.

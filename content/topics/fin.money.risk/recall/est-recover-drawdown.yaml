@@ -1,6 +1,6 @@
 id: est-recover-drawdown
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fund is in a 40% drawdown: it's 40% below its peak. What gain does it need from here to get back to the peak, as a percentage? Within 0.1 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   At 40% below the peak the fund holds 0.60 of its peak value, and getting back to 1 means multiplying by 1 ÷ 0.60 = 1.667: a 66.7% gain. That's why deep drawdowns take so long to recover from.
 skills: [drawdown]
+variants:
+  - id: b
+    prompt: |
+      A share is in a 25% drawdown: it's 25% below its peak. What gain does it need from here to get back to the peak, as a percentage? Within 0.1 of a percentage point.
+    given: { drawdown: 25 }
+    answer: 33.33
+    mistakes:
+      - id: same-size
+        value: 25
+        why: "A 25% gain on what's left gets only to 0.75 × 1.25 = 0.9375 of the peak. The gain is measured from the lower price."
+      - id: half
+        value: 12.5
+        why: "Recoveries are bigger than the falls they undo, never smaller: from 0.75 back to 1 is a gain of 1 ÷ 0.75 − 1."
+    explanation: |
+      At 25% below the peak the share holds 0.75 of its peak value, and getting back to 1 means multiplying by 1 ÷ 0.75 = 1.333: a 33.3% gain. That's why deep drawdowns take so long to recover from.
+  - id: c
+    prompt: |
+      A portfolio is in a 30% drawdown: it's 30% below its peak. What gain does it need from here to get back to the peak, as a percentage? Within 0.1 of a percentage point.
+    given: { drawdown: 30 }
+    answer: 42.86
+    mistakes:
+      - id: same-size
+        value: 30
+        why: "A 30% gain on what's left gets only to 0.70 × 1.30 = 0.91 of the peak. The gain is measured from the lower price."
+      - id: half
+        value: 15
+        why: "Recoveries are bigger than the falls they undo, never smaller: from 0.70 back to 1 is a gain of 1 ÷ 0.70 − 1."
+    explanation: |
+      At 30% below the peak the portfolio holds 0.70 of its peak value, and getting back to 1 means multiplying by 1 ÷ 0.70 = 1.429: a 42.9% gain. That's why deep drawdowns take so long to recover from.

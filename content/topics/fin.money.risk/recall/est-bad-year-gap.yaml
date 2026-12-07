@@ -1,6 +1,6 @@
 id: est-bad-year-gap
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Fund A averages 5% a year with a volatility of 8%; fund B averages 10% with a volatility of 25%. For each, take the bad year one volatility below its average. How many percentage points worse is B's bad year than A's? Exactly.
 unit: percentage points
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   A's bad year is 5% − 8% = −3%; B's is 10% − 25% = −15%. B's is 12 points worse, in exchange for 5 points more on average. Whether that trade is worth it depends on whether you could sit through B's bad years, which is exactly what this pair of numbers lets you ask.
 skills: [risk-return]
+variants:
+  - id: b
+    prompt: |
+      Fund A averages 4% a year with a volatility of 7%; fund B averages 10% with a volatility of 22%. For each, take the bad year one volatility below its average. How many percentage points worse is B's bad year than A's? Exactly.
+    given: { average_a: 4, volatility_a: 7, average_b: 10, volatility_b: 22 }
+    answer: 9
+    mistakes:
+      - id: volatility-gap
+        value: 15
+        why: "That's the gap in volatility alone. B's higher average makes up 6 points of it: A's bad year is −3%, B's −12%."
+      - id: average-gap
+        value: 6
+        why: "That's how much more B earns on average. The bad years are −3% for A and −12% for B, 9 points apart."
+    explanation: |
+      A's bad year is 4% − 7% = −3%; B's is 10% − 22% = −12%. B's is 9 points worse, in exchange for 6 points more on average. Whether that trade is worth it depends on whether you could sit through B's bad years, which is exactly what this pair of numbers lets you ask.
+  - id: c
+    prompt: |
+      Fund A averages 3% a year with a volatility of 5%; fund B averages 11% with a volatility of 30%. For each, take the bad year one volatility below its average. How many percentage points worse is B's bad year than A's? Exactly.
+    given: { average_a: 3, volatility_a: 5, average_b: 11, volatility_b: 30 }
+    answer: 17
+    mistakes:
+      - id: volatility-gap
+        value: 25
+        why: "That's the gap in volatility alone. B's higher average makes up 8 points of it: A's bad year is −2%, B's −19%."
+      - id: average-gap
+        value: 8
+        why: "That's how much more B earns on average. The bad years are −2% for A and −19% for B, 17 points apart."
+    explanation: |
+      A's bad year is 3% − 5% = −2%; B's is 11% − 30% = −19%. B's is 17 points worse, in exchange for 8 points more on average. Whether that trade is worth it depends on whether you could sit through B's bad years, which is exactly what this pair of numbers lets you ask.

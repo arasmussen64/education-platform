@@ -1,6 +1,6 @@
 id: est-annualize-daily-vol
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A share's daily returns have a volatility of 1%. Taking a year as 252 trading days, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   √252 ≈ 15.87, so 1% a day is about 15.9% a year. A handy shortcut: daily volatility times 16 is roughly the annual figure.
 skills: [volatility]
+variants:
+  - id: b
+    prompt: |
+      An oil company's daily returns have a volatility of 2%. Taking a year as 252 trading days, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
+    given: { daily: 2, days: 252 }
+    answer: 31.75
+    mistakes:
+      - id: times-days
+        value: 504
+        why: "Volatility scales with the square root of time, not with time: √252 ≈ 15.87."
+      - id: calendar-days
+        value: 38.21
+        why: "That uses 365 days. Markets are closed at weekends and on holidays, so a year of daily returns is about 252 days."
+    explanation: |
+      √252 ≈ 15.87, so 2% a day is 2 × 15.87, about 31.75% a year. A handy shortcut: daily volatility times 16 is roughly the annual figure.
+  - id: c
+    prompt: |
+      A bond fund's daily returns have a volatility of 0.5%. Taking a year as 252 trading days, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
+    given: { daily: 0.5, days: 252 }
+    answer: 7.94
+    mistakes:
+      - id: times-days
+        value: 126
+        why: "Volatility scales with the square root of time, not with time: √252 ≈ 15.87."
+      - id: calendar-days
+        value: 9.55
+        why: "That uses 365 days. Markets are closed at weekends and on holidays, so a year of daily returns is about 252 days."
+    explanation: |
+      √252 ≈ 15.87, so 0.5% a day is 0.5 × 15.87, about 7.94% a year. A handy shortcut: daily volatility times 16 is roughly the annual figure.

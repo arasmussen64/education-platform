@@ -1,6 +1,6 @@
 id: est-fee-drag-half-percent
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fund charges 0.5% of the balance every year, taken after each year's growth. Over 20 years, what share of the amount you'd have had with no fee does it take, in percent? Within 2%.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   Each year the fee leaves 99.5% of the balance, so after 20 years it has left 0.995 ** 20, about 0.9046, of what there would have been. One minus that is about 9.54%. Under this topic's rule (grow, then take the fee) the answer doesn't depend on the growth rate at all: only on the fee and the years.
 skills: [fee-drag]
+variants:
+  - id: b
+    prompt: |
+      A fund charges 0.3% of the balance every year, taken after each year's growth. Over 30 years, what share of the amount you'd have had with no fee does it take, in percent? Within 2%.
+    given: { fee: 0.3, years: 30 }
+    answer: 8.62
+    mistakes:
+      - id: simple
+        value: 9
+        why: "That charges 0.3% of the starting amount thirty times. Each year's fee is a share of a balance the earlier fees have already shrunk, so the total is a little less: 1 - 0.997 ** 30."
+      - id: one-year
+        value: 0.3
+        why: "That's one year's fee. Over 30 years it's taken thirty times, compounding."
+    explanation: |
+      Each year the fee leaves 99.7% of the balance, so after 30 years it has left 0.997 ** 30, about 0.9138, of what there would have been. One minus that is about 8.62%. Under this topic's rule (grow, then take the fee) the answer doesn't depend on the growth rate at all: only on the fee and the years.
+  - id: c
+    prompt: |
+      A fund charges 0.75% of the balance every year, taken after each year's growth. Over 16 years, what share of the amount you'd have had with no fee does it take, in percent? Within 2%.
+    given: { fee: 0.75, years: 16 }
+    answer: 11.35
+    mistakes:
+      - id: simple
+        value: 12
+        why: "That charges 0.75% of the starting amount sixteen times. Each year's fee is a share of a balance the earlier fees have already shrunk, so the total is a little less: 1 - 0.9925 ** 16."
+      - id: one-year
+        value: 0.75
+        why: "That's one year's fee. Over 16 years it's taken sixteen times, compounding."
+    explanation: |
+      Each year the fee leaves 99.25% of the balance, so after 16 years it has left 0.9925 ** 16, about 0.8865, of what there would have been. One minus that is about 11.35%. Under this topic's rule (grow, then take the fee) the answer doesn't depend on the growth rate at all: only on the fee and the years.

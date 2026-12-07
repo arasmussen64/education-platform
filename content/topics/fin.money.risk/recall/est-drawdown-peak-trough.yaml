@@ -1,6 +1,6 @@
 id: est-drawdown-peak-trough
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A share peaked at $150, then fell to a low of $90 before it recovered. What was the drawdown from the peak to that low, as a positive percentage? Exactly.
 unit: "%"
@@ -21,3 +21,32 @@ amounts: made-up
 explanation: |
   90 ÷ 150 = 0.60, so the low was 40% below the peak: a drawdown of 40%. Getting back needs 150 ÷ 90 − 1 = 66.7%, the number in the first mistake: falls and recoveries are measured from different places.
 skills: [drawdown]
+variants:
+  - id: b
+    prompt: |
+      An index fund peaked at $80, then fell to a low of $52 before it recovered. What was the drawdown from the peak to that low, as a positive percentage? Exactly.
+    given: { peak: 80, low: 52 }
+    answer: 35
+    mistakes:
+      - id: wrong-base
+        value: 53.85
+        why: "That's the rise from $52 back to $80, measured from the low. A drawdown is measured from the peak: 28 ÷ 80."
+      - id: dollars
+        value: 28
+        why: "That's the fall in dollars. As a share of the $80 peak it's 35%."
+    explanation: |
+      52 ÷ 80 = 0.65, so the low was 35% below the peak: a drawdown of 35%. Getting back needs 80 ÷ 52 − 1 = 53.8%, the number in the first mistake: falls and recoveries are measured from different places.
+  - id: c
+    prompt: |
+      A mining share peaked at $120, then fell to a low of $102 before it recovered. What was the drawdown from the peak to that low, as a positive percentage? Exactly.
+    given: { peak: 120, low: 102 }
+    answer: 15
+    mistakes:
+      - id: wrong-base
+        value: 17.65
+        why: "That's the rise from $102 back to $120, measured from the low. A drawdown is measured from the peak: 18 ÷ 120."
+      - id: dollars
+        value: 18
+        why: "That's the fall in dollars. As a share of the $120 peak it's 15%."
+    explanation: |
+      102 ÷ 120 = 0.85, so the low was 15% below the peak: a drawdown of 15%. Getting back needs 120 ÷ 102 − 1 = 17.6%, the number in the first mistake: falls and recoveries are measured from different places.

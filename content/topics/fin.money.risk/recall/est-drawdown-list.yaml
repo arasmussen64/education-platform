@@ -1,6 +1,6 @@
 id: est-drawdown-list
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A fund's quarter-end prices were $60, $75, $69, $81, $90, $72, $63, $77 and $88. What is its maximum drawdown, as a positive percentage? Exactly.
 unit: "%"
@@ -25,3 +25,38 @@ amounts: made-up
 explanation: |
   The running peak climbs to $90 in the fifth quarter. The prices after it fall to $72 and then $63 before rising; $63 is 30% below $90 (63 ÷ 90 = 0.70). No later price beats $90, so 30% is the maximum drawdown, and it ran from the fifth quarter to the seventh.
 skills: [drawdown]
+variants:
+  - id: b
+    prompt: |
+      A share's quarter-end prices were $40, $52, $48, $64, $80, $68, $60, $70 and $76. What is its maximum drawdown, as a positive percentage? Exactly.
+    given: { p1: 40, p2: 52, p3: 48, p4: 64, p5: 80, p6: 68, p7: 60, p8: 70, p9: 76 }
+    answer: 25
+    mistakes:
+      - id: from-lower-peak
+        value: 6.25
+        why: "$64 was a high once, but $80 came after it. Measure from the running peak, the highest so far: $80."
+      - id: first-fall
+        value: 7.69
+        why: "That's the first dip, from $52 to $48. A later fall, from $80 to $60, went deeper."
+      - id: one-quarter
+        value: 15
+        why: "That's one quarter's fall, from $80 to $68. The fall continued the next quarter, to $60, before any new high."
+    explanation: |
+      The running peak climbs to $80 in the fifth quarter. The prices after it fall to $68 and then $60 before rising; $60 is 25% below $80 (60 ÷ 80 = 0.75). No later price beats $80, so 25% is the maximum drawdown, and it ran from the fifth quarter to the seventh.
+  - id: c
+    prompt: |
+      An index's quarter-end prices were $120, $150, $135, $160, $200, $170, $130, $150 and $180. What is its maximum drawdown, as a positive percentage? Exactly.
+    given: { p1: 120, p2: 150, p3: 135, p4: 160, p5: 200, p6: 170, p7: 130, p8: 150, p9: 180 }
+    answer: 35
+    mistakes:
+      - id: from-lower-peak
+        value: 18.75
+        why: "$160 was a high once, but $200 came after it. Measure from the running peak, the highest so far: $200."
+      - id: first-fall
+        value: 10
+        why: "That's the first dip, from $150 to $135. A later fall, from $200 to $130, went deeper."
+      - id: one-quarter
+        value: 15
+        why: "That's one quarter's fall, from $200 to $170. The fall continued the next quarter, to $130, before any new high."
+    explanation: |
+      The running peak climbs to $200 in the fifth quarter. The prices after it fall to $170 and then $130 before rising; $130 is 35% below $200 (130 ÷ 200 = 0.65). No later price beats $200, so 35% is the maximum drawdown, and it ran from the fifth quarter to the seventh.

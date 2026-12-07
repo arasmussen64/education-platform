@@ -1,6 +1,6 @@
 id: est-two-year-bond
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A made-up bond has a face value of $1000, pays a 5% coupon once a year, and has two years left: a coupon a year from now, then a coupon and the face value two years from now. The market now wants 6%. What is the bond's price today, in dollars? Within 0.5%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   The cash flows are $50 in a year and $1,050 in two years. Discounted at 6%: 50 / 1.06 + 1050 / 1.06 ** 2 ≈ 47.17 + 934.50 = $981.67. A coupon one point below the market's rate makes the bond about 1.8% cheaper than its face value.
 skills: [bond-value]
+variants:
+  - id: b
+    prompt: |
+      A made-up bond has a face value of $1000, pays a 4% coupon once a year, and has two years left: a coupon a year from now, then a coupon and the face value two years from now. The market now wants 7%. What is the bond's price today, in dollars? Within 0.5%.
+    given: { face: 1000, coupon: 4, market: 7 }
+    answer: 945.76
+    mistakes:
+      - id: one-year-discount
+        value: 1009.35
+        why: "That discounts everything by one year. The second coupon and the face value are two years away, so divide them by 1.07 ** 2."
+      - id: face-only
+        value: 873.44
+        why: "That's only the face value, discounted. The two $40 coupons are part of the price too."
+    explanation: |
+      The cash flows are $40 in a year and $1,040 in two years. Discounted at 7%: 40 / 1.07 + 1040 / 1.07 ** 2 ≈ 37.38 + 908.38 = $945.76. A coupon three points below the market's rate makes the bond about 5.4% cheaper than its face value.
+  - id: c
+    prompt: |
+      A made-up bond has a face value of $1000, pays a 6% coupon once a year, and has two years left: a coupon a year from now, then a coupon and the face value two years from now. The market now wants 8%. What is the bond's price today, in dollars? Within 0.5%.
+    given: { face: 1000, coupon: 6, market: 8 }
+    answer: 964.33
+    mistakes:
+      - id: one-year-discount
+        value: 1037.04
+        why: "That discounts everything by one year. The second coupon and the face value are two years away, so divide them by 1.08 ** 2."
+      - id: face-only
+        value: 857.34
+        why: "That's only the face value, discounted. The two $60 coupons are part of the price too."
+    explanation: |
+      The cash flows are $60 in a year and $1,060 in two years. Discounted at 8%: 60 / 1.08 + 1060 / 1.08 ** 2 ≈ 55.56 + 908.78 = $964.33. A coupon two points below the market's rate makes the bond about 3.6% cheaper than its face value.

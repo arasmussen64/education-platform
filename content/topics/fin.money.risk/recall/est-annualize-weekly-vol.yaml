@@ -1,6 +1,6 @@
 id: est-annualize-weekly-vol
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A currency's weekly returns have a volatility of 2%. With 52 weeks in a year, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   √52 ≈ 7.21, so 2% a week is 2 × 7.21 = 14.42% a year.
 skills: [volatility]
+variants:
+  - id: b
+    prompt: |
+      A technology share's weekly returns have a volatility of 3%. With 52 weeks in a year, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
+    given: { weekly: 3, weeks: 52 }
+    answer: 21.63
+    mistakes:
+      - id: times-weeks
+        value: 156
+        why: "That scales the volatility by the number of weeks. It's the variance that scales that way; volatility grows with the square root, √52 ≈ 7.21."
+      - id: divided
+        value: 0.42
+        why: "That divides by √52, which would turn a yearly figure into a weekly one. Going from weekly to yearly, multiply."
+    explanation: |
+      √52 ≈ 7.21, so 3% a week is 3 × 7.21 = 21.63% a year.
+  - id: c
+    prompt: |
+      A wheat future's weekly returns have a volatility of 4%. With 52 weeks in a year, what is its annual volatility, as a percentage? Within 0.1 of a percentage point.
+    given: { weekly: 4, weeks: 52 }
+    answer: 28.84
+    mistakes:
+      - id: times-weeks
+        value: 208
+        why: "That scales the volatility by the number of weeks. It's the variance that scales that way; volatility grows with the square root, √52 ≈ 7.21."
+      - id: divided
+        value: 0.55
+        why: "That divides by √52, which would turn a yearly figure into a weekly one. Going from weekly to yearly, multiply."
+    explanation: |
+      √52 ≈ 7.21, so 4% a week is 4 × 7.21 = 28.84% a year.

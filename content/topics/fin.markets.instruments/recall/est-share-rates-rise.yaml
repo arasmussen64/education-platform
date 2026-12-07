@@ -1,6 +1,6 @@
 id: est-share-rates-rise
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Investors expect a made-up share to bring $42 a year from now (a dividend and its sale price together). They wanted 5% a year for the risk; after interest rates rise they want 8%. Nothing about the company has changed. By how many dollars does the share's value today fall? Within 2%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   Before: $42 / 1.05 = $40.00. After: $42 / 1.08 ≈ $38.89. The value falls by about $1.11, almost 3%, though the company and its prospects are exactly the same. When interest rates rise, investors can earn more elsewhere, so they want more from shares too, and the same expected cash is worth less today.
 skills: [price-drivers]
+variants:
+  - id: b
+    prompt: |
+      Investors expect a made-up share to bring $54 a year from now (a dividend and its sale price together). They wanted 8% a year for the risk; after interest rates rise they want 10%. Nothing about the company has changed. By how many dollars does the share's value today fall? Within 2%.
+    given: { expected: 54, before: 8, after: 10 }
+    answer: 0.91
+    mistakes:
+      - id: three-percent-of-42
+        value: 1.08
+        why: "That takes 2% of the $54 off. Work out both present values, $54 / 1.08 and $54 / 1.1, and subtract."
+      - id: new-value
+        value: 49.09
+        why: "That's the new value. The question asks how much it fell from the old one, $50."
+    explanation: |
+      Before: $54 / 1.08 = $50.00. After: $54 / 1.1 ≈ $49.09. The value falls by about $0.91, almost 2%, though the company and its prospects are exactly the same. When interest rates rise, investors can earn more elsewhere, so they want more from shares too, and the same expected cash is worth less today.
+  - id: c
+    prompt: |
+      Investors expect a made-up share to bring $63 a year from now (a dividend and its sale price together). They wanted 5% a year for the risk; after interest rates rise they want 9%. Nothing about the company has changed. By how many dollars does the share's value today fall? Within 2%.
+    given: { expected: 63, before: 5, after: 9 }
+    answer: 2.2
+    mistakes:
+      - id: three-percent-of-42
+        value: 2.52
+        why: "That takes 4% of the $63 off. Work out both present values, $63 / 1.05 and $63 / 1.09, and subtract."
+      - id: new-value
+        value: 57.8
+        why: "That's the new value. The question asks how much it fell from the old one, $60."
+    explanation: |
+      Before: $63 / 1.05 = $60.00. After: $63 / 1.09 ≈ $57.80. The value falls by about $2.20, almost 4%, though the company and its prospects are exactly the same. When interest rates rise, investors can earn more elsewhere, so they want more from shares too, and the same expected cash is worth less today.

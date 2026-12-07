@@ -1,6 +1,6 @@
 id: est-car-total-interest
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A $20,000 car loan is repaid in 48 monthly payments of $469.70. How much interest is paid over the whole loan? Within 2%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   48 × $469.70 = $22,545.60 paid in all, so $2,545.60 of it is interest. A loan's total interest is always its payments added up minus what was borrowed.
 skills: [amortization, payment]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A $12,000 motorbike loan is repaid in 36 monthly payments of $381.60. How much interest is paid over the whole loan? Within 2%.
+    given: { principal: 12000, months: 36, monthly: 381.6 }
+    answer: 1737.6
+    mistakes:
+      - id: all-payments
+        value: 13737.6
+        why: "That's everything paid. The interest is what's paid beyond the $12,000 borrowed."
+      - id: one-payment
+        value: 48.27
+        why: "That's the interest in an average payment. Over the whole loan there are 36 of them."
+    explanation: |
+      36 × $381.60 = $13,737.60 paid in all, so $1,737.60 of it is interest. A loan's total interest is always its payments added up minus what was borrowed.
+  - id: c
+    prompt: |
+      A $16,000 boat loan is repaid in 60 monthly payments of $300.48. How much interest is paid over the whole loan? Within 2%.
+    given: { principal: 16000, months: 60, monthly: 300.48 }
+    answer: 2028.8
+    mistakes:
+      - id: all-payments
+        value: 18028.8
+        why: "That's everything paid. The interest is what's paid beyond the $16,000 borrowed."
+      - id: one-payment
+        value: 33.81
+        why: "That's the interest in an average payment. Over the whole loan there are 60 of them."
+    explanation: |
+      60 × $300.48 = $18,028.80 paid in all, so $2,028.80 of it is interest. A loan's total interest is always its payments added up minus what was borrowed.

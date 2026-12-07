@@ -1,6 +1,6 @@
 id: est-deferred-amount
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   $10000 goes into a tax-deferred account and grows 6% a year, untaxed, for 30 years. At the end, a made-up flat tax of 25% is taken from the gain (the final balance minus the $10000). What is left after the tax, in dollars? Within 1%.
 unit: "US dollars"
@@ -21,3 +21,32 @@ mistakes:
 explanation: |
   Untaxed, the money grows to $10,000 × 1.06 ** 30 ≈ $57,435. The gain is $47,435, and a quarter of it, about $11,859, goes in tax, leaving about $45,576. Taxed every year at the same rate, the money would have grown at 4.5% instead, to about $37,453: the deferred account ends about $8,100 ahead because the tax money stayed invested.
 skills: [tax-deferral]
+variants:
+  - id: b
+    prompt: |
+      $20000 goes into a tax-deferred account and grows 8% a year, untaxed, for 25 years. At the end, a made-up flat tax of 20% is taken from the gain (the final balance minus the $20000). What is left after the tax, in dollars? Within 1%.
+    given: { start: 20000, growth: 8, years: 25, tax: 20 }
+    answer: 113576
+    mistakes:
+      - id: taxed-everything
+        value: 109576
+        why: "That taxes the whole balance, including the $20,000 put in. In this outline only the gain is taxed."
+      - id: no-tax
+        value: 136970
+        why: "That's the balance before the tax at the end. A fifth of the $116,970 gain still goes in tax."
+    explanation: |
+      Untaxed, the money grows to $20,000 × 1.08 ** 25 ≈ $136,970. The gain is $116,970, and a fifth of it, about $23,394, goes in tax, leaving about $113,576. Taxed every year at the same rate, the money would have grown at 6.4% instead, to about $94,313: the deferred account ends about $19,300 ahead because the tax money stayed invested.
+  - id: c
+    prompt: |
+      $5000 goes into a tax-deferred account and grows 5% a year, untaxed, for 40 years. At the end, a made-up flat tax of 30% is taken from the gain (the final balance minus the $5000). What is left after the tax, in dollars? Within 1%.
+    given: { start: 5000, growth: 5, years: 40, tax: 30 }
+    answer: 26140
+    mistakes:
+      - id: taxed-everything
+        value: 24640
+        why: "That taxes the whole balance, including the $5,000 put in. In this outline only the gain is taxed."
+      - id: no-tax
+        value: 35200
+        why: "That's the balance before the tax at the end. Three tenths of the $30,200 gain still goes in tax."
+    explanation: |
+      Untaxed, the money grows to $5,000 × 1.05 ** 40 ≈ $35,200. The gain is $30,200, and three tenths of it, about $9,060, goes in tax, leaving about $26,140. Taxed every year at the same rate, the money would have grown at 3.5% instead, to about $19,796: the deferred account ends about $6,300 ahead because the tax money stayed invested.

@@ -1,6 +1,6 @@
 id: est-compare-bonus
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A job offers a signing bonus of $5,000 now, or $5,500 a year from now. Money can earn 8% a year. In today's money, how much more is the better choice worth? Within 2%.
 unit: dollars
@@ -21,3 +21,32 @@ explanation: |
   The later bonus is worth 5,500 / 1.08 = $5,092.59 today, which beats $5,000 by $92.59. Compared a year from now instead, $5,000 grows to $5,400 and the later bonus wins by $100: the same verdict, and $100 is $92.59 grown for a year.
 skills: [compare-offers]
 amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A publisher offers an author an advance of $8,000 now, or $8,600 a year from now. Money can earn 5% a year. In today's money, how much more is the better choice worth? Within 2%.
+    given: { now: 8000, later: 8600, rate: 5 }
+    answer: 190.48
+    mistakes:
+      - id: not-discounted
+        value: 600
+        why: "That compares amounts paid at different dates. Move the $8,600 back a year first: it's worth $8,190.48 today."
+      - id: compared-later
+        value: 200
+        why: "That's the gap a year from now ($8,600 against $8,400). The question asks in today's money: divide it by 1.05."
+    explanation: |
+      The later advance is worth 8,600 / 1.05 = $8,190.48 today, which beats $8,000 by $190.48. Compared a year from now instead, $8,000 grows to $8,400 and the later advance wins by $200: the same verdict, and $200 is $190.48 grown for a year.
+  - id: c
+    prompt: |
+      A buyer offers to pay for a used car with $3,000 now, or $3,300 a year from now. Money can earn 6% a year. In today's money, how much more is the better choice worth? Within 2%.
+    given: { now: 3000, later: 3300, rate: 6 }
+    answer: 113.21
+    mistakes:
+      - id: not-discounted
+        value: 300
+        why: "That compares amounts paid at different dates. Move the $3,300 back a year first: it's worth $3,113.21 today."
+      - id: compared-later
+        value: 120
+        why: "That's the gap a year from now ($3,300 against $3,180). The question asks in today's money: divide it by 1.06."
+    explanation: |
+      The later payment is worth 3,300 / 1.06 = $3,113.21 today, which beats $3,000 by $113.21. Compared a year from now instead, $3,000 grows to $3,180 and the later payment wins by $120: the same verdict, and $120 is $113.21 grown for a year.

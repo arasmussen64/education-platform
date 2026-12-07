@@ -2,6 +2,41 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 3: variants for the finance track's estimates
+
+**What changed.** 84 more estimate questions hold two variants each, the same sum with other numbers ([ADR-0024](decisions/0024-estimate-questions.md), amended 2026-12-06): 168 variants. Content only: no app code and no validator rule changed.
+
+- **Finance and Markets, 81 questions:** every estimate of the track that can have variants. The three review estimates of `fin.money.compounding` that the last entry left for next, then `fin.money.time-value` (8), `fin.money.rates` (6 of 10), `fin.money.annuities` (9), `fin.money.returns` (11), `fin.money.risk` (10), `fin.money.costs` (9), `fin.money.diversification` (9), `fin.markets.instruments` (6), `fin.markets.prices` (6) and `fin.markets.trading` (4). Every review-pool estimate of the track is among them.
+- **ML track, 3 questions:** its only estimates, one each in `ml.la.vectors`, `ml.la.least-squares` and `ml.la.pca`.
+- Each changed item's `rev` went from 1 to 2, as the first six did.
+
+**The count.** The repository holds 411 estimate questions. 90 now have variants (the six from 2026-12-06 and these 84), 22%. The finance track is at 87 of 91 and the ML track at 3 of 3. The other 317 are the cloud track's, none done yet; 34 of those quote real prices and can't have variants. Python Foundations has no estimates, and neither does the ML math module (`ml.math.*`).
+
+**Skipped, 4, all in `fin.money.rates`.** `est-deflate-2000`, `est-deflate-to-1995` and `est-payday-apr` carry `prices_as_of`: they quote real figures (CPI-U from the BLS, the CFPB's payday example), and the validator refuses variants there. `est-inflation-2021-2025` has no price fields but asks about two real CPI-U values, and its given names are the years; other numbers would be invented statistics.
+
+**How they were written.** A scratch script, outside the repository, holds one text template for each item (written from the item's own prompt, each `why` and the explanation) and two sets of givens. The numbers in a variant's words are worked out by Python as the text is built: the answer and each mistake's value by `tools/arithmetic.py` from the item's workings, as `tools/make_variant.py` does, and the numbers along the way ("1,200,000 / 1.21550625", "0.64 × 1.36 = 0.8704") beside them. Two checks came from that:
+
+- **The template over the base's own givens must give the base's text, word for word.** All 84 do. That proves the template says what the item says before it is used for other numbers.
+- **Each variant keeps what the question tests,** and the template refuses numbers that don't: a doubling is still a doubling (`est-pv-promise`: 12 years at 6%, 8 years at 9%); the 30-year mortgage's payment is the payment its loan really has; a "million-dollar" prize's payments still add to the advertised sum; the drawdown list's fifth price is still the running peak and its seventh the low, with the first dip and the lower peak where the mistakes need them; a kept PCA component still has length 1.
+
+**Cold review.** A second script, sharing nothing with the first, read the 84 files back from disk and worked every answer and mistake again with plain Python: each answer inside its own tolerance, each mistake outside it, no two mistakes alike, no answer the same as another set's, every given in its prompt, `rev` 2, LF line endings. Then every variant was read as a learner would. Between them the two changed about ten things, among them: answers written to the cent where the base's happened to end in a zero (`est-car-payment`, 469.7, had made its variants round to ten cents); an answer rounded to whole dollars that then fell outside its own 0.5% (`est-share-one-year`); text that rounded a rounded number (53.846 shown as 53.9); an explanation that said "about 31.7%" beside an answer of 31.75; and an `est-four-with-shared-part` variant whose "uncorrelated" figure fell on its own floor, which read as a contradiction.
+
+**One slip in a base item, fixed.** `est-walk-the-book` said the order takes "200 of the 500 offered at $50.30". The 500 are at $50.60; the order takes all 200 that are offered at $50.30. Its explanation now says so.
+
+**Checked.** The full validator, the harness and tool tests, ruff, and in `web/` the tests and the build.
+
+**Author notes:**
+
+- _Two variants every time, b and c,_ so every question has three sets and the same cycle.
+- _Stories change where there is one._ A signing bonus becomes an author's advance and a used-car sale; the plumber's van a baker's oven and a farmer's tractor. Where the item's given names fix the story (`ash_shares`, `vol_share`, `vol_bond`) the names stay, since the working shown afterwards uses them.
+- _An answer keeps the item's decimals,_ except that an exact answer is written exactly (56.25) and an answer the base wrote as 469.7 is written to the cent.
+- _Some variants are a little harder in the head than their base,_ where the tolerance left few numbers to choose from. `est-recover` must be exact, and a fall whose recovery is exact, under 50%, and not the base's 20% is 36% (back by 56.25%) or 37.5% (by 60%). A calculator is allowed.
+- _Two mistakes are plain numbers, not sums_ (`est-nine-uncorrelated`'s "30", `est-floor-many-holdings`'s "0"), so the first's variants keep the 30% volatility and change the number of holdings.
+- _Paired questions stay paired._ `est-car-total-interest` uses the payment `est-car-payment` asks for, in each set.
+- _`est-inflation-2021-2025` could take variants from the repository's other CPI-U values (1995, 2000, 2024)._ Left out: its names and explanation are about those two years, so it wants a rewrite, not a variant.
+
+**Next:** the cloud track's estimates, 283 without real prices, a module at a time (Module 2's licence and capacity sums first); then predict-the-output questions.
+
 ## 2026-12-06, item 10: one practice question at a time
 
 **The gap.** A topic's Practice part was one scrolling list with every item showing: 8 in `py.while-loops`, 7 to 18 in a cloud topic's part. The learner could read ahead, nothing held attention on the item in hand, and finishing one gave no sense of a step forward.

@@ -1,6 +1,6 @@
 id: est-mix-perfectly-correlated
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A mix holds 60% of its money in a share fund with a volatility of 25% a year and 40% in a property fund with 15%. The two have a correlation of 1: they always move together. What is the mix's volatility, in percent? Exactly.
 unit: "%"
@@ -20,3 +20,32 @@ mistakes:
 explanation: |
   At a correlation of 1 the formula collapses to a weighted average of the volatilities: 0.6 × 25% + 0.4 × 15% = 15% + 6% = 21%. Things that always move together give no diversification at all: the mix's risk sits in a straight line between its parts. Every correlation below 1 bends that line down.
 skills: [portfolio-volatility]
+variants:
+  - id: b
+    prompt: |
+      A mix holds 70% of its money in a share fund with a volatility of 20% a year and 30% in a property fund with 10%. The two have a correlation of 1: they always move together. What is the mix's volatility, in percent? Exactly.
+    given: { w_share: 70, vol_share: 20, w_property: 30, vol_property: 10 }
+    answer: 17
+    mistakes:
+      - id: uncorrelated
+        value: 14.32
+        why: "That leaves out the cross term, as if the correlation were 0. At a correlation of 1 the cross term is as big as it gets."
+      - id: plain-average
+        value: 15
+        why: "That's the average for a half-and-half mix. This one is 70/30, so weight each volatility by its share."
+    explanation: |
+      At a correlation of 1 the formula collapses to a weighted average of the volatilities: 0.7 × 20% + 0.3 × 10% = 14% + 3% = 17%. Things that always move together give no diversification at all: the mix's risk sits in a straight line between its parts. Every correlation below 1 bends that line down.
+  - id: c
+    prompt: |
+      A mix holds 80% of its money in a share fund with a volatility of 30% a year and 20% in a property fund with 15%. The two have a correlation of 1: they always move together. What is the mix's volatility, in percent? Exactly.
+    given: { w_share: 80, vol_share: 30, w_property: 20, vol_property: 15 }
+    answer: 27
+    mistakes:
+      - id: uncorrelated
+        value: 24.19
+        why: "That leaves out the cross term, as if the correlation were 0. At a correlation of 1 the cross term is as big as it gets."
+      - id: plain-average
+        value: 22.5
+        why: "That's the average for a half-and-half mix. This one is 80/20, so weight each volatility by its share."
+    explanation: |
+      At a correlation of 1 the formula collapses to a weighted average of the volatilities: 0.8 × 30% + 0.2 × 15% = 24% + 3% = 27%. Things that always move together give no diversification at all: the mix's risk sits in a straight line between its parts. Every correlation below 1 bends that line down.
