@@ -1,0 +1,61 @@
+id: est-median-out-of-order
+type: estimate
+rev: 1
+prompt: |
+  Four parcels arrive, weighing 8, 2, 9 and 4 kg, in that order. What is their median weight? Exactly.
+unit: "kg"
+answer: 6
+tolerance: { absolute: 0 }
+given: { first: 8, second: 2, third: 9, fourth: 4 }
+working: (fourth + first) / 2
+mistakes:
+  - id: middle-as-they-arrived
+    value: 5.5
+    working: (second + third) / 2
+    why: "That takes the two in the middle of the order they arrived in, 2 and 9. The median is the middle once the values are in order of size: 2, 4, 8, 9."
+  - id: the-mean
+    value: 5.75
+    working: (first + second + third + fourth) / 4
+    why: "That's the mean: the total over the count. The median is the middle value once they're in order of size."
+  - id: one-of-the-two
+    value: 4
+    working: fourth
+    why: "That's one of the two middle values. An even count has no single middle, so the median is the mean of the two: 4 and 8."
+explanation: |
+  Put the values in order of size first: 2, 4, 8, 9. Four is an even count, so there are two middle values, 4 and 8, and the median is their mean: (4 + 8) / 2 = 6. The mean of the four, 5.75, is a different number.
+skills: [center]
+variants:
+  - id: b
+    prompt: |
+      Four bus rides took 10, 3, 15 and 6 minutes, in that order. What is the median ride? Exactly.
+    given: { first: 10, second: 3, third: 15, fourth: 6 }
+    answer: 8
+    mistakes:
+      - id: middle-as-they-arrived
+        value: 9
+        why: "That takes the two in the middle of the order they happened in, 3 and 15. The median is the middle once the values are in order of size: 3, 6, 10, 15."
+      - id: the-mean
+        value: 8.5
+        why: "That's the mean: the total over the count. The median is the middle value once they're in order of size."
+      - id: one-of-the-two
+        value: 6
+        why: "That's one of the two middle values. An even count has no single middle, so the median is the mean of the two: 6 and 10."
+    explanation: |
+      Put the values in order of size first: 3, 6, 10, 15. Four is an even count, so there are two middle values, 6 and 10, and the median is their mean: (6 + 10) / 2 = 8. The mean of the four, 8.5, is a different number.
+  - id: c
+    prompt: |
+      Four quiz scores were handed in: 30, 12, 40 and 20, in that order. What is the median score? Exactly.
+    given: { first: 30, second: 12, third: 40, fourth: 20 }
+    answer: 25
+    mistakes:
+      - id: middle-as-they-arrived
+        value: 26
+        why: "That takes the two in the middle of the order they were handed in, 12 and 40. The median is the middle once the values are in order of size: 12, 20, 30, 40."
+      - id: the-mean
+        value: 25.5
+        why: "That's the mean: the total over the count. The median is the middle value once they're in order of size."
+      - id: one-of-the-two
+        value: 20
+        why: "That's one of the two middle values. An even count has no single middle, so the median is the mean of the two: 20 and 30."
+    explanation: |
+      Put the values in order of size first: 12, 20, 30, 40. Four is an even count, so there are two middle values, 20 and 30, and the median is their mean: (20 + 30) / 2 = 25. The mean of the four, 25.5, is a different number.

@@ -24,7 +24,7 @@ def test_exact_plane():
 
 
 def test_losses_start_at_zero_weights_and_never_rise():
-    """losses[0] is the loss at all-zero weights (the mean of z squared), there is one entry per step, and the curve never rises."""
+    """On the four exact points, 300 steps at rate 0.1: losses[0] is the loss at all-zero weights, there is one entry per step, and the curve never rises."""
     fit_by_descent = function("fit_by_descent")
     w, losses = fit_by_descent(A_EXACT, Z_EXACT, 0.1, 300)
     assert len(losses) == 300

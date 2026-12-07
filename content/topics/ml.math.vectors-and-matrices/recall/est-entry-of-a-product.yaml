@@ -1,0 +1,61 @@
+id: est-entry-of-a-product
+type: estimate
+rev: 1
+prompt: |
+  `A = [[2, 1], [0, 3]]` and `B = [[4, 5], [6, 7]]`, each a list of rows. What is the entry in row 0, column 1 of the product `A` times `B`? Rows and columns count from 0, as in `m[0][1]`. Exactly.
+unit: "(the entry)"
+answer: 17
+tolerance: { absolute: 0 }
+given: { a00: 2, a01: 1, a10: 0, a11: 3, b00: 4, b01: 5, b10: 6, b11: 7 }
+working: a00 * b01 + a01 * b11
+mistakes:
+  - id: row-with-row
+    value: 13
+    working: a00 * b00 + a01 * b01
+    why: "That pairs row 0 of `A` with row 0 of `B`. A product pairs a row of the first matrix with a **column** of the second: here column 1 of `B`, which is `[5, 7]`."
+  - id: entry-by-entry
+    value: 5
+    working: a01 * b01
+    why: "That multiplies the two entries that sit in row 0, column 1. An entry of a product is a whole dot product: row 0 of `A` with column 1 of `B`."
+  - id: the-wrong-column
+    value: 14
+    working: a00 * b00 + a01 * b10
+    why: "That uses column 0 of `B`, so it's the entry in row 0, column 0. Column 1 of `B` is `[5, 7]`."
+explanation: |
+  Entry `[i][j]` of a product is the dot product of row `i` of the first matrix and column `j` of the second. Row 0 of `A` is `[2, 1]` and column 1 of `B` is `[5, 7]` (the second entry of each of its rows), so the entry is 2 × 5 + 1 × 7 = 17.
+skills: [matmul]
+variants:
+  - id: b
+    prompt: |
+      `A = [[3, 2], [1, 4]]` and `B = [[1, 6], [5, 2]]`, each a list of rows. What is the entry in row 0, column 1 of the product `A` times `B`? Rows and columns count from 0, as in `m[0][1]`. Exactly.
+    given: { a00: 3, a01: 2, a10: 1, a11: 4, b00: 1, b01: 6, b10: 5, b11: 2 }
+    answer: 22
+    mistakes:
+      - id: row-with-row
+        value: 15
+        why: "That pairs row 0 of `A` with row 0 of `B`. A product pairs a row of the first matrix with a **column** of the second: here column 1 of `B`, which is `[6, 2]`."
+      - id: entry-by-entry
+        value: 12
+        why: "That multiplies the two entries that sit in row 0, column 1. An entry of a product is a whole dot product: row 0 of `A` with column 1 of `B`."
+      - id: the-wrong-column
+        value: 13
+        why: "That uses column 0 of `B`, so it's the entry in row 0, column 0. Column 1 of `B` is `[6, 2]`."
+    explanation: |
+      Entry `[i][j]` of a product is the dot product of row `i` of the first matrix and column `j` of the second. Row 0 of `A` is `[3, 2]` and column 1 of `B` is `[6, 2]` (the second entry of each of its rows), so the entry is 3 × 6 + 2 × 2 = 22.
+  - id: c
+    prompt: |
+      Two matrices, each a list of rows: `A = [[4, 3], [2, 1]]` and `B = [[2, 3], [1, 5]]`. In the product `A` times `B`, what is the entry in row 0, column 1? Rows and columns count from 0, as in `m[0][1]`. Exactly.
+    given: { a00: 4, a01: 3, a10: 2, a11: 1, b00: 2, b01: 3, b10: 1, b11: 5 }
+    answer: 27
+    mistakes:
+      - id: row-with-row
+        value: 17
+        why: "That pairs row 0 of `A` with row 0 of `B`. A product pairs a row of the first matrix with a **column** of the second: here column 1 of `B`, which is `[3, 5]`."
+      - id: entry-by-entry
+        value: 9
+        why: "That multiplies the two entries that sit in row 0, column 1. An entry of a product is a whole dot product: row 0 of `A` with column 1 of `B`."
+      - id: the-wrong-column
+        value: 11
+        why: "That uses column 0 of `B`, so it's the entry in row 0, column 0. Column 1 of `B` is `[3, 5]`."
+    explanation: |
+      Entry `[i][j]` of a product is the dot product of row `i` of the first matrix and column `j` of the second. Row 0 of `A` is `[4, 3]` and column 1 of `B` is `[3, 5]` (the second entry of each of its rows), so the entry is 4 × 3 + 3 × 5 = 27.

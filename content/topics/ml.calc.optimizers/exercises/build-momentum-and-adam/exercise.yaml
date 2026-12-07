@@ -1,12 +1,12 @@
 id: build-momentum-and-adam
 stage: build
-rev: 1
+rev: 2
 title: "Momentum and Adam"
 prompt: |
   Starting from a blank editor, write two optimizers that take a gradient function and return the **path**, a list of the point after each step:
 
-  - `momentum(grad, p, rate, beta, steps)`: `v = beta * v + grad(p)`, then `p = p - rate * v`, starting from `v` all zeros. With `beta = 0` it is plain descent.
-  - `adam(grad, p, rate, steps, beta1=0.9, beta2=0.999, eps=1e-8)`: the running averages `m` and `s` of the gradient and its square, both corrected for starting at zero, and the step `rate * m_hat / (np.sqrt(s_hat) + eps)`, with `t` counting from 1.
+  - `momentum(grad, p, rate, beta, steps)`: descent with momentum as this topic defines it, with the velocity starting at all zeros. With `beta = 0` it is plain descent. To check yours: on `x²` (gradient `2x`) from `np.array([1.0])` at rate 0.25 with `beta = 0.5`, the path's first two points are `[0.5]` and `[0.]`.
+  - `adam(grad, p, rate, steps, beta1=0.9, beta2=0.999, eps=1e-8)`: Adam as this topic builds it, with both running averages corrected for starting at zero, the step count `t` starting from 1, and `eps` added to the square root (not inside it).
 
   Then, on the valley `x² + 100y²` (gradient `[2x, 200y]`) from `[10, 1]`, print the loss after 100 steps of plain descent (`momentum` with `beta = 0`) at rate 0.005, of momentum at rate 0.005 with `beta = 0.9`, and of Adam at rate 0.3, each rounded to 4 places, and Adam's first point rounded to 3:
 

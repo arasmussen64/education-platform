@@ -1,12 +1,12 @@
 id: build-forward-and-backward
 stage: build
-rev: 1
+rev: 2
 title: "A forward pass and a backward pass"
 prompt: |
   Starting from a blank editor, write the pattern a network's training runs on, for a chain of one-input functions:
 
   - `forward(functions, x)`: applies the functions in order, each to the previous result, and returns the list of **all** the values, starting with `x` itself (so it has one more entry than `functions`).
-  - `backward(derivatives, values)`: given the links' derivative functions (in the same order as the links) and the values from `forward`, returns the derivative of the whole chain with respect to `x`: the product of each link's derivative **evaluated at the value that link received**, multiplied from the output end inward.
+  - `backward(derivatives, values)`: given the links' derivative functions (in the same order as the links) and the values from `forward`, returns the derivative of the whole chain with respect to `x`, by the chain rule.
   - `chain_derivative(functions, derivatives, x)`: the two together.
   - `numeric(functions, x, h=1e-6)`: the central difference of the whole chain, for checking.
 
@@ -16,5 +16,5 @@ prompt: |
   1.964028 True
   ```
 
-  The checks run other chains, including ones where evaluating a link at the wrong value gives a wrong answer.
+  The checks run other chains, of one link and of two.
 skills: [many, check, two]

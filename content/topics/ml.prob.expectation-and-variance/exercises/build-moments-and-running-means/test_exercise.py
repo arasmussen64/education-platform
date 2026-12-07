@@ -25,7 +25,7 @@ def test_moments_of_known_tables():
 
 
 def test_sum_of_independent():
-    """Means add and variances add, not standard deviations: three variables with variance 4 give variance 12."""
+    """Three independent variables with means 1, 2 and 3 and a variance of 4 each: their sum has mean 6 and variance 12."""
     sum_of_independent = function("sum_of_independent")
     assert sum_of_independent([1.0, 2.0, 3.0], [4.0, 4.0, 4.0]) == (6.0, 12.0)
 

@@ -1,0 +1,51 @@
+id: est-likelihood-of-three-flips
+type: estimate
+rev: 1
+prompt: |
+  A coin lands heads with probability 0.2. It is flipped three times and comes up heads, heads, tails, in that order. What is the likelihood of those three flips? Exactly.
+unit: "(a probability)"
+answer: 0.032
+tolerance: { absolute: 0 }
+given: { p: 0.2 }
+working: p ** 2 * (1 - p)
+mistakes:
+  - id: added
+    value: 1.2
+    working: p * 2 + (1 - p)
+    why: "That adds the three probabilities. Independent flips multiply, and a likelihood can't come out above 1."
+  - id: three-heads
+    value: 0.008
+    working: p ** 3
+    why: "That's the likelihood of three heads. The third flip was tails, which has probability 1 − 0.2 = 0.8."
+explanation: |
+  The flips are independent, so their probabilities multiply: a factor of `p` for each head and `1 - p` for each tail. That's 0.2 × 0.2 × 0.8 = 0.032, which is `p ** 2 * (1 - p) ** 1`. Taking the log turns the product into a sum, `2 * log(p) + 1 * log(1 - p)`: the log-likelihood.
+skills: [likelihood]
+variants:
+  - id: b
+    prompt: |
+      A spinner lands on red with probability 0.4, and otherwise on blue. Three spins give red, blue, red, in that order. What is the likelihood of those three spins? Exactly.
+    given: { p: 0.4 }
+    answer: 0.096
+    mistakes:
+      - id: added
+        value: 1.4
+        why: "That adds the three probabilities. Independent spins multiply, and a likelihood can't come out above 1."
+      - id: three-heads
+        value: 0.064
+        why: "That's the likelihood of three reds. One spin was blue, which has probability 1 − 0.4 = 0.6."
+    explanation: |
+      The spins are independent, so their probabilities multiply: a factor of `p` for each red and `1 - p` for each blue. That's 0.4 × 0.6 × 0.4 = 0.096, which is `p ** 2 * (1 - p) ** 1`. Taking the log turns the product into a sum, `2 * log(p) + 1 * log(1 - p)`: the log-likelihood.
+  - id: c
+    prompt: |
+      A free-throw shooter scores with probability 0.9. Three throws go miss, score, score, in that order. What is the likelihood of those three throws? Exactly.
+    given: { p: 0.9 }
+    answer: 0.081
+    mistakes:
+      - id: added
+        value: 1.9
+        why: "That adds the three probabilities. Independent throws multiply, and a likelihood can't come out above 1."
+      - id: three-heads
+        value: 0.729
+        why: "That's the likelihood of three scores. One throw was a miss, which has probability 1 − 0.9 = 0.1."
+    explanation: |
+      The throws are independent, so their probabilities multiply: a factor of `p` for each score and `1 - p` for each miss. That's 0.1 × 0.9 × 0.9 = 0.081, which is `p ** 2 * (1 - p) ** 1`. Taking the log turns the product into a sum, `2 * log(p) + 1 * log(1 - p)`: the log-likelihood.

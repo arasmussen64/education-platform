@@ -1,13 +1,13 @@
 id: build-fit-a-plane-by-descent
 stage: build
-rev: 1
+rev: 2
 title: "Fit a plane by descent"
 prompt: |
   Starting from a blank editor, write the training loop for a linear model:
 
   - `mse(A, w, z)`: the mean squared error of the weights `w` on the design matrix `A` and targets `z`, as a float.
-  - `gradient(A, w, z)`: its gradient, `2 / n * A.T @ (A @ w - z)`.
-  - `fit_by_descent(A, z, rate, steps)`: starts from `w` all zeros, takes `steps` steps of `w = w - rate * gradient`, and returns `w` and a list `losses` with the loss **before** each step (so `losses[0]` is the loss at all zeros, and there are `steps` entries).
+  - `gradient(A, w, z)`: its gradient with respect to `w`, by rule, as an array the shape of `w`.
+  - `fit_by_descent(A, z, rate, steps)`: starts from `w` all zeros, takes `steps` steps of gradient descent at learning rate `rate`, and returns `w` and a list `losses` with the loss **before** each step (so `losses[0]` is the loss at all zeros, and there are `steps` entries).
 
   Then build `A` and `z` from Module 3's six points, fit with rate 0.1 for 2000 steps, and print the plane rounded to 3 places, whether it agrees with `np.linalg.lstsq` (`np.allclose` with `atol=1e-4`), and the losses at steps 0, 10 and the last, rounded to 4:
 

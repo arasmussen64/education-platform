@@ -12,7 +12,7 @@ def test_the_output():
 
 
 def test_coins():
-    """The fitted bias is the fraction of heads, to the grid's resolution, for 1 in 4 and 99 in 100."""
+    """mle_coin(1, 4) is within 0.001 of 0.25, and mle_coin(99, 100) within 0.001 of 0.99."""
     mle_coin = function("mle_coin")
     assert abs(mle_coin(1, 4) - 0.25) < 0.001
     assert abs(mle_coin(99, 100) - 0.99) < 0.001

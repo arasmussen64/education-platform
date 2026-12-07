@@ -1,14 +1,14 @@
 id: build-a-tiny-network
 stage: build
-rev: 1
+rev: 2
 title: "A tiny network, from scratch"
 prompt: |
-  Starting from a blank editor, write a one-hidden-layer network with its training loop. The parameters live in a dict `params` with keys `"W1"` (2 by 4), `"b1"` (4), `"W2"` (4) and `"b2"` (a 0-d array, `np.array(0.0)`):
+  Starting from a blank editor, write a one-hidden-layer network with its training loop: two inputs, four hidden ReLU units and one sigmoid output. The parameters live in a dict `params` with keys `"W1"` (2 by 4), `"b1"` (4), `"W2"` (4) and `"b2"` (a 0-d array, `np.array(0.0)`):
 
-  - `forward(X, params)` returns `(z1, h, p)`: `z1 = X @ W1 + b1`, `h = np.maximum(z1, 0.0)`, `p = sigmoid(h @ W2 + b2)`. Write `sigmoid` yourself.
+  - `forward(X, params)` returns `(z1, h, p)`: the hidden units' scores, their values after ReLU, and the output probability, for every row of `X` at once (so `z1` and `h` have a row per example, and `p` an entry per example). Write `sigmoid` yourself.
   - `loss(p, y)`: the mean cross-entropy, as a float.
-  - `backward(X, y, params, z1, h, p)` returns a dict of gradients with the same keys as `params`, by the chain rule from `dz2 = (p - y) / n` inward.
-  - `train(X, y, params, rate, steps)` runs `steps` steps of descent, updating every entry of `params` in place (`params[key] = params[key] - rate * grads[key]`), and returns the list of losses, one per step, measured before the step.
+  - `backward(X, y, params, z1, h, p)` returns a dict with the same keys as `params`: the gradient of that mean loss with respect to each parameter, in the parameter's own shape.
+  - `train(X, y, params, rate, steps)` runs `steps` steps of gradient descent at learning rate `rate`, leaving the trained values in the `params` dict it was given, and returns the list of losses, one per step, measured before the step.
   - `numeric_grad(f, W, h=1e-6)`: the central difference for every entry of `W`, as in the practice exercise.
 
   Then, on XOR with the starting weights below, print a `check` line per parameter (`np.allclose` of your gradient against `numeric_grad` of the loss, `atol=1e-6`), train for 1000 steps at rate 0.5, and print the losses at steps 0, 100, 500 and the last, the final predictions rounded to 2 places, and the accuracy:

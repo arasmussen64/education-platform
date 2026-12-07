@@ -1,0 +1,51 @@
+id: est-variance-of-a-total
+type: estimate
+rev: 1
+prompt: |
+  A commute is a bus ride and then a train ride, and their delays are independent. The bus's delay has a standard deviation of 3 minutes, and the train's 4 minutes. What is the variance of the total delay? Exactly.
+unit: "(minutes squared)"
+answer: 25
+tolerance: { absolute: 0 }
+given: { first: 3, second: 4 }
+working: first ** 2 + second ** 2
+mistakes:
+  - id: added-the-standard-deviations
+    value: 7
+    working: first + second
+    why: "That adds the standard deviations. For independent variables it's the variances that add, so square each standard deviation first."
+  - id: added-then-squared
+    value: 49
+    working: (first + second) ** 2
+    why: "That adds the standard deviations and then squares the total. Square each one first and then add: 9 + 16."
+explanation: |
+  For independent variables the variances add, and a variance is a standard deviation squared: 3² + 4² = 9 + 16 = 25. The total's standard deviation is the square root of that, 5 minutes, which is less than 3 + 4: the two delays partly cancel, because both are rarely bad on the same day.
+skills: [variance]
+variants:
+  - id: b
+    prompt: |
+      A relay time is the first runner's time plus the second's, and the two are independent. The first runner's time has a standard deviation of 5 seconds, and the second's 12 seconds. What is the variance of the total time? Exactly.
+    given: { first: 5, second: 12 }
+    answer: 169
+    mistakes:
+      - id: added-the-standard-deviations
+        value: 17
+        why: "That adds the standard deviations. For independent variables it's the variances that add, so square each standard deviation first."
+      - id: added-then-squared
+        value: 289
+        why: "That adds the standard deviations and then squares the total. Square each one first and then add: 25 + 144."
+    explanation: |
+      For independent variables the variances add, and a variance is a standard deviation squared: 5² + 12² = 25 + 144 = 169. The total's standard deviation is the square root of that, 13 seconds, which is less than 5 + 12: the two runners rarely both have a bad day.
+  - id: c
+    prompt: |
+      A box is filled by two machines, one after the other, and the weights they add are independent. The first machine's weight has a standard deviation of 6 grams, and the second's 8 grams. What is the variance of the box's total weight? Exactly.
+    given: { first: 6, second: 8 }
+    answer: 100
+    mistakes:
+      - id: added-the-standard-deviations
+        value: 14
+        why: "That adds the standard deviations. For independent variables it's the variances that add, so square each standard deviation first."
+      - id: added-then-squared
+        value: 196
+        why: "That adds the standard deviations and then squares the total. Square each one first and then add: 36 + 64."
+    explanation: |
+      For independent variables the variances add, and a variance is a standard deviation squared: 6² + 8² = 36 + 64 = 100. The total's standard deviation is the square root of that, 10 grams, which is less than 6 + 8: the two machines rarely both overfill the same box.
