@@ -330,6 +330,16 @@ export type Runtime = 'python' | 'lab'
 /** One check of a lab, as the learner sees it; the command stays in content/. */
 export type LabCheck = { id: string; description: string }
 
+/** A known mistake in an exercise: how its Check fails, and what to say. */
+export type WrongFeedback = {
+  /** The wrong solution's name: "simple-interest". */
+  id: string
+  /** The code of a Check that fails this way (python/fingerprint.ts). */
+  fingerprint: string
+  /** Said to the learner: what went wrong, without the fix. */
+  why: string
+}
+
 export type Exercise = {
   id: string
   stage: Stage
@@ -347,6 +357,11 @@ export type Exercise = {
    * Empty for other exercises.
    */
   test_skills: Record<string, string[]>
+  /**
+   * What to say when a Check fails the way a known-wrong solution does
+   * (wrong/feedback.yaml). Empty for most exercises, and for proofs.
+   */
+  feedback: WrongFeedback[]
   /** A lab's checks, in order. Empty for a Python exercise. */
   checks: LabCheck[]
   /** Empty for exercises that start from a blank file, and for labs. */

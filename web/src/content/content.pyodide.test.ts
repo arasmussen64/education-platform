@@ -27,6 +27,7 @@ import { loadPyodide, type PyodideAPI } from 'pyodide'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 import { DEFAULT_TIME_LIMIT_MS } from '../python/constants.ts'
+import { fingerprintOf } from '../python/fingerprint.ts'
 import { installHarness, runChecks, runProgram } from '../python/session.ts'
 
 const TOPICS = fileURLToPath(
@@ -174,4 +175,39 @@ describe(`every ready exercise's solution under Pyodide (${cases.length})`, () =
       expectInTime({ name, button: 'Run', ms: run.ms, limitMs })
     }, 60_000)
   }
+})
+
+// A known mistake's fingerprint (wrong/feedback.yaml) is worked out by
+// CPython, in tools/wrong_feedback.py, and looked for by the app, which
+// runs Pyodide. If the two worded one failure differently the app would
+// never recognise the mistake, and nothing would say so. So each wrong
+// solution with feedback is run here too, and must give the code written
+// in its file. (These ones are safe to run: a wrong solution that never
+// ends has no fingerprint to write, so it can't have feedback.)
+const feedbackCases = cases.flatMap(({ topic, exercise, folder }) => {
+  const file = join(folder, 'wrong', 'feedback.yaml')
+  if (!existsSync(file)) return []
+  const entries = parseYaml(readFileSync(file, 'utf8')) as Record<
+    string,
+    { fingerprint: string }
+  >
+  return Object.entries(entries).map(([wrong, entry]) => ({
+    name: `${topic}/${exercise}/wrong/${wrong}`,
+    folder,
+    wrong,
+    fingerprint: entry.fingerprint,
+  }))
+})
+
+describe(`every known mistake with feedback, under Pyodide (${feedbackCases.length})`, () => {
+  it.each(feedbackCases)(
+    '$name fails the way its fingerprint says',
+    ({ folder, wrong, fingerprint }) => {
+      const tests = readFileSync(join(folder, 'test_exercise.py'), 'utf8')
+      const code = readFileSync(join(folder, 'wrong', `${wrong}.py`), 'utf8')
+      const report = runChecks(pyodide, code, tests)
+      expect(fingerprintOf(report)).toBe(fingerprint)
+    },
+    60_000,
+  )
 })

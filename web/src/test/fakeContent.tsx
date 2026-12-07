@@ -98,6 +98,7 @@ export function fakeExercise(
     prompt: 'Print `Hello!`',
     runtime: 'python',
     time_limit_ms: 5000,
+    feedback: [],
     hints: [],
     steps: [],
     skills: ['print-text'],

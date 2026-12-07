@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadDraft, saveDraft } from '../drafts/drafts.ts'
+import { fingerprintOf } from '../python/fingerprint.ts'
 import {
   allPassed,
   fakeRunner,
@@ -198,6 +199,67 @@ describe('CodeRunner', () => {
       expect.objectContaining({ kind: 'done' }),
       '',
     )
+  })
+
+  describe('a known mistake (wrong/feedback.yaml)', () => {
+    const failed = oneFailed('Prints the table', 'Expected 5 rows')
+    const slips = (outcome: typeof failed) => [
+      {
+        id: 'a-row-short',
+        // What this result's code is, as the tool writes it into the file.
+        fingerprint:
+          outcome.kind === 'done' ? fingerprintOf(outcome.report) : '',
+        why: 'The table stops a year early.',
+      },
+    ]
+    const check = () =>
+      userEvent.click(screen.getByRole('button', { name: 'Check' }))
+
+    it('says what the mistake is when a Check fails exactly that way', async () => {
+      render(
+        <CodeRunner
+          initialCode=""
+          tests="t"
+          runner={fakeRunner({ check: failed })}
+          knownSlips={slips(failed)}
+        />,
+      )
+      await check()
+      expect(await screen.findByText('A common slip')).toBeInTheDocument()
+      expect(
+        screen.getByText('The table stops a year early.'),
+      ).toBeInTheDocument()
+    })
+
+    it('says nothing when the Check fails another way', async () => {
+      const other = oneFailed('Prints the table', 'Expected 4 rows')
+      render(
+        <CodeRunner
+          initialCode=""
+          tests="t"
+          runner={fakeRunner({ check: other })}
+          knownSlips={slips(failed)}
+        />,
+      )
+      await check()
+      await screen.findByText("The check didn't pass yet.")
+      expect(screen.queryByText('A common slip')).not.toBeInTheDocument()
+    })
+
+    it('never says it under hidden tests, where naming the mistake is help', async () => {
+      render(
+        <CodeRunner
+          initialCode=""
+          tests="t"
+          hiddenTests
+          runner={fakeRunner({ check: failed })}
+          knownSlips={slips(failed)}
+        />,
+      )
+      await check()
+      await screen.findByText("The check didn't pass yet.")
+      expect(screen.queryByText('A common slip')).not.toBeInTheDocument()
+    })
   })
 
   it('hides failure details for hidden tests, but still shows errors in your code', async () => {

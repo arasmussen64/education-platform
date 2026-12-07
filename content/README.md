@@ -142,6 +142,24 @@ In our own words: what happened, what the operators saw, why it happened in this
 
 Leave a blank line before and after each block, and inside a block that wraps text, as above, so the Markdown inside is read as Markdown. Write attribute values in double quotes; when the text holds a double quote, use single quotes around it instead (`question='Why does "free" lie?'`). Inside quotes, Markdown such as `` `code` `` works in a puzzle's question; an attribute can't hold a line break.
 
+### Feedback from a known-wrong solution
+
+A practice exercise (`fill_in`, `write`) can tell a learner what went wrong when their code fails the way one of its known-wrong solutions does. Add `wrong/feedback.yaml` beside the wrong solutions:
+
+```yaml
+simple-interest:
+  why: "Every year adds the same amount, which is simple interest: the rate on the starting savings only. Compound interest works each year's interest out on the balance so far."
+  fingerprint: ""
+```
+
+- The key is the wrong solution's file name without `.py`. Not every wrong solution needs an entry.
+- `why` says what went wrong, to the learner, in at most 60 words, and stops short of the fix: it's a hint, not the answer.
+- Then run `python -m uv run python tools/wrong_feedback.py <topic id>`, which runs each wrong solution and writes its `fingerprint`. Run it again after changing the exercise's tests; the validator says when a fingerprint is stale.
+- Two wrong solutions that fail in exactly the same way can't both have an entry, since the page couldn't tell them apart.
+- Proofs (`build`, and anything under hidden tests) can't have feedback: naming the mistake there would be help.
+
+The page shows the `why` only when a learner's Check gives the same result, test for test, as the wrong solution's.
+
 ### Variants: an estimate with other numbers
 
 A typed number can be remembered, so an estimate may hold `variants` ([ADR-0024](../docs/decisions/0024-estimate-questions.md), amended 2026-12-06): the same question with other numbers, which the app asks in turn, a day each.
