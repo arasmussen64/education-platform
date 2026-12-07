@@ -26,6 +26,14 @@ The Module 4 design left some images on your Docker that nothing uses now: `lab-
 - **Step:** say "remove them" and Claude does, by name, or leave them: they only take disk space (a few gigabytes).
 - **Holds up:** nothing.
 
+### Add the real-browser test to CI
+
+Item 14 of the top-tier plan added `npm run test:browser`: it opens the built app in Chrome and runs Python for real. It passes on this machine. For it to run on every pull request, the CI workflow file needs two lines, and Claude's GitHub access can't merge a change to a workflow file.
+
+- **Step:** merge the pull request named "ci: run the real-browser test" yourself (the green button on GitHub), or say "leave it" and the test stays a command run by hand.
+- **Recommendation:** merge it. It adds about a minute to the Web app job and downloads nothing: GitHub's machines already have Chrome.
+- **Holds up:** nothing. The size budget already runs in CI, inside the build.
+
 ### Push the `client_errors` migration to the live database
 
 Item 7 of the top-tier plan added error reporting: when the app crashes for you, your browser saves a short report to a new table, `client_errors`. The table exists locally and in CI, but not in the live database, because only you put migrations there.

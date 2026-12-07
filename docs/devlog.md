@@ -2,6 +2,24 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-07, item 14: a test in a real browser, and a size budget
+
+**The gap.** The 2,700 web tests run in jsdom, a pretend browser, with a stand-in for the Python worker. The editor, the worker and Python were never run together by any test, so a break between them (a wrong file address after item 9, a blocked script after item 8) would have reached the live site unseen. And nothing watched the size of the first download, which had grown to 680 kB compressed without anyone deciding it should.
+
+**What changed.**
+
+- **`npm run test:browser`** (`web/scripts/browser-test.mjs`). Serves the built app on a port of its own, opens it in the machine's Chrome with `playwright-core` (the library that drives a browser; the "core" package downloads no browser of its own), and stops the server when it's done. Signed out throughout, so it never talks to a database. Eight steps: the playground opens; Run starts Python, the program asks for a name, the test types one and reads the greeting; Check fails the unfinished swap; the test types a fix into the editor and Check passes; a topic opens with its outline; the map shows; with the network switched off the topic opens again (item 13's worker); and no page threw an error along the way. About 15 seconds.
+- **The size budget** (`web/scripts/size-budget.mjs`, run at the end of `npm run build`). Adds up, compressed, what `index.html` asks for straight away, prints the list, and fails over 360 kB. Today it's 309 kB. It also fails if the built site passes 2,000 files (751 today; it was about 6,000 before item 6).
+
+**Not in CI yet, in part.** The budget is, because CI already runs `npm run build`. The browser test needs a step in `.github/workflows/ci.yml`, and Claude's GitHub access can't merge a workflow change. A second pull request holds just that step, for the owner to merge ([owner queue](owner-queue.md)).
+
+**Author notes:**
+
+- _The budget also runs on Cloudflare's build,_ because that runs `npm run build` too. A change over budget can't merge (CI fails first), so the live deploy shouldn't meet it.
+- _360 kB is today's size and about a sixth more._ Room for a few features, not for another unnoticed doubling.
+- _The test uses the installed Chrome, not a downloaded one._ No download on the owner's machine or in CI. The cost: it tests whatever Chrome is installed, and it doesn't test Firefox or Safari.
+- _Signed out only._ A signed-in run needs the local database; that would be the next step.
+
 ## 2026-12-07, item 13: installable, and opens offline
 
 **The gap.** The app couldn't be added to a phone's home screen as an app, and with no network it showed the browser's "no internet" page, even for a lesson read the day before and a Python that was already on the device.
