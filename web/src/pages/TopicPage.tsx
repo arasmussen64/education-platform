@@ -340,9 +340,9 @@ export function TopicView({
       <div
         className={`space-y-10 ${showOutline ? 'lg:col-start-1 lg:row-start-2' : 'lg:col-span-2'}`}
       >
-        {justProven && progress.status === 'ready' && (
+        {justProven && content && progress.status === 'ready' && (
           <ProofMoment
-            topic={topic}
+            topic={content.topic}
             progress={progress.progress}
             attempts={progress.attempts}
             now={now}
@@ -363,7 +363,7 @@ export function TopicView({
           <>
             <SignInToSave />
             <TopicGoals
-              objectives={topic.objectives}
+              objectives={content.topic.objectives}
               learnedOn={learnedAt ? shortDate(learnedAt) : null}
               // Unfolded where the lesson starts, and when the topic has just
               // been proven, so the ticks are seen; folded otherwise.

@@ -40,6 +40,108 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **Next.** Item 18 or 19, or the items in between that are still open (6, 7, 13 to 16).
 
+## 2026-12-07, item 13: installable, and opens offline
+
+**The gap.** The app couldn't be added to a phone's home screen as an app, and with no network it showed the browser's "no internet" page, even for a lesson read the day before and a Python that was already on the device.
+
+**What changed.**
+
+- **Installable.** A web manifest, the file that tells a phone or browser the app's name, colours and icons, is written by a small plugin in `vite.config.ts` (so the name comes from `APP_NAME`, ADR-0006) and linked from the page with a theme colour and an Apple touch icon. Four icons in `web/public/icons/`, drawn from the logo in `favicon.svg`: 192 and 512 pixels, a "maskable" one whose colour fills the square so a phone can crop it to its own shape, and one for iOS.
+- **Offline.** `web/public/sw.js` is a service worker: a script the browser keeps and runs beside the app, which sees each request the app makes to its own site and may answer from a store of its own. It keeps three things. The page (the same `index.html` for every address): the newest from the network, the kept one when there's no network. The files under `/assets/`, `/pyodide/` and `/icons/`: their names change when their contents do, so a kept copy is used without asking. Nothing else: requests to Supabase, anything that isn't a GET, and files whose name doesn't change pass straight through.
+- **Telling the worker what's running** (`web/src/offline/register.ts`). On a first visit the page has loaded its files before the worker exists. Once the worker is in charge the page sends it the list of files it loaded, so they're kept too, and the page itself is fetched and kept. When the app is a newer version than the device last ran, files of the old one are dropped, and so is any Python but the current one.
+- **Headers.** `/sw.js` is served with `Cache-Control: no-cache`, so the browser always asks for the newest worker. The content security policy needed no change: the manifest and the worker come from the site itself.
+- **Not on the dev server.** There files change under the same address, which the worker assumes never happens; it registers only in the built app.
+
+**Checked in a browser.** The built site served from my own short-lived server (it stops itself after 35 seconds), in Chrome, signed out. Opened `/topic/py.variables` once; waited for the server to stop; opened it again: the page, its outline, its lesson and its figure showed with no server. `/map`, never visited, opened too. The first try showed the error page instead: the lesson's figure had been fetched in the moment between the page loading and the worker taking charge, so it was in neither list. The page now waits until the worker is in charge before reporting, and reports once more five seconds later.
+
+**Tests.** `sw.test.ts` (10) runs the real `public/sw.js` against a pretend browser with a store and a network that can be switched off: the newest page online and the kept one offline at any address; failing as the network does when nothing is kept; an app file kept once and never asked for again; no error kept under a file's name; standing aside for other sites, for saving and for files that may change; keeping what loaded before it was in charge, the page included; dropping an older version's files and an older Python and only those; clearing an earlier worker's stores. `register.test.ts` (2): only this site's app files are reported, once each, and whether the version is new.
+
+**Author notes:**
+
+- _Offline shows content, not progress._ A signed-in learner's history comes from the server, so offline the pages say it couldn't be loaded. Keeping the history on the device would fix that; it wasn't in the item and it's a bigger decision (a copy of the learner's log in the browser's storage).
+- _Only what was opened is kept._ Keeping every topic ahead of time would be a download of tens of megabytes nobody asked for. A "keep this module for offline" button would be the next step.
+- _Written by hand, with no library._ The usual library (Workbox) would add a dependency and a build step to do what these 120 lines do, and the owner couldn't read it.
+- _Not seen on a phone,_ nor the install prompt itself, nor in Firefox or Safari. On the live site the worker will be checked after the deploy.
+- _The "theme colour" is the night theme's page colour in both themes._ The manifest takes one colour; the icons are drawn on it.
+
+## 2026-12-07, item 7: error reporting, and "Are you remembering?"
+
+**The gap.** Two things the review found under one heading. If the app crashed for a learner, nobody found out: the error went to that browser's console and nowhere else. And nothing compared what the review scheduler predicted with what was actually remembered, so there was no way to see whether spaced review was working.
+
+**Part A, error reporting.**
+
+- **What is caught.** Four places, each with a name (`source`): an uncaught error and a promise that failed with nothing handling it (`errors/ErrorReporting.tsx`, which listens on the window and sits inside `<AuthProvider>` in `main.tsx`), the "Something went wrong" page (`pages/ErrorPage.tsx`), and Python failing to start (`getPythonRunner()` in `python/runner.ts`, through a new optional callback on the runner).
+- **What a report holds** (`errors/errorReport.ts`): the message (500 characters at most), the first twelve lines of the stack (the list of functions that were running; 4,000 characters at most), the page's path, the app's build, the browser's name and the user id. Every web address in the message and the stack is cut at its `?` or `#`. When something that isn't an error or a string is thrown, only its type is sent ("A object was thrown"), because its contents could be anything.
+- **Kept quiet.** Nothing for a signed-out visitor. Each error once a visit and ten a visit at most. An error caught before sign-in has settled waits, and is thrown away if the visitor turns out to be signed out. A report that can't be saved is dropped, one `console.debug` line is written, and nothing more is tried on that visit.
+- **Where they go.** A new table, `client_errors` (migration `20261207161344_client_errors.sql`). A learner may insert rows of their own and nothing else: no reading, not even their own. `id` and `created_at` are set by the database. No new service, nothing to pay (ADR-0005).
+- **Reading them.** `supabase/README.md` has three pieces of SQL for the dashboard: the last two weeks grouped by message, the 50 newest whole, and the delete for rows past 90 days.
+- **The live database doesn't have the table yet.** That step is the owner's ([owner queue](owner-queue.md)). Until then the first report of a visit fails, quietly, and reporting stays off for that visit: the same path a test covers.
+
+**Part B, "Are you remembering?"** A section on the Account page, above "Your forgetting curve".
+
+- **The sums** (`reviews/remembering.ts`). Each real review already carries what the scheduler knew when it was taken: the card's stability and the days since the last review (`ReviewPoint`, which the personal curve is fitted to). The forgetting curve turns those into the chance of remembering it predicted. The page compares the average prediction with the share remembered (any rating but Again), for all reviews and for four groups: under 70%, 70% to 80%, 80% to 90%, 90% to 100%.
+- **The reading.** "Across your 50 reviews, the app expected you to remember about 90%. You remembered 70% (35 of 50). That is fewer than expected: your reviews have been coming a little late for you." A gap is called a gap only when it's at least five points and at least two standard errors (a measure of how far chance alone moves a share of that many reviews); anything smaller reads "about what was expected".
+- **Not from noise.** Under 20 reviews it says how many more it needs and draws nothing. A group with fewer than five shows its count and "too few to say".
+- **The table.** Group, reviews, share remembered ("85% (17 of 20)"), and a bar: the fill is what was remembered (`--series-1`), a line in the ink colour is what was expected. The bars repeat the numbers, so they're hidden from screen readers; nothing is told by colour alone.
+- **Nothing stored or fetched.** It reads the history `useProgress` already loads. No database change.
+
+**Tests.** Web: `errors/errorReport.test.ts` (17: the trimming, query strings, what's never sent, signed out, waiting for sign-in, once a visit, ten a visit, going quiet after a failed save or an unreachable server, never throwing), `errors/ErrorReporting.test.tsx` (4), `pages/ErrorPage.test.tsx` (1), one more in `python/runner.test.ts`, `reviews/remembering.test.ts` (17), `reviews/RememberingSummary.test.tsx` (4: signed out, loading and failed, too few, the sentence and the table), and one more in `AccountPage.test.tsx`. Database: `client_errors.test.sql` (14: a learner adds their own; not someone else's; can't read, change or delete; can't set the time; the size limits and the four sources; a signed-out visitor adds nothing; the owner reads and deletes).
+
+**Checked, and not.** In `web/`: format, lint, type-check, all 2,775 tests and the build pass. **Docker Desktop wasn't running, so the migration and its database tests have not been run on this machine:** `db:reset`, `db:test` and `db:lint` are left to CI's Database job, and `database.types.ts` was written by hand to match what `db:types` generates (run `npm run db:types` next time the local database is up; it should change nothing). The new section wasn't looked at in a browser: it shows only to a signed-in learner with reviews, which needs the local database.
+
+**Author notes:**
+
+- _A section, not a page._ It's a paragraph and a four-row table, and its neighbour "Your forgetting curve" is the other half of the story. No navigation entry.
+- _The prediction uses the learner's current multiplier,_ not the one in force when each review was taken (that isn't stored, and it's 1 until 100 reviews). So once the curve is fitted, the comparison is partly a check of the fit against the reviews it was fitted to, and will look better than a true forecast would. It answers "is the timing the app uses now right for my history?".
+- _Reviews from before a track was started over aren't counted here,_ though the forgetting curve does count them: the section reads the progress `useProgress` hands out, and getting the fuller history would have meant changing that hook while item 6 is rewriting it. The two sections can therefore name different review counts for a learner who has reset a track.
+- _Percentages, not "9 in 10"._ "In 10" rounds 86% and 94% to the same words, and the point of the section is a gap of that size.
+- _Five points and two standard errors_ are plain conventions, chosen so twenty reviews with two forgotten don't read as a problem.
+- _Remembered means not rated Again,_ the same line the personal curve draws.
+- _Reporting switches off after one failed save,_ so a missing table costs one request a visit. The price: a blip in the network also silences the rest of that visit.
+- _No limit in the database on how many rows a learner adds._ The ten-a-visit limit is the browser's. With one learner that's enough; with strangers it would want a limit on the server, alongside the two things the plan already leaves for then.
+- _An error's message can still quote data._ A `JSON.parse` failure, for one, quotes a few characters of what it was parsing. The app's own errors don't carry learner code today, and messages are cut to 500 characters, but nothing can promise a message is clean.
+- _The 404 a page's loader answers with is reported too_ ("404 Not Found"), once a visit. Cheap, and a broken link is worth knowing about.
+- _The browser's "ResizeObserver loop" notice is ignored:_ harmless and common.
+- _Python failing to start while offline is reported like any other,_ and then fails to save, which turns reporting off for the visit.
+- _No automatic deleting at 90 days._ A scheduled job is one more thing to run; the owner has the SQL.
+
+**Next:** the owner pushes the migration; then the plan's next open item.
+
+## 2026-12-07, item 6: the history read once, and content a topic at a time
+
+**The gap.** Two things made every page slower than it needed to be. Each page asked the server for the learner's whole history again (`useProgress` kept it in the page's own state), so going from the map to a topic meant waiting on the same answer twice. And the app's first download, fetched before anything shows, was 512 kB compressed.
+
+**What was in that 512 kB.** I expected topic outlines. Measured, it was two other things:
+
+- _Text only one page reads._ Every bundled `topic.yaml` came whole: the explanation's model answer, marking points and prompt (566 kB of text across the ready topics), the resources (268 kB) and the goals (89 kB). Only the topic's own page shows any of them.
+- _A list of files._ `import.meta.glob` over every question, exercise and code file leaves a line in the app for each: about six thousand lines saying where a file is. That list was most of what remained.
+
+**What changed.**
+
+- **Outlines** (`?outline` in `vite.config.ts`, `Topic` and `FullTopic` in `web/src/content/types.ts`). The bundled topics leave out `objectives`, `resources` and `prove.explain`. `Topic` is now the outline's type and `FullTopic` the whole file's, so the type checker found every place that read a left-out field from an outline: two, both on the topic page, which has the whole topic to hand.
+- **One file a topic** (`web/src/tooling/topicBundle.ts`, the `topicContent` plugin). A topic's questions, its exercises with their starter, solution and tests, a lab's walkthrough, the feedback for known-wrong solutions and the whole `topic.yaml` are one module, built with the app. A topic page makes one request for them where it made sixty or more.
+- **The history kept** (`web/src/progress/historyCache.ts`). The first page reads it; every page after uses the same copy at once. A copy older than five minutes is read again in the background the next time a page asks, and the page shows the old one meanwhile. "Try again" still reads afresh. Another learner's copy is never shown, and signing out forgets it.
+
+**Measured** (`npm run build`, compressed sizes):
+
+| | Before | After |
+| --- | --- | --- |
+| First download: the content part | 512 kB | 141 kB |
+| Files in the built site | about 6,000 | about 730 |
+| Requests to open a topic's questions and exercises | 60 or more | 1 |
+
+**Tests.** `historyCache.test.ts` (8: one read for many pages; an old copy read again while it's shown; a failed quiet re-read keeps the copy; a failed first read says so and the next page tries again; "Try again"; two learners; a slow old answer dropped; listeners and forgetting). `useProgress.test.tsx` gains a second page that makes no second read. `topicBundle.test.ts` (5: a topic's own files; a lab's checks without their commands; feedback; an unwritten topic; the list in order). `content.test.ts` checks an outline has no goals, resources or explanation and the loaded topic has all three. The 2,740 tests that were there pass unchanged, which is the evidence that pages get the same content as before.
+
+**Author notes:**
+
+- _Answers from another device show up to five minutes late on a page that's already open._ Before, moving to another page fetched them. Five minutes is a guess at "long enough to move between pages, short enough that a phone and a laptop agree". Answers on this device are never late: the event log's own rows are added on top, as before.
+- _The progress sums still run again on every answer._ The review named this too. I left it: it's arithmetic over rows already in memory, and I have no measurement that says it's slow.
+- _A lab's check commands are no longer in the app at all._ `content.ts` used to download `checks.yaml` whole and drop the commands; now the build drops them. A learner reading the site's files can't find how a lab is checked.
+- _The skill index (44 kB compressed, signed-in only) is untouched._
+- _Not yet seen on a phone or a slow connection._ The numbers above are file sizes, not timings.
+
+**Next.** Items 7 (error reporting and an "am I remembering?" page), 15 ("another one") and 17 (the map as a picture).
+
 ## 2026-12-06, item 10: one practice question at a time
 
 **The gap.** A topic's Practice part was one scrolling list with every item showing: 8 in `py.while-loops`, 7 to 18 in a cloud topic's part. The learner could read ahead, nothing held attention on the item in hand, and finishing one gave no sense of a step forward.

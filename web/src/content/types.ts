@@ -100,6 +100,12 @@ export type Unstuck = {
   versions: string[]
 }
 
+/**
+ * A topic's outline: what the map, the Today page and the progress sums
+ * need to know about every topic, so it's bundled into the app for all of
+ * them. The rest of topic.yaml (TopicDetails, below) is read only by the
+ * topic's own page and downloads with its lesson.
+ */
 export type Topic = {
   id: string
   kind: 'topic' | 'checkpoint'
@@ -111,15 +117,12 @@ export type Topic = {
   packages: string[]
   estimated_minutes: number
   rev: number
-  objectives: string[]
-  resources: Resource[]
   practice: string[]
   prove: {
     build?: string
     debug?: string
     /** Checkpoints only: further parts, after the build and the debug. */
     more?: ProvePart[]
-    explain?: Explain
   }
   review_pool: string[]
   /**
@@ -132,6 +135,20 @@ export type Topic = {
   /** Checkpoints only. */
   unstuck?: Unstuck
 }
+
+/**
+ * What only a topic's own page reads: by far the heaviest part of
+ * topic.yaml (the model answers alone were a quarter of the first
+ * download). OUTLINE_LEAVES_OUT in vite.config.ts names the same fields.
+ */
+export type TopicDetails = {
+  objectives: string[]
+  resources: Resource[]
+  prove: { explain?: Explain }
+}
+
+/** A whole topic.yaml: the outline and the details (loadTopicContent). */
+export type FullTopic = Topic & TopicDetails
 
 export type McqItem = {
   id: string
@@ -389,7 +406,8 @@ export type LessonModule = {
 
 /** Everything one topic page needs, loaded only when the page opens. */
 export type TopicContent = {
-  topic: Topic
+  /** The whole topic, details and all: only the page that opens it has it. */
+  topic: FullTopic
   Lesson: LessonComponent | null
   /**
    * The practice questions the lesson asks itself, with <Check> (ADR-0026),

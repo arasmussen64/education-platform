@@ -130,6 +130,14 @@ describe('useProgress', () => {
     expect(stateOf(PRINT, progress.progress, day(10, 1))).toBe('mastered')
   })
 
+  it('reads the history once for every page that shows it', async () => {
+    const load = vi.fn(async () => MASTERED)
+    await ready(load)
+    // The next page: what was read is there, with no second read.
+    await ready(load)
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
   it('says so when the skill index fails to download, and tries again', async () => {
     vi.mocked(loadSkillIndex).mockRejectedValueOnce(new Error('offline'))
     const { result } = renderProgress(async () => MASTERED)

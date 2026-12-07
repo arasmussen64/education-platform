@@ -9,7 +9,9 @@ import type {
   ParsonsItem,
   PredictOutputItem,
   PredictShellItem,
+  FullTopic,
   Topic,
+  TopicDetails,
   TopicContent,
   TypedItem,
 } from '../content/types.ts'
@@ -34,7 +36,7 @@ function FakeLesson({ components = {} }: { components?: MDXComponents }) {
   )
 }
 
-export function fakeTopic(overrides: Partial<Topic> = {}): Topic {
+export function fakeTopic(overrides: Partial<FullTopic> = {}): FullTopic {
   return {
     // A real topic ID, so it has a real place in the track (Module 1).
     id: 'py.values-and-types',
@@ -254,7 +256,14 @@ export const TYPED_TERM: TypedItem = {
   skills: ['print-text'],
 }
 
-export function fakeContent(topic = fakeTopic()): TopicContent {
+/**
+ * A topic's page content. Given only an outline (a real topic from
+ * getTopic), it has no goals, resources or explanation to ask for.
+ */
+export function fakeContent(
+  outline: Topic & Partial<TopicDetails> = fakeTopic(),
+): TopicContent {
+  const topic: FullTopic = { objectives: [], resources: [], ...outline }
   const exercises = [
     fakeExercise({
       id: 'example-hello',

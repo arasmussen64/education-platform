@@ -1,6 +1,7 @@
 // Runs before every test file.
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { forgetHistory } from '../progress/historyCache.ts'
 
 // Adds DOM checks like toBeInTheDocument() to Vitest's expect().
 import '@testing-library/jest-dom/vitest'
@@ -23,6 +24,8 @@ vi.mock('../resets/resets.ts', async (importOriginal) => ({
 // localStorage), so tests can't affect each other.
 afterEach(() => {
   cleanup()
+  // The history kept for every page (historyCache.ts) is one learner's.
+  forgetHistory()
   // Only the browser-like test environment (jsdom) has localStorage; the
   // Pyodide tests run in plain Node.
   if (typeof window !== 'undefined') localStorage.clear()

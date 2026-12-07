@@ -1,3 +1,4 @@
+import { reportError } from '../errors/reporter.ts'
 import {
   DEFAULT_TIME_LIMIT_MS,
   INTERRUPT_GRACE_MS,
@@ -139,12 +140,17 @@ export class PythonRunner {
   /** The packages the current worker has loaded (ADR-0023). */
   private loaded = new Set<string>()
 
+  /** Told when Python fails to start, so the app can report it. */
+  private readonly onStartFailed: (error: unknown) => void
+
   constructor(
     createWorker: CreateWorker = createBrowserWorker,
     createInterruptBuffer: CreateInterruptBuffer = createBrowserInterruptBuffer,
+    onStartFailed: (error: unknown) => void = () => {},
   ) {
     this.createWorker = createWorker
     this.createInterruptBuffer = createInterruptBuffer
+    this.onStartFailed = onStartFailed
   }
 
   /** Starts loading Python, if it isn't already. Resolves once it's ready. */
@@ -274,8 +280,9 @@ export class PythonRunner {
         }
       })
       // After a failed start, the next request tries again from scratch.
-      booting.catch(() => {
+      booting.catch((error: unknown) => {
         if (this.booting === booting) this.booting = null
+        this.onStartFailed(error)
       })
       this.booting = booting
     }
@@ -375,6 +382,10 @@ let shared: PythonRunner | null = null
 
 /** The app's single Python runner, shared by every code editor. */
 export function getPythonRunner(): PythonRunner {
-  shared ??= new PythonRunner()
+  // A start that fails is reported for the owner to read: every editor on
+  // the site is broken for that learner (errors/errorReport.ts).
+  shared ??= new PythonRunner(undefined, undefined, (error) =>
+    reportError(error, 'python'),
+  )
   return shared
 }

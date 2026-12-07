@@ -80,6 +80,46 @@ The key is set once, and again only when it changes: `npx supabase secrets set -
 
 "Report a problem" on the site (v1 spec, F15) adds a row to `problem_reports`: who, when, the topic, the item and its `rev`, and the message. To read them, open the live project's dashboard, **Table Editor**, `problem_reports`, and filter on `status = open`. Once the content is fixed (and merged), set that row's `status` to `resolved`. Learners can't change a report themselves. The same table is in the local database, so a report made on a dev server lands in local Studio (http://127.0.0.1:54323).
 
+## Client errors
+
+When the app crashes in a signed-in learner's browser, the browser adds a row to `client_errors` (the top-tier plan, item 7; the code is in `web/src/errors/`): who, when, where it was caught (`source`), the error's `message`, the top of its `stack`, the page's `path`, the app's `build` (a git commit) and the browser (`user_agent`). Never the learner's code or answers. Learners can add rows and read none.
+
+To read them, open the live project's dashboard, **SQL Editor**, and run one of these. The last two weeks, grouped by message, the most frequent first:
+
+```sql
+select message,
+       source,
+       count(*) as times,
+       count(distinct user_id) as learners,
+       max(created_at) as last_seen,
+       max(build) as a_build,
+       max(path) as a_path
+from public.client_errors
+where created_at > now() - interval '14 days'
+group by message, source
+order by times desc, last_seen desc;
+```
+
+The 50 most recent, whole:
+
+```sql
+select created_at, source, message, path, build, user_agent, stack
+from public.client_errors
+order by created_at desc
+limit 50;
+```
+
+`build` is the commit the learner's copy of the app was built from: `git show <build>` says how old it was. A `route` error that reads "Failed to fetch dynamically imported module" usually means the app was updated while their tab was open, and reloading fixed it.
+
+**How long they're kept.** These rows aren't learner history, and the table isn't append-only: a row has done its job once the bug is fixed. Rows older than 90 days may be deleted, by hand, whenever you like (nothing deletes them for you):
+
+```sql
+delete from public.client_errors
+where created_at < now() - interval '90 days';
+```
+
+**Waiting on 2026-12-07** ([owner queue](../docs/owner-queue.md)): the live database doesn't have the table yet. Its migration, `20261207161344_client_errors.sql`, reaches it with `npx supabase db push --remote --yes`, on the owner's go-ahead. Until then the app works as before: the first report of a visit fails quietly and no more are tried.
+
 ## Backups
 
 **Built, not switched on.** A workflow (`.github/workflows/backup.yml`) is written to take an encrypted data dump of the real project every night and commit it to a private backups repository ([ADR-0020](../docs/decisions/0020-automated-backups.md)). It needs three secrets that only the owner can create, and until they exist the nightly run takes no backup: it says which secrets are missing and stops. The owner parked that setup on 2026-11-10 while the platform is still being built ([roadmap](../docs/roadmap.md#where-the-project-stands)). The one-time steps are in [docs/setup.md](../docs/setup.md), under "Back up your learning data". CI's database job rehearses the restore on every pull request with `tools/backup_restore_check.sh`, which you can also run yourself against the local database (it resets it, then restores everything that was in it).
