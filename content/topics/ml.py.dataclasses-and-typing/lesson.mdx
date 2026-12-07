@@ -1,14 +1,67 @@
 <Intro>
 
+<Puzzle question="A function starts `def area(width: float, height: float) -> float:` and returns `width * height`. The `: float` notes say both inputs should be numbers. Someone calls `area('2', 3)`, passing text for the width. Guess what happens: an error, the number 6, or something else?">
+
+Something else: it returns the text `'222'`. Python doesn't check those notes when the program runs. It multiplies whatever arrives, and text times 3 is the text repeated three times. The notes are called type hints. They tell readers, and tools that read your program before it runs, what was meant; they are a promise, not a guard.
+
+</Puzzle>
+
 Most classes you'll write are records: a few named fields, made once, compared and printed. Python can write those classes for you from a list of fields, and the same field list doubles as documentation of what each one holds. Type hints are that documentation everywhere else: on parameters and return values, where a reader or a tool can check them.
 
-The main resource is the standard library's **dataclasses** page: the opening example and the section on default values, about 10 minutes. Then the first screen of the **typing** page, just to see the vocabulary. Watch for:
+**A class written from its fields.** In the last topic you wrote `__init__` and `__repr__` by hand. For a record they are always the same lines: store each value, show each value. A **dataclass** is a class where you list the fields and Python writes those methods:
 
-- **`@dataclass` on a class with annotated fields** writes `__init__`, `__repr__` and `__eq__` for you.
-- **Fields with defaults** come after fields without.
-- **Hints are for readers and tools.** `def mean(values: list[float]) -> float:` says what goes in and what comes out; Python itself doesn't enforce it.
+```python
+from dataclasses import dataclass
 
-You wrote `__init__` and `__repr__` by hand in the last topic. Here you'll see what that bought you: the understanding to read what `@dataclass` generates.
+
+@dataclass
+class Player:
+    name: str
+    lives: int = 3
+
+
+ana = Player("Ana")
+ben = Player("Ben", 5)
+print(ana)
+print(ben)
+print(ana == Player("Ana", 3))
+```
+
+```
+Player(name='Ana', lives=3)
+Player(name='Ben', lives=5)
+True
+```
+
+Three things are new. `@dataclass` on the line above the class is a **decorator**: a line starting with `@` that hands the class (or function) under it to something that changes it. Here it adds the methods. Each line inside the class is a **field**: a name, a colon, and the type of value it holds (`str` for text, `int` for a whole number). A field may have a default, `lives: int = 3`, used when the caller leaves it out; fields with defaults must come after fields without.
+
+From those two lines Python wrote `__init__(self, name, lives=3)`, a `__repr__` that names every field, and one more method, `__eq__`, which decides what `==` means: two players are equal when every field is equal. A hand-written class without `__eq__` gives `False` for two separate objects even when they hold the same values, because it only asks whether they are the very same object.
+
+<Check item="predict-dataclass-equality" />
+
+**Type hints.** The `: str` after a field's name is a **type hint**, and functions can carry them too: after each parameter, and after an arrow `->` for the value the function returns.
+
+```python
+def area(width: float, height: float) -> float:
+    return width * height
+
+
+print(area(2.0, 3.0))
+print(area("2", 3))
+```
+
+```
+6.0
+222
+```
+
+Read the first line as "area takes a float called width and a float called height, and returns a float". Hints can describe what is inside a container: `list[float]` is a list of floats, `dict[str, int]` is a dict from text keys to whole-number values. A function that returns nothing is marked `-> None`.
+
+<Check item="mcq-read-a-signature" />
+
+**Hints don't run.** The second call above is the puzzle: Python ran `"2" * 3` without complaint. Hints are for people reading the code, for editors that complete names and warn as you type, and for programs called type checkers (`mypy` and `pyright` are two) that read a whole program and point at every place where a value doesn't match its hint, before anything runs.
+
+**Read now:** the standard library's **dataclasses** page, copied in below: its opening example and the section on default values, about 10 minutes. It names a few more generated methods than you need; the three above are the ones to know. The first screen of the **typing** page, listed after the lesson, shows more of the vocabulary of hints.
 
 </Intro>
 

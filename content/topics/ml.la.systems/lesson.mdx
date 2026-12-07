@@ -1,12 +1,70 @@
 <Intro>
 
+<Puzzle question="A café doesn't show its prices. Yesterday you saw 2 coffees and 1 muffin come to $8. Today a friend tells you that 4 coffees and 2 muffins came to $16. You now have two facts about two unknown prices. Can you work out what a muffin costs?">
+
+No. The second fact is the first one doubled: twice the order, twice the bill. It tells you nothing new. Coffee at $3 and muffins at $2 fit both facts, and so do coffee at $2.50 and muffins at $3, and endlessly many other pairs. Two unknowns need two facts that are really different. A fact such as "1 coffee and 3 muffins came to $9" would settle it. Telling those cases apart, and solving the good ones, is this topic.
+
+</Puzzle>
+
 Two unknowns, two facts about them: that's a system of equations, and you solved them in Module 1 by undoing one step at a time. Written as a matrix, a system is `A x = b`, which asks "which vector does `A` send to `b`?", and the whole of the last topic applies: if `A` squashes nothing, there's exactly one answer, and NumPy finds it in one call.
 
-The main resource is **OpenStax's section 4.1** on solving systems with two variables, for the by-hand methods; read as far as elimination, about 20 minutes. Then **3Blue1Brown's chapter 7**, which is where one solution, none and infinitely many become pictures. Watch for:
+**From facts to `A x = b`.** Write `c` for the price of a coffee and `m` for a muffin. The two useful facts are two equations:
 
-- **One row per equation:** the matrix holds the coefficients, the vector the right-hand sides.
-- **Elimination:** adding a multiple of one equation to another doesn't change the answer, and it zeroes things out.
-- **When `A` squashes the plane**, some `b`s are unreachable and others are reached from a whole line of inputs.
+- `2c + 1m = 8`
+- `1c + 3m = 9`
+
+Several equations that must all hold at once are a **system of equations**. The numbers in front of the unknowns are the **coefficients**. Put them in a matrix `A`, one row for each equation, with the unknowns in the same order in every row. Put the right-hand sides in a vector `b`. The unknowns make a vector too, `x = [c, m]`. Then `A @ x` works out both left-hand sides at once (row 1 gives `2c + 1m`, row 2 gives `1c + 3m`), and the whole system is the one line `A x = b`.
+
+<Check item="mcq-write-the-system" />
+
+**Solving it.** `np.linalg.solve(A, b)` finds the `x`. Always check an answer by putting it back in:
+
+```python
+import numpy as np
+
+A = np.array([[2.0, 1.0], [1.0, 3.0]])
+b = np.array([8.0, 9.0])
+prices = np.linalg.solve(A, b)
+print(prices)
+print(A @ prices)
+print(np.allclose(A @ prices, b))
+```
+
+```
+[3. 2.]
+[8. 9.]
+True
+```
+
+Coffee is $3 and a muffin $2. `A @ prices` gives back the two bills. `np.allclose` asks whether two arrays are equal apart from the tiny rounding that floats leave behind, which is the right way to compare an answer NumPy computed.
+
+**What `solve` does: elimination.** By hand, the method is to combine equations so that an unknown drops out. Double the second equation: `2c + 6m = 18`. Subtract the first, `2c + 1m = 8`, and the coffees cancel: `5m = 10`, so `m = 2`. Put that back into the first equation: `2c + 2 = 8`, so `c = 3`. Doubling an equation, or subtracting one from another, changes how the system is written but not which prices satisfy it. That is why it is allowed, and it is called **elimination**.
+
+<Check item="predict-check-the-answer" />
+
+**When there isn't one answer.** Now the puzzle's two facts:
+
+```python
+import numpy as np
+
+A = np.array([[2.0, 1.0], [1.0, 3.0]])
+twice = np.array([[2.0, 1.0], [4.0, 2.0]])
+print(np.linalg.matrix_rank(A))
+print(np.linalg.matrix_rank(twice))
+print(np.linalg.det(twice))
+```
+
+```
+2
+1
+0.0
+```
+
+The **rank** of a matrix counts the rows that say something new. `twice` has two rows but rank 1, because its second row is double its first. When the rank equals the number of unknowns there is exactly one solution. When it is lower, there is either a whole line of solutions (the puzzle: bills of 8 and 16 agree with each other) or none at all (bills of 8 and 17 would contradict each other). In the last topic's words, `twice` squashes the plane onto a line, and its determinant is 0. Such a matrix is called **singular**. Elimination on it ends with `0 = 0`, or with something impossible like `0 = 1`, and `np.linalg.solve(twice, b)` refuses to pick an answer: `LinAlgError: Singular matrix`.
+
+<Check item="mcq-singular-error" />
+
+**Read now:** **OpenStax's section 4.1** on solving systems with two variables, copied in below, for the by-hand methods; read as far as elimination, about 20 minutes. It also solves by drawing each equation as a line: one crossing point is one solution, parallel lines are none, and the same line twice is the puzzle. Then **3Blue1Brown's chapter 7**, listed after the lesson, turns the three cases into moving pictures.
 
 </Intro>
 
