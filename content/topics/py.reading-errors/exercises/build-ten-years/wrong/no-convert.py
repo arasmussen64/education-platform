@@ -1,3 +1,4 @@
-name = input("Name? ")
-age = input("Age? ")
-print(f"Hello, {name}! In 10 years you'll be {age + 10}.")
+city = input("City? ")
+morning = input("Morning? ")
+afternoon = input("Afternoon? ")
+print(f"{city} warmed up by {afternoon - morning} degrees.")

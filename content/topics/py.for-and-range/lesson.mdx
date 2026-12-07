@@ -1,10 +1,66 @@
 <Intro>
 
-A `while` loop needs three parts you write yourself: a start, a test and an update. When you just want to repeat something a known number of times, Python has a shorter way. Watch for:
+<Puzzle question="In Python, `range(5)` hands a loop a run of whole numbers to count through. Guess three things: which number does it start at, which number is its last, and how many numbers is that?">
 
-- **`for` over a list.** David first loops over `[0, 1, 2]`: the loop variable takes each value in turn, and the block runs once per value. Lists get their own module later; here they're just a way to say "these values".
-- **`range(3)`**, which produces `0, 1, 2` for you: three values, starting at 0 and stopping *before* 3. This is the same counting-from-0 habit as the last topic, and it's the single most common source of off-by-one errors, so look closely at where it stops.
-- **The underscore.** When the loop variable isn't used inside the block, programmers name it `_`, a signal that says "I'm only counting".
+It starts at 0, its last number is 4, and that makes five numbers: 0, 1, 2, 3, 4. The 5 is where it stops, and the stop is never included. So `range(5)` means "five times", not "up to five". Forgetting that is the most common way to write a loop that runs once too many or once too few.
+
+</Puzzle>
+
+A `while` loop needs three parts you write yourself: a start, a test and an update. When you know before the loop begins how many times to repeat, Python has a shorter way.
+
+**`for` with `range`.** `for i in range(3):` runs its block three times. The name after `for` is the **loop variable**: on each pass Python points it at the next number from the range, starting at 0. There's nothing to start, test or update by hand, so there's no update to forget.
+
+```python
+for i in range(3):
+    print("Lap", i)
+print("Finished")
+```
+
+```
+Lap 0
+Lap 1
+Lap 2
+Finished
+```
+
+When the block doesn't use the number, programmers name the variable `_`, an underscore, which tells the reader "I'm only counting": `for _ in range(3):`.
+
+**Choosing where to start and stop.** `range` takes up to three numbers. `range(start, stop)` begins at `start` instead of 0. `range(start, stop, step)` also jumps by `step` each time, and a negative step counts down. In every form, the range ends **before** `stop`.
+
+```python
+for n in range(1, 4):
+    print(n)
+for n in range(2, 9, 3):
+    print("step", n)
+for n in range(3, 0, -1):
+    print("down", n)
+```
+
+```
+1
+2
+3
+step 2
+step 5
+step 8
+down 3
+down 2
+down 1
+```
+
+`range(1, 4)` has no 4 in it, and counting down to 0 stops at 1. To count from 1 to 10, write `range(1, 11)`. Before trusting a loop, check its first and last values.
+
+<Check item="mcq-range-values" />
+
+**`for` or `while`?** Use `for` when the number of passes is known before the loop starts: ten lines, every number from 1 to 100. Use `while` when the loop has to keep going until something happens, and nobody can say in advance how many passes that will take.
+
+<Check item="mcq-for-or-while" />
+
+**Now watch.** Watch for:
+
+- **`for` over a list.** David first loops over `[0, 1, 2]`: the loop variable takes each value in turn. Lists get their own module later; here they're just a way to say "these values".
+- **`range(3)`**, which produces `0, 1, 2` for you. Look closely at where it stops.
+- **The underscore**, for a loop variable that isn't used.
 - **A loop with no loop.** `print("meow\n" * 3)` repeats text instead, a reminder that a loop isn't always the only tool.
 
 The clip ends as David starts asking the user how many times to meow, which is where the next topic picks up.

@@ -39,6 +39,103 @@ A dated log of each working session: what changed, what was decided, what's next
 
 **Next.** The rest of item 16 is with other agents: the Python track, and the ML track's Modules 5 to 8.
 
+## 2026-12-07, item 16, first half: the Python lessons brought up to the cloud lessons
+
+**The gap.** The review's words: "Thin Python and ML lessons. Mostly a 'watch for' list and a video." A cloud or finance lesson opens with a puzzle, teaches the idea in its own words with a worked example, and asks a question right after each idea. A Python lesson said what to look for in the video, then played it. Of the 30 Python lessons, 3 asked a question inside the lesson (7 questions in all) and none had a puzzle.
+
+**What changed.** Every Python Foundations lesson (`content/topics/py.*/lesson.mdx`; the six checkpoints have no lesson). This is content only: no app code and no validator rule changed.
+
+- **A puzzle opens all 30** (`<Puzzle>`): a question to guess at before any teaching, whose answer is the lesson's first big idea. "A program has three instructions and the second is missing a `)`: how many get carried out?" (none). "The user types -5, -2 and -9, and `largest` started at 0: what does the program report?" (0, a number nobody typed).
+- **27 lessons were rewritten to teach on the page.** Each has two or three ideas under bold headings, each with a short program and the output it really prints, then the old "watch for" list as "Now watch" or "Now read", pointing at the same video or reading. A lesson is about 800 words where it was about 450. The video or copied reading is still the lesson's resource, in ADR-0031's order.
+- **Two questions inside each** (`<Check>`), right after the idea they test: 61 in all, where there were 7. Every one is a practice question the topic already had, so the practice ladder is two questions shorter and nothing new had to be written.
+- **Three lessons gained a puzzle only:** `py.tracing-code`, `py.references-and-mutation` and `py.spec-to-program` already taught on the page and asked questions.
+- **The `while` flowchart moved** from the recap to beside the lesson's worked example, which uses the figure's own program (`i = 0`, `while i < 3`).
+- **Recaps are as they were,** but for one: `py.accumulator-patterns`' recap showed "best so far" starting from `largest = 0`, the program the new puzzle calls wrong, so it now starts from the first value.
+- **Times and revisions.** A longer lesson is a longer topic. The test from item 11 named 18 topics whose total no longer held the lesson, and each went up to the next multiple of 5 that passes (`py.while-loops` 50 to 55). Every changed topic's `rev` went up by one.
+
+**What each lesson gained.**
+
+| Lesson | Puzzle | Taught on the page | Questions placed |
+| --- | --- | --- | --- |
+| `py.programs-and-print` | a missing `)` stops all three lines | `print`, top to bottom, a traceback | `mcq-quotes`, `predict-four-lines` |
+| `py.values-and-types` | 1 and 2 make 12 | three types, `+` by type, conversions | `mcq-which-type`, `predict-plus` |
+| `py.variables` | `sale = price`, then `price` changes | assignment, name tags, tracing | `mcq-name-or-text`, `reassign-mcq` |
+| `py.arithmetic` | what `9 // 2` gives | the operators, the order | `mcq-which-prints-3`, `predict-precedence` |
+| `py.strings-and-input` | 30 + 1 fails | `input`, converting, f-strings | `mcq-input-is-text`, `predict-fstring` |
+| `py.booleans-and-comparisons` | what `print(3 < 5)` prints | comparisons, `=` or `==`, text and numbers | `predict-comparisons`, `mcq-equals-signs` |
+| `py.if-elif-else` | a 95 that gets "Pass" | `if`, `else`, `elif` and its order | `predict-indent`, `mcq-first-true-wins` |
+| `py.logical-operators` | `answer == "y" or "yes"` | `and`, `or`, `not`, the trap | `predict-not`, `mcq-or-trap` |
+| `py.tracing-code` | three assignments, in your head | (already there) | (already 2) |
+| `py.reading-errors` | which line of a traceback to read | a traceback's shape, the two kinds, the names | `mcq-which-line`, `mcq-which-error` |
+| `py.while-loops` | hello, thousands of times | `while`, the three parts, infinite loops | `mcq-how-many-times`, `mcq-infinite` |
+| `py.for-and-range` | what `range(5)` holds | `for`, `range`'s three forms, `for` or `while` | `mcq-range-values`, `mcq-for-or-while` |
+| `py.accumulator-patterns` | the largest of three negatives is 0 | totals and counts, best so far, `break` and `continue` | `mcq-start-value`, `mcq-safe-start` |
+| `py.strings-as-sequences` | which letter is `word[1]` | indexing, slicing, looping | `mcq-index`, `predict-slices` |
+| `py.nested-loops` | a clock's 1,440 lines | inner and outer, `end=""` | `mcq-how-many`, `mcq-end` |
+| `py.defining-functions` | a `def` and nothing else prints nothing | define and call, parameters, `main` | `mcq-defined-not-called`, `mcq-default-value` |
+| `py.return-values` | `print(120)` or `return 120` | `return`, `None`, returning early | `mcq-print-vs-return`, `predict-return-ends` |
+| `py.scope-and-call-stack` | two variables called `score` | locals, globals, the call stack | `mcq-local-dies`, `predict-nested-calls` |
+| `py.decomposition` | why three functions are quicker to debug | one job each, docstrings | `mcq-one-job`, `mcq-docstring-where` |
+| `py.testing-with-assert` | a test that a broken function passes | `assert`, choosing cases, test functions | `mcq-assert-outcome`, `mcq-which-cases` |
+| `py.lists` | `tasks = tasks.append(...)` | making, changing, looping | `mcq-index-list`, `predict-append` |
+| `py.list-algorithms` | "not found" after one look | filter and transform, search, sort | `mcq-not-found`, `mcq-sorted-vs-sort` |
+| `py.references-and-mutation` | one list, two names | (already there) | (already 2) |
+| `py.dictionaries` | two lists that slip out of step | keys and values, changing, looping, counting | `mcq-key-error`, `predict-update` |
+| `py.nested-data` | the `len` of a list of lists | grids, records, choosing a shape | `mcq-grid-index`, `mcq-choose-shape` |
+| `py.exceptions` | a program that dies on "two" | `try`/`except`/`else`, asking again, `raise` | `predict-try-flow`, `mcq-loop-exit` |
+| `py.files` | three runs, one name | modes and writing, reading lines, a missing file | `mcq-mode`, `predict-rstrip` |
+| `py.csv-data` | a comma inside a city | the CSV shape, `csv.DictReader` | `predict-split`, `mcq-dictreader-row` |
+| `py.modules-and-libraries` | where a dice roll comes from | `import`, `from ... import`, your own module | `mcq-import-forms`, `mcq-dot-name` |
+| `py.spec-to-program` | which totals to try a rule on | (already there) | (already 3) |
+
+**Every output was run.** A script outside the repository takes each Python block out of a lesson, runs it with the repository's Python 3.14 (the browser's Python is 3.14 too), and compares what it prints with the block that follows. All 75 blocks with an output beside them match, tracebacks included; the five new ones that ask for input were run with typed answers and read by hand, and one, the infinite loop, isn't run. Python 3.12 prints one traceback differently (it draws `^` marks under `int("three")` where 3.14 draws none), so `py.reading-errors` shows 3.14's and says that marks often appear.
+
+**The two builds from item 4.** Both were near-copies of their worked examples, and both have a new story:
+
+- `py.while-loops`: "Emptying a tank". A 5-litre bucket is taken from a tank until less than a bucket is left. It was the worked example's countdown. Typing 3 checks that the loop never runs; typing 10 tells `>=` from `>`. Four known-wrong solutions: stops a bucket early, prints before the bucket, goes below zero, the example typed in.
+- `py.reading-errors`: "Warmer by the afternoon". A city and two temperatures. It was the worked example's name and age with another sentence. Four known-wrong solutions: no conversion, the subtraction backwards, the example typed in, the city's name left in the quotes.
+
+Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers refer to them, and each `rev` is 2.
+
+**A cold read.** A second reader went through all 30 as a beginner, in track order, with each placed question open. 17 lessons were clean; the rest had 17 findings, all fixed. The ones that mattered: a question answered word for word by the example above it (`py.arithmetic`, whose example now uses other numbers), a puzzle that gave away the next question (`py.nested-data`), `while True` used with no explanation (`py.exceptions`), a slice with a negative number asked before it was shown (`py.strings-as-sequences`), and "last topic's clip" pointing at the wrong topic (`py.scope-and-call-stack`).
+
+**One test changed.** `web/src/routes.test.tsx` opens `py.programs-and-print` and expected "Question 1 of 7" in its practice. The lesson now asks two of the seven itself, so the practice says "Question 1 of 5", and the test with it. No app code changed.
+
+**Checked by eye.** My own dev server on port 5211 (stopped by its own timer), signed out, in Chrome: `/topic/py.while-loops` and `/topic/py.reading-errors`, read as text and by screenshot. The puzzle, the code and output blocks, the figure, both quick checks and the "Now watch" list show in order; the outline reads "Part 1 · Learn · about 25 min". Nothing was answered. Not looked at: the other 28 in a browser, a phone, a signed-in learner.
+
+**Author notes:**
+
+- _Placed questions, none written._ Every topic had at least two quick questions that fit an idea, so no new recall item was needed, and every skill keeps the questions it had for a comeback.
+- _Two questions a lesson, not three._ A third would leave some ladders with only a Parsons problem and the exercises. The one kept back is usually the question that pulls two ideas together.
+- _A Parsons problem is never placed._ It belongs right after the worked example in practice (content/README.md).
+- _Examples in another story than the practice items,_ so a placed question tests the idea and not the reader's memory of the page. Where the puzzle and a question share an idea (`py.accumulator-patterns`, `py.logical-operators`), the story differs.
+- _Totals raised only where the test asked._ Nine topics' lessons grew by about three minutes and still fit their totals, which are rounded to five.
+- _Input in a lesson_ is shown as "type `Ada` and it prints…", not as an output block: what the screen shows depends on the typing.
+- _Ids of the two builds don't match their stories now._ An id is never shown to a learner; renaming would cut their history loose.
+- _`py.references-and-mutation`_ had "`word = word.upper()`", a method no earlier lesson teaches, and a line saying a variable could be thought of as a box "until now", against `py.variables`. Both reworded in passing.
+- _The lesson's heading still says "What to watch for"_ above text that now teaches. That is the app's label for `<Intro>`, the same on every track; changing it is app code.
+
+**Next.** The second half of item 16: the ML lessons (`ml.*`), 20 of whose 56 have a puzzle or a question today.
+
+## 2026-12-07, item 18: reviews by skill, and why the topics weren't split
+
+**The finding.** "Cloud topics are about five hours each. One Learned flag and one review card stand for five to ten skills." The plan's item 18 said to split them. Measured: 49 ready cloud topics, 4.5 hours on average, 4 to 6 skills each, review pools of 17 to 31 items.
+
+**Why not split.** A topic's id is in every event a learner saves. Split `csa.net.dns` into five and its history sits under an id that no longer exists; the append-only log can't be rewritten to follow. It would also mean rewriting 49 topics and the outline. And two parts of the complaint are already answered elsewhere: the page shows a long topic in timed parts (ADR-0025), and a missed skill comes back alone (ADR-0011).
+
+**What was actually wrong.** A review asks two items: the two answered longest ago (`chooseReviewItems`). Nothing made them test different skills, or made the next review reach what this one skipped. So "remembered" on a topic's card could rest on two of its six skills.
+
+**What changed** (`web/src/reviews/reviews.ts`, [ADR-0009](decisions/0009-reviews.md), a new amendment, Proposed). The pool is ordered by skill: a skill was last asked when any item testing it was last answered, and an item is as stale as its stalest skill. A session takes the stalest, and each pick prefers an item that adds a skill the session doesn't cover yet. One card a topic, two items, one of them code or a prediction, the ratings: all as before. No stored event changes, and no schedule moves.
+
+**Tests.** `reviews.test.ts` gains four: two different skills in a session; every skill of a three-skill pool within two sessions, the one left out first; the skill that waited longest is asked even when other items were never answered; a pool with one skill still fills the session. The 26 picker and session tests that were there pass unchanged.
+
+**Author notes:**
+
+- _This is a different fix from the one the plan named,_ so the plan's table says so, and it's in the owner queue under "Decided for you" with how to overturn it.
+- _One card per skill would be more exact._ It multiplies the reviews due and changes what Mastered means; the ADR lists it as an alternative to come back to with a year of data.
+- _27 ready topics have a skill no review-pool item tests._ Counted while checking that the rule has something to work with (every one of the 1,485 pool items names a skill). Those skills stay out of reach until each has a pool item: content work, not done here.
+- _Not simulated._ `npm run sim:reviews` measures load, which this doesn't change (same number of items); I didn't write a simulation of how many reviews it takes to reach every skill of the real pools.
+
 ## 2026-12-07, tests that failed at random
 
 **The gap.** On a full run of the web tests a different test timed out each time: `TodayPage.test.tsx` ("brings a missed skill back the next day"), `ServerNotice.test.tsx` ("reloads by itself when the browser comes back online"), `Layout.test.tsx` (focus on a new page, fixed in #400). Each passed alone. Three agents and CI all met it in one day.

@@ -1,10 +1,84 @@
 <Intro>
 
-Most of what programs do with lists comes down to a handful of moves: keep some items, change every item, find one, put them in order, take a piece. This topic gives each move a name and a shape you can write from memory. There's no video; the reading is two short sections of the Python tutorial.
+<Puzzle question="A function searches a list of 100 names for one name. It looks at the first name in the list. If that's a match, it answers found. If it isn't, it answers not found straight away. When is its answer right?">
 
-Read **More on Lists** first, which lists what a list can do (`append`, `insert`, `remove`, `pop`, `index`, `count`, `sort`, `reverse`, `copy`). You don't need to memorize them all; notice which ones *change the list* and which *give something back*. Skip the parts about stacks, queues and list comprehensions for now; comprehensions are a shortcut you'll meet later. Then read the second paragraph of **Looping Techniques**, about `enumerate`, which gives you the position and the item together. (Its first paragraph uses a dictionary, which comes later in this module; skip it for now.)
+Only when the name is first in the list, or isn't in the list at all. For a name at any other position it says not found, which is wrong. One item that doesn't match proves nothing: you can only say "not there" after looking at every item. So the "not found" answer has to come after the loop has finished, not inside it.
 
-Then work through the example below. The two loops at its heart, the **filter** and the **transform**, are the patterns this topic is about.
+</Puzzle>
+
+Most of what programs do with lists comes down to a handful of moves: keep some items, change every item, find one, put them in order, take a piece. This topic gives each move a name and a shape you can write from memory.
+
+**Filter and transform.** Both build a new list from an old one, the same way: start with an empty list, loop over the old list, `append` to the new one. A **filter** keeps only the items that pass a test. A **transform** makes a changed version of every item.
+
+```python
+temps = [18, 25, 31, 22]
+warm = []
+for t in temps:
+    if t > 20:
+        warm.append(t)
+doubled = []
+for t in temps:
+    doubled.append(t * 2)
+print(warm)
+print(doubled)
+print(temps)
+```
+
+```
+[25, 31, 22]
+[36, 50, 62, 44]
+[18, 25, 31, 22]
+```
+
+The old list is untouched at the end, which is usually what you want.
+
+**Search.** `x in items` says whether a value is there. To find *where*, loop over the positions and return the first one that matches. Only when the loop has run out of items is "not found" the right answer, and `-1` is the usual way to say it:
+
+```python
+def position_of(items, target):
+    for i in range(len(items)):
+        if items[i] == target:
+            return i
+    return -1
+
+
+pets = ["cat", "dog", "fish"]
+print(position_of(pets, "fish"))
+print(position_of(pets, "owl"))
+```
+
+```
+2
+-1
+```
+
+Look at where `return -1` sits: level with the `for`, after the loop, not inside it.
+
+<Check item="mcq-not-found" />
+
+**Sort, slice, and the built-ins.** There are two ways to sort, and they differ in the way that matters. `sorted(items)` builds a **new** sorted list and leaves the original alone. `items.sort()` sorts the list **in place**, changing the list itself, and gives back `None`.
+
+```python
+times = [42, 37, 51]
+print(sorted(times))
+print(times)
+times.sort()
+print(times)
+print(times[:2], min(times), sum(times))
+```
+
+```
+[37, 42, 51]
+[42, 37, 51]
+[37, 42, 51]
+[37, 42] 37 130
+```
+
+The last line shows a slice, which works on a list as on a string (`times[:2]` is the first two items), and two of the built-in functions for lists of numbers. `max` is the third.
+
+<Check item="mcq-sorted-vs-sort" />
+
+**Now read.** There's no main video; the reading is a short section of the Python tutorial, **More on Lists**, which lists what a list can do (`append`, `insert`, `remove`, `pop`, `index`, `count`, `sort`, `reverse`, `copy`). You don't need to memorize them all; notice which ones *change the list* and which *give something back*. Then read the second paragraph of **Looping Techniques** (the second resource), about `enumerate`, which gives you the position and the item together. Its first paragraph uses a dictionary, which comes later in this module; skip it for now.
 
 </Intro>
 

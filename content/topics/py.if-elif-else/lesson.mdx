@@ -1,11 +1,73 @@
 <Intro>
 
-In the last topic, David asked three separate questions with three separate `if` statements. This clip is about asking them better. Watch for:
+<Puzzle question="A grading program asks two questions in this order. Is the score at least 60? Then print Pass. Otherwise, is it at least 90? Then print Top marks. A student scores 95. What does the program print?">
 
-- **`elif`**, short for "else if": a question that's only asked when the one above it was `False`. Once a condition is `True`, its lines run and the rest of the chain is skipped.
-- **`else`**: no question at all, just "otherwise". It runs when every condition above it was `False`.
-- **Why the order matters.** David's three questions can't all be true at once, so he keeps cutting them down: three `if`s, then `if`/`elif`/`elif`, then `if`/`elif`/`else`. Fewer questions means fewer chances to make a mistake.
-- **The shape of a block.** Every `if`, `elif` and `else` line ends with a colon, and the lines that belong to it are indented underneath. The indentation isn't decoration: it's how Python knows what belongs where.
+Pass. 95 is at least 60, so the first question is answered yes, the program prints Pass, and it never gets to the second question. In a chain of questions like this, the first one that is true wins and the rest are skipped. To give out Top marks at all, the stricter test, 90, has to come first.
+
+</Puzzle>
+
+A comparison gives `True` or `False`. An **`if` statement** uses that answer to decide which lines run.
+
+**`if` and its block.** Write `if`, then a **condition** (anything that gives `True` or `False`), then a colon. The lines indented underneath are the `if`'s **block**: they run only when the condition is `True`.
+
+```python
+temperature = 12
+if temperature < 15:
+    print("Take a coat")
+    print("It's cold out")
+print("Off you go")
+```
+
+```
+Take a coat
+It's cold out
+Off you go
+```
+
+Change `temperature` to 20 and only `Off you go` is printed: the whole block is skipped. The last line isn't indented, so it isn't part of the block and runs every time. The indentation (four spaces, by convention) is not decoration. It's how Python knows which lines belong to the `if`.
+
+<Check item="predict-indent" />
+
+**`else`: otherwise.** `else:` has no condition. Its block runs when the `if` above it didn't, so exactly one of the two blocks runs.
+
+```python
+stock = 0
+if stock > 0:
+    print("In stock")
+else:
+    print("Sold out")
+```
+
+```
+Sold out
+```
+
+**`elif`: more than two answers.** `elif` is short for "else if": another condition, asked only when everything above it was `False`. Python goes down the chain, runs the block of the **first** condition that is `True`, and skips all the rest.
+
+```python
+score = 95
+if score >= 90:
+    print("Top marks")
+elif score >= 60:
+    print("Pass")
+else:
+    print("Try again")
+```
+
+```
+Top marks
+```
+
+95 passes the second test too, but Python never asks it. That's why the order matters: with the two tests the other way round, as in the puzzle, the same score prints `Pass`. Put the strictest test first.
+
+<Check item="mcq-first-true-wins" />
+
+**Now watch.** In the last topic, David asked three separate questions with three separate `if` statements. This clip is about asking them better. Watch for:
+
+- **`elif`**: a question that's only asked when the one above it was `False`.
+- **`else`**: no question at all, just "otherwise".
+- **Fewer questions.** David's three questions can't all be true at once, so he keeps cutting them down: three `if`s, then `if`/`elif`/`elif`, then `if`/`elif`/`else`. Fewer questions means fewer chances to make a mistake.
+- **The shape of a block.** Every `if`, `elif` and `else` line ends with a colon, and the lines that belong to it are indented underneath.
 
 </Intro>
 
