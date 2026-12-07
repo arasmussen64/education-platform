@@ -43,6 +43,7 @@ src/
 │                    with Run, Check and Step through (ADR-0022)
 ├── content/         loading the lessons and exercises from ../content (see below)
 ├── drafts/          what the learner has typed, kept on this device until the item passes (see below)
+├── errors/          reporting a crash in the learner's browser to the `client_errors` table (see "Error reports")
 ├── events/          saving what the learner does (see "Saving progress")
 ├── explain/         the explain-it-back check, graded through the AI proxy (ADR-0013)
 ├── export/          "Export my data": everything the learner has done, as one file (see below)
@@ -64,6 +65,22 @@ src/
 ```
 
 Tests live next to the code they test, named `*.test.ts` or `*.test.tsx`. They may use Node APIs (`tsconfig.test.json`); app code may not (`tsconfig.app.json`).
+
+## Error reports
+
+When the app crashes for a signed-in learner, a short report is added to the `client_errors` table, so the owner finds out (the top-tier plan, item 7). [supabase/README.md](../supabase/README.md#client-errors) has the SQL to read them.
+
+| File                        | What it does                                                                                                                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errors/errorReport.ts`     | The rules, with no browser or database in it: what a report holds (message, the top of the stack, the path, the build, the browser), the size limits, query strings removed, each error once a visit, at most ten a visit, nothing for a signed-out visitor, and quiet for the visit after one failed save. |
+| `errors/reporter.ts`        | The app's one reporter, saving to Supabase, and `reportError(error, source)` for code that catches an error itself.                                                                                                                                                                                         |
+| `errors/ErrorReporting.tsx` | Draws nothing. Tells the reporter who's signed in, and listens for uncaught errors and unhandled promise rejections. It sits inside `<AuthProvider>` in `main.tsx`.                                                                                                                                         |
+
+Two more places report: the "Something went wrong" page (`pages/ErrorPage.tsx`) and Python failing to start (`getPythonRunner()` in `python/runner.ts`). A report never holds the learner's code or answers. If the table is missing or the save fails, nothing is shown, nothing is retried, and one `console.debug` line is written.
+
+## Are you remembering?
+
+The Account page compares what the review scheduler predicted with what the learner remembered (the top-tier plan, item 7). `reviews/remembering.ts` has the sums: each review's predicted chance of remembering (the forgetting curve in `reviews/fsrs.ts`, with the learner's own multiplier from `reviews/personal.ts`), the reviews grouped by that chance, and a reading in words that calls a gap a gap only when it's at least five points and two standard errors. `reviews/RememberingSummary.tsx` draws the sentence and a table with a bar per group. It needs 20 reviews before it says anything, and reads the history `useProgress` already has: nothing new is stored or fetched.
 
 ## Content
 

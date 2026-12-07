@@ -26,6 +26,49 @@ A dated log of each working session: what changed, what was decided, what's next
 - _Not seen on a phone,_ nor the install prompt itself, nor in Firefox or Safari. On the live site the worker will be checked after the deploy.
 - _The "theme colour" is the night theme's page colour in both themes._ The manifest takes one colour; the icons are drawn on it.
 
+## 2026-12-07, item 7: error reporting, and "Are you remembering?"
+
+**The gap.** Two things the review found under one heading. If the app crashed for a learner, nobody found out: the error went to that browser's console and nowhere else. And nothing compared what the review scheduler predicted with what was actually remembered, so there was no way to see whether spaced review was working.
+
+**Part A, error reporting.**
+
+- **What is caught.** Four places, each with a name (`source`): an uncaught error and a promise that failed with nothing handling it (`errors/ErrorReporting.tsx`, which listens on the window and sits inside `<AuthProvider>` in `main.tsx`), the "Something went wrong" page (`pages/ErrorPage.tsx`), and Python failing to start (`getPythonRunner()` in `python/runner.ts`, through a new optional callback on the runner).
+- **What a report holds** (`errors/errorReport.ts`): the message (500 characters at most), the first twelve lines of the stack (the list of functions that were running; 4,000 characters at most), the page's path, the app's build, the browser's name and the user id. Every web address in the message and the stack is cut at its `?` or `#`. When something that isn't an error or a string is thrown, only its type is sent ("A object was thrown"), because its contents could be anything.
+- **Kept quiet.** Nothing for a signed-out visitor. Each error once a visit and ten a visit at most. An error caught before sign-in has settled waits, and is thrown away if the visitor turns out to be signed out. A report that can't be saved is dropped, one `console.debug` line is written, and nothing more is tried on that visit.
+- **Where they go.** A new table, `client_errors` (migration `20261207161344_client_errors.sql`). A learner may insert rows of their own and nothing else: no reading, not even their own. `id` and `created_at` are set by the database. No new service, nothing to pay (ADR-0005).
+- **Reading them.** `supabase/README.md` has three pieces of SQL for the dashboard: the last two weeks grouped by message, the 50 newest whole, and the delete for rows past 90 days.
+- **The live database doesn't have the table yet.** That step is the owner's ([owner queue](owner-queue.md)). Until then the first report of a visit fails, quietly, and reporting stays off for that visit: the same path a test covers.
+
+**Part B, "Are you remembering?"** A section on the Account page, above "Your forgetting curve".
+
+- **The sums** (`reviews/remembering.ts`). Each real review already carries what the scheduler knew when it was taken: the card's stability and the days since the last review (`ReviewPoint`, which the personal curve is fitted to). The forgetting curve turns those into the chance of remembering it predicted. The page compares the average prediction with the share remembered (any rating but Again), for all reviews and for four groups: under 70%, 70% to 80%, 80% to 90%, 90% to 100%.
+- **The reading.** "Across your 50 reviews, the app expected you to remember about 90%. You remembered 70% (35 of 50). That is fewer than expected: your reviews have been coming a little late for you." A gap is called a gap only when it's at least five points and at least two standard errors (a measure of how far chance alone moves a share of that many reviews); anything smaller reads "about what was expected".
+- **Not from noise.** Under 20 reviews it says how many more it needs and draws nothing. A group with fewer than five shows its count and "too few to say".
+- **The table.** Group, reviews, share remembered ("85% (17 of 20)"), and a bar: the fill is what was remembered (`--series-1`), a line in the ink colour is what was expected. The bars repeat the numbers, so they're hidden from screen readers; nothing is told by colour alone.
+- **Nothing stored or fetched.** It reads the history `useProgress` already loads. No database change.
+
+**Tests.** Web: `errors/errorReport.test.ts` (17: the trimming, query strings, what's never sent, signed out, waiting for sign-in, once a visit, ten a visit, going quiet after a failed save or an unreachable server, never throwing), `errors/ErrorReporting.test.tsx` (4), `pages/ErrorPage.test.tsx` (1), one more in `python/runner.test.ts`, `reviews/remembering.test.ts` (17), `reviews/RememberingSummary.test.tsx` (4: signed out, loading and failed, too few, the sentence and the table), and one more in `AccountPage.test.tsx`. Database: `client_errors.test.sql` (14: a learner adds their own; not someone else's; can't read, change or delete; can't set the time; the size limits and the four sources; a signed-out visitor adds nothing; the owner reads and deletes).
+
+**Checked, and not.** In `web/`: format, lint, type-check, all 2,775 tests and the build pass. **Docker Desktop wasn't running, so the migration and its database tests have not been run on this machine:** `db:reset`, `db:test` and `db:lint` are left to CI's Database job, and `database.types.ts` was written by hand to match what `db:types` generates (run `npm run db:types` next time the local database is up; it should change nothing). The new section wasn't looked at in a browser: it shows only to a signed-in learner with reviews, which needs the local database.
+
+**Author notes:**
+
+- _A section, not a page._ It's a paragraph and a four-row table, and its neighbour "Your forgetting curve" is the other half of the story. No navigation entry.
+- _The prediction uses the learner's current multiplier,_ not the one in force when each review was taken (that isn't stored, and it's 1 until 100 reviews). So once the curve is fitted, the comparison is partly a check of the fit against the reviews it was fitted to, and will look better than a true forecast would. It answers "is the timing the app uses now right for my history?".
+- _Reviews from before a track was started over aren't counted here,_ though the forgetting curve does count them: the section reads the progress `useProgress` hands out, and getting the fuller history would have meant changing that hook while item 6 is rewriting it. The two sections can therefore name different review counts for a learner who has reset a track.
+- _Percentages, not "9 in 10"._ "In 10" rounds 86% and 94% to the same words, and the point of the section is a gap of that size.
+- _Five points and two standard errors_ are plain conventions, chosen so twenty reviews with two forgotten don't read as a problem.
+- _Remembered means not rated Again,_ the same line the personal curve draws.
+- _Reporting switches off after one failed save,_ so a missing table costs one request a visit. The price: a blip in the network also silences the rest of that visit.
+- _No limit in the database on how many rows a learner adds._ The ten-a-visit limit is the browser's. With one learner that's enough; with strangers it would want a limit on the server, alongside the two things the plan already leaves for then.
+- _An error's message can still quote data._ A `JSON.parse` failure, for one, quotes a few characters of what it was parsing. The app's own errors don't carry learner code today, and messages are cut to 500 characters, but nothing can promise a message is clean.
+- _The 404 a page's loader answers with is reported too_ ("404 Not Found"), once a visit. Cheap, and a broken link is worth knowing about.
+- _The browser's "ResizeObserver loop" notice is ignored:_ harmless and common.
+- _Python failing to start while offline is reported like any other,_ and then fails to save, which turns reporting off for the visit.
+- _No automatic deleting at 90 days._ A scheduled job is one more thing to run; the owner has the SQL.
+
+**Next:** the owner pushes the migration; then the plan's next open item.
+
 ## 2026-12-07, item 6: the history read once, and content a topic at a time
 
 **The gap.** Two things made every page slower than it needed to be. Each page asked the server for the learner's whole history again (`useProgress` kept it in the page's own state), so going from the map to a topic meant waiting on the same answer twice. And the app's first download, fetched before anything shows, was 512 kB compressed.

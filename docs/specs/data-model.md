@@ -459,6 +459,17 @@ A learner's note that something on a lesson, exercise or question is wrong ([F15
 
 Learners insert and read their own reports, and nothing else: `status` isn't in their insert grant, so every report starts `open`, and only the owner changes it, in the dashboard, once the content is fixed.
 
+### `client_errors`
+
+`id`, `user_id`, `created_at`, `source` (`error`, `rejection`, `route` or `python`), `message`, `stack`, `path`, `build`, `user_agent`.
+
+A crash in a signed-in learner's browser, recorded so the owner finds out (the [top-tier plan](../plans/top-tier/README.md), item 7). `source` is where it was caught: an uncaught error, a promise nothing handled, the "Something went wrong" page, or Python failing to start. `message` is 1 to 500 characters; `stack` is the first twelve lines of the error's stack, at most 4,000 characters, or null; `path` is the page's path without its query string; `build` is the git commit the app was built from; `created_at` is the server's clock.
+
+- **What it never holds:** the learner's code, their answers, or a query string. The browser cuts every web address in the message and the stack at its `?` or `#`, and when something that isn't an error or a string is thrown, only its type is sent.
+- **Who can do what:** a learner inserts their own rows and can't read, change or delete any, their own included. `id` and `created_at` aren't in their insert grant. Signed-out visitors record nothing. The owner reads the table in the dashboard ([supabase/README.md](../../supabase/README.md#client-errors)).
+- **Not learner history.** Unlike `events` it isn't append-only, it isn't in the export file, and it isn't training data. Rows older than 90 days may be deleted (decided 2026-12-07); the owner does that by hand.
+- **Limits in the browser:** each error once a visit, at most ten a visit, and after one failed save nothing more is tried on that visit. The database itself doesn't limit how many rows a learner adds.
+
 ### The export file
 
 "Export my data" ([F16](v1.md#f16-export-my-data)) downloads everything a learner has done as one JSON file, for backups and the ML capstone. The browser builds it: it reads the learner's profile and events from Supabase (row-level security returns only their own), and adds the events still waiting in the outbox. It reads the outbox first, so an event sent in between is on the server by then. It also lists the events the server has refused ([above](#events-the-server-refuses)), under a key of their own.

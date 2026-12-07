@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useRouteError } from 'react-router'
 import { BUTTON } from '../components/styles.ts'
 import { usePageTitle } from '../components/usePageTitle.ts'
+import { reportError } from '../errors/reporter.ts'
 
 // Shown inside the layout when a page fails to load. The usual cause: the app
 // was updated while it was open, so the old version's page files are gone.
@@ -13,6 +14,8 @@ export function ErrorPage() {
   useEffect(() => {
     // Keep the details for whoever opens the browser's developer console.
     console.error(error)
+    // And tell the owner, if the learner is signed in (errors/errorReport.ts).
+    reportError(error, 'route')
   }, [error])
 
   return (
