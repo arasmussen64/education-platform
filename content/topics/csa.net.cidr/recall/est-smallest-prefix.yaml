@@ -1,6 +1,6 @@
 id: est-smallest-prefix
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An Azure subnet must hold 450 VMs, and Azure keeps 5 addresses of every subnet for itself. What is the prefix length of the smallest subnet that fits them? Exactly.
 unit: "bits: the N in /N"
@@ -23,3 +23,40 @@ mistakes:
 explanation: |
   The subnet needs 450 + 5 = 455 addresses. Count up the powers of two: 256 is too small, 512 fits. 512 is 2⁹, so 9 host bits and 32 − 9 = 23: a /23, with 512 − 5 = 507 usable. Leaving room to grow is a separate decision: twice 450 VMs would need a /22.
 skills: [block-math]
+# Finding the power of two that fits is a search, not a sum, so each
+# variant names its own power.
+variants:
+  - id: b
+    prompt: |
+      An Azure subnet must hold 200 VMs, and Azure keeps 5 addresses of every subnet for itself. What is the prefix length of the smallest subnet that fits them? Exactly.
+    given: { vms: 200, reserved: 5 }
+    answer: 24
+    working: 32 - 8
+    mistakes:
+      - id: one-size-small
+        value: 25
+        working: "25"
+        why: A /25 holds 128 addresses, too few for 205. Each step to a shorter prefix doubles the block.
+      - id: one-size-big
+        value: 23
+        working: "23"
+        why: A /23 holds 512, which fits, but so does a /24's 256. The smallest that fits is the /24.
+    explanation: |
+      The subnet needs 200 + 5 = 205 addresses. Count up the powers of two: 128 is too small, 256 fits. 256 is 2⁸, so 8 host bits and 32 − 8 = 24: a /24, with 256 − 5 = 251 usable. Leaving room to grow is a separate decision: twice 200 VMs would need a /23.
+  - id: c
+    prompt: |
+      An Azure subnet must hold 1,000 VMs, and Azure keeps 5 addresses of every subnet for itself. What is the prefix length of the smallest subnet that fits them? Exactly.
+    given: { vms: 1000, reserved: 5 }
+    answer: 22
+    working: 32 - 10
+    mistakes:
+      - id: one-size-small
+        value: 23
+        working: "23"
+        why: A /23 holds 512 addresses, too few for 1,005. Each step to a shorter prefix doubles the block.
+      - id: one-size-big
+        value: 21
+        working: "21"
+        why: A /21 holds 2,048, which fits, but so does a /22's 1,024. The smallest that fits is the /22.
+    explanation: |
+      The subnet needs 1,000 + 5 = 1,005 addresses. Count up the powers of two: 512 is too small, 1,024 fits. 1,024 is 2¹⁰, so 10 host bits and 32 − 10 = 22: a /22, with 1,024 − 5 = 1,019 usable. Leaving room to grow is a separate decision: twice 1,000 VMs would need a /21.

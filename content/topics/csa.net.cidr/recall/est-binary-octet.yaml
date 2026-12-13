@@ -1,6 +1,6 @@
 id: est-binary-octet
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   The eight bits 10110100 are one octet of an address, written in binary. What number is it in decimal? Exactly.
 unit: in decimal
@@ -22,3 +22,39 @@ mistakes:
 explanation: |
   Write the place values over the bits: 128 64 32 16 8 4 2 1 over 1 0 1 1 0 1 0 0. The 1s sit under 128, 32, 16 and 4, and 128 + 32 + 16 + 4 = 180. In bash, `echo $((2#10110100))` prints 180 too.
 skills: [binary-and-masks]
+# Reading bits is done by eye, so each variant states its own sum.
+variants:
+  - id: b
+    prompt: |
+      One octet of a subnet's address, written in binary, is 11001010. What number is it in decimal? Exactly.
+    given: { octet: 11001010 }
+    answer: 202
+    working: 128 + 64 + 8 + 2
+    mistakes:
+      - id: read-backwards
+        value: 83
+        working: 64 + 16 + 2 + 1
+        why: That reads the bits from the right, as if the last bit were worth 128. The leftmost bit is the biggest, 128, as in decimal, where the leftmost digit is worth the most.
+      - id: counted-ones
+        value: 4
+        working: 1 + 1 + 1 + 1
+        why: That counts the bits that are 1. Each 1 is worth its place value, 128, 64, 32, 16, 8, 4, 2 or 1, and the number is their sum.
+    explanation: |
+      Write the place values over the bits: 128 64 32 16 8 4 2 1 over 1 1 0 0 1 0 1 0. The 1s sit under 128, 64, 8 and 2, and 128 + 64 + 8 + 2 = 202. In bash, `echo $((2#11001010))` prints 202 too.
+  - id: c
+    prompt: |
+      A packet capture shows one octet of an address as the bits 11100110. What number is it in decimal? Exactly.
+    given: { octet: 11100110 }
+    answer: 230
+    working: 128 + 64 + 32 + 4 + 2
+    mistakes:
+      - id: read-backwards
+        value: 103
+        working: 64 + 32 + 4 + 2 + 1
+        why: That reads the bits from the right, as if the last bit were worth 128. The leftmost bit is the biggest, 128, as in decimal, where the leftmost digit is worth the most.
+      - id: counted-ones
+        value: 5
+        working: 1 + 1 + 1 + 1 + 1
+        why: That counts the bits that are 1. Each 1 is worth its place value, 128, 64, 32, 16, 8, 4, 2 or 1, and the number is their sum.
+    explanation: |
+      Write the place values over the bits: 128 64 32 16 8 4 2 1 over 1 1 1 0 0 1 1 0. The 1s sit under 128, 64, 32, 4 and 2, and 128 + 64 + 32 + 4 + 2 = 230. In bash, `echo $((2#11100110))` prints 230 too.

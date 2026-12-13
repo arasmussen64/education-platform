@@ -1,6 +1,6 @@
 id: est-smallest-prefix-google
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A Google Cloud subnet must hold 120 VMs, and Google keeps 4 addresses of every subnet's primary range. What is the prefix length of the smallest subnet that fits them? Exactly.
 unit: "bits: the N in /N"
@@ -22,3 +22,40 @@ mistakes:
 explanation: |
   The subnet needs 120 + 4 = 124 addresses. 64 is too small, 128 fits: 2⁷, so 7 host bits and 32 − 7 = 25. A /25 leaves 128 − 4 = 124 usable, exactly enough today and no room for one more VM, which is why plans leave room to grow.
 skills: [block-math]
+# Finding the power of two that fits is a search, not a sum, so each
+# variant names its own power.
+variants:
+  - id: b
+    prompt: |
+      A Google Cloud subnet must hold 50 VMs, and Google keeps 4 addresses of every subnet's primary range. What is the prefix length of the smallest subnet that fits them? Exactly.
+    given: { vms: 50, reserved: 4 }
+    answer: 26
+    working: 32 - 6
+    mistakes:
+      - id: one-size-small
+        value: 27
+        working: "27"
+        why: A /27 holds 32 addresses, too few for 54.
+      - id: one-size-big
+        value: 25
+        working: "25"
+        why: A /25's 128 fits, but so does a /26's 64, which is the smallest that does.
+    explanation: |
+      The subnet needs 50 + 4 = 54 addresses. 32 is too small, 64 fits: 2⁶, so 6 host bits and 32 − 6 = 26. A /26 leaves 64 − 4 = 60 usable, room for ten more VMs and no more, which is why plans leave room to grow.
+  - id: c
+    prompt: |
+      A Google Cloud subnet must hold 250 VMs, and Google keeps 4 addresses of every subnet's primary range. What is the prefix length of the smallest subnet that fits them? Exactly.
+    given: { vms: 250, reserved: 4 }
+    answer: 24
+    working: 32 - 8
+    mistakes:
+      - id: one-size-small
+        value: 25
+        working: "25"
+        why: A /25 holds 128 addresses, far too few for 254.
+      - id: one-size-big
+        value: 23
+        working: "23"
+        why: A /23's 512 fits, but so does a /24's 256, which is the smallest that does.
+    explanation: |
+      The subnet needs 250 + 4 = 254 addresses. 128 is too small, 256 fits: 2⁸, so 8 host bits and 32 − 8 = 24. A /24 leaves 256 − 4 = 252 usable, room for two more VMs and no more, which is why plans leave room to grow.

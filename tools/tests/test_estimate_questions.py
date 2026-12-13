@@ -416,6 +416,28 @@ def test_a_variants_givens_must_be_in_its_own_prompt(tree: Path) -> None:
     assert_one_problem(found, "variant 'b': ")
 
 
+def test_a_variant_may_state_its_own_working(tree: Path) -> None:
+    """For an item whose working is written for its own numbers (amended
+    2026-12-12): the variant's working is the one proved, so a wrong answer
+    under it is caught, and the item's working no longer is."""
+    own = ("    answer: 182.5\n", "    answer: 182.5\n    working: 0.25 * 730\n")
+    assert variant_with(tree, own) == []
+    found = variant_with(
+        tree, ("    answer: 182.5\n", "    answer: 182.5\n    working: 0.25 * 700\n")
+    )
+    assert_one_problem(
+        found, "variant 'b': the working gives 175, but the answer is 182.5"
+    )
+
+
+def test_a_variants_mistake_may_state_its_own_working(tree: Path) -> None:
+    own = "        value: 146\n        working: 0.20 * 730\n"
+    assert variant_with(tree, ("        value: 146\n", own)) == []
+    wrong = "        value: 146\n        working: 0.20 * 700\n"
+    found = variant_with(tree, ("        value: 146\n", wrong))
+    assert_one_problem(found, "variant 'b': mistake 'vm-only': its working gives 140")
+
+
 def test_a_variant_needs_another_answer(tree: Path) -> None:
     # Other givens that come to the item's own 87.6.
     found = variant_with(

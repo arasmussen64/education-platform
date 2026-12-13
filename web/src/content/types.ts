@@ -235,8 +235,13 @@ export type EstimateVariant = {
   prompt: string
   given: Record<string, number>
   answer: number
+  /**
+   * The variant's own sum, for an item whose working is written for its own
+   * numbers (ADR-0024, amended 2026-12-12). Left out, the item's is shown.
+   */
+  working?: string
   /** The item's mistakes, by id and in the same order. */
-  mistakes: { id: string; value: number; why: string }[]
+  mistakes: { id: string; value: number; why: string; working?: string }[]
   explanation: string
 }
 

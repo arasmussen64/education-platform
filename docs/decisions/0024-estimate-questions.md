@@ -131,6 +131,38 @@ variants:
 - Adding variants changes an item, so its `rev` goes up by one.
 - No database change: `variant` is one more field of an answer's data.
 
+## Amendment (2026-12-12): a variant may state its own working
+
+**Status:** Proposed. Decided for the owner while they were building other things ([owner queue](../owner-queue.md)); say "accept the 0024 working amendment", or overturn it there.
+
+The 2026-12-06 amendment says a variant's working is the item's. Ten cloud estimates were left without variants on 2026-12-07 because their working is written for one case: a step in it is done by eye and isn't arithmetic. "What is 10110100 in decimal?" has the working `128 + 32 + 16 + 4`; "the smallest subnet for 455 addresses" has `32 - 9`, because finding the power of two that fits is a search.
+
+**A variant may hold `working`, and each of its mistakes may too.** Where it does, that sum is the one proved over the variant's givens, and the one the page shows under "How it's worked out". Where it doesn't, the item's is used, as before.
+
+```yaml
+variants:
+  - id: b
+    prompt: |
+      One octet of a subnet's address, written in binary, is 11001010. …
+    given: { octet: 11001010 }
+    answer: 202
+    working: 128 + 64 + 8 + 2
+```
+
+- **It is for workings that can't be written over the givens, and nothing else.** One sum giving every set's answer is the stronger proof: it shows the variant is the same question. A variant with its own working is only proved to add up, as the item itself is. So the item's working stays the rule, and the content guide says when the exception applies.
+- **Nothing else about a variant changes:** its own prompt, givens in the prompt, an answer no other set has, the item's tolerance, unit and skills.
+
+**Alternatives considered**
+
+- **A working general enough for any numbers.** It can be done with the arithmetic the validator already has: the 1 bits of a mask's last number are `last // 128 % 2 + last // 64 % 2 + …`. But the working is shown to the learner after they answer, and that line teaches nothing; `24 + 3` is what they should have done.
+- **A logarithm in the validator's arithmetic** (`32 - ceil(log2(vms + reserved))`). Shorter, but the lessons teach the search ("128 is too small, 256 fits"), not logarithms, and it wouldn't have helped with reading bits or counting groups.
+- **Leaving the ten at one set of numbers.** Then a review of these skills can be answered from memory, which is what variants were for.
+
+**Consequences**
+
+- Eight of the ten have two variants each. Two were left: `est-resolver-cap` asks for a default, which is a fact, and `est-chmod-remove-bits`' mistakes only make sense starting from 777.
+- `tools/make_variant.py` still works a variant out from the item's workings; for these items its numbers are a starting point and the variant's own `working` is written by hand.
+
 ## Amendment (2026-12-07): "Another one", and right twice in a row
 
 **Status:** Accepted by the owner on 2026-12-07 ("my answer is yes for the proposed rules"). Written and built on before that, while marked Proposed.
