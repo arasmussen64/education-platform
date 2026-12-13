@@ -2,17 +2,26 @@
 
 The writing plan for Module 5, "Distributed systems for architects" (fifteen topics and Checkpoint 5), being made the way Modules [3](../cloud-module-3/README.md) and [4](../cloud-module-4/README.md) were: a designer briefs each topic without sight of the others' work, then the shared lab base and the checkpoint are designed from those briefs, and a critic checks them against each other and the house rules and writes one plan.
 
-**This plan is not finished.** There is no `MODULE-5-BRIEF.md` yet, and until there is, nothing here decides anything: a designer's brief is one designer's proposal.
+**This plan is not finished.** All fifteen topic briefs are back (2026-12-12 and 13), but there is no `MODULE-5-BRIEF.md` yet, and until there is, nothing here decides anything: a designer's brief is one designer's proposal.
 
 | File | What it is | State |
 | --- | --- | --- |
 | [DESIGNERS-BRIEF.md](DESIGNERS-BRIEF.md) | What every designer was told: who the learner is, how Module 5 topics are proven, what a brief must contain, the rules for prototypes, and a first cut of which topic owns what | Written 2026-12-12 |
-| [csa.ds.estimation.md](csa.ds.estimation.md) | Topic 50. An estimate sheet the learner fills in and a checker that proves its sums follow from each other | Back 2026-12-12 |
-| [csa.ds.latency.md](csa.ds.latency.md) | Topic 51. Real distances made with delay on the network base; percentiles, round trips, fan-out, a budget | Back 2026-12-12 |
-| [csa.ds.concurrency.md](csa.ds.concurrency.md) | Topic 52. Workers and pools set on real servers and measured; the queueing curve measured against its formula | Back 2026-12-12 |
-| [csa.ds.availability.md](csa.ds.availability.md) | Topic 53. The sums as estimates, a failover measured on a real pair, an availability budget | Back 2026-12-12 |
-| [csa.ds.fallacies.md](csa.ds.fallacies.md) | Topic 54. Each fallacy made to bite on a real network, an outage for each, a design to review | Back 2026-12-12 |
-| `csa.ds.consistency` to `csa.ds.capacity` | Topics 55 to 64 | Not briefed |
+| [csa.ds.estimation.md](csa.ds.estimation.md) | Topic 50. An estimate sheet the learner fills in, and a checker that proves its sums follow from each other | Back |
+| [csa.ds.latency.md](csa.ds.latency.md) | Topic 51. Real distances made with delay on the network base; percentiles, round trips, fan-out, a budget | Back |
+| [csa.ds.concurrency.md](csa.ds.concurrency.md) | Topic 52. Workers and pools set on real servers; the queueing curve measured against its formula | Back |
+| [csa.ds.availability.md](csa.ds.availability.md) | Topic 53. The sums as estimates, a failover measured on a real pair, an availability budget | Back |
+| [csa.ds.fallacies.md](csa.ds.fallacies.md) | Topic 54. Each fallacy made to bite on a real network, an outage for each, a design to review | Back |
+| [csa.ds.consistency.md](csa.ds.consistency.md) | Topic 55. A PostgreSQL primary and a far standby; each model's anomaly seen, PACELC's price measured | Back |
+| [csa.ds.replication.md](csa.ds.replication.md) | Topic 56. Standbys built from blank; acknowledged writes lost on an asynchronous failover, counted | Back |
+| [csa.ds.consensus.md](csa.ds.consensus.md) | Topic 57. A real etcd cluster across three sites: elections, a minority refusing writes, split brain and fencing | Back |
+| [csa.ds.time.md](csa.ds.time.md) | Topic 58. Machines with their own clocks (an offset under real chrony); last-writer-wins losing a write; clocks stamped by hand | Back |
+| [csa.ds.partitioning.md](csa.ds.partitioning.md) | Topic 59. A four-node Valkey Cluster: a hot key, hash tags, slot moves; PostgreSQL's own partitions | Back |
+| [csa.ds.caching.md](csa.ds.caching.md) | Topic 60. Cache-aside on Valkey before PostgreSQL, and nginx's cache; a stampede seen and stopped | Back |
+| [csa.ds.messaging.md](csa.ds.messaging.md) | Topic 61. NATS JetStream: redelivery, a deduplication window, idempotency keys, a poison message, a backlog | Back |
+| [csa.ds.failure.md](csa.ds.failure.md) | Topic 62. A retry storm on a chain of services, measured under seven configurations; health checks; two-phase commit | Back |
+| [csa.ds.degradation.md](csa.ds.degradation.md) | Topic 63. Parts taken away while the shop keeps selling; flagd kill switches; a fallback never tested | Back |
+| [csa.ds.capacity.md](csa.ds.capacity.md) | Topic 64. One server's capacity measured, a plan sheet with headroom, the fleet run and a zone lost; Little's law against a real count | Back |
 | The shared lab base, Checkpoint 5, the critique and `MODULE-5-BRIEF.md` | | Not started |
 
 ## What was decided before the briefs
@@ -23,13 +32,22 @@ Three things, by the coordinator, under the owner's rule (the best learning expe
 - **Estimates carry the arithmetic, and labs on real software carry the behaviour:** real servers, really failing, in containers on the learner's machine, built on the network base.
 - **A written artefact can be a proof** where the skill is judgement on paper: the learner writes a small structured file and a checker proves its numbers, as Module 4's threat-model checker does.
 
-## What the first five briefs found, for the critic
+## What the fifteen briefs found, for the critic
 
-- **Every brief is 85 to 110 KB** against an aim of 35 to 70.
-- **Four designers each built a checker for a paper proof** (`sheet-check`, `budget-check`, `conc-check`, `av-check`, and `fal-check` for a design review). The estimation designer recommends one base and one checker for all of the module's sheets; nobody has tried it on another topic's sheet.
-- **No lab ran under the real `tools/labcheck.py`,** which reads labs only from the repository. Whole contracts were run by hand for five labs (estimation's build and debug, and the debugs or builds of latency, concurrency and availability); the rest were tried a mechanic at a time or not at all. Each brief's last section says which.
-- **Most web sources were read through a tool that summarises a page,** not as the page's own text. A writer reads each again. Some were not reached at all.
-- **Nobody timed a lab as a learner would do it.** Every lab minute is an estimate.
-- **To rule on:** whether the app needs a "within a factor of 2" tolerance (estimation says no); who owns the glossary terms SLA, MTTR and SLO (two belong to a Module 4 topic already); `shop.test` or `shop.internal`; where "in progress = rate × time" is named (capacity owns Little's law); the overlap between availability and the later topic `csa.cloud.slas`; and a learner with `sudo` replacing a checker, which Module 4's threat-model labs allow too.
+**What held.** Every topic's build and debug, but two, ran as a whole contract by hand in Docker: the untouched lab fails, the solution passes and passes again after a restart, and every known-wrong fix fails for its own reason. Real software showed each idea failing as the textbooks say, and sometimes not as they say: a cache lock alone still let 60 requests through at every expiry; a retry storm from one 10-second stutter never recovered without a budget, a limit or a breaker; asynchronous failovers lost 14 to 18 acknowledged orders against a prediction of 15; PostgreSQL's last-writer-wins left two servers disagreeing for good rather than losing a write.
 
-**The prototypes are not in the repository** (about 300 files: checkers, lab images' files, captured output). They were made in the design session's scratch folder and kept on the owner's PC; a base's builder or a topic's writer asks for them, and what a brief calls "tried" is run again when the real lab is built.
+**What must be ruled on:**
+
+- **CI time is the module's biggest cost.** Whole contracts took 5 to 16 minutes each, one debug 35 minutes (consensus, waiting for elections). Each brief names trims; the critic sets a budget for the module and for labs with a real cluster in them.
+- **Paper proofs: one checker or several.** Topics built `sheet-check`, `budget-check`, `conc-check`, `av-check`, `clock-check`, `fal-check` and `design-check`. The capacity brief extended the sheet with `ceil`, `max`, `min` and a `measured` line, and the estimation build's 42 test sheets gave the same verdicts. The review checker was reused, with its words read from a file, by four topics.
+- **Two new topics proposed:** `csa.ds.transactions` (two-phase commit and sagas, out of failure, which runs about 325 minutes with them). The spec's topic list changes only by an owner-visible decision.
+- **Words with two claimants:** quorum (56 or 57), fail open (`csa.net.load-balancing` already defines it narrowly), `synchronous_commit` (55 or 56), SLA, MTTR and SLO (a Module 4 topic owns two), and "partition" (network partition in 55, partition key in 59).
+- **Software from outside Ubuntu's archive,** each pinned by version and sha256: the `nats` command-line tool (messaging) and flagd (degradation). Everything else asked of the base is in the archive: PostgreSQL 16 (with pglogical), Valkey 7.2 under `eatmydata`, etcd 3.4, NATS server, PgBouncer, gunicorn, `hey`, `httperf`, chrony and libfaketime.
+- **Base fixes found:** `netlab link M IF up` doesn't restore a machine's default route; a PostgreSQL unit must be `Type=notify`; a data folder seeded in the image must be copied at first boot; this brief's `chrony@` unit and the identity base's share a name.
+- **Checks that change the lab for a moment** (messaging stops the workers for a few seconds) against the rule that checks only ask.
+- **Overlaps with later modules:** caching with `csa.data.cache` and `csa.app.caching`, availability with `csa.cloud.slas`, messaging with Module 14.
+- **Checkpoint 5:** part 1 ends in a server count on the extended sheet; part 3 is one design review whose flaw words join failure's (the retry storm), partitioning's (the hot partition) and availability's (the single point of failure), with sound elements so accusing everything fails.
+
+**What nobody did.** No lab ran under the real `tools/labcheck.py` (it reads labs only from the repository) or on a GitHub runner, and no lab was timed by a person working from its prompt. Estimates were worked by the designers' own scripts, not the validator. The coordinator has read every designer's report, and no brief in full.
+
+**The prototypes are not in the repository** (about 1,600 files: checkers, lab images' files, captured output, sources as text). They were made in the design session's scratch folder and kept on the owner's PC; a base's builder or a topic's writer asks for them, and what a brief calls "tried" is run again when the real lab is built.

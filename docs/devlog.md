@@ -10,6 +10,22 @@ The owner: "continue", after switching the session's model.
 
 All five Module 5 designers of the second wave (consistency, replication, consensus, time, partitioning) stopped at once on 2026-12-12, at the account's usage limit for the model they ran on. Their work was in their scratch folders: a 42 KB draft from consistency, the first half of replication's, and prototypes and sources from the other three. Five of their prototype containers were still running 19 hours later. Each was resumed from its own transcript with a note of what it had left and where, rather than started again. Topics 60 to 64 wait until these five finish, so that ten designers aren't running into the limit together.
 
+### All fifteen Module 5 topic briefs are back
+
+After the five resumed designers finished, the last five (caching, messaging, failure, degradation, capacity) were started with two more rules from what the second wave showed: aim for a build and a debug under five minutes each, and the names and base pieces already settled. Everything is in [the plan's README](plans/cloud-module-5/README.md), whose list for the critic is the summary of this session's design work. The three findings worth knowing without opening it:
+
+- _Real software doesn't always fail the textbook's way._ nginx's cache lock alone still sends a page's whole queue to the database at every expiry; serving the stale copy while one request refreshes it is what stops the stampede. PostgreSQL's last-writer-wins replication, with one clock 8 seconds slow, didn't lose a write: it left two servers disagreeing for good.
+- _A retry storm is easy to make and slow to end._ One 10-second stutter, retries at three layers: 2,300 tries a second at a service that does 200, and it never came back until a retry budget, an admission limit or a circuit breaker was in place.
+- _CI time is the cost to manage._ Whole contracts ran 5 to 16 minutes, and one debug that waits for elections 35. Labs today run 296 contracts across eight CI machines; Module 5 as briefed would add well over an hour.
+
+**Author notes:**
+
+- _Briefs were kept to 70 KB from the second wave on;_ twelve of fifteen made it, the other three are 72 to 110 KB.
+- _Every designer cleaned up its own Docker containers and images by name;_ none was left at the end. The shared network base image was rebuilt from cache by two of them.
+- _The prototypes are kept outside the repository_ (about 1,600 files), in a folder of the owner's Claude project data, and the README says so.
+
+**What's next.** The critic: one reader of all fifteen briefs who rules on the README's list, designs the shared base and Checkpoint 5 from what the briefs ask, and writes `MODULE-5-BRIEF.md`, the plan the writers follow.
+
 ### Two builds that were a practice lab again
 
 Item 3 of the 2026-12-07 list. Both were real, and one had a hole as well.
@@ -25,7 +41,7 @@ Item 3 of the 2026-12-07 list. Both were real, and one had a hole as well.
 - _Renaming was done by one replacement of "order" with "backup" across the crypto build's folder,_ then the prose, the seed data and the numbers by hand. Every check and wrong fix was then proved by the contract run, not by reading.
 - _The crypto build's work file inside its checks is still called `backup.txt`;_ nobody sees it.
 
-**What's next.** The second wave's briefs as they come back, then topics 60 to 64.
+**What's next.** See the section on the briefs, above.
 
 ## 2026-12-12, nine ML builds with their own case, and Module 5's plan begins
 
