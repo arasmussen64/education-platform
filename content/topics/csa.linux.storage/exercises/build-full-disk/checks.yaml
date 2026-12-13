@@ -17,6 +17,23 @@ checks:
     command: systemctl is-active log-shipper
     expect:
       equals: active
+  - id: shipper-never-stopped
+    description: "log-shipper.service has run without a break since the machine started: it wasn't stopped or restarted along the way."
+    # systemd records when the machine finished starting and when the
+    # shipper's process was started, on the same clock. A shipper started at
+    # boot comes before that moment; one stopped and started again by hand
+    # comes after it. A restart of the whole lab (Docker, the computer)
+    # starts both again, so it still passes.
+    command: |
+      booted=$(systemctl show -p FinishTimestampMonotonic --value)
+      started=$(systemctl show log-shipper -p ExecMainStartTimestampMonotonic --value)
+      if [ "${started:-0}" -gt 0 ] && [ "$started" -le "${booted:-0}" ]; then
+        echo "running since boot"
+      else
+        echo "log-shipper was started again after the machine came up"
+      fi
+    expect:
+      equals: running since boot
   - id: held-file-emptied
     description: "The space that df counted and du couldn't find on /srv/shop is free again."
     command: lsof +L1 2>/dev/null | awk '$(NF-1) ~ "^/srv/shop/" && $7 > 0' | wc -l
