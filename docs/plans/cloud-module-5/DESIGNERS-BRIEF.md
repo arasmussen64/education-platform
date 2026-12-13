@@ -101,3 +101,12 @@ The first five briefs (topics 50 to 54) are in `docs/plans/cloud-module-5/` with
 - **Names.** The scenery's host names end in `.internal` (`shop.internal`), as Modules 1 to 4 use. Before you define a term, search `content/topics/*/glossary.yaml` for it: a term has one owner across all content.
 - **Asked of the shared base so far** (all from Ubuntu 24.04's archive, so assume they are there): `postgresql-16`, `pgbouncer`, `valkey-server` and `valkey-tools`, `hey`, `httperf`, `gunicorn`, and the network base's HAProxy 2.8 and nginx. Anything from outside Ubuntu's archive is pinned by version and sha256 (Module 4's brief, section 3.3), with its licence.
 - **Never search the whole repository from its root** (`web/node_modules` and `.venv` make that take minutes): search a named folder.
+
+## 10. Added for the third wave (2026-12-13), from the second
+
+Read the README of `docs/plans/cloud-module-5/` and, from the briefs already back (the durable copies are in the prototypes folder your task message names, `<topic>/csa.ds.<topic>.md`), sections 2, 3, 10 and 12 of the ones next to yours.
+
+- **CI time is now the module's main cost.** Whole contracts in the second wave took 5 to 16 minutes each. Aim for a build and a debug of under five minutes each, with six to eight known-wrong fixes, each refusing a different shortcut; say which you would drop first.
+- **What the shared base will have** (tried by earlier designers): `postgresql-16` with a per-machine `postgres@M.service` that must be `Type=notify` (otherwise boot "finishes" before PostgreSQL answers); per-machine `/var/lib/postgresql` and `/etc/postgresql`; `valkey-server` 7.2 with a per-machine unit, run under `eatmydata` (a rebalance takes 9 minutes without it, 7 seconds with it); `pgbouncer`, `gunicorn`, `hey`, `httperf`; HAProxy 2.8 and nginx from the network base. To cut a routed link use `silent` on both ends, never `down` (it removes routes that `restore` does not bring back).
+- **Words already taken:** "network partition" (55) and "partition key" (59); "quorum" (56); SLA and MTTR (a Module 4 topic, `csa.sec.vulnerabilities`). Search `content/topics/*/glossary.yaml` and the briefs before you define anything.
+- **Paper proofs:** use the fallacies brief's `fal-check` (as changed by the consistency and partitioning briefs: its words read from a file) for a review against planted flaws, and the estimation brief's sheet for sums. Say what either lacks rather than writing a third checker.
