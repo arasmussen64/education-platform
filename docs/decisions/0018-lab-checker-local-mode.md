@@ -235,3 +235,48 @@ A check's own people were tried by hand in the probe lab: `idp-user add` made a 
 **Since then (2026-11-24):** the spike ran. Every base's probe lab kept its contract on GitHub's runners (the identity base's after a fix to its shifted clock, #367), the eleven topics' labs have run there since, and the probe topics are removed. The identity labs' boots stayed inside the limits, so P6 (an identity lab counting as two jobs) was not needed. What follows is the text as accepted.
 
 **Still open (as written on 2026-11-23).** Nothing in this amendment has run on a GitHub runner. The plan's CI spike (its P4) is the next step: the draft topic `csa.sec.base-probes` holds one identity lab so that the Labs job boots Keycloak there, and the spike reads the boot with four labs at once on a runner's four CPUs, which is the main risk (Keycloak's start is CPU-bound). If that boot passes 45 s or a container is killed for memory, an identity lab counts as two of a machine's four jobs (the plan's P6); that is not built. The five other pins are chosen when their bases are built.
+
+## Amendment (2026-12-13, fifth): a known-wrong fix names the check it must fail, and checks that stop scenery
+
+- **Status:** Proposed (written by the Module 5 plan's critic on 2026-12-13; nothing in it is built). Listed in [the owner queue](../owner-queue.md) under _Decided for you_ until the owner accepts it.
+
+**Context.** Module 5 of the Cloud Solutions Architect track, distributed systems, has about 90 labs on a new base, `lab-base-ds`, where real servers (PostgreSQL, Valkey, etcd, NATS) are made to fail. Its fifteen topic designers ran their builds' and debugs' contracts by hand: 5 to 16 minutes each, one debug 35 minutes. The module's base designer measured the whole module at about 7 hours of contracts on the owner's PC, about 9 in CI, against 11.8 hours for all 296 labs today, so a Labs shard would go from about 22 to about 39 minutes. Most of it is one cost paid many times: Module 5's checks wait for elections, redeliveries, clock sync and load runs, and today every known-wrong fix runs every check, so a lab with eight wrong fixes pays every wait nine times.
+
+Two things the decision and its amendments don't say stood in the way:
+
+1. **What a wrong fix proves.** Section 1 says each `wrong/*.sh` "must leave at least one check failing", and `labcheck test` runs every check after it. So a wrong fix written to be refused by `crash-picked-up` passes CI when it slips past that check, as long as any other check happens to fail. Every Module 5 designer checked by hand that each wrong fix fails *for its own reason*, and the audit of 2026-12-07 asked for it; nothing in CI holds a lab to it.
+2. **Checks that stop scenery.** The third amendment lets a check cut a link, offer a route, or make the scenery do early what it would do on its own. Module 5's messaging debug proves a bounded backlog by stopping the three workers for a few seconds and starting them again; degradation takes a page's part away and brings it back; consistency pauses a standby's replay and resumes it. None of these is a cable, and the ADR's list doesn't name them.
+
+**Decision.**
+
+1. **A known-wrong fix may name the checks it must fail.** Its first comment line says `# fails: CHECK-ID` (one or more ids, separated by spaces). When it does, `labcheck test` applies the fix in a fresh container, as now, and then runs **only the named checks**, in `checks.yaml`'s order. The contract holds for that fix only if **every named check fails by its own answer**: a check stopped at its time limit (the second amendment's 124 or 137 after its whole limit) does not count, and is reported as "wrong/x.sh: CHECK ran out of time instead of refusing the fix; make it give up and say why". A wrong fix without the line is tested as today: every check runs and at least one must fail.
+2. **The validator** refuses a `# fails:` line that names a check the lab doesn't have, or names one twice. It does not require the line, until the backfill below has run.
+3. **Every check a wrong fix names must stand alone:** it waits for what it needs itself (a service, a leader, a first sync), because it may now be the first command run after boot. `content/README.md` says so, and the contract proves it for each lab in one step: once the solution passes, each named check is also run first, alone, in a fresh solved container, and must pass. (That step costs one boot and one check per named check; for most labs it is under a minute.)
+4. **A named check must refuse its fix every time.** A check whose verdict depends on chance (which of three workers takes a message) is written so that it doesn't: it sends until every worker has had a turn, or reads which worker took each message. Before a lab is marked `ready`, its writer runs `labcheck test` on it three times; CI then runs it on every pull request that touches it, and a contract that broke once is a flaky check, not bad luck.
+5. **A check may stop a scenery service and start it again,** an exception to "checks only read" of the same standing as a cut link (the third amendment): it stops or pauses a service the learner does not configure (workers, a scenery database's replay, one part of a page), does what it measures, starts or resumes it in an `EXIT` trap, waits until the service is active again before it exits, comes last in `checks.yaml` among checks that need the service, and has its own `timeout:`. It never stops, edits or restarts anything the learner made. The shared helper is `with_scenery_stopped` in `lab-base-ds`'s `dslib.sh`.
+6. **The backfill, later and separately.** The ~1,500 existing `wrong/*.sh` files get their `# fails:` lines in one pull request, written by a script from a full Labs run's output (which names the failing checks) and read by a person for each wrong fix that fails more than one check. Once that has merged and CI is green, the validator requires the line on every wrong fix. Until then the line is required by the content guide for every lab written from Module 5 on.
+
+**Tried** (2026-12-13, Docker Desktop 29.10.1, on the owner's PC, outside the repository, with a runner that does what `labcheck test` does). The messaging debug on the proposed `lab-base-ds` (six machines, NATS JetStream, three workers, a bank; five checks, eight wrong fixes):
+
+- **Today's contract:** pristine, solution, restart trial and eight wrong fixes, every check each time: 368 s in the base designer's run and 377 s in the critic's rerun, of which the eight wrong fixes were 265 s (27 to 34 s each).
+- **Each wrong fix with only its named check:** every one of the eight failed its named check by its own answer, in 58 s for all eight (2 to 15 s each, boot included).
+- **Each check alone, first, on the solved lab** (decision 3): all five passed (3 to 13 s each). The checks were already written to wait for what they need.
+- **Repeated:** two wrong fixes whose refusal depends on which of three workers takes a copy of a message (a fault left on one worker only) were each run ten times with only their named check: all twenty were refused, 4 to 7 s each. Twenty out of twenty on one machine is not a guarantee for every lab, which is why decision 4 asks checks not to rest on chance at all.
+
+The base designer measured three more Module 5 contracts the same way (with each wrong fix's first failing check standing in for its named one): partitioning's build 293 s to about 233, consensus's build 582 s to about 238, the time debug 577 s to about 271; a Module 3 lab 219 s to about 139.
+
+**What each costs.**
+
+- _Named checks:_ about 20 lines in `test_lab` (`tools/labcheck.py`): read the first comment line, filter the checks, judge a stop at the limit as a failure of the contract, run decision 3's step. A test in `tools/tests/` for each rule. Saves about half of every Module 5 contract and about a third of a Module 3 one.
+- _The backfill:_ one script and an afternoon of reading; nothing for a learner.
+- _Checks that stop scenery:_ nothing new to build; the trap rule is the third amendment's.
+
+**Alternatives considered.**
+
+- _Keep running every check, and cut wrong fixes instead._ The module would need three or four wrong fixes a proof to fit its budget, each refusing less; the shortcuts they refuse (the 2026-12-12 audit found two shipped labs beaten by one) would go untested.
+- _Run the checks only up to the first failure._ Cheaper than today, but which check fails first is not which check the fix was aimed at, so problem 1 stays.
+- _Name the check, but still run all of them._ Fixes problem 1 and saves nothing.
+- _Run Module 5's labs only when Module 5 changes._ The weekly run and every change to the network base would still pay the whole cost.
+- _Ten shards instead of eight._ Free, and kept in reserve (the Module 5 plan, section 9); it shortens the wall time but not the minutes, and one 35-minute lab still sets its shard's floor.
+
+**Consequences.** A Module 5 lab's contract is its pristine run, its solution with the restart trial, its named checks standing alone, and one boot and its named checks per wrong fix. A check that only ever failed because an earlier check had changed something is found by decision 3. A wrong fix that fails a check it wasn't aimed at is no longer noticed unless that check is named; the line names every check its author means it to fail. Results the learner pastes, and `labcheck check`, are unchanged.
