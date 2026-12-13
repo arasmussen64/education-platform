@@ -89,3 +89,15 @@ The track's running scenery is "the shop" (`shop.internal`, an API, a database, 
 1. Your brief, as `<topic id>.md` in your scratch folder (aim for 35 to 70 KB: complete, not padded).
 2. Your prototypes under `prototypes/` beside it.
 3. A final message of under 400 words: the brief's path, the skills, the labs and whether each was tried, what you need from `lab-base-ds`, the three most important open questions, and what you did not verify. The coordinator reads the brief itself, so don't repeat it.
+
+## 9. Added for the second wave (2026-12-12), from what the first five briefs showed
+
+The first five briefs (topics 50 to 54) are in `docs/plans/cloud-module-5/` with a README that lists what they found. Read the README, and in each brief only sections 2, 3, 10 and 12, so you know what your neighbours own, need and asked. These rules are added:
+
+- **70 KB is a limit, not an aim.** The first five ran 85 to 110 KB. Give each recall item one table row (id, kind, skill, the idea, the answer, the mistakes), not a paragraph; give a variant as its numbers and answer only. Spend the words on what a writer cannot work out alone: the labs, the checks and their attacks, the facts and their sources.
+- **Do not invent a sheet checker.** Four designers each built one. If your topic wants a written artefact with numbers, write it in the estimation brief's sheet format (its section 7; the prototype `sheet-check` is at the path your task message gives), say what the format lacks for your topic, and try it. A review of a design against planted flaws uses the fallacies brief's `fal-check` the same way.
+- **Run whole contracts.** For your build and your debug at least: the pristine container fails, the solution passes, passes again after `docker restart`, and every known-wrong fix fails for its own reason. The estimation prototype's `contract.py` copies what `tools/labcheck.py` does and can be reused. A lab's whole contract should take under five minutes of container time; say what you measured.
+- **Read sources as their own text.** The fetch tool hands back a summary written by a model, which is not the page. For every number, limit, date and quotation, fetch the page's raw text (for example `curl -sL <url>` into your scratch folder, then search it) and quote from that. Mark each fact "read as text" or "summary only".
+- **Names.** The scenery's host names end in `.internal` (`shop.internal`), as Modules 1 to 4 use. Before you define a term, search `content/topics/*/glossary.yaml` for it: a term has one owner across all content.
+- **Asked of the shared base so far** (all from Ubuntu 24.04's archive, so assume they are there): `postgresql-16`, `pgbouncer`, `valkey-server` and `valkey-tools`, `hey`, `httperf`, `gunicorn`, and the network base's HAProxy 2.8 and nginx. Anything from outside Ubuntu's archive is pinned by version and sha256 (Module 4's brief, section 3.3), with its licence.
+- **Never search the whole repository from its root** (`web/node_modules` and `.venv` make that take minutes): search a named folder.
