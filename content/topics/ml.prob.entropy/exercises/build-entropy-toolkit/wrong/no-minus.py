@@ -26,11 +26,11 @@ def loss_in_nats(labels, p_hat):
     return float(np.mean(-np.log(picked)))
 
 
-truth = [0.7, 0.2, 0.1]
-print("entropy", round(entropy(truth), 3), "uniform of 8", entropy([1 / 8] * 8))
-for q in ([0.7, 0.2, 0.1], [0.5, 0.3, 0.2], [1 / 3, 1 / 3, 1 / 3]):
+truth = [0.4, 0.3, 0.2, 0.1]
+print("entropy", round(entropy(truth), 3), "uniform of 32", entropy([1 / 32] * 32))
+for q in ([0.4, 0.3, 0.2, 0.1], [0.3, 0.3, 0.2, 0.2], [0.25, 0.25, 0.25, 0.25]):
     print("cross-entropy", round(cross_entropy(truth, q), 3), "kl", round(kl(truth, q), 3))
-print("kl both ways", round(kl([0.9, 0.1], [0.5, 0.5]), 3), round(kl([0.5, 0.5], [0.9, 0.1]), 3))
-labels = np.array([1.0, 0.0, 1.0, 1.0])
-p_hat = np.array([0.9, 0.2, 0.7, 0.6])
+print("kl both ways", round(kl([0.8, 0.2], [0.5, 0.5]), 3), round(kl([0.5, 0.5], [0.8, 0.2]), 3))
+labels = np.array([0.0, 1.0, 0.0, 0.0, 1.0])
+p_hat = np.array([0.3, 0.6, 0.1, 0.4, 0.8])
 print("loss", round(loss_in_nats(labels, p_hat), 3))

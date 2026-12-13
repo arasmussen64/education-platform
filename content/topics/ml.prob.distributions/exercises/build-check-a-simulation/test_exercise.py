@@ -8,7 +8,7 @@ from checks import function, run
 
 def test_the_output():
     """Prints the empirical PMF's start, the gap check and the three fractions."""
-    assert run() == 'pmf [0.028 0.121 0.235 0.265]\nlargest gap below 0.003 True\nwithin 1, 2, 3 spreads [0.683 0.954 0.997]\n'
+    assert run() == 'pmf [0.032 0.126 0.233 0.259]\nlargest gap below 0.003 True\nwithin 1, 2, 3 spreads [0.68  0.954 0.997]\n'
 
 
 def test_binomial_pmf():

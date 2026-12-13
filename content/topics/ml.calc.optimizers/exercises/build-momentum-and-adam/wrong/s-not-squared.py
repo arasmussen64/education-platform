@@ -2,11 +2,11 @@ import numpy as np
 
 
 def loss(p):
-    return p[0] ** 2 + 100 * p[1] ** 2
+    return p[0] ** 2 + 40 * p[1] ** 2
 
 
 def grad(p):
-    return np.array([2 * p[0], 200 * p[1]])
+    return np.array([2 * p[0], 80 * p[1]])
 
 
 def momentum(grad, p, rate, beta, steps):
@@ -34,8 +34,8 @@ def adam(grad, p, rate, steps, beta1=0.9, beta2=0.999, eps=1e-8):
     return path
 
 
-start = np.array([10.0, 1.0])
-print("plain", round(float(loss(momentum(grad, start, 0.005, 0.0, 100)[-1])), 4))
-print("momentum", round(float(loss(momentum(grad, start, 0.005, 0.9, 100)[-1])), 4))
-print("adam", round(float(loss(adam(grad, start, 0.3, 100)[-1])), 4))
-print("adam's first step", np.round(adam(grad, start, 0.3, 1)[0], 3))
+start = np.array([-6.0, 2.0])
+print("plain", round(float(loss(momentum(grad, start, 0.01, 0.0, 100)[-1])), 4))
+print("momentum", round(float(loss(momentum(grad, start, 0.01, 0.9, 100)[-1])), 4))
+print("adam", round(float(loss(adam(grad, start, 0.25, 100)[-1])), 4))
+print("adam's first step", np.round(adam(grad, start, 0.25, 1)[0], 3))

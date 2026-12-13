@@ -17,7 +17,7 @@ def paired_bootstrap(rng, correct_a, correct_b, draws=2000):
     return (0.0, 0.0, 0.0)
 
 
-print('A (61, 21, 13, 105) [0.83  0.744 0.824 0.782]')
-print('B (53, 31, 21, 95) [0.74  0.631 0.716 0.671]')
-print('interval for A [0.778 0.882]')
-print('A minus B [0.09  0.015 0.165]')
+print('A (85, 34, 21, 110) [0.78  0.714 0.802 0.756]')
+print('B (90, 17, 16, 127) [0.868 0.841 0.849 0.845]')
+print('interval for A [0.729 0.831]')
+print('A minus B [-0.088 -0.152 -0.028]')
