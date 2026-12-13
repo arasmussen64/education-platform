@@ -433,11 +433,13 @@ class Mistake(Strict):
 
 class VariantMistake(Strict):
     """A known mistake with a variant's numbers: its value there, and what to
-    say. The wrong sum itself is the item's, by the same id."""
+    say. The wrong sum itself is the item's, by the same id, unless the
+    variant gives one of its own (see EstimateVariant.working)."""
 
     id: ItemId
     value: Number
     why: Text
+    working: Text | None = None
 
 
 class EstimateVariant(Strict):
@@ -455,6 +457,13 @@ class EstimateVariant(Strict):
     # The same names as the item's `given`, with other values.
     given: dict[GivenName, Number] = Field(min_length=1)
     answer: Number
+    # Only for an item whose working is written for its own numbers, because
+    # a step in it is done by eye and isn't arithmetic: reading bits, finding
+    # the power of two that fits (ADR-0024, amended 2026-12-12). The variant
+    # then states its own sum, proved over its own givens and shown in place
+    # of the item's. Left out, the item's working is used, which is the
+    # stronger proof: one sum giving every set's answer.
+    working: Text | None = None
     # One for each of the item's mistakes, by id.
     mistakes: list[VariantMistake] = Field(min_length=1)
     explanation: Text

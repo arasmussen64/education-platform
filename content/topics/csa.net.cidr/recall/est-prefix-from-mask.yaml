@@ -1,6 +1,6 @@
 id: est-prefix-from-mask
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   An old firewall's rule gives a subnet's mask as 255.255.255.192. What prefix length is that, the N in /N? Exactly.
 unit: "bits: the N in /N"
@@ -21,3 +21,40 @@ mistakes:
 explanation: |
   Each 255 is eight 1 bits, so the first three numbers hold 24. 192 is 128 + 64, `11000000`: two more. 24 + 2 = 26, so the mask is a /26, a block of 64 addresses. The common last numbers are worth knowing on sight: 128 is /25, 192 /26, 224 /27, 240 /28, 248 /29, 252 /30.
 skills: [binary-and-masks]
+# Counting a number's 1 bits is done by eye, so each variant states its own
+# sum.
+variants:
+  - id: b
+    prompt: |
+      A router's old configuration gives a subnet's mask as 255.255.255.224. What prefix length is that, the N in /N? Exactly.
+    given: { last: 224 }
+    answer: 27
+    working: 24 + 3
+    mistakes:
+      - id: one-short
+        value: 26
+        working: 24 + 2
+        why: That counts two 1 bits in 224. 224 is 128 + 64 + 32, so it's `11100000`, three 1 bits.
+      - id: host-bits
+        value: 5
+        working: 32 - 27
+        why: That's the number of host bits, the zeros. The prefix length counts the ones.
+    explanation: |
+      Each 255 is eight 1 bits, so the first three numbers hold 24. 224 is 128 + 64 + 32, `11100000`: three more. 24 + 3 = 27, so the mask is a /27, a block of 32 addresses. The common last numbers are worth knowing on sight: 128 is /25, 192 /26, 224 /27, 240 /28, 248 /29, 252 /30.
+  - id: c
+    prompt: |
+      A printer's network settings show the subnet mask 255.255.255.240. What prefix length is that, the N in /N? Exactly.
+    given: { last: 240 }
+    answer: 28
+    working: 24 + 4
+    mistakes:
+      - id: one-short
+        value: 27
+        working: 24 + 3
+        why: That counts three 1 bits in 240. 240 is 128 + 64 + 32 + 16, so it's `11110000`, four 1 bits.
+      - id: host-bits
+        value: 4
+        working: 32 - 28
+        why: That's the number of host bits, the zeros. The prefix length counts the ones.
+    explanation: |
+      Each 255 is eight 1 bits, so the first three numbers hold 24. 240 is 128 + 64 + 32 + 16, `11110000`: four more. 24 + 4 = 28, so the mask is a /28, a block of 16 addresses. The common last numbers are worth knowing on sight: 128 is /25, 192 /26, 224 /27, 240 /28, 248 /29, 252 /30.

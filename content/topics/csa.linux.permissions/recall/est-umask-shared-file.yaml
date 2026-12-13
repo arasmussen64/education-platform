@@ -1,6 +1,6 @@
 id: est-umask-shared-file
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   Everyone on a build server works with `umask 002`. Ada saves a new file there, `notes.txt`. What mode does it get, in octal? Exactly.
 unit: octal mode
@@ -27,3 +27,43 @@ mistakes:
 explanation: |
   A new file starts from 666, `rw-rw-rw-`, and `umask 002` takes away one bit: write (2) for others. The file is 664, `rw-rw-r--`: Ada and her group can change it, everyone else can only read it. That is the point of 002 on a shared machine: files come out writable by the group without anyone having to remember a `chmod g+w`. Under the usual 022 the same file would be 644, and a teammate couldn't edit it.
 skills: [chmod-chown]
+# The "the-wrong-digit" mistake names its own digits, so each variant
+# states that one. Run on Ubuntu 24.04, 2026-12-12: umask 006, touch, is
+# 660; umask 026, touch, is 640.
+variants:
+  - id: b
+    prompt: |
+      Everyone on a team's file server works with `umask 006`. Grace saves a new file there, `plan.txt`. What mode does it get, in octal? Exactly.
+    given: { mask: 6 }
+    answer: 660
+    mistakes:
+      - id: a-directory
+        value: 771
+        why: "That's what a new directory gets. A file starts from 666, not 777: nothing is made executable just by being created."
+      - id: the-usual-mask
+        value: 644
+        why: "That's the result of the usual mask, 022, which takes write from the group and from others. 006 leaves the group alone and takes read and write from others."
+      - id: the-wrong-digit
+        value: 606
+        working: 666 - 60
+        why: "That takes read and write from the group and leaves them with others. A mask's three digits are owner, group, others, like a mode's, so 006 touches only the last."
+    explanation: |
+      A new file starts from 666, `rw-rw-rw-`, and `umask 006` takes away two bits: read (4) and write (2) for others. The file is 660, `rw-rw----`: Grace and her group can change it, and nobody else can even read it. That is the point of 006 on a team's machine: files come out writable by the group, and closed to everyone outside it, without anyone having to remember a `chmod`. Under the usual 022 the same file would be 644, and a teammate couldn't edit it.
+  - id: c
+    prompt: |
+      Everyone on a reporting server works with `umask 026`. Linus saves a new file there, `totals.csv`. What mode does it get, in octal? Exactly.
+    given: { mask: 26 }
+    answer: 640
+    mistakes:
+      - id: a-directory
+        value: 751
+        why: "That's what a new directory gets. A file starts from 666, not 777: nothing is made executable just by being created."
+      - id: the-usual-mask
+        value: 644
+        why: "That's the result of the usual mask, 022, which leaves others able to read. 026 takes read from others as well."
+      - id: the-wrong-digit
+        value: 604
+        working: 666 - 62
+        why: "That swaps the two digits: it takes read and write from the group, and only write from others. A mask's three digits are owner, group, others, like a mode's, so the 2 is the group's and the 6 is others'."
+    explanation: |
+      A new file starts from 666, `rw-rw-rw-`, and `umask 026` takes away three bits: write (2) for the group, and read (4) and write (2) for others. The file is 640, `rw-r-----`: Linus can change it, his group can read it, and nobody else can open it. That is the point of 026 on a machine with figures on it: files come out readable by the group and closed to everyone else. Under the usual 022 the same file would be 644, and any account on the machine could read it.

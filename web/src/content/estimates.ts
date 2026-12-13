@@ -185,7 +185,8 @@ function offsetOf(id: string): number {
  * numbers again.
  *
  * Nothing is worked out here. The validator has proved each variant's
- * answer and mistakes from the item's workings.
+ * answer and mistakes from the item's workings, or from the variant's own
+ * where it states them.
  */
 export function estimateOnDay(item: EstimateItem, day: string): AskedEstimate {
   return estimateAtTurn(item, turnOnDay(item, day))
@@ -222,11 +223,15 @@ export function estimateAtTurn(
       prompt: variant.prompt,
       given: variant.given,
       answer: variant.answer,
+      // A variant states its own working only when the item's is written
+      // for the item's own numbers ("128 + 32 + 16 + 4").
+      working: variant.working ?? item.working,
       explanation: variant.explanation,
       mistakes: item.mistakes.map((mistake, index) => ({
         ...mistake,
         value: variant.mistakes[index]?.value ?? mistake.value,
         why: variant.mistakes[index]?.why ?? mistake.why,
+        working: variant.mistakes[index]?.working ?? mistake.working,
       })),
     },
   }

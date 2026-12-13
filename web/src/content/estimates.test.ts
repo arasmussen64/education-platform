@@ -236,6 +236,32 @@ describe('estimateOnDay', () => {
     expect(withinTolerance(87.6, item)).toBe(false)
   })
 
+  it("shows a variant's own working where it states one", () => {
+    const [b, c] = withVariants.variants ?? []
+    if (!b || !c) throw new Error('the fixture has two variants')
+    const [first, second] = b.mistakes
+    if (!first || !second) throw new Error('the fixture has two mistakes')
+    const own: EstimateItem = {
+      ...withVariants,
+      variants: [
+        {
+          ...b,
+          working: '0.25 * 730',
+          mistakes: [{ ...first, working: '0.20 * 730' }, second],
+        },
+        c,
+      ],
+    }
+    const asked = estimateAtTurn(own, 1).item
+    expect(asked.working).toBe('0.25 * 730')
+    expect(asked.mistakes.map((mistake) => mistake.working)).toEqual([
+      '0.20 * 730',
+      '(vm + disk) * 24',
+    ])
+    // The next variant states none, so it shows the item's.
+    expect(estimateAtTurn(own, 2).item.working).toBe(ESTIMATE.working)
+  })
+
   it("doesn't change every item's numbers on the same day", () => {
     const other = { ...withVariants, id: 'estimate-cosu' }
     expect(estimateOnDay(other, '2026-12-06').variant).not.toBe(

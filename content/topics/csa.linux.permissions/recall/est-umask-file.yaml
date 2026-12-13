@@ -1,6 +1,6 @@
 id: est-umask-file
 type: estimate
-rev: 1
+rev: 2
 prompt: |
   A service starts with `umask 027` and then creates a new log file. What mode does the file get, in octal? Exactly.
 unit: octal mode
@@ -28,3 +28,43 @@ mistakes:
 explanation: |
   A new file starts from 666, `rw-rw-rw-`, and the mask takes bits away. Digit by digit: the owner's 6 loses nothing (0); the group's 6 loses write (2) and becomes 4; others' 6 loses read and write, and the mask's execute bit finds nothing to take, so it becomes 0. The file is 640: the owner reads and writes, the group reads, nobody else gets in. A new directory under the same mask starts from 777 and comes out 750. `umask 027` is a common setting for a service whose files its own group may read and the rest of the machine may not.
 skills: [chmod-chown]
+# The sum is written digit by digit for its own mask, so each variant
+# states its own. Run on Ubuntu 24.04, 2026-12-12: umask 077, touch, is
+# 600; umask 007, touch, is 660.
+variants:
+  - id: b
+    prompt: |
+      A backup job starts with `umask 077` and then writes a new archive file. What mode does the file get, in octal? Exactly.
+    given: { mask: 77 }
+    answer: 600
+    working: (6 - 0) * 100 + (6 - 4 - 2) * 10 + (6 - 4 - 2)
+    mistakes:
+      - id: plain-subtraction
+        value: 589
+        why: "That subtracts 077 from 666 as ordinary numbers. A mask takes bits away one digit at a time: each 7 removes read and write from its own digit, which leaves 0, and nothing is borrowed from the digit beside it."
+      - id: a-directory
+        value: 700
+        why: "That's what a new directory gets. A file starts from 666, not 777, so it has no execute bits for the mask to leave in place."
+      - id: the-mask-itself
+        value: 77
+        why: "That's the mask: the bits taken away. The mode is what's left of 666 afterwards."
+    explanation: |
+      A new file starts from 666, `rw-rw-rw-`, and the mask takes bits away. Digit by digit: the owner's 6 loses nothing (0); the group's 6 loses read and write, and the mask's execute bit finds nothing to take, so it becomes 0; others' 6 goes the same way. The file is 600: the owner reads and writes, and nobody else gets in. A new directory under the same mask starts from 777 and comes out 700. `umask 077` is a common setting for a job whose files hold secrets, like a backup.
+  - id: c
+    prompt: |
+      A deploy tool starts with `umask 007` and then creates a new settings file. What mode does the file get, in octal? Exactly.
+    given: { mask: 7 }
+    answer: 660
+    working: (6 - 0) * 100 + (6 - 0) * 10 + (6 - 4 - 2)
+    mistakes:
+      - id: plain-subtraction
+        value: 659
+        why: "That subtracts 007 from 666 as ordinary numbers. A mask takes bits away one digit at a time: the 7 removes read and write from others, which leaves 0, and nothing is borrowed from the group's digit."
+      - id: a-directory
+        value: 770
+        why: "That's what a new directory gets. A file starts from 666, not 777, so it has no execute bits for the mask to leave in place."
+      - id: the-mask-itself
+        value: 7
+        why: "That's the mask: the bits taken away. The mode is what's left of 666 afterwards."
+    explanation: |
+      A new file starts from 666, `rw-rw-rw-`, and the mask takes bits away. Digit by digit: the owner's 6 loses nothing (0); the group's 6 loses nothing (0); others' 6 loses read and write, and the mask's execute bit finds nothing to take, so it becomes 0. The file is 660: the owner and the group read and write, nobody else gets in. A new directory under the same mask starts from 777 and comes out 770. `umask 007` is a common setting for a tool whose files a whole team (the group) manages and the rest of the machine may not see.

@@ -176,6 +176,7 @@ prints a variant with its answer and every mistake's value worked out. Paste it 
 - Change the story a little as well as the numbers (an aunt for a grandparent), so the prompt doesn't read as the same sentence.
 - The validator proves each variant from the item's workings, checks that its givens are in its own prompt, and refuses one whose answer another set already has.
 - An item with `prices_as_of` asks about real prices, so it can't have variants.
+- A variant uses the item's `working`, and each mistake's. The one exception (ADR-0024, amended 2026-12-12): when a step of the working is done by eye and can't be written over the givens (reading bits, `128 + 32 + 16 + 4`; finding the power of two that fits, `32 - 9`), give the variant a `working` of its own, and a mistake of the variant one too where it needs it. That sum is proved and shown in place of the item's. Don't use it to save rewriting a working that could be general: one sum for every set is the stronger proof.
 
 ### `<Check>`: a question inside the lesson
 

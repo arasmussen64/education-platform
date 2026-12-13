@@ -1488,10 +1488,16 @@ def check_estimate(path: Path, item: EstimateItem, report: Report) -> None:
 def with_variant(item: EstimateItem, variant: EstimateVariant) -> EstimateItem:
     """The item as it's asked with a variant's numbers: the variant's prompt,
     givens, answer and explanation, and each mistake's value and words, with
-    the item's own workings. The app builds the same thing
-    (web/src/content/estimates.ts)."""
+    the item's own workings unless the variant states its own. The app builds
+    the same thing (web/src/content/estimates.ts)."""
     mistakes = [
-        mistake.model_copy(update={"value": other.value, "why": other.why})
+        mistake.model_copy(
+            update={
+                "value": other.value,
+                "why": other.why,
+                "working": other.working or mistake.working,
+            }
+        )
         for mistake, other in zip(item.mistakes, variant.mistakes, strict=True)
     ]
     return item.model_copy(
@@ -1499,6 +1505,7 @@ def with_variant(item: EstimateItem, variant: EstimateVariant) -> EstimateItem:
             "prompt": variant.prompt,
             "given": variant.given,
             "answer": variant.answer,
+            "working": variant.working or item.working,
             "mistakes": mistakes,
             "explanation": variant.explanation,
             "variants": [],
@@ -1510,8 +1517,10 @@ def check_variants(path: Path, item: EstimateItem, report: Report) -> None:
     """Each variant is proved like the item (ADR-0024, amended 2026-12-06):
     the item's working gives the variant's answer from the variant's givens,
     each mistake's working gives its value there, and the tolerance still
-    tells them apart. And a variant must be another question: other givens,
-    and another answer, or a learner who remembers the number is right."""
+    tells them apart. A variant that states a working of its own (amended
+    2026-12-12) is proved by that one instead. And a variant must be another
+    question: other givens, and another answer, or a learner who remembers
+    the number is right."""
     if not item.variants:
         return
     if item.prices_as_of is not None:
