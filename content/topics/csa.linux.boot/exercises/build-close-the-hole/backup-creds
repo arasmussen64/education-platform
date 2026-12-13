@@ -1,0 +1,13 @@
+#!/bin/bash
+# backup-creds: prints the instance role's temporary credentials (the role,
+# the access key id and when they expire), which the shop's nightly backup
+# uses to sign its uploads. It finds the role's name first, then asks for
+# that role's credentials. Written back when the metadata service answered
+# any plain request.
+set -euo pipefail
+imds=http://169.254.169.254
+role=$(curl -sf "$imds/latest/meta-data/iam/security-credentials/")
+creds=$(curl -sf "$imds/latest/meta-data/iam/security-credentials/$role")
+echo "role: $role"
+echo "key: $(echo "$creds" | grep -o '"AccessKeyId": "[^"]*"' | cut -d'"' -f4)"
+echo "expires: $(echo "$creds" | grep -o '"Expiration": "[^"]*"' | cut -d'"' -f4)"

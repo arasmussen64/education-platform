@@ -1,6 +1,6 @@
 # The checks for "Require session tokens for the metadata service": plain
-# requests are refused, the setting is required, and the shop's client still
-# reads the region because it now sends a token.
+# requests are refused, the setting is required, and the backup's credential
+# step still works because it fetches the credentials with a token.
 checks:
   - id: plain-get-refused
     description: "A plain GET to the metadata service is refused with 401."
@@ -13,12 +13,25 @@ checks:
     expect:
       contains: "tokens=required"
   - id: client-still-works
-    description: "region-tag still prints the region, so it sends a token."
-    command: region-tag
+    description: "backup-creds still prints the role and its access key id."
+    command: backup-creds | head -n 2 | paste -sd ' '
     expect:
-      equals: "region: eu-west-1"
-  - id: client-sends-token
-    description: "region-tag asks for a token (it isn't just reading a plain GET that happens to be cached)."
-    command: grep -q 'api/token' /usr/local/bin/region-tag && echo "requests a token"
+      equals: "role: shop-role key: ASIAFAKEFORTHELAB0001"
+  - id: fetched-with-a-token
+    description: "When backup-creds runs, the metadata service hands it the role's credentials in answer to a request that carries a valid session token."
+    # The metadata service logs every request with whether it carried a
+    # token and what it answered (lab-imds's log_message). The check notes
+    # where the log ends, runs the client, and reads only what came after,
+    # so a client that prints the right lines without asking for them, or
+    # asks without a token, is caught however its script is written.
+    command: |
+      cursor=$(journalctl -u lab-imds -n 0 --show-cursor -q | sed -n 's/^-- cursor: //p')
+      backup-creds > /dev/null 2>&1 || true
+      sleep 1
+      if journalctl -u lab-imds --after-cursor="$cursor" -o cat | grep -q 'GET /latest/meta-data/iam/security-credentials/shop-role from .*(with token; tokens required).* 200 '; then
+        echo "fetched with a token"
+      else
+        echo "backup-creds didn't fetch the role's credentials with a valid token"
+      fi
     expect:
-      contains: requests a token
+      equals: fetched with a token

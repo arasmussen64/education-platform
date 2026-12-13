@@ -48,7 +48,7 @@ RUN bash /usr/local/lib/lab/make-repo.sh && rm /usr/local/lib/lab/make-repo.sh \
 # The shop's one metadata client, written when plain requests were allowed,
 # and the metadata service still allowing them, so there is a hole to close
 # and a client to keep working.
-COPY region-tag /usr/local/bin/region-tag
-RUN chmod 755 /usr/local/bin/region-tag
+COPY backup-creds /usr/local/bin/backup-creds
+RUN chmod 755 /usr/local/bin/backup-creds
 
 CMD ["/sbin/init"]

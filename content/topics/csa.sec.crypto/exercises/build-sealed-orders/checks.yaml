@@ -1,4 +1,4 @@
-# The build's checks. The four about the two scripts make an order file of
+# The build's checks. The four about the two scripts make a backup file of
 # their own, with a marker and a length made up on the spot, and run the
 # scripts on it as the learner, each with a token that has only its own
 # policy (sealcheck.sh). The four about the key and the archive read
@@ -18,28 +18,28 @@ checks:
     expect:
       equals: "True False"
   - id: key-ok
-    description: "The orders key is an AES-256-GCM key that rotates itself every 30 days and can't be taken out of OpenBao."
+    description: "The backups key is an AES-256-GCM key that rotates itself every 90 days and can't be taken out of OpenBao."
     command: |
       . /usr/local/lib/lab/archivecheck.sh
       check_key
     expect:
       equals: "rotates, stays in"
   - id: least-privilege
-    description: "order-writer may only make data keys from the orders key, and order-reader may only unwrap with it."
+    description: "backup-writer may only make data keys from the backups key, and backup-reader may only unwrap with it."
     command: |
       . /usr/local/lib/lab/sealcheck.sh
       check_policies
     expect:
       equals: "least privilege"
   - id: roundtrip
-    description: "seal-order seals an order it has never seen, and open-order prints it back, each with a token of its own policy."
+    description: "seal-backup seals a backup it has never seen, and open-backup prints it back, each with a token of its own policy."
     command: |
       . /usr/local/lib/lab/sealcheck.sh
       check_roundtrip
     expect:
       equals: "sealed and opened"
   - id: envelope
-    description: "The sealed file is the order encrypted by gcm under a data key, FILE.key is that key wrapped by the orders key, and a sealed file that was changed is refused."
+    description: "The sealed file is the backup encrypted by gcm under a data key, FILE.key is that key wrapped by the backups key, and a sealed file that was changed is refused."
     command: |
       . /usr/local/lib/lab/sealcheck.sh
       check_envelope
@@ -60,7 +60,7 @@ checks:
     expect:
       equals: clean
   - id: archive-current
-    description: "Every archived order's key is wrapped by the latest version of the orders key, rotated since the archive was sealed, and still opens its order."
+    description: "Every archived backup's key is wrapped by the latest version of the backups key, rotated since the archive was sealed, and still opens its backup."
     command: |
       . /usr/local/lib/lab/archivecheck.sh
       check_archive_current
@@ -81,7 +81,7 @@ checks:
     expect:
       equals: "rewrapped by OpenBao"
   - id: old-retired
-    description: "No version of the orders key older than the latest can be used to unwrap."
+    description: "No version of the backups key older than the latest can be used to unwrap."
     command: |
       . /usr/local/lib/lab/archivecheck.sh
       check_old_retired
