@@ -2,6 +2,33 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-12, other numbers for the estimates written for one case
+
+Second on the list from 2026-12-07: ten cloud estimates had one set of numbers because their working is written for one case. Eight now have three sets.
+
+**Why they were stuck.** A variant (the same question with other numbers) was proved by running the item's one working over the variant's numbers. That needs a working written over the givens, like `2 ** (32 - p) - 5`. But some sums have a step done by eye: reading `10110100` is `128 + 32 + 16 + 4`, and which place values to add depends on the bits. Finding the smallest block that fits 455 addresses is a search through the powers of two, written `32 - 9`.
+
+**What changed** ([ADR-0024](decisions/0024-estimate-questions.md), a fourth amendment, Proposed). A variant may state a `working` of its own, and each of its mistakes may too. Where it does, that sum is the one the validator proves, and the one the page shows under "How it's worked out". Where it doesn't, nothing changes. It is three small edits: the content model (`tools/content_model.py`), the validator's `with_variant`, and the app's `estimateAtTurn` (`web/src/content/estimates.ts`), which must build the same thing the validator proved.
+
+**The eight,** two variants each:
+
+- `csa.net.cidr`: `est-binary-octet` (202 and 230), `est-prefix-from-mask` (/27 and /28), `est-smallest-prefix` (200 and 1,000 VMs on Azure), `est-smallest-prefix-google` (50 and 250 VMs).
+- `csa.net.ipv6`: `est-groups-in-colons` (`fe80::1ff:fe23:4567:890a` and `ff02::2`).
+- `csa.linux.permissions`: `est-umask-file` (077 and 007), `est-umask-directory` (027 and 077), `est-umask-shared-file` (006 and 026). The last two keep the item's own working, `777 - mask` and `666 - mask`; only a mistake written digit by digit needed its own.
+
+**Left at one set, 2.** `est-resolver-cap` asks for Unbound's default cap: any longer TTL gives the same answer, so it is a fact, not a sum. `est-chmod-remove-bits`' mistakes take read or execute from the group and others, which only makes sense where both digits are 7.
+
+**Checked.** Every `umask` result was run on Ubuntu 24.04 in Docker (file and directory, for all six masks). The bits, masks, powers of two and expanded IPv6 addresses were worked out in Python, not typed. The validator proves all sixteen variants; five new tests (three Python, two web) cover a variant's own working and a wrong one being caught. All of CI's checks were run locally.
+
+**Author notes:**
+
+- _Why not one clever working for every set._ It can be written with the arithmetic the validator has (`last // 128 % 2 + last // 64 % 2 + …` counts a mask's 1 bits), but the learner is shown the working after answering, and that line teaches nothing. A logarithm (`32 - ceil(log2(vms + reserved))`) was the other option; the lessons teach the search, not logarithms.
+- _What is given up:_ for these eight, the validator proves each set adds up, not that the sets are the same sum. The content guide keeps the exception to workings that can't be written over the givens.
+- _`tools/make_variant.py` is unchanged._ It works a variant out from the item's workings; for these items its output is a starting point.
+- _The count:_ 366 of 424 estimates have three sets.
+
+**What's next.** From the 2026-12-07 list: the nine ML builds whose "then print" part reruns the lesson's worked example and the two labs close to a practice lab; then more figures; then cloud Module 5, which starts with a plan the way Modules 3 and 4 did (fifteen topics and a checkpoint).
+
 ## 2026-12-12, two lab checks that could be beaten
 
 The owner: "Keep building." First on the list the last entry left: two build labs whose checks looked beatable from reading them. Docker Desktop was started for this session, so this time they were tried.
@@ -22,7 +49,7 @@ Three known-wrong fixes were added (`restarted-the-shipper`, `source-port-not-co
 - _`csa.linux.memory/build-contain-the-leak` was left:_ it asks for -900 and accepts -500, which is lenient, not a hole.
 - _Docker Desktop was started by Claude and left running._
 
-**What's next.** The list from 2026-12-07, from its second item: the ten estimates whose working is written for one case.
+**What's next.** The list from 2026-12-07, from its second item: the ten estimates whose working is written for one case (the entry above).
 
 ## 2026-12-07, the content batches of the top-tier plan
 
