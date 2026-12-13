@@ -1,8 +1,8 @@
 FROM lab-base-vault
-# The shop's server with its key service and an archive of sealed orders.
-# seed.sh writes the 14 orders while the image is built, where only the
+# The shop's server with its key service and an archive of sealed backups.
+# seed.sh writes the 14 backups while the image is built, where only the
 # checks can read them; bao-seed.sh runs at the machine's first boot, once
-# OpenBao is up, and seals them into /srv/orders/archive the way the old
+# OpenBao is up, and seals them into /srv/backups/archive the way the old
 # sealer did.
 COPY seed.sh /tmp/seed.sh
 COPY bao-seed.sh /etc/lab/bao-seed.d/10-shop.sh

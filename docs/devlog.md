@@ -2,6 +2,31 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, two cloud builds that repeated a practice lab, and the designers stopped by a usage limit
+
+The owner: "continue", after switching the session's model.
+
+### The five second-wave designers were stopped, and resumed
+
+All five Module 5 designers of the second wave (consistency, replication, consensus, time, partitioning) stopped at once on 2026-12-12, at the account's usage limit for the model they ran on. Their work was in their scratch folders: a 42 KB draft from consistency, the first half of replication's, and prototypes and sources from the other three. Five of their prototype containers were still running 19 hours later. Each was resumed from its own transcript with a note of what it had left and where, rather than started again. Topics 60 to 64 wait until these five finish, so that ten designers aren't running into the limit together.
+
+### Two builds that were a practice lab again
+
+Item 3 of the 2026-12-07 list. Both were real, and one had a hole as well.
+
+- **`csa.linux.boot/build-close-the-hole`.** Its client fix was the write lab's token request on the write lab's paths. And its check that the client "sends a token" read the script's text for `api/token`, so a client that printed `region: eu-west-1` with that word in a comment passed every check. That was written as a known-wrong fix and run first: it passed. **Now** the client is the shop's backup job, `backup-creds`, which finds the instance role's name and then asks for that role's temporary credentials (the thing the breach in the prompt steals). **New check, `fetched-with-a-token`:** it notes where the metadata service's log ends, runs the client, and reads only the new lines, which must show the role's credentials handed out in answer to a request with a valid token. The service already logged every request with its token state; nothing in the scenery changed but the client.
+- **`csa.sec.crypto/build-sealed-orders`.** Its `seal-order` and `open-order`, the `orders` key, the `order-writer` and `order-reader` policies and `/srv/orders` were exactly the fill-in lab's, so the fill-in's finished scripts were most of the build. **Now** it seals the shop's nightly database dumps: the `backups` key, `backup-writer` and `backup-reader`, `seal-backup` and `open-backup`, `/srv/backups`, files named by date. Two numbers change too: the key rotates every 90 days (not 30), and the archive's keys sit on three versions of the key (it was rotated twice before the lab), so the check wants version 4 after the learner's rotation. The exercise's id is unchanged, so saved progress stands.
+
+**Checked.** Both contracts in Docker: the pristine container fails, the solution passes and passes again after `docker restart`, and every known-wrong fix fails (4 for the boot build, of them the new hard-coded one on the new check only; 16 for the crypto build). The metadata service's log lines were read by hand in a running lab first. Both topics pass the validator.
+
+**Author notes:**
+
+- _The boot check reads a log, not a file the learner can edit._ The log is the metadata service's own journal, which a learner with `sudo` could write to with `logger`, but only by forging the service's exact line; that is not a shortcut anyone takes by accident.
+- _Renaming was done by one replacement of "order" with "backup" across the crypto build's folder,_ then the prose, the seed data and the numbers by hand. Every check and wrong fix was then proved by the contract run, not by reading.
+- _The crypto build's work file inside its checks is still called `backup.txt`;_ nobody sees it.
+
+**What's next.** The second wave's briefs as they come back, then topics 60 to 64.
+
 ## 2026-12-12, nine ML builds with their own case, and Module 5's plan begins
 
 Later the same day. Two things, both done by helper agents while the two pull requests above went through CI.

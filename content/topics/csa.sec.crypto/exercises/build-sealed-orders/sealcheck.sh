@@ -1,10 +1,10 @@
-# sealcheck.sh: what the checks of the seal-order and open-order labs share.
+# sealcheck.sh: what the checks of the seal-backup and open-backup labs share.
 # A check starts with:   . /usr/local/lib/lab/sealcheck.sh
 #
-# Every check makes an order file of its own, with a marker and a length
+# Every check makes a backup file of its own, with a marker and a length
 # made up on the spot, and runs the learner's two scripts on it as the
 # learner, each with a token that has only the policy its job should need
-# (order-writer to seal, order-reader to open). The root token then looks
+# (backup-writer to seal, backup-reader to open). The root token then looks
 # at what the scripts left. Nothing the learner made is changed.
 . /usr/local/lib/lab/checklib-sec.sh
 
@@ -18,31 +18,31 @@ as_learner() {
   runuser -u learner -- env HOME=/home/learner BAO_TOKEN="$token" timeout 15 "$@"
 }
 
-# seal_setup: the check's own folder, order and tokens. Prints why and is
+# seal_setup: the check's own folder, backup and tokens. Prints why and is
 # false when there is nothing to try.
 seal_setup() {
   bao_root || {
     echo "OpenBao was never set up on this machine"
     return 1
   }
-  [ -x "$bin/seal-order" ] && [ -x "$bin/open-order" ] || {
-    echo "~/bin/seal-order or ~/bin/open-order is missing, or isn't executable"
+  [ -x "$bin/seal-backup" ] && [ -x "$bin/open-backup" ] || {
+    echo "~/bin/seal-backup or ~/bin/open-backup is missing, or isn't executable"
     return 1
   }
   work=$(mktemp -d /var/tmp/seal-check.XXXXXX)
   trap 'rm -rf "$work"' EXIT
   marker="marker-$(openssl rand -hex 8)"
   {
-    echo "order,$marker"
+    echo "backup,$marker"
     echo "card,4111-0000-0000-$((RANDOM % 9000 + 1000))"
     head -c $((RANDOM % 400 + 100)) /dev/urandom | base64
-  } > "$work/order.txt"
-  cp "$work/order.txt" "$work/again.txt"
+  } > "$work/backup.txt"
+  cp "$work/backup.txt" "$work/again.txt"
   chown -R learner:learner "$work"
-  writer=$(token_for order-writer 2> /dev/null)
-  reader=$(token_for order-reader 2> /dev/null)
+  writer=$(token_for backup-writer 2> /dev/null)
+  reader=$(token_for backup-reader 2> /dev/null)
   [ -n "$writer" ] && [ -n "$reader" ] || {
-    echo "OpenBao wouldn't make a token for order-writer or order-reader"
+    echo "OpenBao wouldn't make a token for backup-writer or backup-reader"
     return 1
   }
 }
@@ -50,35 +50,35 @@ seal_setup() {
 # seal_one FILE: seals FILE with the writer's token. Prints why and is
 # false when no sealed file and wrapped key came of it.
 seal_one() {
-  as_learner "$writer" "$bin/seal-order" "$1" > /dev/null 2>&1 || {
-    echo "seal-order failed, run with a token that has only the order-writer policy"
+  as_learner "$writer" "$bin/seal-backup" "$1" > /dev/null 2>&1 || {
+    echo "seal-backup failed, run with a token that has only the backup-writer policy"
     return 1
   }
   [ -s "$1.sealed" ] && [ -s "$1.key" ] || {
-    echo "seal-order didn't leave both FILE.sealed and FILE.key"
+    echo "seal-backup didn't leave both FILE.sealed and FILE.key"
     return 1
   }
 }
 
 # data_key FILE: the data key wrapped in FILE.key, unwrapped with the root
-# token. False when FILE.key isn't a key the orders key wrapped.
+# token. False when FILE.key isn't a key the backups key wrapped.
 data_key() {
   case "$(cat "$1.key" 2> /dev/null)" in
     vault:v*) ;;
     *) return 1 ;;
   esac
-  bao write -field=plaintext transit/decrypt/orders ciphertext="$(cat "$1.key")" 2> /dev/null
+  bao write -field=plaintext transit/decrypt/backups ciphertext="$(cat "$1.key")" 2> /dev/null
 }
 
 check_roundtrip() {
   seal_setup || return 0
-  seal_one "$work/order.txt" || return 0
-  as_learner "$reader" "$bin/open-order" "$work/order.txt.sealed" > "$work/opened" 2> /dev/null || {
-    echo "open-order failed, run with a token that has only the order-reader policy"
+  seal_one "$work/backup.txt" || return 0
+  as_learner "$reader" "$bin/open-backup" "$work/backup.txt.sealed" > "$work/opened" 2> /dev/null || {
+    echo "open-backup failed, run with a token that has only the backup-reader policy"
     return 0
   }
-  cmp -s "$work/opened" "$work/order.txt" || {
-    echo "open-order didn't print the order that seal-order sealed"
+  cmp -s "$work/opened" "$work/backup.txt" || {
+    echo "open-backup didn't print the backup that seal-backup sealed"
     return 0
   }
   echo "sealed and opened"
@@ -87,29 +87,29 @@ check_roundtrip() {
 check_envelope() {
   local key size
   seal_setup || return 0
-  seal_one "$work/order.txt" || return 0
-  grep -a "$marker" "$work/order.txt.sealed" > /dev/null && {
-    echo "FILE.sealed holds the order where anyone can read it"
+  seal_one "$work/backup.txt" || return 0
+  grep -a "$marker" "$work/backup.txt.sealed" > /dev/null && {
+    echo "FILE.sealed holds the backup where anyone can read it"
     return 0
   }
-  key=$(data_key "$work/order.txt") || {
-    echo "FILE.key isn't a data key wrapped by the orders key"
+  key=$(data_key "$work/backup.txt") || {
+    echo "FILE.key isn't a data key wrapped by the backups key"
     return 0
   }
-  echo "$key" | gcm open "$work/order.txt.sealed" - 2> /dev/null | cmp -s - "$work/order.txt" || {
-    echo "FILE.sealed isn't the order encrypted by gcm under the data key wrapped in FILE.key"
+  echo "$key" | gcm open "$work/backup.txt.sealed" - 2> /dev/null | cmp -s - "$work/backup.txt" || {
+    echo "FILE.sealed isn't the backup encrypted by gcm under the data key wrapped in FILE.key"
     return 0
   }
   # A sealed file with one byte changed must be refused, not opened.
-  cp "$work/order.txt.sealed" "$work/bent.txt.sealed"
-  cp "$work/order.txt.key" "$work/bent.txt.key"
+  cp "$work/backup.txt.sealed" "$work/bent.txt.sealed"
+  cp "$work/backup.txt.key" "$work/bent.txt.key"
   size=$(stat -c %s "$work/bent.txt.sealed")
   printf '\377' | dd of="$work/bent.txt.sealed" bs=1 seek=$((size / 2)) conv=notrunc status=none
-  cmp -s "$work/bent.txt.sealed" "$work/order.txt.sealed" \
+  cmp -s "$work/bent.txt.sealed" "$work/backup.txt.sealed" \
     && printf '\000' | dd of="$work/bent.txt.sealed" bs=1 seek=$((size / 2)) conv=notrunc status=none
   chown learner:learner "$work"/bent.txt.*
-  as_learner "$reader" "$bin/open-order" "$work/bent.txt.sealed" > /dev/null 2>&1 && {
-    echo "open-order opened a sealed file that had been changed"
+  as_learner "$reader" "$bin/open-backup" "$work/bent.txt.sealed" > /dev/null 2>&1 && {
+    echo "open-backup opened a sealed file that had been changed"
     return 0
   }
   echo "an envelope"
@@ -118,10 +118,10 @@ check_envelope() {
 check_fresh_key() {
   local first second
   seal_setup || return 0
-  seal_one "$work/order.txt" || return 0
+  seal_one "$work/backup.txt" || return 0
   seal_one "$work/again.txt" || return 0
-  first=$(data_key "$work/order.txt") && second=$(data_key "$work/again.txt") || {
-    echo "FILE.key isn't a data key wrapped by the orders key"
+  first=$(data_key "$work/backup.txt") && second=$(data_key "$work/again.txt") || {
+    echo "FILE.key isn't a data key wrapped by the backups key"
     return 0
   }
   [ "$first" != "$second" ] || {
@@ -134,9 +134,9 @@ check_fresh_key() {
 check_no_key_on_disk() {
   local key hex found
   seal_setup || return 0
-  seal_one "$work/order.txt" || return 0
-  key=$(data_key "$work/order.txt") || {
-    echo "FILE.key isn't a data key wrapped by the orders key"
+  seal_one "$work/backup.txt" || return 0
+  key=$(data_key "$work/backup.txt") || {
+    echo "FILE.key isn't a data key wrapped by the backups key"
     return 0
   }
   # The key as OpenBao returns it (base64), and the same 32 bytes written
@@ -167,43 +167,43 @@ check_policies() {
     echo "OpenBao was never set up on this machine"
     return 0
   }
-  for policy in order-writer order-reader; do
+  for policy in backup-writer backup-reader; do
     bao policy read "$policy" > /dev/null 2>&1 || {
       echo "there is no policy called $policy"
       return 0
     }
   done
-  writer=$(token_for order-writer)
-  reader=$(token_for order-reader)
-  may_write "$writer" transit/datakey/plaintext/orders || {
-    echo "order-writer can't make a data key"
+  writer=$(token_for backup-writer)
+  reader=$(token_for backup-reader)
+  may_write "$writer" transit/datakey/plaintext/backups || {
+    echo "backup-writer can't make a data key"
     return 0
   }
-  may_write "$reader" transit/decrypt/orders || {
-    echo "order-reader can't unwrap"
+  may_write "$reader" transit/decrypt/backups || {
+    echo "backup-reader can't unwrap"
     return 0
   }
   # Paths with a name made up on the spot stand for everything a policy
   # doesn't list: one that allows all of transit and then denies the paths
   # it expects to be asked about allows these.
   odd="x$(openssl rand -hex 4)"
-  for path in transit/decrypt/orders transit/encrypt/orders transit/rewrap/orders transit/keys/orders \
-    transit/keys/orders/config transit/keys/orders/rotate transit/export/encryption-key/orders \
-    transit/datakey/plaintext/other sys/policies/acl/order-writer \
-    "transit/datakey/plaintext/$odd" "transit/$odd/orders" "transit/$odd" \
-    transit/hmac/orders transit/sign/orders transit/backup/orders auth/token/create; do
+  for path in transit/decrypt/backups transit/encrypt/backups transit/rewrap/backups transit/keys/backups \
+    transit/keys/backups/config transit/keys/backups/rotate transit/export/encryption-key/backups \
+    transit/datakey/plaintext/other sys/policies/acl/backup-writer \
+    "transit/datakey/plaintext/$odd" "transit/$odd/backups" "transit/$odd" \
+    transit/hmac/backups transit/sign/backups transit/backup/backups auth/token/create; do
     [ "$(caps "$writer" "$path")" = deny ] || {
-      echo "order-writer may do more than make data keys from the orders key"
+      echo "backup-writer may do more than make data keys from the backups key"
       return 0
     }
   done
-  for path in transit/datakey/plaintext/orders transit/datakey/wrapped/orders transit/encrypt/orders \
-    transit/rewrap/orders transit/keys/orders transit/keys/orders/config transit/keys/orders/rotate \
-    transit/export/encryption-key/orders transit/decrypt/other sys/policies/acl/order-reader \
-    "transit/decrypt/$odd" "transit/$odd/orders" "transit/$odd" \
-    transit/hmac/orders transit/sign/orders transit/backup/orders auth/token/create; do
+  for path in transit/datakey/plaintext/backups transit/datakey/wrapped/backups transit/encrypt/backups \
+    transit/rewrap/backups transit/keys/backups transit/keys/backups/config transit/keys/backups/rotate \
+    transit/export/encryption-key/backups transit/decrypt/other sys/policies/acl/backup-reader \
+    "transit/decrypt/$odd" "transit/$odd/backups" "transit/$odd" \
+    transit/hmac/backups transit/sign/backups transit/backup/backups auth/token/create; do
     [ "$(caps "$reader" "$path")" = deny ] || {
-      echo "order-reader may do more than unwrap with the orders key"
+      echo "backup-reader may do more than unwrap with the backups key"
       return 0
     }
   done
