@@ -2,6 +2,28 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-12, two lab checks that could be beaten
+
+The owner: "Keep building." First on the list the last entry left: two build labs whose checks looked beatable from reading them. Docker Desktop was started for this session, so this time they were tried.
+
+**Both were real.** For each, the suspected shortcut was written as a known-wrong fix and the lab's contract run (`labcheck.py test`): it passed every check.
+
+- **`csa.linux.storage/build-full-disk`, "The disk is full".** The prompt says the log shipper must keep running throughout, and the point of step 2 is freeing a deleted file's space through `/proc` without stopping the process that holds it. `sudo systemctl restart log-shipper` frees the space too, and the only check was "is it running now". **New check, `shipper-never-stopped`:** systemd (the program that starts and supervises a Linux machine's services) records when the machine finished starting and when each service's process was started, on one clock. A shipper started at boot comes before that moment; one started again by hand comes after. Restarting the whole lab starts both again, so the restart trial still passes.
+- **`csa.linux.net-tools/build-shop-firewall`, "Build the shop server's firewall".** Rule 3 asks for replies to be let in by connection tracking (the kernel's table of conversations it has seen start). The check only tried one connection to the monitor's port 9100, so `tcp sport 9100 accept` passed, and that rule lets anyone in who calls from port 9100. **New check, `untracked-dropped`,** the one the practice lab "write-tracked-replies" already has: the office sends one packet from port 9100 with only the ACK flag set, a reply to nothing, and listens. A firewall that goes by the table drops it; one that goes by the port, or by "not an opening packet", lets it in and the kernel answers with a reset.
+
+Three known-wrong fixes were added (`restarted-the-shipper`, `source-port-not-conntrack`, `not-an-opening-packet`), each failing only the new check. Both labs' `rev` went up, so a result recorded at the old checks is refused with the usual message.
+
+**Checked.** Both contracts in Docker on the owner's machine: the pristine container fails, the solution passes and passes again after `docker restart`, and every known-wrong fix fails (5 for the disk lab, 10 for the firewall). The timestamps the new disk check reads were looked at by hand in a running lab: before a restart of the service, after it, and after a restart of the container.
+
+**Author notes:**
+
+- _The disk check trusts systemd's clock, not a file the lab writes._ A note of the shipper's process number saved at boot would have been simpler, and a learner with `sudo` could edit it.
+- _A learner who restarted the shipper has to begin the lab again_ (`start --fresh`): nothing they can do afterwards makes "it never stopped" true. The check's message says the shipper was started again after the machine came up, which is the lesson.
+- _`csa.linux.memory/build-contain-the-leak` was left:_ it asks for -900 and accepts -500, which is lenient, not a hole.
+- _Docker Desktop was started by Claude and left running._
+
+**What's next.** The list from 2026-12-07, from its second item: the ten estimates whose working is written for one case.
+
 ## 2026-12-07, the content batches of the top-tier plan
 
 The owner, back at the laptop: "continue", after saying earlier that day "When I get back I'll have you execute all of those changes you listed". The list was the content halves of items 2, 3, 4, 5 and 19 of [the top-tier plan](plans/top-tier/README.md): figures in 3 lessons, other numbers for 90 of 411 estimates, about 70 ML builds and 67 cloud labs unaudited, "a common slip" on 2 exercises, and a portfolio project for Python only.
