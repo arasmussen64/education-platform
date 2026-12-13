@@ -7,8 +7,8 @@ from checks import function, run
 
 
 def test_the_output():
-    """Prints 1.964028 True."""
-    assert run() == '1.964028 True\n'
+    """Prints -0.580919 True."""
+    assert run() == '-0.580919 True\n'
 
 
 def test_forward_keeps_every_value():

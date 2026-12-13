@@ -1,6 +1,6 @@
 id: build-an-evaluation-report
 stage: build
-rev: 2
+rev: 3
 title: "An evaluation report"
 prompt: |
   Starting from a blank editor, write the tools an honest evaluation needs:
@@ -10,25 +10,23 @@ prompt: |
   - `accuracy_interval(correct, z=1.96)`: the 95 percent interval for an accuracy from an array of 1s and 0s, as a pair of floats.
   - `paired_bootstrap(rng, correct_a, correct_b, draws=2000)`: compares two models scored on the same examples, from arrays of 1s (right) and 0s (wrong) for each. Returns three floats: A's accuracy minus B's, then the low and high ends of a 95 percent bootstrap interval for that difference, from `draws` resamples, with the two models kept **paired**. Draw each resample with one call of `rng.choice`, so that your numbers match the ones below.
 
-  Then, with the data below (two models' scores on 200 held-out examples, generated from a seeded generator), print each model's confusion counts and metrics rounded to 3, the interval for A's accuracy, and the paired comparison, rounded to 3:
+  Then, with the data below (two models' scores on 250 held-out examples, generated from a seeded generator), print each model's confusion counts and metrics rounded to 3, the interval for A's accuracy, and the paired comparison, rounded to 3:
 
   ```python
-  rng = np.random.default_rng(12)
-  n = 200
-  y = (rng.random(n) < 0.3).astype(int)
-  score_a = y * 2.0 + rng.normal(0, 1, size=n)
-  score_b = y * 1.2 + rng.normal(0, 1, size=n)
-  y_val = (rng.random(n) < 0.3).astype(int)
-  score_a_val = y_val * 2.0 + rng.normal(0, 1, size=n)
-  pred_a = (score_a > 1.0).astype(int)
-  pred_b = (score_b > 0.6).astype(int)
+  rng = np.random.default_rng(22)
+  n = 250
+  y = (rng.random(n) < 0.4).astype(int)
+  score_a = y * 1.4 + rng.normal(0, 1, size=n)
+  score_b = y * 2.4 + rng.normal(0, 1, size=n)
+  pred_a = (score_a > 0.7).astype(int)
+  pred_b = (score_b > 1.2).astype(int)
   ```
 
   ```
-  A (61, 21, 13, 105) [0.83  0.744 0.824 0.782]
-  B (53, 31, 21, 95) [0.74  0.631 0.716 0.671]
-  interval for A [0.778 0.882]
-  A minus B [0.09  0.015 0.165]
+  A (85, 34, 21, 110) [0.78  0.714 0.802 0.756]
+  B (90, 17, 16, 127) [0.868 0.841 0.849 0.845]
+  interval for A [0.729 0.831]
+  A minus B [-0.088 -0.152 -0.028]
   ```
 
   The checks use confusion matrices with known metrics, an accuracy with a known interval, and two identical models whose difference must come out as exactly zero.

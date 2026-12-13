@@ -30,16 +30,14 @@ def paired_bootstrap(rng, correct_a, correct_b, draws=2000):
     return float(diff.mean()), float(low), float(high)
 
 
-rng = np.random.default_rng(12)
-n = 200
-y = (rng.random(n) < 0.3).astype(int)
-score_a = y * 2.0 + rng.normal(0, 1, size=n)
-score_b = y * 1.2 + rng.normal(0, 1, size=n)
-y_val = (rng.random(n) < 0.3).astype(int)
-score_a_val = y_val * 2.0 + rng.normal(0, 1, size=n)
+rng = np.random.default_rng(22)
+n = 250
+y = (rng.random(n) < 0.4).astype(int)
+score_a = y * 1.4 + rng.normal(0, 1, size=n)
+score_b = y * 2.4 + rng.normal(0, 1, size=n)
 
-pred_a = (score_a > 1.0).astype(int)
-pred_b = (score_b > 0.6).astype(int)
+pred_a = (score_a > 0.7).astype(int)
+pred_b = (score_b > 1.2).astype(int)
 for name, pred in (("A", pred_a), ("B", pred_b)):
     print(name, confusion(y, pred), np.round(metrics(*confusion(y, pred)), 3))
 correct_a = (pred_a == y).astype(int)

@@ -9,8 +9,8 @@ from checks import function, run
 
 
 def test_the_output():
-    """Prints the die, the ten dice, the running means and the z-scores."""
-    assert run() == 'one die 3.5 2.9167\nten dice 35.0 29.1667\nrunning [3.    3.61  3.51  3.498]\nz [-1.  2.]\n'
+    """Prints the die, the twenty dice, the running means and the z-scores."""
+    assert run() == 'one die 4.5 5.25\ntwenty dice 90.0 105.0\nrunning [5.3   4.75  4.616 4.497]\nz [-1.5   1.25]\n'
 
 
 def test_moments_of_known_tables():

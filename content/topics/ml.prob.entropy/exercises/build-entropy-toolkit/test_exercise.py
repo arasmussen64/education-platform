@@ -8,7 +8,7 @@ from checks import function, run
 
 def test_the_output():
     """Prints the entropies, three beliefs, both KL directions and the loss."""
-    assert run() == 'entropy 1.157 uniform of 8 3.0\ncross-entropy 1.157 kl 0.0\ncross-entropy 1.28 kl 0.123\ncross-entropy 1.585 kl 0.428\nkl both ways 0.531 0.737\nloss 0.299\n'
+    assert run() == 'entropy 1.846 uniform of 32 5.0\ncross-entropy 1.846 kl 0.0\ncross-entropy 1.912 kl 0.066\ncross-entropy 2.0 kl 0.154\nkl both ways 0.278 0.322\nloss 0.341\n'
 
 
 def test_entropies():

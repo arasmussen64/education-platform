@@ -23,7 +23,7 @@ def numeric(functions, x, h=1e-6):
     return (forward(functions, x + h)[-1] - forward(functions, x - h)[-1]) / (2 * h)
 
 
-functions = [lambda x: 2 * x, np.exp, lambda v: 1 + v, np.log]
-derivatives = [lambda x: 2.0, np.exp, lambda v: 1.0, lambda w: 1 / w]
-d = chain_derivative(functions, derivatives, 2.0)
-print(round(float(d), 6), abs(d - numeric(functions, 2.0)) < 1e-6)
+functions = [lambda x: x**2, lambda u: u / 2, lambda v: -v, np.exp]
+derivatives = [lambda x: 2 * x, lambda u: 0.5, lambda v: -1.0, np.exp]
+d = chain_derivative(functions, derivatives, 0.8)
+print(round(float(d), 6), abs(d - numeric(functions, 0.8)) < 1e-6)

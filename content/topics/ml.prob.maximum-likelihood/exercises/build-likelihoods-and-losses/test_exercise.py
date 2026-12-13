@@ -8,7 +8,7 @@ from checks import function, run
 
 def test_the_output():
     """Prints the coin fits, the labels' likelihood two ways and three normal losses."""
-    assert run() == 'coin 0.75 0.3\nlabels 1.196 1.196\nnormal [8.271, 7.16, 8.271]\n'
+    assert run() == 'coin 0.6 0.15\nlabels 1.3014 1.3014\nnormal [8.994, 8.369, 9.775]\n'
 
 
 def test_coins():

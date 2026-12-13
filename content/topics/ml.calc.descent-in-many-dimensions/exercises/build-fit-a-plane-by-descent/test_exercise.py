@@ -12,7 +12,7 @@ Z_EXACT = np.array([3.0, 5.0, 2.0, 4.0])
 
 def test_the_output():
     """Prints the plane, the lstsq check and three losses."""
-    assert run() == 'plane [ 2.015 -1.035  3.024]\nlstsq agrees True\nloss 21.2408 0.7298 0.0063\n'
+    assert run() == 'plane [-0.35   1.55   4.283]\nlstsq agrees True\nloss 38.9117 1.3693 0.0422\n'
 
 
 def test_exact_plane():
