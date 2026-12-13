@@ -18,7 +18,7 @@ Second on the list from 2026-12-07: ten cloud estimates had one set of numbers b
 
 **Left at one set, 2.** `est-resolver-cap` asks for Unbound's default cap: any longer TTL gives the same answer, so it is a fact, not a sum. `est-chmod-remove-bits`' mistakes take read or execute from the group and others, which only makes sense where both digits are 7.
 
-**Checked.** Every `umask` result was run on Ubuntu 24.04 in Docker (file and directory, for all six masks). The bits, masks, powers of two and expanded IPv6 addresses were worked out in Python, not typed. The validator proves all sixteen variants; five new tests (three Python, two web) cover a variant's own working and a wrong one being caught. All of CI's checks were run locally.
+**Checked.** Every `umask` result was run on Ubuntu 24.04 in Docker (file and directory, for all six masks). The bits, masks, powers of two and expanded IPv6 addresses were worked out in Python, not typed. The validator proves all sixteen variants; three new tests (two Python, one web) cover a variant's own working and a wrong one being caught. All of CI's checks were run locally.
 
 **Author notes:**
 
