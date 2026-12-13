@@ -2,6 +2,56 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-12, nine ML builds with their own case, and Module 5's plan begins
+
+Later the same day. Two things, both done by helper agents while the two pull requests above went through CI.
+
+### Nine ML builds print a case of their own (#432)
+
+The audit of 2026-12-07 left nine builds whose last part, "then print…", reran the lesson's worked example: same function, same numbers, so the expected output was already on the lesson page. One agent, in its own copy of the repository, read each lesson and example, confirmed all nine did repeat it, and gave each a new case:
+
+| Build | Was | Is |
+| --- | --- | --- |
+| Chain rule | `log(1 + exp(2x))` at 2.0 | `exp(-x² / 2)` at 0.8 |
+| Descent in many dimensions | Module 3's six points | six new points |
+| Optimizers | `x² + 100y²` from `[10, 1]` | `x² + 40y²` from `[-6, 2]` |
+| Backpropagation | XOR | "1 when the inputs are the same" |
+| Distributions | seed 1, binomial(10, 0.3), normal(170, 10) | seed 5, binomial(12, 0.25), normal(64, 2.5) |
+| Expectation and variance | a six-sided die, ten dice | an eight-sided die, twenty dice |
+| Maximum likelihood | coins 6/8 and 3/10, heights | coins 9/15 and 3/20, commutes |
+| Entropy | weather | how a town gets to work |
+| Evaluating models | seed 12, 200 rows, A better | seed 22, 250 rows, B better |
+
+**Checked by the agent:** every output from running the solution, none on a rounding edge; all 33 known-wrong solutions fail the same tests as before; the full validator (4,091 programs); every build in the browser's Python (the slowest at 17% of its limit). **Checked by the coordinator:** the diff stays inside the nine build folders, the wording added to prompts, the chain-rule answer by hand, and that all six CI checks passed before the merge.
+
+**Author notes:**
+
+- _Two hidden tests now say their input_ ("On XOR…", "On x² + 100y² from [10, 1]…"), because that input is no longer the prompt's.
+- _The expectation build says "one call of `rng.integers`"_ so the printed numbers can match, as three bootstrap builds already say of `rng.choice`.
+- _Left:_ the debug exercises of three of these topics still use the lesson's data; `ml.prob.maximum-likelihood`'s build still states one formula; the archived generators hold the old cases.
+
+### Cloud Module 5's plan begins
+
+Module 5, "Distributed systems for architects", is fifteen topics and a checkpoint. Its plan is being made as Module 3's and 4's were: a designer per topic, then the shared pieces, then a critic. [The plan's README](plans/cloud-module-5/README.md) says what exists; today that is the designers' brief and the first five topic briefs (estimation, latency, concurrency, availability, the fallacies), half a megabyte of them.
+
+**Decided before the designers started,** by the three tests (learning, retention, free):
+
+- _Nothing in Module 5 asks the learner to program._ The track's Python starts in Module 6.
+- _Estimates carry the arithmetic; labs on real software carry the behaviour._ Delay, loss and cut links on the network base stand in for distance and failure. No simulator of ours where real software exists.
+- _A written artefact can be a proof:_ a small file the learner writes and a checker proves, as in Module 4's threat modeling.
+
+**What the five found** is in the README's list for the critic. The three that matter most: four designers each built their own sheet checker, and one recommends a single one for the module; the queueing curve can be measured in Docker within 0.9 to 1.3 times its formula up to 80% load, even on four busy CPUs, which is enough for a check with wide gaps and not for one that reads a value; and a hung server behind HAProxy's default health check leaves nobody served for 11 seconds, 3 with tighter timing, which is the availability lesson's point in one measurement.
+
+**Not verified, plainly.** The coordinator has read each designer's report and the estimation brief's open questions, and none of the five briefs in full. No lab ran under the real lab checker. Most sources were read through a summarising tool. No lab was timed by a person.
+
+**Author notes:**
+
+- _The briefs are committed as they came back,_ unedited, so a reboot can't lose them. The prototypes are kept outside the repository.
+- _Designers were told to read the repository and never write to it;_ each cleaned up its own containers and images by name. `docker ps` was empty afterwards.
+- _Five designers used about two million tokens between them._ Ten topics remain, then the base, the checkpoint and the critic.
+
+**What's next.** Topics 55 to 64's briefs, with the designers' brief tightened by what the first five showed (a size limit that is kept, one sheet grammar, sources read as their own text). Then the shared base, Checkpoint 5, the critic and `MODULE-5-BRIEF.md`.
+
 ## 2026-12-12, other numbers for the estimates written for one case
 
 Second on the list from 2026-12-07: ten cloud estimates had one set of numbers because their working is written for one case. Eight now have three sets.
