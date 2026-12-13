@@ -21,13 +21,13 @@ def standardize(x, mean, sd):
     return (x - mean) / sd
 
 
-die = np.arange(1, 7)
-fair = np.full(6, 1 / 6)
+die = np.arange(1, 9)
+fair = np.full(8, 1 / 8)
 mean, variance = moments(die, fair)
 print("one die", mean, round(variance, 4))
-total_mean, total_variance = sum_of_independent([mean] * 10, [variance] * 10)
-print("ten dice", total_mean, round(total_variance, 4))
-rng = np.random.default_rng(2)
-means = running_means(rng.integers(1, 7, size=10000))
+total_mean, total_variance = sum_of_independent([mean] * 20, [variance] * 20)
+print("twenty dice", total_mean, round(total_variance, 4))
+rng = np.random.default_rng(7)
+means = running_means(rng.integers(1, 9, size=10000))
 print("running", np.round(means[[9, 99, 999, 9999]], 3))
-print("z", standardize(np.array([160.0, 190.0]), 170, 10))
+print("z", standardize(np.array([52.0, 85.0]), 70, 12))

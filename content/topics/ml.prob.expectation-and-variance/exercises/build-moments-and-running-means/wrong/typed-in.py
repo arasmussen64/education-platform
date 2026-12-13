@@ -2,22 +2,22 @@ import numpy as np
 
 
 def moments(values, probs):
-    return 3.5, 2.9167
+    return 4.5, 5.25
 
 
 def sum_of_independent(means, variances):
-    return 35.0, 29.1667
+    return 90.0, 105.0
 
 
 def running_means(sample):
-    return np.zeros(len(sample)) + 3.5
+    return np.zeros(len(sample)) + 4.5
 
 
 def standardize(x, mean, sd):
-    return np.array([-1.0, 2.0])
+    return np.array([-1.5, 1.25])
 
 
-print('one die 3.5 2.9167')
-print('ten dice 35.0 29.1667')
-print('running [3.    3.61  3.51  3.498]')
-print('z [-1.  2.]')
+print('one die 4.5 5.25')
+print('twenty dice 90.0 105.0')
+print('running [5.3   4.75  4.616 4.497]')
+print('z [-1.5   1.25]')

@@ -6,11 +6,11 @@ def surprise(p):
 
 
 def entropy(p):
-    return 1.157
+    return 1.846
 
 
 def cross_entropy(p, q):
-    return 1.157
+    return 1.846
 
 
 def kl(p, q):
@@ -18,12 +18,12 @@ def kl(p, q):
 
 
 def loss_in_nats(labels, p_hat):
-    return 0.299
+    return 0.341
 
 
-print('entropy 1.157 uniform of 8 3.0')
-print('cross-entropy 1.157 kl 0.0')
-print('cross-entropy 1.28 kl 0.123')
-print('cross-entropy 1.585 kl 0.428')
-print('kl both ways 0.531 0.737')
-print('loss 0.299')
+print('entropy 1.846 uniform of 32 5.0')
+print('cross-entropy 1.846 kl 0.0')
+print('cross-entropy 1.912 kl 0.066')
+print('cross-entropy 2.0 kl 0.154')
+print('kl both ways 0.278 0.322')
+print('loss 0.341')

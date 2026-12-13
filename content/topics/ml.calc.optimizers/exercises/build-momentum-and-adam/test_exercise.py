@@ -16,7 +16,7 @@ def grad_valley(p):
 
 def test_the_output():
     """Prints the three losses and Adam's first point."""
-    assert run() == "plain 13.398\nmomentum 0.0009\nadam 0.0029\nadam's first step [9.7 0.7]\n"
+    assert run() == "plain 0.6332\nmomentum 0.0008\nadam 0.0012\nadam's first step [-5.75  1.75]\n"
 
 
 def test_momentum_with_beta_zero_is_plain_descent():
@@ -30,7 +30,7 @@ def test_momentum_with_beta_zero_is_plain_descent():
 
 
 def test_momentum_beats_plain_on_the_valley():
-    """After 100 steps at rate 0.005, momentum's loss is below plain descent's."""
+    """On x² + 100y² from [10, 1], after 100 steps at rate 0.005, momentum's loss is below plain descent's."""
     momentum = function("momentum")
     start = np.array([10.0, 1.0])
     plain = momentum(grad_valley, start, 0.005, 0.0, 100)[-1]

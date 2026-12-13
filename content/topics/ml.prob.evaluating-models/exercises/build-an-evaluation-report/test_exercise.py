@@ -8,7 +8,7 @@ from checks import function, run
 
 def test_the_output():
     """Prints both reports, the interval and the paired comparison."""
-    assert run() == 'A (61, 21, 13, 105) [0.83  0.744 0.824 0.782]\nB (53, 31, 21, 95) [0.74  0.631 0.716 0.671]\ninterval for A [0.778 0.882]\nA minus B [0.09  0.015 0.165]\n'
+    assert run() == 'A (85, 34, 21, 110) [0.78  0.714 0.802 0.756]\nB (90, 17, 16, 127) [0.868 0.841 0.849 0.845]\ninterval for A [0.729 0.831]\nA minus B [-0.088 -0.152 -0.028]\n'
 
 
 def test_confusion_and_metrics():
