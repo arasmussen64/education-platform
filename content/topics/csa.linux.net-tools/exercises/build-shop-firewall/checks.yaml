@@ -1,7 +1,7 @@
 # The checks for "Build the shop server's firewall": the policy, what the
 # office can and can't reach (and that what it can't is dropped, not
-# refused), the machine talking to itself, replies coming back, and the
-# rules surviving a reboot.
+# refused), the machine talking to itself, replies coming back (and
+# nothing that only looks like a reply), and the rules surviving a reboot.
 checks:
   - id: policy-drop
     description: "The input chain's policy is drop."
@@ -33,6 +33,56 @@ checks:
     command: nc -z -w 3 10.0.9.2 9100 && echo "monitor reached"
     expect:
       contains: reached
+  - id: untracked-dropped
+    description: "From the office, a packet made to look like one of the monitor's replies, to a connection this machine never made, gets no answer: replies get in because their connection is in the table, not because of how they look."
+    # Python in the office sends one TCP packet with only the ACK flag set,
+    # from port 9100 (the monitor's port, so it looks like a reply from the
+    # monitor) to port 9999 of this machine, and listens for a second and a
+    # half. A firewall that accepts by the connection table drops it, since
+    # it fits no tracked connection. One that accepts whatever comes from
+    # port 9100, or whatever isn't an opening packet, lets it in, and the
+    # kernel answers with a reset. The same check is in "write-tracked-replies".
+    command: |
+      ip netns exec office python3 - <<'PY'
+      import socket, struct, time
+
+      SRC, DST, SPORT, DPORT = "10.0.9.2", "10.0.9.1", 9100, 9999
+
+
+      def checksum(data):
+          if len(data) % 2:
+              data += b"\0"
+          total = sum(struct.unpack("!%dH" % (len(data) // 2), data))
+          while total >> 16:
+              total = (total & 0xFFFF) + (total >> 16)
+          return ~total & 0xFFFF
+
+
+      def segment(flags):
+          header = struct.pack("!HHLLBBHHH", SPORT, DPORT, 1000, 2000, 5 << 4, flags, 1024, 0, 0)
+          pseudo = socket.inet_aton(SRC) + socket.inet_aton(DST) + struct.pack("!BBH", 0, 6, len(header))
+          return header[:16] + struct.pack("!H", checksum(pseudo + header)) + header[18:]
+
+
+      raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP)
+      raw.settimeout(0.3)
+      raw.sendto(segment(0x10), (DST, 0))
+      answered = False
+      deadline = time.monotonic() + 1.5
+      while time.monotonic() < deadline:
+          try:
+              packet = raw.recv(4096)
+          except socket.timeout:
+              continue
+          tcp = packet[(packet[0] & 0x0F) * 4:]
+          source, dest = struct.unpack("!HH", tcp[:4])
+          if source == DPORT and dest == SPORT and tcp[13] & 0x04:
+              answered = True
+              break
+      print("a reset came back: the packet was let in" if answered else "no answer")
+      PY
+    expect:
+      equals: no answer
   - id: persisted
     description: "/etc/nftables.conf loads the same rules that are running now, and nftables.service is enabled, so a reboot brings this firewall back."
     # The checks above prove the running rules by what the office can and
