@@ -2,7 +2,7 @@
 
 The writing plan for Module 5, "Distributed systems for architects" (fifteen topics and Checkpoint 5), being made the way Modules [3](../cloud-module-3/README.md) and [4](../cloud-module-4/README.md) were: a designer briefs each topic without sight of the others' work, then the shared lab base and the checkpoint are designed from those briefs, and a critic checks them against each other and the house rules and writes one plan.
 
-**This plan is not finished.** All fifteen topic briefs are back (2026-12-12 and 13), but there is no `MODULE-5-BRIEF.md` yet, and until there is, nothing here decides anything: a designer's brief is one designer's proposal.
+**Start with [MODULE-5-BRIEF.md](MODULE-5-BRIEF.md).** It decides; the designers' briefs hold the detail. Where they disagree, the plan wins, and it says so. Then read [CRITIQUE.md](CRITIQUE.md), whose first section says what the critic read and didn't.
 
 | File | What it is | State |
 | --- | --- | --- |
@@ -22,7 +22,10 @@ The writing plan for Module 5, "Distributed systems for architects" (fifteen top
 | [csa.ds.failure.md](csa.ds.failure.md) | Topic 62. A retry storm on a chain of services, measured under seven configurations; health checks; two-phase commit | Back |
 | [csa.ds.degradation.md](csa.ds.degradation.md) | Topic 63. Parts taken away while the shop keeps selling; flagd kill switches; a fallback never tested | Back |
 | [csa.ds.capacity.md](csa.ds.capacity.md) | Topic 64. One server's capacity measured, a plan sheet with headroom, the fleet run and a zone lost; Little's law against a real count | Back |
-| The shared lab base, Checkpoint 5, the critique and `MODULE-5-BRIEF.md` | | Not started |
+| [lab-base-ds.md](lab-base-ds.md) | The shared base designed from the fifteen briefs, built and tried: `lab-base-ds` for labs that run software, `lab-base-paper` for the paper proofs, changes to the network base, and a CI budget | Back 2026-12-13 |
+| [csa.m5.checkpoint.md](csa.m5.checkpoint.md) | Checkpoint 5, "the napkin design": an estimate sheet, a design review and an availability budget for one story, each run as a whole contract | Back 2026-12-13 |
+| [MODULE-5-BRIEF.md](MODULE-5-BRIEF.md) | **The plan.** The critic's rulings on everything below, the topic order and minutes, the rules every item follows, the bases in their final form, each topic's changes, Checkpoint 5, the CI budget, the writing waves and what to look up again | 2026-12-13 |
+| [CRITIQUE.md](CRITIQUE.md) | What the critic read and didn't, every problem found and what was done, 40 facts re-checked as page text, two experiments rerun | 2026-12-13 |
 
 ## What was decided before the briefs
 
@@ -32,7 +35,7 @@ Three things, by the coordinator, under the owner's rule (the best learning expe
 - **Estimates carry the arithmetic, and labs on real software carry the behaviour:** real servers, really failing, in containers on the learner's machine, built on the network base.
 - **A written artefact can be a proof** where the skill is judgement on paper: the learner writes a small structured file and a checker proves its numbers, as Module 4's threat-model checker does.
 
-## What the fifteen briefs found, for the critic
+## What the fifteen briefs found, for the critic (each item is ruled on in the plan)
 
 **What held.** Every topic's build and debug, but two, ran as a whole contract by hand in Docker: the untouched lab fails, the solution passes and passes again after a restart, and every known-wrong fix fails for its own reason. Real software showed each idea failing as the textbooks say, and sometimes not as they say: a cache lock alone still let 60 requests through at every expiry; a retry storm from one 10-second stutter never recovered without a budget, a limit or a breaker; asynchronous failovers lost 14 to 18 acknowledged orders against a prediction of 15; PostgreSQL's last-writer-wins left two servers disagreeing for good rather than losing a write.
 
