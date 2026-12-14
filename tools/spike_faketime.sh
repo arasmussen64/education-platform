@@ -40,28 +40,9 @@ chrony_test() {
   systemctl stop chrony@r1 chrony@h1
 }
 
-s "chrony test as on main"
+s "chrony test (fix merged)"
 chrony_test
-s "errors of on h1 date, as on main"
-on h1 date > /dev/null
-
-s "apply the candidate fixes"
-python3 - << 'PY'
-from pathlib import Path
-p = Path("/usr/local/lib/netlab/lab-enter")
-t = p.read_text()
-old = """exec unshare --uts /bin/sh -c 'hostname "$0" && domainname "(none)" && exec "$@"' "$m" "$@\""""
-new = """exec unshare --uts /bin/sh -c 'echo "$0" > /proc/sys/kernel/hostname && echo "(none)" > /proc/sys/kernel/domainname && exec "$@"' "$m" "$@\""""
-assert old in t, "lab-enter line not found"
-p.write_text(t.replace(old, new))
-c = Path("/usr/local/lib/netlab/chronyd-machine")
-t = c.read_text()
-assert "exec /usr/sbin/chronyd " in t
-c.write_text(t.replace("exec /usr/sbin/chronyd ", "exec /usr/local/lib/netlab/chronyd "))
-PY
-ln /usr/sbin/chronyd /usr/local/lib/netlab/chronyd
-s "errors of on h1 date, uname -n, domainname, with the fixes"
+s "on h1: date, uname -n, domainname (stderr shown)"
 on h1 date; on h1 uname -n; on h1 cat /proc/sys/kernel/domainname
-s "chrony test with the fixes"
-chrony_test
+
 s "done"

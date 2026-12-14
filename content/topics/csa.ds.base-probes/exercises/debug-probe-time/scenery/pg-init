@@ -1,0 +1,23 @@
+#!/bin/bash
+# At image build: an empty PostgreSQL 16 server for each of ams and nyc.
+set -euo pipefail
+for m in ams nyc; do
+  mkdir -p /var/lib/pg/$m; chown postgres /var/lib/pg /var/lib/pg/$m
+  runuser -u postgres -- /usr/lib/postgresql/16/bin/initdb -D /var/lib/pg/$m -A trust -U postgres > /dev/null
+  cat >> /var/lib/pg/$m/postgresql.conf <<C
+listen_addresses = '*'
+unix_socket_directories = ''
+wal_level = logical
+shared_preload_libraries = 'pglogical'
+output_plugin_libraries = 'pgoutput, pglogical_output'
+track_commit_timestamp = on
+pglogical.conflict_resolution = 'last_update_wins'
+max_worker_processes = 10
+max_replication_slots = 10
+max_wal_senders = 10
+timezone = 'UTC'
+log_timezone = 'UTC'
+fsync = off
+C
+  printf 'host all all 10.0.5.0/24 trust\nhost replication all 10.0.5.0/24 trust\n' >> /var/lib/pg/$m/pg_hba.conf
+done
