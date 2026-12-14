@@ -205,16 +205,7 @@ def find_labs(content: Path = CONTENT) -> list[tuple[str, str]]:
     return found
 
 
-SPIKE_LABS: set[str] = {
-    "csa.ds.fallacies/debug-it-worked-in-the-office",
-    "csa.ds.fallacies/example-the-warehouse-link",
-    "csa.net.routing/build-three-sites",
-    "csa.net.routing/debug-friday-change",
-    "csa.m3.checkpoint/debug-the-outage",
-    "csa.net.transport/debug-slow-replication",
-    "csa.ds.latency/build-shop-goes-east",
-    "csa.ds.latency/debug-slow-product-pages",
-}
+SPIKE_LABS: set[str] = {"none"}
 
 SPIKE_PROBE = r'''#!/bin/bash
 # Spike probe: which AppArmor profiles a runner enforces on the lab bases' programs.
@@ -304,6 +295,20 @@ def spike_probe() -> None:
         input=SPIKE_PROBE, capture_output=True, text=True, timeout=600,
     )
     print("===== SPIKE PROBE =====\n" + out.stdout + out.stderr + "===== END PROBE =====", flush=True)
+    # The same probe in a container booted as a lab is (systemd as PID 1).
+    subprocess.run(["docker", "rm", "-f", "spike-probe"], capture_output=True)
+    subprocess.run(
+        ["docker", "run", "-d", "--name", "spike-probe", "--hostname", "lab", "--privileged",
+         "--cgroupns=private", "--tmpfs", "/run", "--tmpfs", "/run/lock", "lab-base-net", "/sbin/init"],
+        check=True, capture_output=True,
+    )
+    time.sleep(15)
+    out = subprocess.run(
+        ["docker", "exec", "-i", "spike-probe", "bash", "-s"],
+        input=SPIKE_PROBE.replace("ip netns add a; ip netns add b", "findmnt /tmp; sysctl fs.protected_regular; ip netns add a; ip netns add b"),
+        capture_output=True, text=True, timeout=600,
+    )
+    print("===== SPIKE PROBE UNDER SYSTEMD =====\n" + out.stdout + out.stderr + "===== END PROBE =====", flush=True)
 
 
 # --- Talking to Docker -----------------------------------------------------------
