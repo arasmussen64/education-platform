@@ -80,5 +80,16 @@ RUN chmod 644 /usr/local/lib/netlab/services.d/* /etc/systemd/system/*@.service 
 COPY --chmod=755 scenery/availability/shop-app scenery/availability/avprobe scenery/availability/av-check /usr/local/bin/
 COPY --chmod=644 scenery/availability/shop-app@.service /etc/systemd/system/
 COPY --chmod=644 scenery/availability/availability.sh /usr/local/lib/dslab/
+# csa.ds.concurrency: the shop's API (Gunicorn with the settings in a
+# machine's /etc/shop/api.conf, which the lab machine needs a folder for),
+# its unit, loadtest, db-watch, the nightly job, a copy of the paper base's
+# sheet-check (tools/tests/test_module5_bases.py holds the two equal) and
+# the labs' check helpers. Failure, capacity and caching reuse them.
+COPY --chmod=755 scenery/concurrency/shop-api scenery/concurrency/loadtest scenery/concurrency/db-watch \
+     scenery/concurrency/nightly-invoices scenery/concurrency/sheet-check /usr/local/bin/
+COPY --chmod=644 scenery/concurrency/shop-api@.service /etc/systemd/system/
+COPY --chmod=644 scenery/concurrency/shop_api.py /usr/local/share/dslab/
+COPY --chmod=644 scenery/concurrency/concurrency.sh /usr/local/lib/dslab/
+RUN install -d -m 755 /etc/shop
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

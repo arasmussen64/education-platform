@@ -1,0 +1,57 @@
+id: est-utilization
+type: estimate
+rev: 1
+prompt: |
+  One worker. Each request takes 20 ms, and 45 arrive a second. What percent of the time is the worker busy? Exactly.
+unit: "%"
+answer: 90
+tolerance: { absolute: 0 }
+given: { ms: 20, rate: 45 }
+working: rate * ms / 1000 * 100
+mistakes:
+  - id: divided
+    value: 225
+    working: rate / ms * 100
+    why: |
+      Utilization is the rate times the time each takes, not the rate divided by it.
+  - id: fraction
+    value: 0.9
+    working: rate * ms / 1000
+    why: |
+      That's the fraction; as a percent it is 90.
+explanation: |
+  Utilization = arrival rate × service time: 45 a second × 0.02 s = 0.9, so 90% busy. On the curve that is 10 times the service time.
+skills: [utilization-curve]
+variants:
+  - id: b
+    prompt: |
+      One worker. Each request takes 50 ms, and 12 arrive a second. What percent of the time is the worker busy? Exactly.
+    given: { ms: 50, rate: 12 }
+    answer: 60
+    mistakes:
+      - id: divided
+        value: 24
+        why: |
+          Utilization is the rate times the time each takes, not the rate divided by it.
+      - id: fraction
+        value: 0.6
+        why: |
+          That's the fraction; as a percent it is 60.
+    explanation: |
+      12 a second × 0.05 s = 0.6: 60% busy.
+  - id: c
+    prompt: |
+      One worker. Each request takes 5 ms, and 150 arrive a second. What percent of the time is the worker busy? Exactly.
+    given: { ms: 5, rate: 150 }
+    answer: 75
+    mistakes:
+      - id: divided
+        value: 3000
+        why: |
+          Utilization is the rate times the time each takes, not the rate divided by it.
+      - id: fraction
+        value: 0.75
+        why: |
+          That's the fraction; as a percent it is 75.
+    explanation: |
+      150 a second × 0.005 s = 0.75: 75% busy.

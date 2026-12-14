@@ -1,0 +1,14 @@
+id: mcq-which-queue
+type: mcq
+rev: 1
+prompt: |
+  `ss -ltn` shows `Recv-Q 0` on the API's port. PgBouncer's `show pools` shows `cl_waiting 31` and `sv_active 10` of a pool of 10. The database's CPUs are nearly idle. Where are the requests waiting?
+choices:
+  - "At the pooler, for a database connection: the pool is too small"
+  - "At the API's door, for a worker: the API has too few threads"
+  - "Inside the database, for its CPU: the database is overloaded"
+  - "On the network, between the API and the pooler on its machine"
+answer: 0
+explanation: |
+  Nothing waits at the API's door (`Recv-Q 0`); 31 clients wait at the pooler while all 10 real connections are in use; and the database, idle, could take more. The pool is the queue. Before raising it, check the pools still fit inside the database's `max_connections`.
+skills: [find-the-queue]

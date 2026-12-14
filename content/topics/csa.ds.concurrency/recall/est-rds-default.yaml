@@ -1,0 +1,44 @@
+id: est-rds-default
+type: estimate
+rev: 1
+prompt: |
+  An Amazon RDS for PostgreSQL instance has a DBInstanceClassMemory of 7600000000 bytes. What does its max_connections default to? Within 1%.
+unit: "connections"
+answer: 797
+tolerance: { percent: 1 }
+given: { mem: 7600000000 }
+working: min(floor(mem / 9531392), 5000)
+mistakes:
+  - id: the-cap
+    value: 5000
+    working: "5000"
+    why: |
+      5000 is the most the default formula ever gives; this instance's memory gives far less.
+explanation: |
+  AWS's default for RDS for PostgreSQL is LEAST(DBInstanceClassMemory / 9531392, 5000) (Amazon RDS's quotas page, read on 2026-12-14). 7600000000 ÷ 9531392 = 797: the default comes from memory, because every connection costs memory.
+skills: [connection-pools]
+variants:
+  - id: b
+    prompt: |
+      An Amazon RDS for PostgreSQL instance has a DBInstanceClassMemory of 16000000000 bytes. What does its max_connections default to? Within 1%.
+    given: { mem: 16000000000 }
+    answer: 1678
+    mistakes:
+      - id: the-cap
+        value: 5000
+        why: |
+          5000 is the most the default formula ever gives; this instance's memory gives far less.
+    explanation: |
+      LEAST(DBInstanceClassMemory / 9531392, 5000): 16000000000 ÷ 9531392 = 1678.
+  - id: c
+    prompt: |
+      An Amazon RDS for PostgreSQL instance has a DBInstanceClassMemory of 30000000000 bytes. What does its max_connections default to? Within 1%.
+    given: { mem: 30000000000 }
+    answer: 3147
+    mistakes:
+      - id: the-cap
+        value: 5000
+        why: |
+          5000 is the most the default formula ever gives; this instance's memory gives far less.
+    explanation: |
+      LEAST(DBInstanceClassMemory / 9531392, 5000): 30000000000 ÷ 9531392 = 3147.

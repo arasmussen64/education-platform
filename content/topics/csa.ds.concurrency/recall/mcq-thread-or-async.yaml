@@ -1,0 +1,14 @@
+id: mcq-thread-or-async
+type: mcq
+rev: 1
+prompt: |
+  20000 phones each hold a connection open to receive notifications. The connections are idle almost all the time. Which way of serving them fits best?
+choices:
+  - "One event loop, with async I/O, holding all of them"
+  - "A thread for each connection, 20000 threads in all"
+  - "A process for each connection, 20000 processes in all"
+  - "A pool of 8 threads, with the other phones in a queue"
+answer: 0
+explanation: |
+  The work is waiting: 20000 connections, nearly all idle. An event loop holds them all in one thread, paying for a connection only when it has something to do. A thread or a process each would spend memory and scheduler time on 20000 sleepers, and a pool of 8 would leave 19992 phones in a queue, never told anything.
+skills: [workers-and-async]

@@ -1,0 +1,14 @@
+id: mcq-more-threads-cpu-bound
+type: mcq
+rev: 1
+prompt: |
+  A video encoder keeps all 8 of its server's cores at 100%. Someone raises its pool of threads from 8 to 64. What happens to the encoding time?
+choices:
+  - "It stays the same or grows a little, from more switching"
+  - "It falls to about an eighth, with eight times the threads"
+  - "It falls steadily until the server runs out of memory"
+  - "It falls because the threads now overlap their disk waits"
+answer: 0
+explanation: |
+  The encoder computes, so the cores were the limit: 8 threads already kept all 8 busy. 64 threads take turns on the same 8 cores, and each switch between them costs a little. More threads help work that waits; work that computes needs more cores, and then only its parallel part.
+skills: [concurrent-or-parallel]

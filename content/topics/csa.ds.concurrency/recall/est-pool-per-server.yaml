@@ -1,0 +1,57 @@
+id: est-pool-per-server
+type: estimate
+rev: 1
+prompt: |
+  A database allows 200 connections: 3 are kept for superusers and 17 for the reporting and admin tools. 9 API servers share the rest equally. What is the largest pool each can have? Exactly.
+unit: "connections"
+answer: 20
+tolerance: { absolute: 0 }
+given: { limit: 200, kept: 3, tools: 17, servers: 9 }
+working: floor((limit - kept - tools) / servers)
+mistakes:
+  - id: whole-limit
+    value: 22
+    working: floor(limit / servers)
+    why: |
+      That shares all 200, leaving nothing for the superusers' reserve or the tools.
+  - id: not-shared
+    value: 180
+    working: limit - kept - tools
+    why: |
+      That's what all 9 servers may hold together. Each one's pool is a share of it.
+explanation: |
+  The API servers may hold 200 − 3 − 17 = 180 together, so each gets 180 ÷ 9 = 20. A 10th server later means smaller pools, or a pooler in front.
+skills: [connection-pools]
+variants:
+  - id: b
+    prompt: |
+      A database allows 500 connections: 3 are kept for superusers and 47 for other tools. 30 containers share the rest equally. What is the largest pool each can have? Exactly.
+    given: { limit: 500, kept: 3, tools: 47, servers: 30 }
+    answer: 15
+    mistakes:
+      - id: whole-limit
+        value: 16
+        why: |
+          That shares all 500, leaving nothing for the superusers' reserve or the tools.
+      - id: not-shared
+        value: 450
+        why: |
+          That's what all 30 containers may hold together. Each one's pool is a share of it.
+    explanation: |
+      500 − 3 − 47 = 450 together; 450 ÷ 30 = 15 each.
+  - id: c
+    prompt: |
+      A database allows 100 connections: 3 are kept for superusers and 7 for other tools. 4 API servers share the rest equally. What is the largest pool each can have? Exactly.
+    given: { limit: 100, kept: 3, tools: 7, servers: 4 }
+    answer: 22
+    mistakes:
+      - id: whole-limit
+        value: 25
+        why: |
+          That shares all 100, leaving nothing for the superusers' reserve or the tools.
+      - id: not-shared
+        value: 90
+        why: |
+          That's what all 4 servers may hold together. Each one's pool is a share of it.
+    explanation: |
+      100 − 3 − 7 = 90 together; 90 ÷ 4 = 22.5, and a pool is whole connections, so 22.

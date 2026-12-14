@@ -1,0 +1,57 @@
+id: est-pool-total
+type: estimate
+rev: 1
+prompt: |
+  12 API servers each keep a pool of 25 database connections. The database's max_connections is 250, and 3 of those are kept for superusers. In a busy hour every pool fills. How many connections are refused? Exactly.
+unit: "connections"
+answer: 53
+tolerance: { absolute: 0 }
+given: { servers: 12, pool: 25, limit: 250, kept: 3 }
+working: servers * pool - (limit - kept)
+mistakes:
+  - id: reserve-forgotten
+    value: 50
+    working: servers * pool - limit
+    why: |
+      3 of the 250 are kept for superusers, so ordinary roles get 247, not 250.
+  - id: each-fits
+    value: 0
+    working: "0"
+    why: |
+      Each pool of 25 fits easily, but the pools add up: 12 × 25 = 300 connections asked of one database.
+explanation: |
+  The pools add up: 12 × 25 = 300 connections. The database gives ordinary roles 250 − 3 = 247. 300 − 247 = 53 are refused, with an error at once.
+skills: [connection-pools]
+variants:
+  - id: b
+    prompt: |
+      8 API servers each keep a pool of 40 database connections. The database's max_connections is 300, and 3 of those are kept for superusers. In a busy hour every pool fills. How many connections are refused? Exactly.
+    given: { servers: 8, pool: 40, limit: 300, kept: 3 }
+    answer: 23
+    mistakes:
+      - id: reserve-forgotten
+        value: 20
+        why: |
+          3 of the 300 are kept for superusers, so ordinary roles get 297, not 300.
+      - id: each-fits
+        value: 0
+        why: |
+          Each pool of 40 fits easily, but the pools add up: 8 × 40 = 320 connections asked of one database.
+    explanation: |
+      8 × 40 = 320 connections; the database gives ordinary roles 297; 23 are refused.
+  - id: c
+    prompt: |
+      20 workers each keep a pool of 10 database connections. The database's max_connections is 160, and 3 of those are kept for superusers. In a busy hour every pool fills. How many connections are refused? Exactly.
+    given: { servers: 20, pool: 10, limit: 160, kept: 3 }
+    answer: 43
+    mistakes:
+      - id: reserve-forgotten
+        value: 40
+        why: |
+          3 of the 160 are kept for superusers, so ordinary roles get 157, not 160.
+      - id: each-fits
+        value: 0
+        why: |
+          Each pool of 10 fits easily, but the pools add up: 20 × 10 = 200 connections asked of one database.
+    explanation: |
+      20 × 10 = 200 connections; the database gives ordinary roles 157; 43 are refused.

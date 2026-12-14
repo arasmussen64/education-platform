@@ -1,0 +1,57 @@
+id: est-parallel-share
+type: estimate
+rev: 1
+prompt: |
+  A job takes 120 seconds on 1 core and 45 seconds on 6 cores. What percent of its one-core time can run in parallel? Within 0.5.
+unit: "%"
+answer: 75
+tolerance: { absolute: 0.5 }
+given: { t1: 120, tn: 45, n: 6 }
+working: (1 - tn / t1) / (1 - 1 / n) * 100
+mistakes:
+  - id: time-saved
+    value: 62.5
+    working: (1 - tn / t1) * 100
+    why: |
+      That's the share of the time saved. The parallel part didn't vanish: on 6 cores it still takes a sixth of its time, so it is bigger than the saving.
+  - id: time-left
+    value: 37.5
+    working: tn / t1 * 100
+    why: |
+      That's the share of the time that is left on 6 cores, not the share that runs in parallel.
+explanation: |
+  Amdahl's law: t6 ÷ t1 = (1 − p) + p ÷ 6. Here 45 ÷ 120 = 0.375, so 0.625 = p × (1 − 1/6) = p × 5/6, and p = 0.75: 75% runs in parallel. It will never beat 1 ÷ 0.25 = 4 times.
+skills: [amdahl]
+variants:
+  - id: b
+    prompt: |
+      A test suite takes 200 seconds on 1 core and 110 seconds on 10 cores. What percent of its one-core time can run in parallel? Within 0.5.
+    given: { t1: 200, tn: 110, n: 10 }
+    answer: 50
+    mistakes:
+      - id: time-saved
+        value: 45
+        why: |
+          That's the share of the time saved. The parallel part didn't vanish: on 10 cores it still takes a tenth of its time, so it is bigger than the saving.
+      - id: time-left
+        value: 55
+        why: |
+          That's the share of the time that is left on 10 cores, not the share that runs in parallel.
+    explanation: |
+      Amdahl's law: t10 ÷ t1 = (1 − p) + p ÷ 10. Here 110 ÷ 200 = 0.55, so 0.45 = p × 0.9, and p = 0.5: half runs in parallel. It will never beat 2 times.
+  - id: c
+    prompt: |
+      A render takes 80 seconds on 1 core and 30 seconds on 4 cores. What percent of its one-core time can run in parallel? Within 0.5.
+    given: { t1: 80, tn: 30, n: 4 }
+    answer: 83.33
+    mistakes:
+      - id: time-saved
+        value: 62.5
+        why: |
+          That's the share of the time saved. The parallel part didn't vanish: on 4 cores it still takes a quarter of its time, so it is bigger than the saving.
+      - id: time-left
+        value: 37.5
+        why: |
+          That's the share of the time that is left on 4 cores, not the share that runs in parallel.
+    explanation: |
+      Amdahl's law: t4 ÷ t1 = (1 − p) + p ÷ 4. Here 30 ÷ 80 = 0.375, so 0.625 = p × 0.75, and p = 0.833: 83.3% runs in parallel. It will never beat 6 times.

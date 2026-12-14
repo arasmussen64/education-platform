@@ -1,0 +1,57 @@
+id: est-in-progress
+type: estimate
+rev: 1
+prompt: |
+  An API gets 300 requests a second. Each takes 40 ms, nearly all of it waiting for the database. On average, how many requests are in progress at once? Exactly.
+unit: "requests"
+answer: 12
+tolerance: { absolute: 0 }
+given: { rate: 300, ms: 40 }
+working: rate * ms / 1000
+mistakes:
+  - id: divided
+    value: 7.5
+    working: rate / ms
+    why: |
+      Dividing the rate by the time gives no count of anything. Multiply: how many arrive a second, times how long each stays.
+  - id: ms-as-seconds
+    value: 12000
+    working: rate * ms
+    why: |
+      40 ms is 0.04 of a second. Convert the time to seconds before multiplying by a rate a second.
+explanation: |
+  In progress = arrival rate × time each takes: 300 a second × 0.04 s = 12. Each request stays 0.04 s, and 300 arrive in each second, so about 12 overlap at any moment.
+skills: [workers-and-async]
+variants:
+  - id: b
+    prompt: |
+      An API gets 500 requests a second. Each takes 30 ms, nearly all of it waiting for another service. On average, how many requests are in progress at once? Exactly.
+    given: { rate: 500, ms: 30 }
+    answer: 15
+    mistakes:
+      - id: divided
+        value: 16.67
+        why: |
+          Dividing the rate by the time gives no count of anything. Multiply: how many arrive a second, times how long each stays.
+      - id: ms-as-seconds
+        value: 15000
+        why: |
+          30 ms is 0.03 of a second. Convert the time to seconds before multiplying by a rate a second.
+    explanation: |
+      In progress = arrival rate × time each takes: 500 a second × 0.03 s = 15.
+  - id: c
+    prompt: |
+      A report service gets 120 requests a second. Each takes 250 ms, nearly all of it waiting for the database. On average, how many requests are in progress at once? Exactly.
+    given: { rate: 120, ms: 250 }
+    answer: 30
+    mistakes:
+      - id: divided
+        value: 0.48
+        why: |
+          Dividing the rate by the time gives no count of anything. Multiply: how many arrive a second, times how long each stays.
+      - id: ms-as-seconds
+        value: 30000
+        why: |
+          250 ms is 0.25 of a second. Convert the time to seconds before multiplying by a rate a second.
+    explanation: |
+      In progress = arrival rate × time each takes: 120 a second × 0.25 s = 30.

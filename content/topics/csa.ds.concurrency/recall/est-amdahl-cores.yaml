@@ -1,0 +1,57 @@
+id: est-amdahl-cores
+type: estimate
+rev: 1
+prompt: |
+  75% of a report's one-core time can run in parallel; the rest can't. What speedup does it get on 6 cores? Within 2%.
+unit: "times"
+answer: 2.67
+tolerance: { percent: 2 }
+given: { par: 75, cores: 6 }
+working: 100 / ((100 - par) + par / cores)
+mistakes:
+  - id: cores
+    value: 6
+    working: cores
+    why: |
+      That's the speedup if all of it ran in parallel. The 25% that can't still takes its full time.
+  - id: share-of-cores
+    value: 4.5
+    working: par * cores / 100
+    why: |
+      75% of 6 forgets that the part that can't run in parallel still takes its whole time while the cores wait.
+explanation: |
+  Out of each 100 seconds, 25 can't be split and 75 are shared by 6 cores, 12.5. The report takes 25 + 12.5 = 37.5 of its old 100: 100 ÷ 37.5 = 2.67 times faster.
+skills: [amdahl]
+variants:
+  - id: b
+    prompt: |
+      90% of a build's one-core time can run in parallel; the rest can't. What speedup does it get on 10 cores? Within 2%.
+    given: { par: 90, cores: 10 }
+    answer: 5.26
+    mistakes:
+      - id: cores
+        value: 10
+        why: |
+          That's the speedup if all of it ran in parallel. The 10% that can't still takes its full time.
+      - id: share-of-cores
+        value: 9
+        why: |
+          90% of 10 forgets that the part that can't run in parallel still takes its whole time while the cores wait.
+    explanation: |
+      Out of each 100 seconds, 10 can't be split and 90 are shared by 10 cores, 9. The build takes 10 + 9 = 19 of its old 100: 100 ÷ 19 = 5.26 times faster.
+  - id: c
+    prompt: |
+      60% of an import's one-core time can run in parallel; the rest can't. What speedup does it get on 4 cores? Within 2%.
+    given: { par: 60, cores: 4 }
+    answer: 1.82
+    mistakes:
+      - id: cores
+        value: 4
+        why: |
+          That's the speedup if all of it ran in parallel. The 40% that can't still takes its full time.
+      - id: share-of-cores
+        value: 2.4
+        why: |
+          60% of 4 forgets that the part that can't run in parallel still takes its whole time while the cores wait.
+    explanation: |
+      Out of each 100 seconds, 40 can't be split and 60 are shared by 4 cores, 15. The import takes 40 + 15 = 55 of its old 100: 100 ÷ 55 = 1.82 times faster.

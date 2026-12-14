@@ -1,0 +1,14 @@
+id: mcq-raise-max-connections
+type: mcq
+rev: 1
+prompt: |
+  A team keeps hitting "too many clients" and wants to raise PostgreSQL's `max_connections` from 100 to 2000. What is the main risk?
+choices:
+  - "Each connection costs memory, busy or idle, so the server may run out"
+  - "None worth worrying about: the setting is only a counter of clients"
+  - "PostgreSQL refuses any value above 1000 and won't start with 2000"
+  - "Every query becomes slower in proportion to the number allowed"
+answer: 0
+explanation: |
+  Each PostgreSQL connection is a process with its own memory, used whether it is busy or idle, so 2000 of them can exhaust the server under load: the risk moves from the clients into the database. That is why the clouds set the default from memory, Azure advises against raising it, and a pooler in front is the usual answer. PostgreSQL accepts values far above 1000.
+skills: [connection-pools]

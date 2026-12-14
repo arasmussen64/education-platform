@@ -1,0 +1,12 @@
+#!/bin/bash
+# nightly-invoices JOBS: the shop's nightly job (csa.ds.concurrency).
+# Step 1 locks the ledger and totals the day: one request of 3 seconds, and
+# nothing else may run until it answers. Step 2 fetches the day's 24
+# invoices from the API, JOBS at a time (xargs -P runs JOBS copies of curl
+# at once), each a request of a quarter of a second.
+set -eu
+jobs=${1:?usage: nightly-invoices JOBS   (how many invoices to fetch at a time)}
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "usage: nightly-invoices JOBS   (a whole number, 1 or more)" >&2; exit 2; }
+api=${SHOP_API:-http://10.0.9.10:8000}
+curl -s -o /dev/null "$api/wait/3000"
+seq 1 24 | xargs -P "$jobs" -I{} curl -s -o /dev/null "$api/wait/250?invoice={}"

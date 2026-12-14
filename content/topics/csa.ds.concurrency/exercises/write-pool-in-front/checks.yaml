@@ -1,0 +1,49 @@
+# Each check stands alone (ADR-0018, fifth amendment): it waits for what it
+# needs itself. The load is 5 seconds of 100 orders a second, Poisson
+# arrivals from the office (loadtest, the base's scenery). Thresholds and
+# the gaps they sit in: exercise.yaml.
+checks:
+  - id: orders-answered
+    description: "100 orders a second for 5 seconds, from the office: every order is answered with a mean under 400 ms, and the orders reach the database through the pooler (the database sees the same few connections, at most 12)"
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      api_ready 10.0.9.10:8000 || { echo "the shop's API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      wait_drained api 8000 || { echo "after 20 seconds $(listen_queue api 8000) connections still wait at the door of api's port 8000"; exit 0; }
+      t=$(mktemp -d)
+      loadtest 100 5 > "$t/load" &
+      sleep 1.5
+      # The API's connections at the database, looked at 6 times over 3
+      # seconds: a pooler keeps the same few open; an API that connects for
+      # each order shows new ones every time.
+      for i in 1 2 3 4 5 6; do pg db "select pid from pg_stat_activity where usename = 'shop'" >> "$t/pids"; sleep 0.5; done
+      wait
+      line=$(cat "$t/load"); seen=$(sort -u "$t/pids" | grep -c .)
+      rm -rf "$t"
+      read -r _ sent _ ok _ failed _ mean _ <<< "$line"
+      if [ "$failed" != 0 ] || ! below "$mean" 400; then echo "100 orders a second: $line"
+      elif [ "$seen" = 0 ]; then echo "under load the database saw no connections for the API"
+      elif [ "$seen" -gt 12 ]; then echo "under load the database saw $seen different connections for the API in 3 seconds: each order still opens its own"
+      else echo "ok: $ok of $sent answered, mean $mean ms; the database saw $seen connections for the API"; fi
+    expect: { matches: "^ok" }
+  - id: pool-settings
+    description: "The pooler runs the settings its file gives: the pool mode that lends a connection for one transaction at a time, and a pool at most 70% busy at 100 orders a second and within the API's 12"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      wait_until 20 bash -c '. /usr/local/lib/dslab/concurrency.sh; [ -n "$(pool_in_effect api shop)" ]' || { echo "the pooler's console doesn't answer on api's 127.0.0.1:6432"; exit 0; }
+      pool=$(pool_in_effect api shop); mode=$(mode_in_effect api shop)
+      read -r fpool fmode _ <<< "$(ini_says api shop)"
+      if [ "$pool $mode" != "$fpool $fmode" ]; then echo "the running pooler has a pool of $pool in $mode mode, and its file gives $fpool in $fmode mode"
+      elif [ "$mode" != transaction ]; then echo "the pool mode is $mode: each order would hold a real connection for its whole 150 ms, not only its query"
+      elif [ "$pool" -lt 8 ]; then echo "a pool of $pool is more than 70% busy at 100 orders a second"
+      elif [ "$pool" -gt 12 ]; then echo "a pool of $pool is more than the API's 12 connections"
+      else echo "ok: a pool of $pool in transaction mode"; fi
+    expect: { matches: "^ok" }
+  - id: database-budget
+    description: "The database still allows 20 connections, as its memory does, and nothing waits for a restart"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      wait_until 20 pg_ready db || { echo "the database doesn't answer"; exit 0; }
+      limit=$(limit_in_effect db)
+      [ "$limit" = "20 f" ] && echo ok || echo "the database's connection limit reads \"$limit\", not 20 with nothing pending"
+    expect: { equals: ok }

@@ -1,0 +1,30 @@
+#!/bin/bash
+# shop-api: the shop's API under Gunicorn (csa.ds.concurrency's scenery),
+# started on a machine by shop-api@MACHINE with the settings in that
+# machine's /etc/shop/api.conf. The file is shell-style (WORKERS=4), not
+# Python: Gunicorn's own settings file is Python, which this module's
+# learner doesn't read.
+#   WORKERS        processes, each taking requests (Gunicorn's workers)
+#   THREADS        threads in each process; more than 1 makes it gthread
+#   WORKER_CLASS   sync (one request at a time), gthread, or gevent (an
+#                  event loop)
+#   BACKLOG        the listen queue's limit (Gunicorn's --backlog)
+#   PORT           default 8000
+#   APP, APP_DIR   the program, module:callable (default the base's
+#                  shop_api:app in /usr/local/share/dslab)
+#   SHOP_*         passed to the program as they are (SHOP_MEAN_MS,
+#                  SHOP_DB_MS, SHOP_DSN: shop_api.py says what each does)
+# One access-log line a request, on standard output, so in the journal
+# (which stamps the time): caller method path status milliseconds.
+set -eu
+WORKERS=1 THREADS=1 WORKER_CLASS=sync BACKLOG=2048 PORT=8000
+APP=shop_api:app APP_DIR=/usr/local/share/dslab
+if [[ -r /etc/shop/api.conf ]]; then
+  # shellcheck disable=SC1091 # the machine's own file
+  . /etc/shop/api.conf
+fi
+for v in $(compgen -v SHOP_); do export "${v?}"; done
+exec /usr/bin/gunicorn --chdir "$APP_DIR" --bind "0.0.0.0:$PORT" \
+  --workers "$WORKERS" --threads "$THREADS" --worker-class "$WORKER_CLASS" \
+  --backlog "$BACKLOG" --worker-connections 2000 --log-level warning \
+  --access-logfile - --access-logformat "%(h)s %(m)s %(U)s %(s)s %(M)s" "$APP"
