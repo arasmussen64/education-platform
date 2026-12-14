@@ -1,0 +1,57 @@
+id: est-n-plus-two
+type: estimate
+rev: 1
+prompt: |
+  A load test found one backend task handles at most 60 requests a second. The peak is 820 a second. The team must ride out one task being updated (a deploy takes tasks out one at a time) while another fails at the same moment. What is the fewest tasks to run? Exactly.
+unit: "tasks"
+answer: 16
+tolerance: { absolute: 0 }
+given: { peak: 820, per_task: 60 }
+working: ceil(peak / per_task) + 2
+mistakes:
+  - id: n-plus-one
+    value: 15
+    working: ceil(peak / per_task) + 1
+    why: |
+      One spare covers the failure or the update, not both at once. Two can be out at the same moment.
+  - id: no-spare
+    value: 14
+    working: ceil(peak / per_task)
+    why: |
+      14 tasks carry the peak only with every one of them up. Add one for the update and one for the failure.
+explanation: |
+  820 ÷ 60 = 13.7, so 14 tasks carry the peak. One may be out for the update and another may fail during it, so 14 + 2 = 16: N+2.
+skills: [failure-headroom]
+variants:
+  - id: b
+    prompt: |
+      Each cluster of a service breaks at 5,000 requests a second, and the peak is 19,000 a second, spread evenly. The service must ride out one cluster taken down for maintenance while another fails. How many clusters? (The Google SRE book works this case.) Exactly.
+    given: { peak: 19000, per_task: 5000 }
+    answer: 6
+    mistakes:
+      - id: n-plus-one
+        value: 5
+        why: |
+          One spare covers the maintenance or the failure, not both at once. Two can be out at the same moment.
+      - id: no-spare
+        value: 4
+        why: |
+          4 clusters carry the peak only with every one of them up. Add one for maintenance and one for the failure.
+    explanation: |
+      19,000 ÷ 5,000 = 3.8, so 4 clusters carry the peak; 4 + 2 = 6, the book's "approximately six clusters ... at N + 2".
+  - id: c
+    prompt: |
+      A load test found one game server holds at most 300 player requests a second. The evening peak is 2,450 a second. The studio must ride out one server out for a patch while another crashes. What is the fewest servers to run? Exactly.
+    given: { peak: 2450, per_task: 300 }
+    answer: 11
+    mistakes:
+      - id: n-plus-one
+        value: 10
+        why: |
+          One spare covers the patch or the crash, not both at once. Two can be out at the same moment.
+      - id: no-spare
+        value: 9
+        why: |
+          9 servers carry the peak only with every one of them up. Add one for the patch and one for the crash.
+    explanation: |
+      2,450 ÷ 300 = 8.2, so 9 servers carry the peak; 9 + 2 = 11.

@@ -1,0 +1,31 @@
+# One check, so the contract boots one solved lab for it alone (ADR-0018,
+# fifth amendment), not two: the worked example's whole contract stays
+# under its 3 minutes. It stands alone, waiting for what it needs itself.
+# The plan is the learner's own measurement, so its measured capacity is
+# checked against a range this fleet gives (45 to 85 a second for one
+# server, measured many at once, on a quiet machine or a busy one; at any
+# of them the plan is 2 a zone), and each answer against the learner's
+# own number. Then the fleet, as the build checks it.
+checks:
+  - id: plan-and-fleet
+    description: "~/example/plan.est reads, its sums follow, its capacity is one a server of this fleet gives when measured many at once, and its answers follow; and two servers run in each zone, start again after a restart, are what the balancer's file and the running balancer name, and are all UP (no zone left cut off)"
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "the checker, sheet-check, is not as delivered"; exit 0; }
+      f=/home/learner/example/plan.est
+      for part in reads sums; do
+        r=$(runuser -u learner -- /usr/local/bin/sheet-check $part "$f")
+        [ "$r" = ok ] || { echo "the plan: sheet-check $part says: $r"; exit 0; }
+      done
+      for part in facts answer; do
+        r=$(echo '{"facts":[{"id":"peak","value":120,"unit":"requests/s"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"}],"assume":[{"id":"per_server","kind":"measured","unit":"requests/s/server","min":45,"max":85,"typical":76}],"answers":[{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(peak / (per_server * limit / 100) / (zones - lost))"},{"what":"servers","unit":"server","tolerance":{"percent":1},"working":"ceil(peak / (per_server * limit / 100) / (zones - lost)) * zones"}]}' | runuser -u learner -- /usr/local/bin/sheet-check $part "$f" -)
+        [ "$r" = ok ] || { echo "the plan: $r"; exit 0; }
+      done
+      up=$(wait_all_up); run=$(running_servers); saved=$(saved_servers); live=$(in_balancer)
+      if [ "$(per_zone "$run")" != "2 2 2" ]; then echo "the servers running in zones a, b and c are $(per_zone "$run"), not 2 2 2"
+      elif [ "$saved" != "$run" ]; then echo "the balancer's file lists $saved; the servers running are $run"
+      elif [ "$live" != "$saved" ]; then echo "the running balancer has $live; its file lists $saved (reload it)"
+      elif [ "$up" != "$live" ]; then echo "UP in the balancer: $up, of $live (is a zone still cut off? sudo netlab link lb eth1 restore)"
+      else echo ok; fi
+    expect: { equals: ok }

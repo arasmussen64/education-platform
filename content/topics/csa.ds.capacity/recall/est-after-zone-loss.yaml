@@ -1,0 +1,57 @@
+id: est-after-zone-loss
+type: estimate
+rev: 1
+prompt: |
+  A fleet of 6 servers runs 2 in each of three zones, and at the peak each server is 47% busy. One zone is lost, and the balancer spreads the same load over the servers left. How busy is each of them now, as a percent? Within 1%.
+unit: "%"
+answer: 70.5
+tolerance: { percent: 1 }
+given: { busy: 47, servers: 6, per_zone: 2 }
+working: busy * servers / (servers - per_zone)
+mistakes:
+  - id: one-server-lost
+    value: 56.4
+    working: busy * servers / (servers - 1)
+    why: |
+      That loses one server. A zone takes every server in it, here 2 at once.
+  - id: nothing-moves
+    value: 47
+    working: busy
+    why: |
+      The lost zone's share of the load doesn't vanish: the balancer sends it to the servers left, so each gets busier.
+explanation: |
+  The work of 6 servers at 47% is 6 × 47 = 282 "percents" of a server. With a zone of 2 gone, 4 servers share it: 282 ÷ 4 = 70.5% each.
+skills: [failure-headroom]
+variants:
+  - id: b
+    prompt: |
+      A fleet of 9 servers runs 3 in each of three zones, and at the peak each server is 40% busy. One zone is lost, and the balancer spreads the same load over the servers left. How busy is each of them now, as a percent? Within 1%.
+    given: { busy: 40, servers: 9, per_zone: 3 }
+    answer: 60
+    mistakes:
+      - id: one-server-lost
+        value: 45
+        why: |
+          That loses one server. A zone takes every server in it, here 3 at once.
+      - id: nothing-moves
+        value: 40
+        why: |
+          The lost zone's share of the load doesn't vanish: the balancer sends it to the servers left.
+    explanation: |
+      9 × 40 = 360 percents of a server, shared by the 6 left: 60% each.
+  - id: c
+    prompt: |
+      A fleet of 8 servers runs 2 in each of four zones, and at the peak each server is 60% busy. One zone is lost, and the balancer spreads the same load over the servers left. How busy is each of them now, as a percent? Within 1%.
+    given: { busy: 60, servers: 8, per_zone: 2 }
+    answer: 80
+    mistakes:
+      - id: one-server-lost
+        value: 68.57
+        why: |
+          That loses one server. A zone takes every server in it, here 2 at once.
+      - id: nothing-moves
+        value: 60
+        why: |
+          The lost zone's share of the load doesn't vanish: the balancer sends it to the servers left.
+    explanation: |
+      8 × 60 = 480 percents of a server, shared by the 6 left: 80% each.

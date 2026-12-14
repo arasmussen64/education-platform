@@ -1,0 +1,57 @@
+id: est-zone-fleet
+type: estimate
+rev: 1
+prompt: |
+  The peak is 1,800 requests a second. A load test found each server can answer at most 150 a second, and no server may be more than 70% busy. The fleet runs in 3 zones, must carry the peak with any one zone lost, and every zone runs the same number of servers. What is the fewest servers in the whole fleet? Exactly.
+unit: "servers"
+answer: 27
+tolerance: { absolute: 0 }
+given: { rate: 1800, measured: 150, limit: 70, zones: 3 }
+working: ceil(rate / (measured * limit / 100) / (zones - 1)) * zones
+mistakes:
+  - id: no-zone-lost
+    value: 18
+    working: ceil(rate / (measured * limit / 100) / zones) * zones
+    why: |
+      That spreads the need over all 3 zones, so it works only while every zone is up. When one is lost, the 2 left must carry the whole peak.
+  - id: n-plus-one-by-server
+    value: 19
+    working: ceil(rate / (measured * limit / 100)) + 1
+    why: |
+      One spare server covers one failed server. A lost zone takes all of its servers at once: a third of this fleet.
+explanation: |
+  Usable capacity = 150 × 70% = 105 a second, so the peak needs 1,800 ÷ 105 = 17.1 servers' worth. With one zone lost, 2 zones carry that: 8.6 a zone, rounded up to 9. Every zone runs 9, so 27 in all, half as many again as the 18 the peak needs.
+skills: [failure-headroom]
+variants:
+  - id: b
+    prompt: |
+      The peak is 5,000 requests a second. A load test found each server can answer at most 400 a second, and no server may be more than 60% busy. The fleet runs in 3 zones, must carry the peak with any one zone lost, and every zone runs the same number of servers. What is the fewest servers in the whole fleet? Exactly.
+    given: { rate: 5000, measured: 400, limit: 60, zones: 3 }
+    answer: 33
+    mistakes:
+      - id: no-zone-lost
+        value: 21
+        why: |
+          That spreads the need over all 3 zones, so it works only while every zone is up. When one is lost, the 2 left must carry the whole peak.
+      - id: n-plus-one-by-server
+        value: 22
+        why: |
+          One spare server covers one failed server. A lost zone takes all of its servers at once.
+    explanation: |
+      Usable capacity = 400 × 60% = 240 a second; the peak needs 5,000 ÷ 240 = 20.8 servers' worth. Over the 2 zones left: 10.4, rounded up to 11 a zone, so 33 in all.
+  - id: c
+    prompt: |
+      The peak is 700 requests a second. A load test found each server can answer at most 90 a second, and no server may be more than 70% busy. The fleet runs in 2 zones, must carry the peak with either zone lost, and both zones run the same number of servers. What is the fewest servers in the whole fleet? Exactly.
+    given: { rate: 700, measured: 90, limit: 70, zones: 2 }
+    answer: 24
+    mistakes:
+      - id: no-zone-lost
+        value: 12
+        why: |
+          That spreads the need over both zones, so it works only while both are up. When one is lost, the other must carry the whole peak.
+      - id: n-plus-one-by-server
+        value: 13
+        why: |
+          One spare server covers one failed server. A lost zone takes half the fleet at once.
+    explanation: |
+      Usable capacity = 90 × 70% = 63 a second; the peak needs 700 ÷ 63 = 11.1 servers' worth. The 1 zone left must hold it all: 12 a zone, so 24 in all, twice the need.

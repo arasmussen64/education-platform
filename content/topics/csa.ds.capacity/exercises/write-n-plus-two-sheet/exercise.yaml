@@ -1,0 +1,20 @@
+id: write-n-plus-two-sheet
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Fernway's fleet, N+2 across zones"
+prompt: |
+  Fernway Radio needs to know how many stream servers to run. `~/brief.md` is everything the team knows: the evening peak, what one server can do and how busy it may get, the zones, what the fleet must survive, and the two questions. Write the plan in `~/plan.est` (`nano ~/plan.est`), from a blank file, in the estimate sheet's format: `sheet-check --help` prints it, `ceil( )` and `max( )` included.
+
+  - Every number on the sheet is one the brief states (`given`, with the brief's unit) or one you work out from lines above (`calc`, with its sum). A plain number in a sum may only convert a unit, so the server out for a deploy and the floor of servers a zone are lines of their own.
+  - Each question gets one `answer` line. Both counts must be exact.
+  - `sheet-check reads ~/plan.est` and `sheet-check sums ~/plan.est` say whether your sheet is in the format and whether its sums follow, units included. The checks also say whether each answer follows from the brief, and when it doesn't, whether a number that bears on the question is missing from its working.
+
+  Leave `~/brief.md` and the checker as they are.
+skills: [failure-headroom, plan-for-growth]
+hints:
+  - "Each server may count on its load-tested rate times the limit. The peak divided by that is how many servers' worth the peak needs."
+  - "With one zone lost, the zones left carry everything; the server out for a deploy is one more server's worth on top of the need. Round up per zone with ceil( ), on servers a zone."
+  - "The floor of 3 a zone is a line of its own (server/zone); max(your count a zone, the floor) keeps whichever is larger."

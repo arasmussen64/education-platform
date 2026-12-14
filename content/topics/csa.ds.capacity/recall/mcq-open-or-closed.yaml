@@ -1,0 +1,14 @@
+id: mcq-open-or-closed
+type: mcq
+rev: 1
+prompt: |
+  You want to see what happens when 150 requests a second arrive at a server that can only answer 100. Which kind of load test shows it?
+choices:
+  - "An open test, which sends on a clock whatever comes back"
+  - "A closed test, which sends the next when an answer comes"
+  - "Either kind, since both send the same number of requests"
+  - "Neither kind, since only real customers show that limit"
+answer: 0
+explanation: |
+  An open test (the lab's `loadtest`) keeps sending at 150 a second whatever the server does, as customers do, so the queue grows and the waits show. A closed test (`hey -c`) waits for answers, so it slows down with the server and never sends faster than it answers: it finds capacity safely, but can't show a server falling behind. The two don't send the same load.
+skills: [measured-capacity]
