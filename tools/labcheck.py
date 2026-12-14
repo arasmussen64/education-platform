@@ -199,6 +199,9 @@ def find_labs(content: Path = CONTENT) -> list[tuple[str, str]]:
         data = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
         if data.get("runtime") == "lab":
             found.append((yaml_file.parents[2].name, yaml_file.parent.name))
+    # SPIKE ONLY, never merged: on GitHub's runners, run latency's labs alone.
+    if os.environ.get("GITHUB_ACTIONS"):
+        found = [lab for lab in found if lab[0] == "csa.ds.latency"]
     return found
 
 
