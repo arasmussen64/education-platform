@@ -1,0 +1,56 @@
+# The worked example's end state. The bands in "results" sit in the gaps
+# between what each tool reads on this lab and the nearest wrong reading
+# (the mean for a median, the next rung of the ladder, n x p for the
+# prediction); "sheet-consistent" proves the sheet against the live chain
+# with budget-check, which pings each hop now.
+checks:
+  - id: results
+    description: "~/example/results.txt holds the eight numbers the walkthrough measured, each where this lab puts it, and the share of slow pages worked out"
+    command: |
+      f=/home/learner/example/results.txt
+      [ -f "$f" ] || { echo "there is no ~/example/results.txt"; exit 0; }
+      v() { awk -v k="$1" '$1 == k && $2 ~ /^[0-9]+(\.[0-9]+)?$/ {print $2; exit}' "$f"; }
+      for k in rack-ms zone-ms continent-ms part-p50-ms part-p99-ms page-p50-ms page-p90-ms page-slow-percent; do
+        [ -n "$(v $k)" ] || { echo "~/example/results.txt has no number for $k"; exit 0; }
+      done
+      within() { awk -v x="$(v "$1")" -v lo="$2" -v hi="$3" 'BEGIN {exit !(x >= lo && x <= hi)}'; }
+      within rack-ms 0 1 || { echo "rack-ms is not what a read in the same rack takes here"; exit 0; }
+      within zone-ms 1.5 4 || { echo "zone-ms is not what a read in the next zone takes here"; exit 0; }
+      within continent-ms 140 170 || { echo "continent-ms is not what a read on another continent takes here"; exit 0; }
+      within part-p50-ms 0 8 || { echo "part-p50-ms is not the median of one part's report"; exit 0; }
+      within part-p99-ms 150 1000 || { echo "part-p99-ms is not the 99th percentile of one part's report"; exit 0; }
+      within page-p50-ms 0 30 || { echo "page-p50-ms is not the median of the page's report"; exit 0; }
+      within page-p90-ms 150 1000 || { echo "page-p90-ms is not the 90th percentile of the page's report"; exit 0; }
+      within page-slow-percent 17.3 19.3 || { echo "page-slow-percent is not the share of slow pages worked out from 2 in 100 and 10 parts"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: edge-keeps-connections
+    description: "Half of 40 product pages asked for from the office on warm connections arrive within 150 ms, each with the right product"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API server did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      measure 40 150
+      p50=$(pct 50 "$work/times"); asked=$(cat "$work/asked"); right=$(cat "$work/right")
+      if [ "$right" != "$asked" ]; then echo "$right of $asked pages held the right product"
+      elif [ "$p50" -le 150 ]; then echo "ok: half within $p50 ms (limit 150)"
+      else echo "half the pages took $p50 ms or more (the limit is 150 ms)"; fi
+      rm -rf "$work"
+    expect: { matches: "^ok" }
+  - id: sheet-consistent
+    description: "~/example/sheet.txt is the budget sheet for a product page as the shop is now: its hops, round trips, crossings, work, total and verdict agree with what the lab measures"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      [ -f /home/learner/example/sheet.txt ] || { echo "there is no ~/example/sheet.txt"; exit 0; }
+      scenery_ready || { echo "the shop's API server did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      /usr/local/lib/dslab/budget-check /home/learner/example/sheet.txt /usr/local/lib/dslab/budget.truth ". /usr/local/lib/dslab/latency.sh; median_now 40 150"
+    expect: { equals: consistent }
+  - id: scenery-intact
+    description: "The shop's programs, its stores' settings and the network's map are as they were"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      netlab intact > /dev/null 2>&1 && echo ok || echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"
+    expect: { equals: ok }

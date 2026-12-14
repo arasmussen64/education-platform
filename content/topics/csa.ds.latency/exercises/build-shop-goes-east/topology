@@ -1,0 +1,49 @@
+# The shop opens in Singapore. Every delay is distance (tc netem) and is
+# scenery: the learner can't move a city.
+#
+#  office --(10 ms there and back)-- edge (Singapore: nginx, for the learner to set up)
+#                                     |  \ \
+#                  (70 ms there and back to Tokyo)  (170 ms there and back to Frankfurt)
+#                                     |    \    \
+#                                   api1  api2  apieu ---- primary's own link (no delay)
+#                                     |    |                  |
+#                       ---------- tokyo (the Tokyo servers' network) ----------
+#                       replica (Tokyo's next zone)        primary (Frankfurt)
+#                       2 ms there and back                232 ms there and back
+machine office
+machine edge
+machine api1
+machine api2
+machine apieu
+machine replica
+machine primary
+
+link office:eth0=10.0.9.2/30 edge:eth0=10.0.9.1/30
+link edge:eth1=10.0.1.1/30 api1:eth0=10.0.1.2/30
+link edge:eth2=10.0.2.1/30 api2:eth0=10.0.2.2/30
+link edge:eth3=10.0.3.1/30 apieu:eth0=10.0.3.2/30
+lan tokyo api1:eth1=10.0.5.11/24 api2:eth1=10.0.5.12/24 replica:eth0=10.0.5.20/24 primary:eth0=10.0.5.30/24
+link apieu:eth1=10.0.6.1/30 primary:eth1=10.0.6.2/30
+
+netem office eth0 delay 5ms
+netem edge eth0 delay 5ms
+netem edge eth1 delay 35ms
+netem api1 eth0 delay 35ms
+netem edge eth2 delay 35ms
+netem api2 eth0 delay 35ms
+netem edge eth3 delay 85ms
+netem apieu eth0 delay 85ms
+netem replica eth0 delay 2ms
+netem primary eth0 delay 232ms
+
+name 10.0.9.1 www.shop.test
+name 10.0.1.2 api1.shop.test
+name 10.0.2.2 api2.shop.test
+name 10.0.3.2 apieu.shop.test
+name 10.0.5.20 replica.shop.test
+name 10.0.5.30 primary.shop.test
+name 10.0.6.2 db.fra.shop.test
+
+run edge nginx
+run replica valkey
+run primary valkey

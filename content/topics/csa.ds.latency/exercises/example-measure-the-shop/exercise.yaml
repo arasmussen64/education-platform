@@ -1,0 +1,55 @@
+id: example-measure-the-shop
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Measure the shop"
+prompt: |
+  **Before your first Module 5 lab.** Most of this module's labs are one container that holds several **machines**, as Module 3's network labs did: each machine has its own network cards, addresses, settings and programs, joined to the others by cables and switches. A few things to know:
+
+  - **`on MACHINE COMMAND`** runs a command on a machine, as its administrator: `on edge tail /var/log/nginx/access.log`. `on MACHINE` alone opens a shell there (`exit` comes back). `netlab show` lists the machines, what each runs, and their addresses.
+  - **The machines' programs are services** on the lab's own systemd, named `PROGRAM@MACHINE`: `nginx@edge`, `valkey@replica`. So it's `sudo systemctl reload nginx@edge` and `journalctl -u valkey@replica` (the **journal**, systemd's log, keeps each one's lines). A machine's settings are at the program's usual path inside it: `on edge sudo nano /etc/nginx/sites-enabled/default`.
+  - **Distance is scenery.** Each cable has a delay set on it (and sometimes a loss), standing in for kilometres of fibre: in these labs, a real ocean. You never change them, and a check says so if you do.
+  - **Some programs are the shop's own,** written for the labs: here `product-api@MACHINE` (the shop's API) and `shop-page@MACHINE` (a product page built from ten small services). You configure them and never read their code; the prompt says what each one does and where its settings are.
+  - Later labs sometimes **cut a cable** (`sudo netlab link M IF cut`, and `... restore` to mend it), or **pull a machine's plug** (`sudo netlab power M off`, then `on`). Each prompt says when.
+  - A lab like this needs about 1.4 GB of disk for its image, once, and under 200 MB of memory. Its checks measure the real system, so they take a minute or two.
+
+  **The lab.** The shop's customers are in `office`. Its **edge**, `edge`, is an nginx server near them (10 ms each way); it passes every request across an ocean (40 ms each way) to the shop's API on `api1`. The API reads each product from a store: three reads one after another, from the store named in `/etc/shop/api.conf` (here `replica`), then 5 ms of work. There are three stores, each a **Valkey** server (an open-source key-value store, the continuation of Redis): `cache` in the API's own rack, `replica` in the next zone (2 ms there and back), and `primary` on another continent (150 ms there and back), where the products are written. `api1` also runs the **product page** (`page.shop.test`): ten small parts on ports 9001 to 9010, each answering in about 5 ms but 2 times in 100 taking 200 ms more, and the page itself on port 8090, which asks all ten at once and waits for the slowest.
+
+  The walkthrough reads the map; times one read at three distances; counts round trips one at a time and all at once; times a new HTTPS connection; follows a request through the edge and finds where its time goes; makes the edge keep its connections; reads a load tool's percentiles for one part and for the page; compares a cold run with a warm one; and writes down what it measured and a budget sheet.
+
+  Type each line yourself and read what it prints before you type the next. Your numbers will differ from the notes' by a little.
+steps:
+  - label: "Read the map"
+    lines: "1-5"
+    note: "`netlab show` lists the six machines and their addresses. Then `ping` from `api1` to each store: the cache answers in about 0.05 ms (a few switches), the replica in about 2 ms, the primary in about 150 ms. From the edge to `api1`, about 80 ms: the ocean. Notice that the first ping of each is slower than the rest (300 ms to the primary, where 150 was due): the very first packet waits for the machine to find its neighbour's hardware address, which also crosses the link. That is why a measurement starts after a warm-up."
+  - label: "The same read at three distances"
+    lines: "6-8"
+    note: "`valkey-benchmark` (Valkey's own load tool) sends GET requests, `-c 1` one at a time, `-n` of them, `-q` printing only the summary. Its `p50` is the median: about 0.015 ms from the cache, 2.4 ms from the replica, 151 ms from the primary. The store did the same work each time; all the difference is the journey. Each rung is ten or a hundred times the one before."
+  - label: "One at a time, or all at once"
+    lines: "9-10"
+    note: "`time` prints how long a command took (`real`). Twenty reads from the far store, each waiting for the last: about 3.7 s, twenty round trips. The same twenty sent together with `-P 20` (pipelining: all the requests leave before any answer is read): about 0.7 s, most of it the tool connecting. The work is the same; the number of crossings is what changed."
+  - label: "Count the round trips of a new connection"
+    lines: "11-12"
+    note: "From the edge straight to the API (`--connect-to` says which machine answers for `api.shop.test`, the name on its certificate), two requests on one `curl`. `-w` prints timings after each: `time_connect` (TCP's handshake done), `time_appconnect` (TLS's handshake done) and `time_starttransfer` (the first byte of the answer), each counted from the start. Line 12 is the same again, so the neighbour lookup is no longer in it: about `connect 0.086 tls 0.170 first-byte 0.271` for the first request, one round trip of about 80 ms for each of TCP, TLS 1.3 and the request, and `connect 0.000 tls 0.000 first-byte 0.095` for the second, which reused the connection: one round trip."
+  - label: "Through the edge, and who took the time"
+    lines: "13-14"
+    note: "From the office, through the edge: `-D -` prints the answer's headers. `X-Served-By: api1`, and `Server-Timing: store;dur=9.4, work;dur=5.0`: the API spent about 9 ms on its three reads and 5 on work. The total was about 0.35 s. The edge's log says why: `connect=0.162`. For every request the edge opens a new TLS connection across the ocean, two round trips of 80 ms before the request even leaves."
+  - label: "Keep the connection"
+    lines: "15-43"
+    note: "nginx 1.24 talks to an upstream in HTTP/1.0 and closes the connection after each answer, unless three lines say otherwise: `keepalive 8;` in the `upstream` block (keep up to 8 idle connections), and `proxy_http_version 1.1;` and an empty `Connection` header in the `location`. In the lab you'd add them with `on edge sudo nano /etc/nginx/sites-enabled/default`; here `tee` writes the whole file. `nginx -t` checks it, the reload applies it. The first request after the reload still opens a connection; the next ones take about 0.16 s from the office (with curl's own new connection to the edge), and the log says `connect=0.000` and `took=0.093`. (This is HTTP keeping a connection for the next request. TCP's keepalive, from Module 3, is something else: an empty packet that stops a quiet connection from being forgotten.)"
+  - label: "The spread of one part"
+    lines: "44"
+    note: "`hey` (a load tool) sends 200 requests to one part, one at a time (`-c 1`). Read its report from the bottom of the summary: `Average 0.0101 secs`, then the latency distribution, `50% in 0.0058 secs`, `95% in 0.0081`, `99% in 0.2073`, and `Slowest 0.2074`. The histogram has two humps: 195 requests near 6 ms and 4 near 207. The average, 10 ms, is a time almost no request took."
+  - label: "The page that waits for ten"
+    lines: "45-46"
+    note: "The same for the page, 100 requests, each asking all ten parts at once. Its median is still about 10 ms (`50% in 0.0117 secs` in one run), but its `90%` line is `0.2121`: the histogram shows about 19 of the 100 pages waiting for at least one slow part. Line 46 works out what to expect: a page is quick only when all ten parts are, 0.98 to the power 10, so 1 − 0.98¹⁰ of pages are slow: 18.3%. 19 in 100 is as close as 100 tries gets."
+  - label: "Cold and warm"
+    lines: "47-48"
+    note: "`hey -n 100 -c 4` from the office through the edge, twice. The first run's 99% line was about 0.49 s, the second's 0.17: the first run's four connections each paid for their handshakes with the edge and with the API, and with 4 of 100 requests paying, the slowest 1 in 100 is a handshake. The median, about 0.116 s, hardly moved. Warm up, then measure; read the second run."
+  - label: "Write it down"
+    lines: "49-68"
+    note: "`results.txt` holds the eight numbers, typed from the reports: the three reads' medians, one part's median and 99th percentile, the page's median and 90th percentile, and the share of slow pages worked out on line 46. `sheet.txt` is the budget sheet for a product page now: one `hop` line for each crossing, its round trip (`rtt`) and how many times a request crosses it (`trips`), a `work` line, the `total` (20 × 1 + 80 × 1 + 2 × 3 + 5 = 111 ms), the `target` (150 ms) and the `verdict`, `keeps` or `breaks`. The checks measure the chain again and compare."
+skills: [orders-of-magnitude, round-trips, read-percentiles, fan-out-tail, latency-budget]

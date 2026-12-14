@@ -1,0 +1,33 @@
+# Another shop: its customers, an edge, one API server across a sea, and
+# its stores. Every delay is distance (tc netem) and is scenery.
+#
+#  office --(30 ms there and back)-- edge --(60 ms there and back)-- api1
+#                                                                     |
+#                                      ----- stores (the API's own network) -----
+#                                      replica (next zone)     primary (far away)
+#                                      4 ms there and back     150 ms there and back
+machine office
+machine edge
+machine api1
+machine replica
+machine primary
+
+link office:eth0=10.0.9.2/30 edge:eth0=10.0.9.1/30
+link edge:eth1=10.0.1.1/30 api1:eth0=10.0.1.2/30
+lan stores api1:eth1=10.0.5.11/24 replica:eth0=10.0.5.20/24 primary:eth0=10.0.5.30/24
+
+netem office eth0 delay 15ms
+netem edge eth0 delay 15ms
+netem edge eth1 delay 30ms
+netem api1 eth0 delay 30ms
+netem replica eth0 delay 4ms
+netem primary eth0 delay 150ms
+
+name 10.0.9.1 www.shop.test
+name 10.0.1.2 api1.shop.test
+name 10.0.5.20 replica.shop.test
+name 10.0.5.30 primary.shop.test
+
+run edge nginx
+run replica valkey
+run primary valkey

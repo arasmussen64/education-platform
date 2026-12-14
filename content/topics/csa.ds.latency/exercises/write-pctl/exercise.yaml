@@ -1,0 +1,24 @@
+id: write-pctl
+stage: write
+runtime: lab
+rev: 1
+title: "A percentile from a file"
+prompt: |
+  A load tool's report gives you its own percentiles. This lab makes the other kind of tool: one that finds a percentile in any file of times, the way the lesson does it by hand.
+
+  `~/data/part.txt` and `~/data/page.txt` hold the response times, in milliseconds, of 1,000 requests: to one of the shop's parts, and to the page that waits for ten parts at once. They were captured from this topic's lab with `hey -o csv`, one time a line, in the order the requests finished.
+
+  **Write `~/bin/pctl`,** a bash script run as `pctl P FILE`, which prints the Pth percentile of the numbers in FILE (one a line, in any order) **by nearest rank**, and nothing else: one number, as it appears in the file. It must work for a file of any length, a single line included, and for any whole P from 1 to 100.
+
+  Everything it needs, you have met:
+
+  - `sort -n FILE` sorts lines as numbers. Plain `sort` sorts them as text, which puts `1000` before `999`.
+  - `wc -l < FILE` prints how many lines a file has (with `<`, the number alone, without the file's name).
+  - `head -n K` keeps the first K lines, and `tail -n 1` the last of those.
+  - `$(( ))` does whole-number arithmetic, and always rounds down: `$(( 7 / 2 ))` is `3`.
+  - `$1` and `$2` are a script's first and second arguments.
+
+  Make it with `nano ~/bin/pctl`, starting with the line `#!/bin/bash`, then `chmod +x ~/bin/pctl` so it can be run. ShellCheck must have nothing to say about it: `shellcheck ~/bin/pctl`.
+
+  Try it on a file whose answer you can see. Then run it for the 50th, 95th and 99th percentiles of `part.txt`, and then of `page.txt`, and put the six numbers in `~/answers.txt`, one a line, in that order.
+skills: [read-percentiles]

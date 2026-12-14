@@ -1,0 +1,14 @@
+id: mcq-hedge
+type: mcq
+rev: 1
+prompt: |
+  Which trims the slow tail of a fan-out for only a few percent more requests?
+choices:
+  - "Sending a second copy of a late request, taking the first answer"
+  - "Retrying every request at once on three other servers, every time"
+  - "Raising every part's timeout to a few seconds longer"
+  - "Asking each part twice and averaging the two answers"
+answer: 0
+explanation: |
+  A hedged request waits until a request is late (say past the part's 95th percentile), then sends a copy to another server and uses whichever answers first: in Dean and Barroso's test it took the 99.9th percentile from 1,800 ms to 74 ms for 2% more requests. Copying every request at once triples the load. A longer timeout lets slow answers be slower. Averaging needs both answers, so it waits for the slower. Doing it safely is Handling failure's subject.
+skills: [fan-out-tail]

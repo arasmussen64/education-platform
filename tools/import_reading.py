@@ -95,6 +95,9 @@ SITES: dict[str, dict[str, str]] = {
         "drop": ".headerlink, .language-selection",
     },
     "docs.strongswan.org": {"select": "article.doc", "drop": ""},
+    # Marc Brooker's blog: the post is div#post (its charts are drawn by script,
+    # so they aren't in a copy).
+    "brooker.co.za": {"select": "div#post", "drop": "p.meta"},
     "docs.cloud.google.com": {
         "select": "article.devsite-article",
         "drop": "devsite-toc, devsite-feedback, devsite-thumb-rating",

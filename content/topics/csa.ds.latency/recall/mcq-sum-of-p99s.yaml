@@ -1,0 +1,14 @@
+id: mcq-sum-of-p99s
+type: mcq
+rev: 1
+prompt: |
+  Three services are called one after another, with 99th percentiles of 50, 80 and 120 ms. What is the 99th percentile of the whole chain?
+choices:
+  - "Usually well under 250 ms: rarely are all three slow at once"
+  - "Exactly 250 ms, the three 99th percentiles added"
+  - "120 ms, the 99th percentile of the slowest service"
+  - "The three medians added together, and no more"
+answer: 0
+explanation: |
+  Medians of hops in a row add up to about the chain's median. 99th percentiles don't: adding them assumes all three have their bad moment in the same request, which is rare when they are independent, so the sum overstates the chain's. The chain is still at least as slow as its slowest hop's tail, so 120 is too low, and the medians alone leave the tail out. Measure the chain end to end.
+skills: [latency-budget]

@@ -1,0 +1,57 @@
+id: est-mean-hides-tail
+type: estimate
+rev: 1
+prompt: |
+  Of 100 requests to a service, 98 took 10 ms each and 2 took 510 ms each. What is the mean (the average), in milliseconds? Exactly.
+unit: "ms"
+answer: 20
+tolerance: { absolute: 0 }
+given: { fast_n: 98, fast: 10, slow_n: 2, slow: 510 }
+working: (fast_n * fast + slow_n * slow) / (fast_n + slow_n)
+mistakes:
+  - id: halfway
+    value: 260
+    working: (fast + slow) / 2
+    why: |
+      That is halfway between the two times, as if half the requests were slow. Weight each time by how many requests took it.
+  - id: median
+    value: 10
+    working: "fast"
+    why: |
+      That is the median, the middle request's time. The mean adds every time and divides by the count, so the slow few pull it up.
+explanation: |
+  (98 × 10 + 2 × 510) ÷ 100 = 20 ms. No request took 20 ms: 98 took 10 and 2 took 510. The median is 10 ms and the 99th percentile 510; the mean describes nobody, which is why a report is read by its percentiles.
+skills: [read-percentiles]
+variants:
+  - id: b
+    prompt: |
+      Of 100 requests to a service, 95 took 20 ms each and 5 took 420 ms each. What is the mean (the average), in milliseconds? Exactly.
+    given: { fast_n: 95, fast: 20, slow_n: 5, slow: 420 }
+    answer: 40
+    mistakes:
+      - id: halfway
+        value: 220
+        why: |
+          That is halfway between the two times, as if half the requests were slow. Weight each time by how many requests took it.
+      - id: median
+        value: 20
+        why: |
+          That is the median, the middle request's time. The mean adds every time and divides by the count, so the slow few pull it up.
+    explanation: |
+      (95 × 20 + 5 × 420) ÷ 100 = 40 ms. No request took 40 ms: 95 took 20 and 5 took 420. The median is 20 ms and the 99th percentile 420; the mean describes nobody, which is why a report is read by its percentiles.
+  - id: c
+    prompt: |
+      Of 100 requests to a service, 99 took 8 ms each and 1 took 1,508 ms each. What is the mean (the average), in milliseconds? Exactly.
+    given: { fast_n: 99, fast: 8, slow_n: 1, slow: 1508 }
+    answer: 23
+    mistakes:
+      - id: halfway
+        value: 758
+        why: |
+          That is halfway between the two times, as if half the requests were slow. Weight each time by how many requests took it.
+      - id: median
+        value: 8
+        why: |
+          That is the median, the middle request's time. The mean adds every time and divides by the count, so the slow few pull it up.
+    explanation: |
+      (99 × 8 + 1 × 1,508) ÷ 100 = 23 ms. No request took 23 ms: 99 took 8 and 1 took 1,508. The median is 8 ms and the 99th percentile 1,508; the mean describes nobody, which is why a report is read by its percentiles.

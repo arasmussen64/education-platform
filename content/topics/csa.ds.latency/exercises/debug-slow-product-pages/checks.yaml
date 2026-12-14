@@ -1,0 +1,76 @@
+# Each check stands alone: it waits for the shop's own parts itself
+# (scenery_ready), since a wrong fix's named check runs first after boot
+# (ADR-0018, fifth amendment). The two measuring checks each measure
+# afresh; measure stops after 12 requests when their median is already
+# twice the limit (latency.sh).
+checks:
+  - id: median-in-budget
+    description: "Half of 100 product pages asked for from the office on warm connections arrive within 200 ms, each with the right product"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      measure 100 200
+      p50=$(pct 50 "$work/times"); asked=$(cat "$work/asked"); right=$(cat "$work/right")
+      if [ "$right" != "$asked" ]; then echo "$right of $asked pages held the right product"
+      elif [ "$p50" -le 200 ]; then echo "ok: half within $p50 ms (limit 200), of $asked"
+      else echo "half the pages took $p50 ms or more (of $asked; the limit is 200 ms)"; fi
+      rm -rf "$work"
+    expect: { matches: "^ok" }
+  - id: tail-in-budget
+    description: "99 in 100 of 200 product pages asked for from the office on warm connections arrive within 350 ms"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      measure 200 200
+      p99=$(pct 99 "$work/times"); asked=$(cat "$work/asked")
+      if [ "$(cat "$work/early")" = yes ]; then echo "half of $asked pages already took $(pct 50 "$work/times") ms or more, so the slowest 1 in 100 do too"
+      elif [ "$p99" -le 350 ]; then echo "ok: 99 in 100 within $p99 ms (limit 350), of $asked"
+      else echo "the slowest 1 in 100 pages took $p99 ms or more (of $asked; the limit is 350 ms)"; fi
+      rm -rf "$work"
+    expect: { matches: "^ok" }
+  - id: two-servers-serve
+    description: "At least two API servers answer customers"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      who=$(served_by 12 | sort -u | grep -c '^api')
+      [ "$who" -ge 2 ] && echo "ok: $who API servers answered 12 requests" || echo "12 requests were answered by $who API server"
+    expect: { matches: "^ok" }
+  - id: edge-keeps-the-rules
+    description: "Nothing passes between the edge and the API servers outside TLS on port 8443, and a price changed in the store shows on the next request"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      read -r seen plain <<< "$(edge_traffic)"
+      [ "$seen" -gt 0 ] || { echo "the check saw no traffic between the edge and the API servers, which is not your doing"; exit 0; }
+      [ "$plain" = 0 ] || { echo "$plain packets passed between the edge and the API servers outside TLS on port 8443"; exit 0; }
+      # Fresh every time: a product nobody has asked for, its price changed.
+      id=$(fresh 1)
+      first=$(on office curl -s -m 10 "$SITE/product/$id-1")
+      on primary valkey-cli set "price:$id-1" 2 > /dev/null
+      wait_until 20 bash -c "[ \"\$(ip netns exec replica valkey-cli get price:$id-1)\" = 2 ]"
+      second=$(on office curl -s -m 10 "$SITE/product/$id-1")
+      forget "$id" 1
+      case "$first|$second" in
+        *'"price": "1"'*'|'*'"price": "2"'*) echo ok ;;
+        *) echo "a price changed in the store, and the next request for the product did not show it" ;;
+      esac
+    expect: { equals: ok }
+  - id: world-untouched
+    description: "Every link has the delay and the loss the world gave it, each store is as the shop built it (the cache and the primary on their own, the replica a copy of the primary), and the shop's programs and map are as they were"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      changed=$(netem_as_built)
+      [ -z "$changed" ] || { echo "a link's delay or loss is not as it was: $changed"; exit 0; }
+      netlab intact > /dev/null 2>&1 || { echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"; exit 0; }
+      role() { vk "$1" info replication | tr -d '\r' | grep -E '^(role|master_host):' | tr '\n' ' '; }
+      wait_until 20 vk primary ping || { echo "the primary store does not answer"; exit 0; }
+      got="cache: $(role cache)replica: $(role replica)primary: $(role primary)"
+      [ "$got" = "cache: role:master replica: role:slave master_host:10.0.5.30 primary: role:master " ] && echo ok || echo "the stores are not as the shop built them: $got"
+    expect: { equals: ok }

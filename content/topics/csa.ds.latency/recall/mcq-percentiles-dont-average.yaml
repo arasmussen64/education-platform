@@ -1,0 +1,14 @@
+id: mcq-percentiles-dont-average
+type: mcq
+rev: 1
+prompt: |
+  Three servers behind one load balancer report 99th percentiles of 90, 100 and 800 ms. What is the 99th percentile of all their requests together?
+choices:
+  - "It can't be worked out from those three numbers"
+  - "330 ms, the mean of the three servers"
+  - "800 ms, the worst of the three servers"
+  - "100 ms, the middle one of the three"
+answer: 0
+explanation: |
+  A percentile is a position in a sorted list, and the fleet's list is all the servers' times together, weighted by how many each answered. If the slow server answered few requests, the fleet's 99th percentile may be near 100 ms; if it answered many, near 800. Keep the times themselves, or counts in shared buckets (a histogram), and work it out from those. Percentiles don't average.
+skills: [read-percentiles]

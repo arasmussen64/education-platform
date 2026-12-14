@@ -1,0 +1,104 @@
+#!/usr/bin/python3
+"""The shop's product page and the ten small services it is built from.
+
+Scenery for the fan-out labs (the learner never reads it). One program:
+
+- ports 9001 to 9010: ten "parts" (reviews, stock, price ...). Each answers
+  in about 5 ms, except that about 2 answers in 100 take 200 ms more (a
+  pause, a slow disk). Asked directly, a part is slow on exactly every 50th
+  request, so a load test of one part always shows the same shape. Asked by
+  the page, each part decides from its own seeded dice, so the parts are
+  slow independently of one another.
+- port 8090: GET /page?parts=N asks the first N parts (default 10) at the
+  same moment, each over a real connection that it keeps open, and answers
+  when the last one has answered.
+"""
+
+import asyncio
+import random
+import socket
+import time
+import urllib.parse
+
+FAST, SLOW_EXTRA, ONE_IN = 0.005, 0.200, 50
+PARTS = 10
+counters = [0] * PARTS
+dice = [random.Random(1000 + i) for i in range(PARTS)]
+# Open connections from the page to each part that no request is using.
+idle: list[list[tuple[asyncio.StreamReader, asyncio.StreamWriter]]] = [[] for _ in range(PARTS)]
+
+
+async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, respond) -> None:
+    """A very small HTTP/1.1 server loop: one answer for each request, connection kept."""
+    writer.get_extra_info("socket").setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    try:
+        while True:
+            head = await reader.readuntil(b"\r\n\r\n")
+            path = head.split(b" ", 2)[1].decode()
+            text = (await respond(path)).encode()
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
+                + str(len(text)).encode()
+                + b"\r\n\r\n"
+                + text
+            )
+            await writer.drain()
+    except (asyncio.IncompleteReadError, ConnectionError, IndexError):
+        pass
+    finally:
+        writer.close()
+
+
+def part(index: int):
+    async def respond(path: str) -> str:
+        if "from=page" in path:
+            slow = dice[index].random() < 1 / ONE_IN
+        else:
+            counters[index] += 1
+            slow = counters[index] % ONE_IN == 0
+        await asyncio.sleep(FAST + (SLOW_EXTRA if slow else 0))
+        return f"part {index + 1}: {'slow' if slow else 'ok'}\n"
+
+    return respond
+
+
+async def ask(index: int) -> str:
+    """One call from the page to a part."""
+    if idle[index]:
+        reader, writer = idle[index].pop()
+    else:
+        reader, writer = await asyncio.open_connection("127.0.0.1", 9001 + index)
+        writer.get_extra_info("socket").setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    writer.write(b"GET /?from=page HTTP/1.1\r\nHost: part\r\n\r\n")
+    await writer.drain()
+    head = await reader.readuntil(b"\r\n\r\n")
+    length = int(head.lower().split(b"content-length:")[1].split(b"\r\n")[0])
+    body = await reader.readexactly(length)
+    idle[index].append((reader, writer))
+    return body.decode()
+
+
+async def page(path: str) -> str:
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(path).query)
+    try:
+        wanted = max(1, min(PARTS, int(query.get("parts", [PARTS])[0])))
+    except ValueError:
+        wanted = PARTS
+    began = time.monotonic()
+    answers = await asyncio.gather(*(ask(i) for i in range(wanted)))
+    took = (time.monotonic() - began) * 1000
+    slow = sum("slow" in answer for answer in answers)
+    return f"page of {wanted} parts in {took:.0f} ms, {slow} slow\n"
+
+
+async def main() -> None:
+    for index in range(PARTS):
+        respond = part(index)
+        await asyncio.start_server(lambda r, w, respond=respond: serve(r, w, respond), "0.0.0.0", 9001 + index)
+    server = await asyncio.start_server(lambda r, w: serve(r, w, page), "0.0.0.0", 8090)
+    print("shop-page: parts on 9001 to 9010, the page on 8090", flush=True)
+    await server.serve_forever()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,57 @@
+id: est-fanout-ten
+type: estimate
+rev: 1
+prompt: |
+  A page asks 10 services at the same moment and waits for all of them. Each one is slow 2% of the time, independently of the others. What percentage of pages are slow? Within 0.5.
+unit: "%"
+answer: 18.29
+tolerance: { absolute: 0.5 }
+given: { n: 10, slow: 2 }
+working: (1 - (1 - slow / 100) ** n) * 100
+mistakes:
+  - id: one-part
+    value: 2
+    working: "slow"
+    why: |
+      That is one service's share. The page is slow whenever any of its 10 is.
+  - id: n-times-p
+    value: 20
+    working: n * slow
+    why: |
+      That is the shortcut, 10 × 2%, which counts the pages where two services are slow at once twice. Work it out from the chance that all 10 are quick.
+explanation: |
+  A page is quick only when all 10 services are: (1 − 0.02) to the power 10, about 0.817. So 1 − 0.817 = 18.29% of pages are slow. The shortcut 10 × 2% = 20% is close while it is small, and always a little high.
+skills: [fan-out-tail]
+variants:
+  - id: b
+    prompt: |
+      A page asks 30 services at the same moment and waits for all of them. Each one is slow 1% of the time, independently of the others. What percentage of pages are slow? Within 0.5.
+    given: { n: 30, slow: 1 }
+    answer: 26.03
+    mistakes:
+      - id: one-part
+        value: 1
+        why: |
+          That is one service's share. The page is slow whenever any of its 30 is.
+      - id: n-times-p
+        value: 30
+        why: |
+          That is the shortcut, 30 × 1%, which counts the pages where two services are slow at once twice. Work it out from the chance that all 30 are quick.
+    explanation: |
+      A page is quick only when all 30 services are: (1 − 0.01) to the power 30, about 0.740. So 1 − 0.740 = 26.03% of pages are slow. The shortcut 30 × 1% = 30% is close while it is small, and always a little high.
+  - id: c
+    prompt: |
+      A page asks 5 services at the same moment and waits for all of them. Each one is slow 5% of the time, independently of the others. What percentage of pages are slow? Within 0.5.
+    given: { n: 5, slow: 5 }
+    answer: 22.62
+    mistakes:
+      - id: one-part
+        value: 5
+        why: |
+          That is one service's share. The page is slow whenever any of its 5 is.
+      - id: n-times-p
+        value: 25
+        why: |
+          That is the shortcut, 5 × 5%, which counts the pages where two services are slow at once twice. Work it out from the chance that all 5 are quick.
+    explanation: |
+      A page is quick only when all 5 services are: (1 − 0.05) to the power 5, about 0.774. So 1 − 0.774 = 22.62% of pages are slow. The shortcut 5 × 5% = 25% is close while it is small, and always a little high.

@@ -1,0 +1,14 @@
+id: mcq-nginx-upstream
+type: mcq
+rev: 1
+prompt: |
+  nginx 1.24 passes requests to an upstream block whose servers have no `keepalive` lines anywhere. What happens to the connection to the upstream for each request?
+choices:
+  - "A new one is opened, and closed after the answer"
+  - "One is kept open for each worker process and reused"
+  - "A pool of 32 is kept open for every worker"
+  - "The customer's own connection is passed along"
+answer: 0
+explanation: |
+  Before version 1.29.7, nginx speaks HTTP/1.0 to an upstream and closes the connection after each answer, so every request pays TCP's and TLS's handshakes again. Keeping them takes three lines: `keepalive N;` in the upstream block, `proxy_http_version 1.1;` and `proxy_set_header Connection "";`. A pool of 32 kept by default is what nginx 1.29.7 and later do. The customer's connection ends at nginx; the upstream connection is nginx's own.
+skills: [round-trips]

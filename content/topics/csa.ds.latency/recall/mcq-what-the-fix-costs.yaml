@@ -1,0 +1,14 @@
+id: mcq-what-the-fix-costs
+type: mcq
+rev: 1
+prompt: |
+  To cut latency, an API's reads move from the primary database on another continent to a replica in the next zone. What is given up?
+choices:
+  - "A read may miss a write the replica hasn't copied yet"
+  - "Nothing: the replica holds the very same data"
+  - "Every write becomes slower than it was before"
+  - "The replica must also move into the same rack"
+answer: 0
+explanation: |
+  A replica copies the primary's changes after they happen, so for a moment, or longer when the link is slow, it can be behind, and a read from it returns the older value. Writes still go to the primary as before, and the next zone is close enough: 2 ms. Every latency fix is paid for somewhere: Consistency and Replication take this one further.
+skills: [latency-budget]

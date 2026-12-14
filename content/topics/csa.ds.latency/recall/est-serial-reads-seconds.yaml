@@ -1,0 +1,57 @@
+id: est-serial-reads-seconds
+type: estimate
+rev: 1
+prompt: |
+  A report reads 100 records one at a time from a store 140 ms there and back, each read waiting for the last. How many seconds do the crossings take? Within 2%.
+unit: "seconds"
+answer: 14
+tolerance: { percent: 2 }
+given: { reads: 100, rtt: 140 }
+working: reads * rtt / 1000
+mistakes:
+  - id: batched
+    value: 0.140
+    working: rtt / 1000
+    why: |
+      That is the time if all 100 reads were sent together, one crossing. One at a time, each crosses.
+  - id: still-ms
+    value: 14000
+    working: reads * rtt
+    why: |
+      That is the right sum, in milliseconds. The question asks for seconds: divide by 1,000.
+explanation: |
+  100 reads × 140 ms = 14,000 ms, which is 14 seconds. Sent together (a batch, or pipelining: every request leaves before any answer is read), the same reads cost about one round trip, 0.14 seconds.
+skills: [round-trips]
+variants:
+  - id: b
+    prompt: |
+      A nightly job reads 60 records one at a time from a store 80 ms there and back, each read waiting for the last. How many seconds do the crossings take? Within 2%.
+    given: { reads: 60, rtt: 80 }
+    answer: 4.8
+    mistakes:
+      - id: batched
+        value: 0.080
+        why: |
+          That is the time if all 60 reads were sent together, one crossing. One at a time, each crosses.
+      - id: still-ms
+        value: 4800.0
+        why: |
+          That is the right sum, in milliseconds. The question asks for seconds: divide by 1,000.
+    explanation: |
+      60 reads × 80 ms = 4,800 ms, which is 4.8 seconds. Sent together (a batch, or pipelining: every request leaves before any answer is read), the same reads cost about one round trip, 0.08 seconds.
+  - id: c
+    prompt: |
+      A page reads 500 records one at a time from a store 2 ms there and back, each read waiting for the last. How many seconds do the crossings take? Within 2%.
+    given: { reads: 500, rtt: 2 }
+    answer: 1
+    mistakes:
+      - id: batched
+        value: 0.002
+        why: |
+          That is the time if all 500 reads were sent together, one crossing. One at a time, each crosses.
+      - id: still-ms
+        value: 1000
+        why: |
+          That is the right sum, in milliseconds. The question asks for seconds: divide by 1,000.
+    explanation: |
+      500 reads × 2 ms = 1,000 ms, which is 1 seconds. Sent together (a batch, or pipelining: every request leaves before any answer is read), the same reads cost about one round trip, 0.002 seconds.

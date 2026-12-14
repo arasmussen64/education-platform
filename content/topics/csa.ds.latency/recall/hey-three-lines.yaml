@@ -1,0 +1,23 @@
+id: hey-three-lines
+type: predict_shell
+rev: 1
+prompt: |
+  `hey.txt` is the "Latency distribution" part of `hey`'s report on 200 requests to one of the shop's parts (captured in this topic's lab). Each line says what share of requests answered within a time, in seconds. The command keeps three of the lines and prints each share with its time in milliseconds. What is printed?
+files:
+  hey.txt: |
+      10% in 0.0056 secs
+      25% in 0.0057 secs
+      50% in 0.0058 secs
+      75% in 0.0061 secs
+      90% in 0.0071 secs
+      95% in 0.0081 secs
+      99% in 0.2073 secs
+command: |-
+  grep -E '(50|95|99)% in' hey.txt | awk '{print $1, $3 * 1000 " ms"}'
+expected_output: |
+  50% 5.8 ms
+  95% 8.1 ms
+  99% 207.3 ms
+explanation: |
+  The median (p50) is 5.8 ms and the 95th percentile 8.1 ms, but the 99th is 207.3 ms: the slow few, here about 2 in 100, sit far above the rest. The same report's average was 10.1 ms, a time almost no request took. Read p50, p99 and the slowest first; the average comes last, if at all.
+skills: [read-percentiles]

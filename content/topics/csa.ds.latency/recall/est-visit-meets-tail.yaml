@@ -1,0 +1,57 @@
+id: est-visit-meets-tail
+type: estimate
+rev: 1
+prompt: |
+  A visit to a shop makes 40 requests, one after another. What percentage of visits meet at least one request slower than the 99th percentile? Treat each request as independent. Within 0.5.
+unit: "%"
+answer: 33.10
+tolerance: { absolute: 0.5 }
+given: { pages: 40, p: 99 }
+working: (1 - (p / 100) ** pages) * 100
+mistakes:
+  - id: one-request
+    value: 1
+    working: 100 - p
+    why: |
+      That is one request's chance. A visit makes 40, and meets the tail if any one of them is in it.
+  - id: n-times-p
+    value: 40
+    working: pages * (100 - p)
+    why: |
+      The shortcut, 40 × 1%, overstates it. Work it out from the chance that all 40 are quick.
+explanation: |
+  All 40 at or under the 99th percentile: 0.99 to the power 40, about 0.669. So 33.10% of visits meet at least one request in the slowest 1 in 100. A visit is a fan-out in time: the same sum as a page that waits for many parts.
+skills: [fan-out-tail]
+variants:
+  - id: b
+    prompt: |
+      A visit to a shop makes 15 requests, one after another. What percentage of visits meet at least one request slower than the 99th percentile? Treat each request as independent. Within 0.5.
+    given: { pages: 15, p: 99 }
+    answer: 13.99
+    mistakes:
+      - id: one-request
+        value: 1
+        why: |
+          That is one request's chance. A visit makes 15, and meets the tail if any one of them is in it.
+      - id: n-times-p
+        value: 15
+        why: |
+          The shortcut, 15 × 1%, overstates it. Work it out from the chance that all 15 are quick.
+    explanation: |
+      All 15 at or under the 99th percentile: 0.99 to the power 15, about 0.860. So 13.99% of visits meet at least one request in the slowest 1 in 100. A visit is a fan-out in time: the same sum as a page that waits for many parts.
+  - id: c
+    prompt: |
+      A visit to a shop makes 70 requests, one after another. What percentage of visits meet at least one request slower than the 99th percentile? Treat each request as independent. Within 0.5.
+    given: { pages: 70, p: 99 }
+    answer: 50.52
+    mistakes:
+      - id: one-request
+        value: 1
+        why: |
+          That is one request's chance. A visit makes 70, and meets the tail if any one of them is in it.
+      - id: n-times-p
+        value: 70
+        why: |
+          The shortcut, 70 × 1%, overstates it. Work it out from the chance that all 70 are quick.
+    explanation: |
+      All 70 at or under the 99th percentile: 0.99 to the power 70, about 0.495. So 50.52% of visits meet at least one request in the slowest 1 in 100. A visit is a fan-out in time: the same sum as a page that waits for many parts.

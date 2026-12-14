@@ -1,0 +1,44 @@
+id: est-p99-of-two-servers
+type: estimate
+rev: 1
+prompt: |
+  Server A answered 650 requests in an hour and server B 350. To find the 99th percentile of all of them, you sort every time from both servers together. Which position in that sorted list is it, by nearest rank? Exactly.
+unit: "th"
+answer: 990
+tolerance: { absolute: 0 }
+given: { n_a: 650, n_b: 350, p: 99 }
+working: ceil((n_a + n_b) * p / 100)
+mistakes:
+  - id: one-server
+    value: 644
+    working: ceil(n_a * p / 100)
+    why: |
+      That is the position of server A's own 99th percentile. The fleet's is found among all 1,000 times together.
+explanation: |
+  All 1,000 times sorted together: 1,000 × 99 ÷ 100, rounded up, is position 990. Nothing done to the two servers' own percentiles gives the fleet's: not their mean, not the larger. A tool that keeps every time, or counts them in shared buckets (a histogram), can answer; two finished percentiles can't.
+skills: [read-percentiles]
+variants:
+  - id: b
+    prompt: |
+      Server A answered 950 requests in an hour and server B 250. To find the 99th percentile of all of them, you sort every time from both servers together. Which position in that sorted list is it, by nearest rank? Exactly.
+    given: { n_a: 950, n_b: 250, p: 99 }
+    answer: 1188
+    mistakes:
+      - id: one-server
+        value: 941
+        why: |
+          That is the position of server A's own 99th percentile. The fleet's is found among all 1,200 times together.
+    explanation: |
+      All 1,200 times sorted together: 1,200 × 99 ÷ 100, rounded up, is position 1188. Nothing done to the two servers' own percentiles gives the fleet's: not their mean, not the larger. A tool that keeps every time, or counts them in shared buckets (a histogram), can answer; two finished percentiles can't.
+  - id: c
+    prompt: |
+      Server A answered 250 requests in an hour and server B 250. To find the 99th percentile of all of them, you sort every time from both servers together. Which position in that sorted list is it, by nearest rank? Exactly.
+    given: { n_a: 250, n_b: 250, p: 99 }
+    answer: 495
+    mistakes:
+      - id: one-server
+        value: 248
+        why: |
+          That is the position of server A's own 99th percentile. The fleet's is found among all 500 times together.
+    explanation: |
+      All 500 times sorted together: 500 × 99 ÷ 100, rounded up, is position 495. Nothing done to the two servers' own percentiles gives the fleet's: not their mean, not the larger. A tool that keeps every time, or counts them in shared buckets (a histogram), can answer; two finished percentiles can't.

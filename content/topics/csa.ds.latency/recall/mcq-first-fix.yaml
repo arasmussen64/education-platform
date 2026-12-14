@@ -1,0 +1,14 @@
+id: mcq-first-fix
+type: mcq
+rev: 1
+prompt: |
+  A budget sheet reads: office to edge 20 ms × 1; edge to API 80 ms × 3 (a new TLS connection each time); API to store 2 ms × 3; work 5 ms. The target is 200 ms. Which one change brings it within the target?
+choices:
+  - "Keep the edge's connections to the API open"
+  - "Move the store into the API servers' own rack"
+  - "Halve the time the API spends on its own work"
+  - "Move the edge closer to the customers' office"
+answer: 0
+explanation: |
+  The total is 20 + 240 + 6 + 5 = 271 ms. Kept connections cross the ocean once instead of three times: 160 ms less, 111 ms. Moving the store into the rack saves at most 6 ms, halving the work 2.5, and the edge can't save more than its 20. Read the sheet for its biggest line: here it is crossings, not distance or work.
+skills: [latency-budget]

@@ -1,0 +1,14 @@
+id: mcq-polite-load-tool
+type: mcq
+rev: 1
+prompt: |
+  A load tool sends each connection's next request only when the last one has been answered. The server freezes for 2 seconds. What does the tool's report show for those 2 seconds?
+choices:
+  - "One slow request for each connection"
+  - "Every request that was due, each counted late"
+  - "Nothing: the freeze falls between requests"
+  - "An error for every second of the freeze"
+answer: 0
+explanation: |
+  While the server is frozen, each connection waits on one request, so the tool sends nothing else and records one slow time each. Real users don't wait their turn: everyone who arrived in those 2 seconds waited. The tool has quietly left them out, which Gil Tene named coordinated omission. Its report makes the tail look much smaller than users felt it.
+skills: [read-percentiles]

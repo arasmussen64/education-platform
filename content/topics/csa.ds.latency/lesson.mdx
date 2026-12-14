@@ -1,0 +1,135 @@
+<Intro>
+
+<Puzzle question="A product page asks ten small services for its parts at the same moment, and waits for all ten. Each service answers in a hundredth of a second 98 times in 100, and takes a fifth of a second the other 2. About how often is the whole page slow?">
+
+About 18 times in 100, not 2. The page is slow whenever any one of its ten parts is, and the chance that all ten are quick together is 0.98 multiplied by itself ten times, about 0.82. A delay that each service has once in fifty requests, the page's visitors meet nearly once in five. This lesson is about where the milliseconds go, and why the slowest few answers matter more than the average.
+
+</Puzzle>
+
+A customer clicks, and an answer appears. Everything in between is **latency**: the time from asking to having the answer, as the asker sees it. Said of a server, the same thing is often called its **response time**. It is the number your customers feel, and the one architects are asked about most: "why is the page slow for people in Singapore?", "can the database go in another region?", "will this design answer within 200 ms?".
+
+Latency is made of two kinds of time. There is **work**: a processor computing, a disk reading. And there is **waiting to cross**: a signal travelling to another machine and back. Module 2 taught the first rungs of the ladder, from a processor's cache to a network disk, where nearly all the time is work and the units are nanoseconds and microseconds. This topic starts where that table stopped. From here up, almost all the time is crossing.
+
+One word to keep apart from it: **throughput**, how many requests a system completes in a second. A system can have plenty of throughput and terrible latency (a lorry full of hard disks moves a lot of data, slowly), or the other way round. Throughput is the next topic's; this one is about how long one request takes.
+
+**Where the time goes.** The ladder below is the lesson's centre. Each row is a round trip from one machine to something further away. The third column scales everything up, so that a read from memory takes one second instead of 100 nanoseconds, to make the gaps something you can picture.
+
+| From one machine to… | Round trip, about | If memory took 1 second | Why so long |
+| --- | --- | --- | --- |
+| its own memory | 100 ns | 1 second | no network at all |
+| another machine in the same data centre | 0.1 to 0.5 ms | 15 minutes to 1.5 hours | a few switches |
+| another availability zone of the same region | 1 to 2 ms | 3 to 6 hours | tens of kilometres of fibre |
+| a neighbouring region | about 10 ms | about a day | hundreds of kilometres |
+| a region across an ocean | about 80 ms | 9 days | 5,500 km and more |
+| the far side of the world | 150 to 250 ms | 17 to 29 days | 10,000 km and more, never in a straight line |
+
+An **availability zone** is one or more data centres of a cloud region with their own power and network, a few kilometres to 100 km from the region's other zones; a **region** is a city's worth of zones. (Availability math defines both properly; here they are just distances.)
+
+Where do the numbers come from? A famous table, "latency numbers every programmer should know", has been copied around the internet since about 2010. It exists in at least four versions that disagree, and its network rows are fifteen years old and were round numbers even then ("round trip within same datacenter 500,000 ns"). So this lesson takes only memory's 100 ns from it. For everything that crosses a network it uses, in order: a provider's own measurements where one publishes them, physics as the floor, and this topic's labs. Azure publishes the medians of the round trips between its regions, measured over the last 30 days: East US to East US 2, 8 ms; UK South to West Europe, 11; East US to West Europe, 83; West US to West Europe, 145; East US to Southeast Asia, 224; UK South to Australia East, 261. AWS says its zones are up to about 100 km apart and "close enough to use synchronous replication with single-digit millisecond latency"; Azure aims to keep a round trip between zones under about 2 ms; Google says its zones have "low-latency" links and gives no number. In this topic's labs, a ping to a store in the same rack came back in 0.05 ms, from the next zone in 2 ms, and from another continent in 150 ms.
+
+So the ladder's rows are ranges, and the thing to remember is the power of ten. Memory is 100 ns. A data centre is a fraction of a millisecond. Another zone is a millisecond or two. A neighbouring region is about 10. An ocean is about 80, and the far side of the world 150 to 250. Each rung is roughly ten times the one before, which is why a design that quietly moves something one rung further away can make a request ten times slower.
+
+<Check item="mcq-which-rung" />
+
+**The floor is physics.** Light in glass fibre travels at about two thirds of its speed in a vacuum: about 200,000 km a second, which is **200 km each millisecond**. There and back, every 100 km of cable costs 1 ms. London to New York is 5,585 km in a straight line, so no round trip between them can ever be under 56 ms; Azure's measured median between its East US and West Europe regions is 83, because real cables follow coasts and the sea bed rather than great circles, and every router on the way adds a little. That gap, the measured time above the floor, is engineering. The floor itself is not for sale: no provider, protocol or budget will get a signal from Europe to Australia and back in less than about 150 ms.
+
+<Check item="est-fibre-round-trip" />
+
+**What people notice.** Usability research settled long ago on three limits: about a tenth of a second feels instant, about one second keeps a train of thought unbroken though the wait is noticed, and about ten seconds loses the person's attention. Put that beside the ladder. A page that must feel instant to someone on another continent has spent its whole tenth of a second on a single crossing, before any server has done any work.
+
+**Counting round trips.** The number that hurts is rarely one crossing. It is how many. Write it as a sum: latency is the round trip, times the number of times the request crosses it, plus the work. A **round trip** here is a countable thing a request does, and the question an architect asks of any design is "how many round trips does this take, and across what?".
+
+A new HTTPS connection is the first example. Module 3 taught the handshakes: TCP's takes one round trip; TLS 1.3's takes one more (TLS 1.2's took two); then the request goes out and its answer comes back, a third. So a brand-new HTTPS request crosses three times before the first byte arrives. In this topic's lab, across a link of 80 ms there and back, `curl` reported the TCP handshake done at 0.086 s, TLS done at 0.170 s, and the first byte at 0.271 s. A second request on the same connection took 0.095 s: one crossing.
+
+<Check item="est-handshake-first-byte" />
+
+<Check item="curl-three-times" />
+
+**Keep the connection.** A connection that is already open costs one round trip a request. Browsers keep theirs open. Servers talking to servers often don't, and it is easy to miss. nginx before version 1.29.7 (Ubuntu 24.04 ships 1.24) speaks the older HTTP/1.0 to the servers behind it and closes the connection after every answer, unless three lines say otherwise: `keepalive 8;` in the `upstream` block (keep up to eight idle connections open), and, in the `location`, `proxy_http_version 1.1;` and `proxy_set_header Connection "";` (which clears the header that would ask the server to close). Leave out either of the last two and the connections still close. In the worked example, the edge's log reads `connect=0.162` for every request before the change (two round trips of 80 ms spent connecting) and `connect=0.000` after it, and the edge's own time for a request goes from 0.26 s to 0.09 s. One sentence to keep two words apart: this is HTTP keeping a connection for the next request. TCP's keepalive, from Module 3, is something else: an empty packet that stops a quiet connection from being forgotten.
+
+```nginx
+upstream shop_api {
+    server api1.shop.test:8443;
+    server api2.shop.test:8443;
+    server api3.shop.test:8443 down;     # out of rotation, for good
+    server apieu.shop.test:8443 backup;  # only when the others can't answer
+    keepalive 8;
+}
+```
+
+The same block shows two words the labs use. `down` takes a server out of rotation. `backup` keeps one in reserve: nginx sends it requests only when every other server is unavailable (by default a server that fails once is left alone for 10 seconds, then tried again).
+
+**One at a time, or all at once.** A program that reads a hundred records, each waiting for the last, pays a hundred round trips. Across 150 ms that is 15 seconds. The same hundred sent together, as one query that returns a hundred rows, or as a batch, or by **pipelining** (sending every request before reading any answer), cost about one round trip. In the worked example, twenty reads from the far store took 3.7 s one at a time and 0.7 s pipelined. Jeff Dean's slides from 2009, where the famous table began, have the same lesson with disks: thirty thumbnails read one after another, 560 ms; read in parallel, 18 ms.
+
+This is the commonest latency fault there is. A program is written beside its database, where a round trip is half a millisecond and forty queries in a row cost 20 ms that nobody notices. Then the program, or the database, moves a region away, and the same forty queries cost seconds. In October 2018 GitHub found itself serving from one coast with its writable databases on the other, and its post-incident analysis says the applications were "unable to cope with the additional latency introduced by a cross-country round trip for the majority of their database calls". The Fallacies topic tells that story.
+
+**Where the clouds help.** Each cloud has a service that sends each user to the region that answers them soonest, by measurement rather than by the map: Route 53's latency-based routing on AWS (which warns that a request routed to Oregon this week "might go to the Singapore Region next week"), Traffic Manager's Performance method on Azure ("the closest endpoint isn't necessarily closest by geographic distance"), and Google's global load balancers, one address in front of every region. And each runs an **edge**: servers near the users where their connections end, so the long way to the rest of the system is crossed on connections that are already open. The CDNs of Module 3 are edges that also keep copies.
+
+**A spread, not a number.** Ask a service the same question a thousand times and you get a thousand different times. In this topic's lab, one of the shop's small services answers in about 6 ms, except that 2 requests in 100 take 200 ms more: a pause, a slow disk. Its times for 1,000 requests, captured with the load tool `hey`, read: average 10.1 ms, **median** 5.8 ms, 95th percentile 8.8 ms, **99th percentile** 207 ms, slowest 218 ms.
+
+Module 2 taught the percentile, and how to find one by nearest rank: sort the times, and the Pth percentile of n values is the one at position n × P ÷ 100, rounded up. In 1,000 times the 99th percentile is the 990th. Two names come up so often that they get short forms. The median, the time half the requests are at or under, is **p50**: the typical request. The 99th percentile, the time 99 in 100 are at or under, is **p99**: the edge of the slow few.
+
+And the mean? 10.1 ms is a time almost no request took: 98 in 100 took about 6, the rest about 206. The mean of a two-humped spread describes nobody. Read a load tool's report from the percentiles: p50 for the typical request, p99 and the slowest for the tail. Read the average last, if at all.
+
+<Check item="est-mean-hides-tail" />
+
+<Check item="hey-three-lines" />
+
+**Why the tail matters.** The slowest requests, the last one or two in a hundred (or in a thousand), are the **tail latency**, and it is tempting to call 1% unimportant. Three reasons it isn't. A visit to a shop is dozens of requests, so most visitors meet the 1% somewhere; the busiest customers, who make the most requests, meet it most. Tails have real causes that averages bury: a program pausing to tidy its memory (the story below), a lost packet waiting to be sent again (in the debug lab, a link that loses one packet in five leaves the median where it was and pushes the slowest requests past a second), a queue (the next topic), a noisy neighbour on the same host (Module 2's steal time). And, as the puzzle showed, a page that waits for many parts turns each part's 1% into something far bigger.
+
+**Measuring honestly.** Three traps, each shown in the worked example.
+
+- *Cold against warm.* The first request on each new connection pays for the handshakes. In a test of 100 requests on 4 connections, those 4 first requests are more than 1 in 100, so the "p99" is a handshake: 0.49 s in the first run, 0.17 s in a second run straight after. Warm up, then measure, and read the second run.
+- *Where.* A time measured at the server leaves out every crossing to reach it. The server says 15 ms; the customer waited 115. A target must say where it is measured.
+- *The polite load tool.* `hey` sends each connection's next request only when the last one has answered. If the server freezes for two seconds, `hey` sends nothing in that time and records one slow request per connection, where real customers, who don't wait their turn, would have piled up behind the freeze. Gil Tene named this blind spot **coordinated omission**; it makes a tail look smaller than users felt it. Tools that send on a clock, whatever the answers do, don't have it.
+
+And one rule that catches people: **percentiles don't average.** Two servers with p99s of 100 ms and 900 ms do not have a p99 of 500 ms between them. The fleet's p99 is a position in all their requests sorted together, and it depends on how many requests each answered. Keep the times themselves, or counts in shared buckets (a histogram), and work the fleet's percentile from those.
+
+**Writing a target.** "Fast" is not a target. "99% of product-page requests answer within 300 ms, measured at the edge, over each 30 days" is: a percentile, a threshold, a place and a window. A sentence like that is a **service level objective**, and Availability math gives it its full treatment. One provider writes such a promise into its product: Azure Cosmos DB, a database, promises "reads and writes served in less than 10 milliseconds at the 99th percentile". Notice what that measures: inside the region, at the database, not from your user's phone.
+
+<Story title="Discord's two-minute spikes, 2020" source="https://discord.com/blog/why-discord-is-switching-from-go-to-rust" sourceTitle="Why Discord is switching from Go to Rust" license="linked, not copied">
+
+Discord keeps a record, for every user and channel, of which messages that user has read. The service that holds those records is on the hot path: every connection, every message sent and every message read touches it, and each server kept tens of millions of them in memory. Its averages were good. But every couple of minutes its latency and its processor use jumped.
+
+The cause was the language's garbage collector, the part of the runtime that finds memory nothing uses any more. Go forced a collection at least every two minutes, and each one had to walk the whole enormous in-memory cache to see what was still in use. Shrinking the cache made the spikes smaller, but then more lookups missed the cache and went to the database, and the 99th percentile got worse. The team rewrote the service in Rust, which frees memory as soon as it is unused, and the spikes went away.
+
+The lesson worth keeping: the average was fine and the service was not. The graph that showed the fault was the one of the slowest requests over time.
+
+</Story>
+
+**Fan-out.** A request that sends many requests at once and waits for all of them is a **fan-out**, and it is slow whenever any one of them is. If each of n parts is slow with chance p, independently, all n are quick with chance (1 − p)ⁿ, so the share of slow pages is 1 − (1 − p)ⁿ. Ten parts each slow 2% of the time: 1 − 0.98¹⁰ = 18.3%. In the worked example the page's median hardly moved from a part's, but its 90th percentile was a slow part's time, about 210 ms. While n × p is small it is a good shortcut, a little high (20% against 18.3%). It breaks down past that: Dean and Barroso's paper "The Tail at Scale" takes a hundred servers each slow 1% of the time and finds 63% of requests slow, not 100%. A visit of forty requests is the same sum in time: a third of visits meet a request slower than the p99. Turned round, for 99 pages in 100 to be quick with twenty parts, each part may be slow only about once in 2,000: the page's 1% shared among twenty.
+
+<Check item="est-fanout-ten" />
+
+**The ways out.** Ask fewer parts. Give each part a deadline and show the page without the late one (Graceful degradation's subject). Or send a **hedged request**: when a request is late, send a copy to another server and take whichever answers first. In "The Tail at Scale", a hedge sent after 10 ms took the 99.9th percentile of a real Google system from 1,800 ms to 74 ms for 2% more requests. Doing that safely is Handling failure's; here it is enough to know that a fan-out's tail is arithmetic, not bad luck.
+
+**The budget.** A **latency budget** is the target split among the request's **hops** (each crossing between two machines on its path) and its work, written before anything is built. Its sheet has a line for each hop, its round trip times the number of times it is crossed, a line for the work, a total and a verdict. Calls made one after another add; calls made at the same moment count as the slowest of them. The worked example's sheet for a product page, once the edge keeps its connections: office to edge 20 ms × 1, edge to API 80 × 1, API to store 2 × 3, work 5: 111 ms, against a target of 150. Measured through the real chain: about 116 ms. Two cautions. The sheet's total is a median, and a target is a percentile, so leave room. And medians of hops in a row add up to the chain's median, but their p99s don't: all of them are rarely slow in the same request, so adding the p99s overstates the chain's.
+
+<Check item="est-budget-parallel" />
+
+**Reading a broken budget, and the fixes.** Find the hop first. The API's own `Server-Timing` header says how long it waited for its store; the edge's log says how long connecting took (`connect=`) and which server answered (`upstream=`); percentiles for each server show a tail that only one of them has. Then choose:
+
+- **Move it closer:** a replica of the data in the user's region, an edge near the user. A cache (Caching) is "move it closer" taken to the limit.
+- **Cross fewer times:** one query for many rows, a batch, pipelining.
+- **Keep connections open:** two round trips saved on every request that would have opened one.
+- **Go parallel:** calls that don't need each other made at the same moment.
+
+Each is paid for somewhere. A replica can be behind its primary, so a read may miss the newest write (Consistency and Replication take that up). A kept connection holds memory at both ends. Parallel calls bring the fan-out's tail.
+
+Marc Brooker, an engineer at AWS, wrote the short essay below about the fan-out idea from another side: what the slow 1 in 100 does when one request becomes many, in parallel and in a chain. Read it for its two shapes, parallel calls and serial chains; its charts aren't in this copy, and the paragraphs around them say what they show.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+**To carry away:**
+
+- The ladder in powers of ten: memory 100 ns; a data centre 0.5 ms; another zone 1 to 2 ms; a neighbouring region about 10 ms; an ocean about 80; the far side of the world 150 to 250. A person notices about 100 ms.
+- Fibre: 200 km a millisecond, so 100 km is 1 ms there and back, and nothing beats it.
+- Latency is round trip × crossings + work. A new HTTPS connection (TLS 1.3) crosses three times before the first byte; a kept one once; N queries in a row, N times.
+- Read p50, p99 and the slowest, from where the user is, on warm connections. The mean hides the tail, and percentiles can't be averaged. A target is a percentile, a threshold, a place and a window.
+- A fan-out is slow 1 − (1 − p)ⁿ of the time. Serial hops add; parallel hops take the slowest.
+
+</Recap>

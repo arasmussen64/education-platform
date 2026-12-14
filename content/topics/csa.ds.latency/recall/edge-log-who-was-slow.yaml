@@ -1,0 +1,26 @@
+id: edge-log-who-was-slow
+type: predict_shell
+rev: 1
+prompt: |
+  `access.log` is twelve lines of the debug lab's edge log, captured with the store and the kept connections already fixed. Each line ends with `took=` (the whole request at the edge, in seconds), `upstream=` (the API server that answered) and two more times. The command sorts the lines by the number after the first `=`, slowest first, and prints the seventh space-separated field of the slowest line. What is printed?
+files:
+  access.log: |
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.2.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.417 upstream=10.0.3.2:8443 connect=0.000 answer=0.417
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.1.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.415 upstream=10.0.3.2:8443 connect=0.000 answer=0.415
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.2.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.3.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=1.339 upstream=10.0.3.2:8443 connect=0.000 answer=1.339
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.1.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.409 upstream=10.0.3.2:8443 connect=0.000 answer=0.409
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.2.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.093 upstream=10.0.1.2:8443 connect=0.000 answer=0.093
+    10.0.9.2 "GET /product/7 HTTP/1.1" 200 took=0.092 upstream=10.0.2.2:8443 connect=0.000 answer=0.092
+command: |-
+  sort -t '=' -k2 -rn access.log | head -n 1 | cut -d' ' -f7
+expected_output: |
+  upstream=10.0.3.2:8443
+explanation: |
+  `-t '='` splits each line at `=`, so the second field starts with the `took=` time, and `-rn` sorts it as a number, largest first. The slowest request, 1.339 s, was answered by `10.0.3.2`, which is api3; so were the other three slow ones (0.409 to 0.417 s), while api1 and api2 answered every request in about 0.093 s, and even api3 answered some that fast. A tail that one server has and the others don't points at that server: here, its link loses packets, and a lost packet waits to be sent again.
+skills: [latency-budget]

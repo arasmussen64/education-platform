@@ -1,0 +1,57 @@
+id: est-move-adds
+type: estimate
+rev: 1
+prompt: |
+  A service makes 5 calls in a row to a store 0.5 ms away, there and back. The store moves to another region, 60 ms away. How many milliseconds does that add to each request? Exactly.
+unit: "ms"
+answer: 297.5
+tolerance: { absolute: 0 }
+given: { calls: 5, near: 0.5, far: 60 }
+working: calls * (far - near)
+mistakes:
+  - id: one-call
+    value: 59.5
+    working: far - near
+    why: |
+      That is what one call gains. The service makes 5 calls in a row, and each one pays it.
+  - id: forgot-before
+    value: 300.0
+    working: calls * far
+    why: |
+      That is the new total for the calls. They already cost 0.5 ms each before the move; the question asks what the move adds.
+explanation: |
+  Each call now costs 60 ms where it cost 0.5: 59.5 ms more, 5 times in a row, 297.5 ms. Calls in a row multiply every millisecond of distance.
+skills: [round-trips]
+variants:
+  - id: b
+    prompt: |
+      A service makes 12 calls in a row to a store 1 ms away, there and back. The store moves across an ocean, 80 ms away. How many milliseconds does that add to each request? Exactly.
+    given: { calls: 12, near: 1, far: 80 }
+    answer: 948
+    mistakes:
+      - id: one-call
+        value: 79
+        why: |
+          That is what one call gains. The service makes 12 calls in a row, and each one pays it.
+      - id: forgot-before
+        value: 960
+        why: |
+          That is the new total for the calls. They already cost 1 ms each before the move; the question asks what the move adds.
+    explanation: |
+      Each call now costs 80 ms where it cost 1: 79 ms more, 12 times in a row, 948 ms. Calls in a row multiply every millisecond of distance.
+  - id: c
+    prompt: |
+      A service makes 30 calls in a row to a store 0.5 ms away, there and back. The store moves to a neighbouring region, 10 ms away. How many milliseconds does that add to each request? Exactly.
+    given: { calls: 30, near: 0.5, far: 10 }
+    answer: 285
+    mistakes:
+      - id: one-call
+        value: 10
+        why: |
+          That is what one call gains. The service makes 30 calls in a row, and each one pays it.
+      - id: forgot-before
+        value: 300
+        why: |
+          That is the new total for the calls. They already cost 0.5 ms each before the move; the question asks what the move adds.
+    explanation: |
+      Each call now costs 10 ms where it cost 0.5: 9.5 ms more, 30 times in a row, 285 ms. Calls in a row multiply every millisecond of distance.

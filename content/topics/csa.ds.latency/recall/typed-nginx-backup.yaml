@@ -1,0 +1,18 @@
+id: typed-nginx-backup
+type: typed
+rev: 1
+prompt: |
+  In an nginx `upstream` block, which word at the end of a `server` line keeps that server out of rotation until every other server is unavailable? Type the word.
+kind: text
+answers:
+  - "backup"
+mistakes:
+  - id: down
+    answers: ["down"]
+    why: "That takes the server out of rotation for good, even when the others fail."
+  - id: weight
+    answers: ["weight", "weight=0"]
+    why: "A weight changes a server's share of requests; it never holds a server in reserve."
+explanation: |
+  `server apieu.shop.test:8443 backup;` keeps that server for when the others can't answer. `down` takes a server out for good (a server behind a lossy link, say). nginx counts a server as unavailable after `max_fails` failed tries (1 by default) for `fail_timeout` (10 seconds by default), and then tries it again.
+skills: [latency-budget]

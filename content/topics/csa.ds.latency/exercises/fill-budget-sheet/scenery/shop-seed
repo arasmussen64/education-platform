@@ -1,0 +1,12 @@
+#!/bin/bash
+# The shop's 500 products, into the store on the machine called primary. The
+# replica copies them by itself. Arithmetic on the product's number, never
+# randomness, so a check can work out any product's price.
+set -u
+for _ in $(seq 1 100); do
+  ip netns exec primary valkey-cli ping 2> /dev/null | grep -q PONG && break
+  sleep 0.2
+done
+for i in $(seq 1 500); do
+  printf 'SET name:%d product-%d\r\nSET price:%d %d\r\nSET stock:%d %d\r\n' "$i" "$i" "$i" $((i * 7 % 90 + 10)) "$i" $((i * 13 % 40))
+done | ip netns exec primary valkey-cli --pipe > /dev/null

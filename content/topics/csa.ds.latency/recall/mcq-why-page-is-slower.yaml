@@ -1,0 +1,14 @@
+id: mcq-why-page-is-slower
+type: mcq
+rev: 1
+prompt: |
+  Each of a page's ten parts has a median of 6 ms and a 99th percentile of 200 ms. The page asks all ten at once. Its 90th percentile is 200 ms. Why is the page slow so much more often than a part?
+choices:
+  - "It is slow whenever any one of its parts is"
+  - "The ten parts' times add up for each page"
+  - "The page's own server is overloaded by ten"
+  - "The ten parts share a single connection"
+answer: 0
+explanation: |
+  The page waits for its slowest part. Each part is slow 2 times in 100, and with ten of them the chance that none is slow is 0.98 to the power 10, about 0.82: about 18 pages in 100 meet a slow part, so the page's 90th percentile is a slow part's time. The times don't add, because the parts run at the same moment, and nothing here is busy.
+skills: [fan-out-tail]

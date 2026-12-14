@@ -1,0 +1,34 @@
+id: sort-nearest-rank
+type: predict_shell
+rev: 1
+prompt: |
+  `times.txt` holds 20 response times in milliseconds, in the order the requests finished. The command finds their 95th percentile by nearest rank: 20 × 95 ÷ 100 = 19, so the 19th once sorted. What is printed?
+files:
+  times.txt: |
+    412
+    7
+    1530
+    96
+    88
+    2210
+    105
+    9
+    640
+    131
+    77
+    1046
+    58
+    310
+    12
+    990
+    145
+    63
+    201
+    3480
+command: |-
+  sort -n times.txt | head -n 19 | tail -n 1
+expected_output: |
+  2210
+explanation: |
+  `sort -n` sorts the lines as numbers, from 7 to 3480; `head -n 19` keeps the first 19 and `tail -n 1` the last of those: 2210, the second slowest. Without `-n`, `sort` would compare them as text, character by character, and put 1046, 131 and 1530 before 201 and 7: the 19th would be 96, nowhere near the tail.
+skills: [read-percentiles]

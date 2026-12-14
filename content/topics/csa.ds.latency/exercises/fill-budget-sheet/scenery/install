@@ -1,0 +1,42 @@
+#!/bin/bash
+# install: puts csa.ds.latency's scenery in place, at image build. Run from
+# each of the topic's network labs' Dockerfiles; this folder is the same in
+# all four (tools/tests/test_latency_scenery.py holds the copies equal).
+set -eu
+here=/usr/local/share/latency
+install -m 755 "$here/product-api" "$here/shop-page" /usr/local/bin/
+install -m 644 "$here/product-api@.service" "$here/shop-page@.service" "$here/shop-seed.service" /etc/systemd/system/
+# The checks' own tools: root's, and only root's.
+install -m 700 "$here/shop-seed" "$here/budget-check" /usr/local/lib/dslab/
+install -m 600 "$here/latency.sh" /usr/local/lib/dslab/latency.sh
+# tcpdump for the checks under a second name: a host's AppArmor picks a
+# program's profile by the path it is started from, even inside a
+# privileged container, and GitHub's runner enforces one for
+# /usr/bin/tcpdump that keeps it from writing a capture where the checks
+# read it (found on the runner, 2026-12-14: an empty capture let plain HTTP
+# pass). A link at another path is the same program, unconfined.
+ln /usr/bin/tcpdump /usr/local/lib/dslab/chk-tcpdump
+# Every machine with its own shop settings needs the folder on the lab
+# machine too, for ip netns exec to lay the machine's copy over.
+mkdir -p /etc/shop /usr/local/share/shop/tls
+# A lab certificate authority, and certificates for the edge (www.shop.test),
+# the API servers (api.shop.test) and, for a check, a server that is not the
+# shop's API (other.shop.test). The authority goes into the lab machine's
+# trust store, which curl, hey and nginx all read. Made at build, so each
+# lab's keys are its own.
+cd /usr/local/share/shop/tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+  -subj "/CN=Shop lab CA" -keyout ca.key -out ca.crt 2> /dev/null
+for n in www api other; do
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$n.shop.test" \
+    -keyout "$n.key" -out "$n.csr" 2> /dev/null
+  printf 'subjectAltName=DNS:%s.shop.test' "$n" > "$n.ext"
+  openssl x509 -req -in "$n.csr" -CA ca.crt -CAkey ca.key -CAcreateserial -days 3650 \
+    -extfile "$n.ext" -out "$n.crt" 2> /dev/null
+  rm "$n.csr" "$n.ext"
+done
+cat ca.crt >> /etc/ssl/certs/ca-certificates.crt
+rm ca.key ca.srl
+chmod 644 ./*.crt
+chmod 600 ./*.key
+rm -rf "$here"
