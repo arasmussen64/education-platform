@@ -1600,6 +1600,52 @@ def test_a_base_that_starts_from_a_base_has_that_one_built_first(
     ]
 
 
+def test_labcheck_names_gives_this_copy_its_own_images_and_containers(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # Two agents' worktrees on one machine build different versions of a
+    # base. With LABCHECK_NAMES each builds and runs its own: every name
+    # gets the suffix, and each FROM lab-base-<name> is pointed at the
+    # suffixed base, so neither runs a lab on the other's.
+    docker = FakeDocker()
+    lab = use_lab(tmp_path, monkeypatch, docker)
+    monkeypatch.setenv("LABCHECK_NAMES", "w2")
+    write(tmp_path, f"{LAB_DIR}/Dockerfile", "FROM lab-base-id\nCOPY topology /x\n")
+    write(tmp_path, "content/lab-bases/id/Dockerfile", "FROM lab-base-net\n")
+    write(tmp_path, "content/lab-bases/net/Dockerfile", "FROM ubuntu:24.04\n")
+    labcheck.build_image(lab)
+    bases = tmp_path / "content" / "lab-bases"
+    assert lab.container.endswith("-w2")
+    assert lab.image == f"{lab.container}:r{lab.exercise.rev}"
+    assert docker.calls == [
+        ("build", "-q", "-t", "lab-base-net-w2", str(bases / "net")),
+        (
+            "build",
+            "-q",
+            "-t",
+            "lab-base-id-w2",
+            "--build-context",
+            "lab-base-net=docker-image://lab-base-net-w2",
+            str(bases / "id"),
+        ),
+        (
+            "build",
+            "-q",
+            "-t",
+            lab.image,
+            "--build-context",
+            "lab-base-id=docker-image://lab-base-id-w2",
+            str(lab.folder),
+        ),
+    ]
+
+
+def test_labcheck_names_refuses_a_name_docker_would_refuse(monkeypatch) -> None:
+    monkeypatch.setenv("LABCHECK_NAMES", "My Copy")
+    with pytest.raises(labcheck.LabError, match="LABCHECK_NAMES"):
+        labcheck.names_suffix()
+
+
 def test_a_bases_missing_parent_is_refused_by_name(tmp_path: Path, monkeypatch) -> None:
     docker = FakeDocker()
     lab = use_lab(tmp_path, monkeypatch, docker)
