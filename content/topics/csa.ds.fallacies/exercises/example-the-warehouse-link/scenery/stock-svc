@@ -1,0 +1,75 @@
+#!/usr/bin/python3
+"""stock-svc: the shop's stock service (lab scenery, not the learner's).
+
+    stock-svc PORT...
+
+Answers HTTP on each PORT, for callers that send the shop's token in an
+X-Shop-Token header (or the header KEY_HEADER names):
+    /item/N          one item's stock figure, one line of JSON
+    /items?last=N    items 1 to N (300 when not given), one line each
+    /export          a nightly export: EXPORT_BYTES of zeros (3,000,000)
+
+Every answer goes out in one piece, with Nagle's algorithm off, so one
+request costs one round trip after the connection is open. (A server that
+sends its headers and its body in two writes waits for the first to be
+acknowledged before the second leaves, and each call costs one more
+crossing: the fallacies brief's prototype did, and paid 0.24 s a call at
+80 ms where 0.16 s is the sum.)
+"""
+
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import parse_qs, urlparse
+
+TOKEN_FILE = os.environ.get("STOCK_TOKEN_FILE", "/etc/shop/svc-token")
+KEY_HEADER = os.environ.get("KEY_HEADER", "X-Shop-Token")
+EXPORT_BYTES = int(os.environ.get("EXPORT_BYTES", "3000000"))
+ITEMS = 300
+
+
+def token():
+    with open(TOKEN_FILE, encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def line(n):
+    return '{"id": %d, "stock": %d}\n' % (n, (n * 37) % 91)
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+
+    def log_message(self, *args):
+        pass
+
+    def answer(self, code, reason, body):
+        head = (
+            f"HTTP/1.1 {code} {reason}\r\n"
+            f"Content-Type: application/json\r\n"
+            f"Content-Length: {len(body)}\r\n\r\n"
+        ).encode()
+        self.wfile.write(head + body)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if self.headers.get(KEY_HEADER) != token():
+            return self.answer(401, "Unauthorized", b"token needed\n")
+        if url.path.startswith("/item/") and url.path[6:].isdigit():
+            return self.answer(200, "OK", line(int(url.path[6:])).encode())
+        if url.path == "/items":
+            last = parse_qs(url.query).get("last", [str(ITEMS)])[0]
+            n = int(last) if last.isdigit() else ITEMS
+            body = "".join(line(i) for i in range(1, n + 1)).encode()
+            return self.answer(200, "OK", body)
+        if url.path == "/export":
+            return self.answer(200, "OK", bytes(EXPORT_BYTES))
+        return self.answer(404, "Not Found", b"no such page\n")
+
+
+servers = [ThreadingHTTPServer(("0.0.0.0", int(p)), Handler) for p in sys.argv[1:]]
+for s in servers[1:]:
+    Thread(target=s.serve_forever, daemon=True).start()
+servers[0].serve_forever()

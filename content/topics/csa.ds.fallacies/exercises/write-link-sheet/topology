@@ -1,0 +1,29 @@
+# The branch calls a supplier's price service across two providers. What
+# the branch sends goes by provider A; what the supplier sends back comes by
+# provider B, so no one router sees a whole conversation.
+#
+#  branch 10.50.0.10 -- blan -- br 10.50.0.1         (the branch: the shop's)
+#    br 198.51.100.5 --- ispa 198.51.100.6   ispa 203.0.113.5 --- sedge 203.0.113.6
+#    br 198.51.100.9 --- ispb 198.51.100.10  ispb 203.0.113.9 --- sedge 203.0.113.10
+#                         (the supplier's) sedge 10.60.0.1 -- slan -- prices 10.60.0.20
+machine branch
+machine br router
+machine ispa router
+machine ispb router
+machine sedge router
+machine prices
+lan blan branch:eth0=10.50.0.10/24 br:eth0=10.50.0.1/24
+link br:eth1=198.51.100.5/30 ispa:eth1=198.51.100.6/30
+link br:eth2=198.51.100.9/30 ispb:eth1=198.51.100.10/30
+link ispa:eth2=203.0.113.5/30 sedge:eth1=203.0.113.6/30
+link ispb:eth2=203.0.113.9/30 sedge:eth2=203.0.113.10/30
+lan slan sedge:eth0=10.60.0.1/24 prices:eth0=10.60.0.20/24
+route branch default via 10.50.0.1
+route prices default via 10.60.0.1
+name 10.60.0.20 prices.supplier.test
+# The two providers' links, as they are today.
+netem ispa eth2 delay 10ms loss 10% rate 8mbit
+netem ispb eth1 delay 20ms rate 3mbit
+mtu ispa eth2 1380
+mtu sedge eth1 1380
+run ispa nftables

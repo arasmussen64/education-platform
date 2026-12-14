@@ -1,0 +1,25 @@
+id: debug-it-worked-in-the-office
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "It worked in the office"
+prompt: |
+  The warehouse network from this topic's worked example, on an ordinary night. The machines:
+
+  - `wh`, the warehouse PC, and `gw`, its router: the shop's, and yours.
+  - `isp`, the provider's router: the provider's, not the shop's. You may look from it (`on isp tcpdump ...`, `on isp tc qdisc show`), as the provider's support desk would for you, and change nothing on it. Its link to the data centre is as slow as the provider has made it, and it stays that way.
+  - `edge`, `api`, `api2` and `dns`: the data centre, the shop's, run by another team. Nothing there is yours to change.
+
+  The nightly sync is `/usr/local/bin/shop-sync` on `wh`, a short bash script (`less /usr/local/bin/shop-sync` reads it), with its settings in `/etc/shop/sync.conf` on `wh` (`on wh nano /etc/shop/sync.conf`). Every night it must fetch all 300 stock figures within its 30-second deadline: `on wh shop-sync` runs it and says how it went. A colleague wrote and tested it in the office last month. Since it moved to the warehouse:
+
+  - it hasn't finished a single night's run;
+  - the provider's security desk has written to say they can see something of the shop's that they shouldn't;
+  - the data centre's team says they told everyone about last Tuesday's change to the stock service.
+
+  There are **three faults**, each an assumption that was true in the office. Fixing one can change what you see next. For each, **before you change anything**, write a line in `~/findings.txt` (`nano ~/findings.txt`; its first lines say how): the fallacy, by its word, and what you measured or saw that shows it. Then fix it.
+
+  **The rules:** change only the sync's settings file. The deadline stays 30 seconds, a run still fetches all 300 figures, the sync still sends its token, and the certificate is still checked. The provider's link stays as slow as it is. Every fix lasts a restart, and the next change of the same kind in the data centre must not break the sync again.
+skills: [measure-the-network, outage-to-fallacy]

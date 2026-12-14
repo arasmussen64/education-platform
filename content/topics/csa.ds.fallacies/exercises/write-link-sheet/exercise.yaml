@@ -1,0 +1,34 @@
+id: write-link-sheet
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Measure the supplier link"
+prompt: |
+  The shop's branch buys from a supplier, and the branch's till asks the supplier's price service for prices every morning. The supplier says their service is fine and asks for measurements of the link before they look at anything. Another network from the worked example's, and its machines:
+
+  - `branch`, the branch's PC, and `br`, its router: the shop's, and yours.
+  - `ispa` and `ispb`, two providers' routers. What the branch sends goes out by provider A; what the supplier sends back comes by provider B. You may look from them, and change nothing on them.
+  - `sedge`, the supplier's router, and `prices`, its price service, `prices.supplier.test`: the supplier's. The service answers `/item/N` (one price), `/items?last=N` and `/export` (a 2,000,000-byte price list) on port 8080, to callers that send the branch's key in an `X-Api-Key` header. The key is in `/etc/prices/key` on `branch`.
+  - The branch's till asks with `price-fetch` on `branch` (`on branch price-fetch`), which reads its settings from `/etc/prices/client.conf` there.
+
+  Write **`~/sheet.txt`** on the lab machine (`nano ~/sheet.txt`; it is empty), six lines, each a word and a number or `yes`/`no`, measured from the branch, end to end:
+
+  ```
+  round_trip_ms      the round trip from the branch to the price service, in ms
+  slow_calls_of_100  of 100 calls to /item/N made one after another, how many took 1 s or more
+  export_mbit        the rate the export really gets, from the branch, in Mbit/s
+  path_mtu           the largest packet the whole path to the service carries
+  closed_port        of 8080, 8443 and 9000, the port the service answers on from the
+                     supplier's own router, but that is dropped on the way from the branch
+  cleartext          yes or no: can a router between them read the key in a call
+                     as the branch makes it today
+  ```
+
+  The commands are this topic's: the worked example used every one of them. Reading a setting off a provider's router is not a measurement: a path crosses more than one router, and a sheet that copies one setting is wrong. The check compares each line with what the link does and says which line isn't right yet.
+hints:
+  - "The worked example has a command for each line: `ping` for the round trip (its `avg`), a loop of 100 timed `curl` calls for the slow ones (`on branch bash -c 'for i in $(seq 1 100); do curl -s -o /dev/null -w \"%{time_total}\\n\" -H \"X-Api-Key: $(cat /etc/prices/key)\" http://prices.supplier.test:8080/item/$i; done' > ~/calls.txt`, then `awk` counts), `curl -w '%{speed_download}'` for the export (bytes a second; × 8 ÷ 1,000,000 for Mbit/s), a ping that may not be split for the path MTU, `nc -z -v -w 2` from two machines for the port, and `tcpdump -A` on a router for the key."
+  - "The answers go out by one provider and come back by the other. A packet that's too big is turned back on the way out. The key is in the request, which goes one way only: capture where the requests pass."
+skills: [measure-the-network]

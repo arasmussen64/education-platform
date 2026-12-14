@@ -1,0 +1,16 @@
+id: mcq-outage-half-failed-switch
+type: mcq
+rev: 1
+prompt: |
+  A switch in a data centre went wrong for six minutes. It stayed powered and kept answering some of its own protocols, but stopped passing part of the traffic. Three servers that must agree on a leader could each reach some of the others but not all, couldn't agree, and the service they ran was impaired for more than six hours. Which assumption failed first?
+choices:
+  - "The network is reliable"
+  - "Latency is zero"
+  - "Topology doesn't change"
+  - "There is one administrator"
+answer: 0
+explanation: |
+  This is Cloudflare's outage of 2 November 2020 ("A Byzantine failure in the real world"). The network wasn't down: it was *partly* working, which is worse, because a design built for "up or down" has no answer for "some messages arrive and some don't". That is a partial failure, the first fallacy at its hardest.
+
+  Nothing was slow by design (latency), no server moved on purpose (topology), and the switch was Cloudflare's own (administrator). A fair reader might add that the three servers' rules for choosing a leader assumed a cleaner failure: consensus is this module's `csa.ds.consensus`.
+skills: [outage-to-fallacy]

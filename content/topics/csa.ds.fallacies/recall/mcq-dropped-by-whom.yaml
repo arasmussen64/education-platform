@@ -1,0 +1,16 @@
+id: mcq-dropped-by-whom
+type: mcq
+rev: 1
+prompt: |
+  From the warehouse, a connection to the stock service on port 8080 hangs and gives up after its whole timeout, while port 443 on the same server connects at once. From the shop's own router in the data centre, port 8080 connects at once. A TCP traceroute to port 8080 from the warehouse gets its last answer from the provider's router, then only stars. Where is port 8080 being stopped?
+choices:
+  - "On the provider's router, which drops it on the way through"
+  - "On the stock service's server, whose firewall rejects it"
+  - "On the warehouse's own router, which blocks it going out"
+  - "Nowhere: the stock service on port 8080 has stopped"
+answer: 0
+explanation: |
+  Read the evidence the way `csa.net.troubleshooting` taught. A hang that uses up the whole timeout is a **drop**: a refusal would come back in milliseconds. The port answers from inside the data centre, so the server and its service are fine. And the TCP traceroute gets answers up to the provider's router and none after it: the probes get that far and no further.
+
+  So the provider is dropping it, in a network the shop doesn't run. A server firewall that rejected it would answer from inside the data centre too, a stopped service would refuse at once from everywhere, and the warehouse's own router is the first hop, which did answer.
+skills: [measure-the-network]

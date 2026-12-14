@@ -1,0 +1,18 @@
+id: predict-bytes-on-the-wire
+type: predict_shell
+rev: 1
+prompt: |
+  `wire.txt` holds the byte counters of the provider's router's link to the warehouse, read before and after one night's sync, one call an item over HTTPS: each line is the bytes received, then the bytes sent. (The counters are made up; their difference is what this topic's lab measured.). What does the command print?
+files:
+  wire.txt: |
+    before 1834921 2210377
+    after 2364102 3030929
+command: |
+  awk '{t[$1] = $2 + $3} END {print t["after"] - t["before"]}' wire.txt
+expected_output: |
+  1349733
+explanation: |
+  For each line `awk` adds the two counters and keeps the sum under the line's first word: `before` is 4,045,298 bytes and `after` is 5,395,031. Their difference, 1,349,733, is what one sync put on the provider's link.
+
+  The 300 stock figures themselves are 7,359 bytes. One call an item over HTTPS put 1,349,733 bytes on the wire, 183 times the data, because every call opened a new connection and set up TLS before it asked. One call for all 300 put 11,945. That is transport cost, measured.
+skills: [measure-the-network]

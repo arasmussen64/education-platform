@@ -1,0 +1,53 @@
+id: est-nightly-transfer
+type: estimate
+rev: 1
+prompt: |
+  A shop copies a 90 GB backup to another site every night, over a link that carries 20 Mbit/s. Nothing else uses the link. How many hours does the copy take? Take 1 GB as 1,000 MB, and remember a byte is 8 bits. Within 5%.
+unit: hours
+answer: 10
+tolerance: { percent: 5 }
+given: { size: 90, rate: 20 }
+working: size * 8000 / rate / 3600
+mistakes:
+  - id: bytes-for-bits
+    value: 1.25
+    working: size * 1000 / rate / 3600
+    why: That divides megabytes by megabits a second. A link's rate is in bits, so multiply the bytes by 8 first.
+  - id: seconds
+    value: 36000
+    working: size * 8000 / rate
+    why: That is the answer in seconds. There are 3,600 seconds in an hour.
+explanation: |
+  90 GB is 90,000 MB, which is 720,000 megabits. At 20 Mbit/s that takes 720,000 ÷ 20 = 36,000 seconds, and 36,000 ÷ 3,600 = 10 hours: most of the night, with no room for a retry, a bigger backup or anything else on the link.
+
+  The lab checked the sum on a small file: 3 MB over a 4 Mbit/s link is 3 × 8 ÷ 4 = 6 seconds, and it took 6.3.
+variants:
+  - id: b
+    prompt: |
+      A clinic sends a 45 GB batch of scans to a hospital every night, over a link that carries 50 Mbit/s. Nothing else uses the link. How many hours does the transfer take? Take 1 GB as 1,000 MB, and remember a byte is 8 bits. Within 5%.
+    given: { size: 45, rate: 50 }
+    answer: 2
+    mistakes:
+      - id: bytes-for-bits
+        value: 0.25
+        why: That divides megabytes by megabits a second. A link's rate is in bits, so multiply the bytes by 8 first.
+      - id: seconds
+        value: 7200
+        why: That is the answer in seconds. There are 3,600 seconds in an hour.
+    explanation: |
+      45 GB is 45,000 MB, which is 360,000 megabits. At 50 Mbit/s that takes 360,000 ÷ 50 = 7,200 seconds, and 7,200 ÷ 3,600 = 2 hours.
+  - id: c
+    prompt: |
+      A studio copies 270 GB of video to a second site every night, over a link that carries 100 Mbit/s. Nothing else uses the link. How many hours does the copy take? Take 1 GB as 1,000 MB, and remember a byte is 8 bits. Within 5%.
+    given: { size: 270, rate: 100 }
+    answer: 6
+    mistakes:
+      - id: bytes-for-bits
+        value: 0.75
+        why: That divides megabytes by megabits a second. A link's rate is in bits, so multiply the bytes by 8 first.
+      - id: seconds
+        value: 21600
+        why: That is the answer in seconds. There are 3,600 seconds in an hour.
+    explanation: |
+      270 GB is 270,000 MB, which is 2,160,000 megabits. At 100 Mbit/s that takes 2,160,000 ÷ 100 = 21,600 seconds, and 21,600 ÷ 3,600 = 6 hours.
+skills: [napkin-the-cost]

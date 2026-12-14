@@ -1,0 +1,16 @@
+id: mcq-outage-thread-per-peer
+type: mcq
+rev: 1
+prompt: |
+  Every server in a service's front-end fleet kept an operating-system thread open for every other server in the fleet. A small addition of servers pushed every server past the system's limit on threads, so none could build the map that says where requests go, and the service and several services built on it failed for hours. Which fallacy is this?
+choices:
+  - "Transport cost is zero"
+  - "Bandwidth is infinite"
+  - "Latency is zero"
+  - "The network is reliable"
+answer: 0
+explanation: |
+  This is Amazon Kinesis on 25 November 2020 ("Summary of the Amazon Kinesis Event in the Northern Virginia (US-EAST-1) Region"). Talking to a peer is never free for the machine: here each conversation held a thread, and the threads each server needed grew with the size of the whole fleet, so the total grew with its square. Cognito, which uses Kinesis, failed too, and so did the tool AWS posts its status updates with.
+
+  It is the machine half of transport cost. The money half is the bill: InfoQ reported in 2023 that Prime Video cut one service's cost by 90% by passing video frames in memory instead of through storage and a workflow service.
+skills: [outage-to-fallacy]

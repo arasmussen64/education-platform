@@ -1,0 +1,16 @@
+# The supplier's price service on a machine (lab scenery): price-svc@prices.
+# It is the shop's stock service program, run with the supplier's key and
+# a 2 MB export, on ports 8080 and 8443.
+[Unit]
+Description=The supplier's price service on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+Environment=KEY_HEADER=X-Api-Key STOCK_TOKEN_FILE=/etc/prices/svc-key EXPORT_BYTES=2000000
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/stock-svc 8080 8443
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

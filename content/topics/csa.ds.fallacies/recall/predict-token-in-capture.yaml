@@ -1,0 +1,32 @@
+id: predict-token-in-capture
+type: predict_shell
+rev: 1
+prompt: |
+  The two files are parts of `tcpdump -A` captures taken on the provider's router while the warehouse made one call: `http.txt` over plain HTTP, `https.txt` over HTTPS. (`-A` prints each packet's bytes as text, with a dot for each byte that isn't a letter or a digit.) What does the command print?
+files:
+  http.txt: |
+    06:21:20.772191 IP 10.40.0.10.54110 > 10.20.0.11.http-alt: Flags [P.], seq 1:115, ack 1, length 114: HTTP: GET /item/1 HTTP/1.1
+    E.....@.?..(
+    aF..`.N.GET /item/1 HTTP/1.1
+    Host: 10.20.0.11:8080
+    User-Agent: curl/8.5.0
+    Accept: */*
+    X-Shop-Token: tok-4f9a2c71d0
+  https.txt: |
+    06:21:47.618371 IP 10.40.0.10.59324 > 10.20.0.12.https: Flags [P.], seq 1:518, ack 1, length 517
+    E..9..@.?.uX
+    w...J.k.............WE.#.....C..Z.#....G.G...*3*.V. ,./.......{_...8....4.V.r.."4D6X.>...
+    .........stock.shop.test.........
+    06:21:47.702214 IP 10.40.0.10.59324 > 10.20.0.12.https: Flags [P.], seq 518:743, ack 1803, length 225
+    E.....@.?.t.
+    w...J.k.....q.F.....V...!.%..X.....s..9...k.o.w..^..B5..=L.!J......*q..W.R..f.....
+command: |
+  grep -c 'X-Shop-Token' http.txt https.txt
+expected_output: |
+  http.txt:1
+  https.txt:0
+explanation: |
+  `grep -c` counts the matching lines in each file and, given two files, puts each count after its file's name. The plain HTTP call carries the token as text in its request, so the provider's router (or anyone who runs it, or has broken into it) can copy it. Over HTTPS the request is encrypted: the token is somewhere in the scrambled bytes, unreadable.
+
+  One thing still shows in `https.txt`: `stock.shop.test`, the name the warehouse asked for, which the first message of TLS carries in plain text. HTTPS hides what you say, not who you're talking to.
+skills: [measure-the-network]

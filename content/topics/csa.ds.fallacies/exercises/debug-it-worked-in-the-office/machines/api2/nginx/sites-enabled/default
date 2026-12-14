@@ -1,0 +1,12 @@
+# The stock service over HTTPS, as stock.shop.test: nginx passes each
+# request on to the service on this machine.
+server {
+  listen 443 ssl;
+  server_name stock.shop.test;
+  ssl_certificate /etc/ssl/lab/stock.crt;
+  ssl_certificate_key /etc/ssl/lab/stock.key;
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header X-Shop-Token $http_x_shop_token;
+  }
+}

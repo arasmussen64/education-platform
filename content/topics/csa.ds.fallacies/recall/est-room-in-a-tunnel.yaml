@@ -1,0 +1,53 @@
+id: est-room-in-a-tunnel
+type: estimate
+rev: 1
+prompt: |
+  A path carries packets of up to 1,500 bytes. Traffic on it goes through a tunnel that adds 50 bytes to every packet, and each packet inside carries 40 bytes of IP and TCP headers. What is the largest TCP payload a packet can carry without being split? Exactly.
+unit: bytes
+answer: 1410
+tolerance: { absolute: 0 }
+given: { mtu: 1500, tunnel: 50, headers: 40 }
+working: mtu - tunnel - headers
+mistakes:
+  - id: headers-forgotten
+    value: 1450
+    working: mtu - tunnel
+    why: The packet inside the tunnel still has its own IP and TCP headers, and they come out of the same room.
+  - id: tunnel-forgotten
+    value: 1460
+    working: mtu - headers
+    why: That is the payload on a plain 1,500-byte link. The tunnel's 50 bytes take room from every packet.
+explanation: |
+  1,500 − 50 − 40 = 1,410 bytes. The tunnel and the headers both come out of the same 1,500 bytes, so the payload gets what is left. A sender that assumes 1,460 sends packets that are too big for the tunnel: they are split, or dropped where splitting isn't allowed, which is `csa.net.layers`' black hole.
+
+  It is the homogeneous fallacy in bytes: one link of the path is smaller than the others, and the sender only sees its own.
+variants:
+  - id: b
+    prompt: |
+      A path carries packets of up to 1,460 bytes. Traffic on it goes through a tunnel that adds 50 bytes to every packet, and each packet inside carries 40 bytes of IP and TCP headers. What is the largest TCP payload a packet can carry without being split? Exactly.
+    given: { mtu: 1460, tunnel: 50, headers: 40 }
+    answer: 1370
+    mistakes:
+      - id: headers-forgotten
+        value: 1410
+        why: The packet inside the tunnel still has its own IP and TCP headers, and they come out of the same room.
+      - id: tunnel-forgotten
+        value: 1420
+        why: That is the payload on a plain 1,460-byte link. The tunnel's 50 bytes take room from every packet.
+    explanation: |
+      1,460 − 50 − 40 = 1,370 bytes. (1,460 is Google Cloud's default MTU, so this is the room a tunnel leaves there.)
+  - id: c
+    prompt: |
+      A path carries packets of up to 1,400 bytes. Traffic on it goes through a tunnel that adds 73 bytes to every packet, and each packet inside carries 40 bytes of IP and TCP headers. What is the largest TCP payload a packet can carry without being split? Exactly.
+    given: { mtu: 1400, tunnel: 73, headers: 40 }
+    answer: 1287
+    mistakes:
+      - id: headers-forgotten
+        value: 1327
+        why: The packet inside the tunnel still has its own IP and TCP headers, and they come out of the same room.
+      - id: tunnel-forgotten
+        value: 1360
+        why: That is the payload on a plain 1,400-byte link. The tunnel's 73 bytes take room from every packet.
+    explanation: |
+      1,400 − 73 − 40 = 1,287 bytes.
+skills: [napkin-the-cost]

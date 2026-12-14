@@ -1,0 +1,22 @@
+id: predict-path-mtu
+type: predict_shell
+rev: 1
+prompt: |
+  `ping.txt` is what the warehouse saw when it sent full-size packets that may not be split (`ping -M do -s 1472`: 1,472 bytes of data, 1,500 with their headers) towards the stock service (captured in this topic's lab). What does the command print?
+files:
+  ping.txt: |
+    PING stock.shop.test (10.20.0.12) 1472(1500) bytes of data.
+    From 198.51.100.2 icmp_seq=1 Frag needed and DF set (mtu = 1400)
+    ping: local error: message too long, mtu=1400
+
+    --- stock.shop.test ping statistics ---
+    2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1001ms
+command: |
+  grep -o 'mtu = [0-9]*' ping.txt | sort -u
+expected_output: |
+  mtu = 1400
+explanation: |
+  `grep -o` prints only the part of each line that matches, `mtu = ` and the digits after it, and `sort -u` keeps one copy of each. Only the router's message is written with spaces round the `=`, so the answer is `mtu = 1400`.
+
+  That message came from `198.51.100.2`, the provider's router: its next link carries packets of at most 1,400 bytes, every other link carries 1,500, and the warehouse's packet had "don't fragment" set. So the path MTU is 1,400, smaller than the first link suggests. The second line is ping itself, which remembered the answer and refused to send the second packet at 1,500.
+skills: [measure-the-network]

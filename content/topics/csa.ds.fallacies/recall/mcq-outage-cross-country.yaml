@@ -1,0 +1,16 @@
+id: mcq-outage-cross-country
+type: mcq
+rev: 1
+prompt: |
+  A link inside a company's network was cut for 43 seconds. In that time its database system moved the main copies of its databases to a data centre across the country, and kept them there. The applications stayed where they were, and each page made many database calls. For a day the site was slow or unusable. Which assumption made it a day rather than 43 seconds?
+choices:
+  - "Latency is zero"
+  - "The network is reliable"
+  - "Bandwidth is infinite"
+  - "Topology doesn't change"
+answer: 0
+explanation: |
+  This is GitHub's outage of 21 October 2018 (its "October 21 post-incident analysis"). The cut itself was the first fallacy, and lasted 43 seconds. What lasted 24 hours and 11 minutes was the distance: applications written for a database a few milliseconds away now paid a cross-country round trip for most of their calls, and couldn't cope.
+
+  Bandwidth wasn't short: each call was small, and it was the number of round trips that hurt. And although the databases did move, the applications found them; what they hadn't planned for was how far away they now were. GitHub's first change was to stop its system promoting a database across regions.
+skills: [outage-to-fallacy]

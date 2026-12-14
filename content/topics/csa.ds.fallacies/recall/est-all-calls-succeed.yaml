@@ -1,0 +1,53 @@
+id: est-all-calls-succeed
+type: estimate
+rev: 1
+prompt: |
+  A web page needs 5 calls to other services to be drawn, and fails if any one of them fails. Each call succeeds 99.5% of the time, independently of the others. What percentage of pages are drawn? Within 0.1.
+unit: "% of pages"
+answer: 97.52
+tolerance: { absolute: 0.1 }
+given: { calls: 5, success: 99.5 }
+working: (success / 100) ** calls * 100
+mistakes:
+  - id: one-call
+    value: 99.5
+    working: success
+    why: That is one call. The page needs all five to succeed, and each one is another chance to fail.
+  - id: failures-added
+    value: 2.5
+    working: calls * (100 - success)
+    why: That is roughly the share of pages that fail, not the share drawn.
+explanation: |
+  All five must succeed: 0.995 × 0.995 × 0.995 × 0.995 × 0.995 = 0.995⁵ ≈ 0.9752, so 97.52% of pages are drawn and about 1 in 40 fails, though each call on its own fails only 1 time in 200.
+
+  Chances multiply along a chain of calls (`csa.ds.availability` calls them "in series"). Every call across a network is one more thing that can fail, which is the first fallacy counted.
+variants:
+  - id: b
+    prompt: |
+      A checkout needs 10 calls to other services, and fails if any one of them fails. Each call succeeds 99.9% of the time, independently of the others. What percentage of checkouts go through? Within 0.1.
+    given: { calls: 10, success: 99.9 }
+    answer: 99
+    mistakes:
+      - id: one-call
+        value: 99.9
+        why: That is one call. The checkout needs all ten to succeed, and each one is another chance to fail.
+      - id: failures-added
+        value: 1
+        why: That is roughly the share of checkouts that fail, not the share that go through.
+    explanation: |
+      0.999¹⁰ ≈ 0.9900, so 99.00% of checkouts go through: one in a hundred fails, though each call fails only one time in a thousand.
+  - id: c
+    prompt: |
+      A dashboard needs 20 calls to other services to load, and fails if any one of them fails. Each call succeeds 99% of the time, independently of the others. What percentage of dashboards load? Within 0.1.
+    given: { calls: 20, success: 99 }
+    answer: 81.79
+    mistakes:
+      - id: one-call
+        value: 99
+        why: That is one call. The dashboard needs all twenty to succeed, and each one is another chance to fail.
+      - id: failures-added
+        value: 20
+        why: That is roughly the share of dashboards that fail, not the share that load (and adding is only close when the chances are small).
+    explanation: |
+      0.99²⁰ ≈ 0.8179, so 81.79% of dashboards load and almost one in five fails, though each call on its own fails only once in a hundred.
+skills: [napkin-the-cost]

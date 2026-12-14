@@ -1,0 +1,20 @@
+id: typed-fallacy-free-calls
+type: typed
+rev: 1
+prompt: |
+  A design's cost section says the calls between its services in different zones of a cloud region "cost nothing, since they never leave the provider". Which fallacy does it rest on? Type it as the list words it.
+kind: text
+answers:
+  - "Transport cost is zero"
+  - "Transport costs are zero"
+  - "Transport cost is nothing"
+mistakes:
+  - id: latency
+    answers: ["Latency is zero"]
+    why: "That one is about time. This sentence is about money: the clouds charge for data that crosses zones and leaves regions."
+  - id: bandwidth
+    answers: ["Bandwidth is infinite"]
+    why: "That one is about how much a link carries. This sentence is about what each byte costs."
+explanation: |
+  **Transport cost is zero.** All three big clouds charge for data that leaves a region, and for data that crosses zones inside one; only some traffic is free. And every call costs the machines something too: a connection, memory, a thread, the work of packing data into bytes and back. A design that counts neither finds both on the bill, or in an outage.
+skills: [name-the-eight]

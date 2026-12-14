@@ -1,0 +1,92 @@
+# The checks of "Eight assumptions on one link", the worked example. The
+# sheet's numbers are the learner's own measurements, so each is compared
+# with a range the lab's own runs gave (the topic's topic.yaml records
+# them), never with one exact value. The last three read what the steps
+# left: the sync's settings, a sync in the provider's worst delay, and a
+# capture on the provider's router.
+checks:
+  - id: sheet-round-trip
+    description: "The sheet's round_trip_ms is the round trip across the provider's link on a far day, in milliseconds."
+    command: |
+      v=$(awk '$1 == "round_trip_ms" {print $2; exit}' /home/learner/example/sheet.txt)
+      [ -n "$v" ] || { echo "the sheet has no round_trip_ms line yet"; exit 0; }
+      awk -v v="$v" 'BEGIN {exit !(v + 0 >= 70 && v + 0 <= 95)}' || { echo "round_trip_ms is $v, which is not the round trip on a far day (the ping's avg)"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: sheet-slow-calls
+    description: "The sheet's slow_calls_of_100 counts the calls, of 100 made on a lossy day, that took a second or more."
+    command: |
+      v=$(awk '$1 == "slow_calls_of_100" {print $2; exit}' /home/learner/example/sheet.txt)
+      [ -n "$v" ] || { echo "the sheet has no slow_calls_of_100 line yet"; exit 0; }
+      [[ $v =~ ^[0-9]+$ ]] && [ "$v" -ge 6 ] && [ "$v" -le 40 ] || { echo "slow_calls_of_100 is $v, which is not what 100 calls on a lossy day give"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: sheet-export-rate
+    description: "The sheet's export_mbit is the rate the export really got on a narrow day, in megabits a second."
+    command: |
+      v=$(awk '$1 == "export_mbit" {print $2; exit}' /home/learner/example/sheet.txt)
+      [ -n "$v" ] || { echo "the sheet has no export_mbit line yet"; exit 0; }
+      awk -v v="$v" 'BEGIN {exit !(v + 0 >= 3.2 && v + 0 <= 4.1)}' || { echo "export_mbit is $v, which is not the rate the export gets on a narrow day"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: sheet-bytes
+    description: "The sheet's bytes_each and bytes_batch are the bytes the provider's router carried for one sync in each mode, by name over HTTPS."
+    command: |
+      e=$(awk '$1 == "bytes_each" {print $2; exit}' /home/learner/example/sheet.txt)
+      b=$(awk '$1 == "bytes_batch" {print $2; exit}' /home/learner/example/sheet.txt)
+      [ -n "$e" ] && [ -n "$b" ] || { echo "the sheet needs both a bytes_each and a bytes_batch line"; exit 0; }
+      [[ $e =~ ^[0-9]+$ && $b =~ ^[0-9]+$ ]] || { echo "the two byte counts are whole numbers"; exit 0; }
+      [ "$e" -ge 1150000 ] && [ "$e" -le 1550000 ] || { echo "bytes_each is $e, which is not one sync's bytes, one call an item"; exit 0; }
+      [ "$b" -ge 10000 ] && [ "$b" -le 14000 ] || { echo "bytes_batch is $b, which is not one sync's bytes in one call"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: sheet-path-mtu
+    description: "The sheet's path_mtu is the largest packet the whole path carries on a small day."
+    command: |
+      v=$(awk '$1 == "path_mtu" {print $2; exit}' /home/learner/example/sheet.txt)
+      [ -n "$v" ] || { echo "the sheet has no path_mtu line yet"; exit 0; }
+      [ "$v" = 1400 ] || { echo "path_mtu is $v, which is not what the path carries on a small day"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: sync-by-name-https-batch
+    description: "The sync asks for the service by name, over HTTPS, all items in one request, and finishes on a far day."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      v=$(bash -c '. /etc/netns/wh/shop/sync.conf; echo "$server $scheme $port $mode"')
+      [ "$v" = "stock.shop.test https 443 batch" ] || { echo "the sync's settings are \"$v\", not the name, https on 443 and batch"; exit 0; }
+      ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
+      wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
+      trap 'provider-weather calm > /dev/null' EXIT
+      provider-weather far > /dev/null
+      out=$(on wh shop-sync 2>&1)
+      case "$out" in "sync ok: 300 items"*) echo ok ;; *) echo "on a far day the sync said: $out" ;; esac
+    expect:
+      equals: ok
+  - id: token-hidden
+    description: "A sync's token can't be read on the provider's router."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
+      wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
+      f=$(mktemp /tmp/check-XXXXXX.pcap); log=$(mktemp)
+      on isp timeout 50 tcpdump -Z root -nn -U -i eth1 -w "$f" tcp > "$log" 2>&1 &
+      wait_until 20 grep -q listening "$log" || { echo "the lab couldn't capture on the provider's router, which is not your doing"; exit 0; }
+      on wh shop-sync > /dev/null 2>&1
+      sleep 0.5
+      pkill -f "tcpdump -Z root -nn -U -i eth1 -w $f" 2> /dev/null; wait 2> /dev/null
+      rm -f "$log"
+      seen=$(tcpdump -r "$f" -A 2> /dev/null | grep -c 'tok-4f9a2c71d0')
+      n=$(tcpdump -r "$f" 2> /dev/null | wc -l)
+      rm -f "$f"
+      [ "$n" -gt 5 ] || { echo "no sync crossed the provider's router while the check watched"; exit 0; }
+      [ "$seen" = 0 ] || { echo "the token is readable on the provider's router"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
