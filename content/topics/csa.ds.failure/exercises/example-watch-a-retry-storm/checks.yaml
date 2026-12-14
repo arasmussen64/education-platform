@@ -43,7 +43,7 @@ checks:
         block=$(on $m nginx -T 2> /dev/null | awk '/location = \/ready/ {on = 1} on {print} on && /}/ {exit}')
         [ -n "$block" ] || { echo "$m has no location for /ready"; exit 0; }
         echo "$block" | grep -Eq 'proxy_pass|fastcgi_pass|uwsgi_pass|grpc_pass' && { echo "$m's /ready asks another service"; exit 0; }
-        wait_until 20 on office curl -s -f -m 1 -o /dev/null http://$m.shop.test:8080/ready || { echo "$m's /ready does not answer 200"; exit 0; }
+        wait_until 20 on edge curl -s -f -m 1 -o /dev/null http://$m.shop.test:8080/ready || { echo "$m's /ready does not answer 200"; exit 0; }
       done
       echo ok
     expect:

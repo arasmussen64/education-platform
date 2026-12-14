@@ -12,6 +12,8 @@
 #   DEP done  lookups it finished, answered or not
 # The machines are the lab's /etc/shop/faults.conf: OFFICE, APIS, DEP.
 set -u
+# The counters are read inside each machine, which takes root.
+[[ $(id -u) == 0 ]] || exec sudo "$0" "$@"
 secs=${1:-10}
 [[ $secs =~ ^[0-9]+$ ]] || { echo "usage: shop-watch [SECONDS]" >&2; exit 2; }
 OFFICE=office APIS="api1 api2" DEP=stock
