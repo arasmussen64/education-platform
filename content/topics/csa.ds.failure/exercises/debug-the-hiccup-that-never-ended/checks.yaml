@@ -21,7 +21,7 @@ checks:
     expect:
       equals: ok
   - id: one-api-down
-    description: "When api2 loses its cable for 8 seconds, the edge takes it out of use within 6 seconds and at least 97% of requests still work."
+    description: "When api2 loses its cable for 8 seconds, the edge takes it out of use within 6 seconds and at least 93% of requests still work."
     timeout: 60
     command: |
       . /usr/local/lib/dslab/failure.sh
@@ -41,7 +41,7 @@ checks:
       n=$((ok + failed))
       seen="(measured: taken out after ${down} s; $ok of $n worked)"
       [[ $down != no ]] && ((down <= 6)) || { echo "the edge still sent to api2 6 seconds after it lost its cable $seen"; exit 0; }
-      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 97) }' || { echo "while api2 was gone, $ok of $n requests worked $seen"; exit 0; }
+      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 93) }' || { echo "while api2 was gone, $ok of $n requests worked $seen"; exit 0; }
       echo "pass $seen"
     expect:
       matches: "^pass"

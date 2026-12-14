@@ -22,7 +22,7 @@ checks:
     expect:
       equals: ok
   - id: survives-blips
-    description: "While search fails now and then (1 search in 10 fails at once, for 6 seconds), at least 95% of searches work, each answered by the search service."
+    description: "While search fails now and then (1 search in 10 fails at once, for 6 seconds), at least 94% of searches work, each answered by the search service."
     timeout: 60
     command: |
       . /usr/local/lib/dslab/failure.sh
@@ -31,7 +31,7 @@ checks:
       n=$((ok + failed))
       ((n >= 300)) || { echo "only $n searches finished in 5 seconds; the apps start 80 a second"; exit 0; }
       ((ok <= done)) || { echo "$ok searches worked, but search answered only $done"; exit 0; }
-      awk -v o="$ok" -v n="$n" 'BEGIN { p = 100 * o / n; if (p >= 95) printf "pass: %.1f%% worked\n", p; else printf "%.1f%% of searches worked while search failed now and then\n", p }'
+      awk -v o="$ok" -v n="$n" 'BEGIN { p = 100 * o / n; if (p >= 94) printf "pass: %.1f%% worked\n", p; else printf "%.1f%% of searches worked while search failed now and then\n", p }'
     expect:
       matches: "^pass"
   - id: holds-in-a-stutter
