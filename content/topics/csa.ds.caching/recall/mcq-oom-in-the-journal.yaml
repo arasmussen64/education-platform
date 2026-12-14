@@ -10,5 +10,5 @@ choices:
   - "The eviction policy allkeys-lru refuses every new key"
 answer: 0
 explanation: |
-  OOM ("out of memory") here is Valkey's own limit, `maxmemory`, not the machine's. An empty Valkey already uses about 1 MB, so a limit of 1 MB leaves no room even after evicting everything, and every write is refused. `INFO memory` shows `used_memory_human` above `maxmemory_human`. With room, allkeys-lru evicts the least recently used key and stores the new one; it never refuses.
+  OOM ("out of memory") here is Valkey's own limit, `maxmemory`, not the machine's. Valkey with nothing stored and its clients connected already uses about 1 MB, so a limit of 1 MB leaves no room even after evicting everything, and every write is refused. `INFO memory` shows `used_memory_human` at or just above `maxmemory_human` while almost nothing is stored. With room, allkeys-lru evicts the least recently used key and stores the new one; it never refuses.
 skills: [read-the-cache]
