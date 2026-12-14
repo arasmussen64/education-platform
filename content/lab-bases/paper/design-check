@@ -1,0 +1,355 @@
+#!/usr/bin/python3
+"""design-check: reads a design review written against a list of flaws.
+
+    design-check PART REVIEW [REF.json | -] [--only ELEMENT] [--quiet]
+
+(It began as the fallacies brief's fal-check. The words a finding may use are
+the lab's, never the program's: the failure and partitioning briefs moved
+them into a file, and Checkpoint 5 added cure lines, the cures part, --only
+and --quiet; see the end of this text.)
+
+A review is a text file, one fact a line. A word that starts with # begins a
+comment. The design numbers its elements E1, E2, ...; the review gives every
+element exactly one verdict:
+
+    finding ELEMENT FLAW because REASON      the element has that flaw
+    sound ELEMENT because REASON             it has none of the flaws
+    sum ELEMENT NUMBER UNIT                  the number the task asks for
+                                             (only for a finding)
+    cure ELEMENT CURE                        the change that answers the flaw
+                                             (only for a finding; one each)
+
+FLAW is one word from the lab's words file (/etc/design-check/words), CURE
+one word from its cures file (/etc/design-check/cures). REASON is at least
+six words, yours.
+
+Parts that need no reference (a learner can run them):
+    reads      every line is one of the three, well formed
+    complete   no element has two verdicts; every sum belongs to a finding
+Parts that need the lab's reference:
+    covered    every element of the design has a verdict, and no other
+    found      every element that has a flaw is a finding, under its word
+    sound      no element the design gets right is accused
+    sums       each number the design asks for is there, within tolerance
+    cures      (when the lab's reference lists cures) every finding the
+               reference expects has one cure, and it answers that flaw
+
+--only ELEMENT limits found, sums and cures to one element of the design
+(the lab's checks use it, one check a flaw; the learner can't, without the
+reference).
+--quiet makes found, sums and cures say one fixed sentence instead of
+theirs, "not yet: the word, the number or the cure", so a proof's check
+never says which of the three is wrong (a learner told "a cure does not
+answer the flaw" knows the word and the number are right, and can try the
+cures in turn).
+
+A lab with no words file is the lab's fault: every part then stops with
+status 2 and says so.
+
+It prints "ok" or one sentence, and ends with status 0 either way. Status 2
+means the command or the lab's reference is wrong. No sentence names an
+element of the design, except from "reads", which is about the file.
+"""
+
+# Each sentence a learner reads stays whole on one line, so a search for
+# it finds it: the line-length rule is off here, and only here.
+# ruff: noqa: E501
+import json
+import os
+import re
+import sys
+
+
+def words_in(path):
+    """The words of a lab's list, one a line; a word that starts with # begins a comment."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return []
+    out = []
+    for line in text.splitlines():
+        for w in line.split():
+            if w.startswith("#"):
+                break
+            out.append(w)
+    return out
+
+
+# The words a finding may use, and the cures, are the lab's (files in the
+# image, or the two environment variables), never the program's.
+WORDS_FILE = os.environ.get("DESIGN_CHECK_WORDS", "/etc/design-check/words")
+CURES_FILE = os.environ.get("DESIGN_CHECK_CURES", "/etc/design-check/cures")
+FALLACIES = words_in(WORDS_FILE)
+CURES = words_in(CURES_FILE)
+QUIET_PARTS = {"found", "sums", "cures"}
+QUIET = "not yet: the word, the number or the cure"
+PARTS = ["reads", "complete", "covered", "found", "sound", "sums", "cures"]
+NEED_REF = {"covered", "found", "sound", "sums", "cures"}
+MIN_REASON = 6
+MAX_FINDINGS_PER_ELEMENT = 1
+
+
+class Bad(Exception):
+    pass
+
+
+QUIETLY = False
+
+
+def say(text):
+    print(QUIET if QUIETLY and text != "ok" else text)
+    sys.exit(0)
+
+
+def author(text):
+    print("the lab's reference is wrong, which is not your doing: " + text)
+    sys.exit(2)
+
+
+def words_of(line):
+    out = []
+    for w in line.split():
+        if w.startswith("#"):
+            break
+        out.append(w)
+    return out
+
+
+def parse(path):
+    """Returns (verdicts, sums, cures): verdicts is a list of (element, kind, flaw)."""
+    try:
+        text = open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        raise Bad("there is no review at " + path) from None
+    verdicts, sums, cures = [], [], []
+    for number, raw in enumerate(text.splitlines(), 1):
+        w = words_of(raw)
+        if not w:
+            continue
+        where = f"line {number}: "
+        if "___" in raw:
+            raise Bad(where + "this line still has a gap")
+        kind = w[0]
+        if kind not in ("finding", "sound", "sum", "cure"):
+            raise Bad(
+                where
+                + f'a line starts with finding, sound, sum or cure, and this one starts with "{kind}"'
+            )
+        if len(w) < 2 or not re.fullmatch(r"E[1-9][0-9]?", w[1]):
+            raise Bad(
+                where
+                + "the second word is an element of the design, written E1, E2 and so on"
+            )
+        element = w[1]
+        if kind == "finding":
+            if len(w) < 3 or w[2] not in FALLACIES:
+                raise Bad(
+                    where
+                    + "a finding names one flaw by its word: "
+                    + " ".join(FALLACIES)
+                )
+            if len(w) < 4 or w[3] != "because":
+                raise Bad(
+                    where + "a finding is written: finding ELEMENT FLAW because REASON"
+                )
+            if len(w) - 4 < MIN_REASON:
+                raise Bad(
+                    where + f"the reason after because is at least {MIN_REASON} words"
+                )
+            verdicts.append((element, "finding", w[2]))
+        elif kind == "sound":
+            if len(w) < 3 or w[2] != "because":
+                raise Bad(
+                    where + "a sound line is written: sound ELEMENT because REASON"
+                )
+            if len(w) - 3 < MIN_REASON:
+                raise Bad(
+                    where + f"the reason after because is at least {MIN_REASON} words"
+                )
+            verdicts.append((element, "sound", None))
+        elif kind == "cure":
+            if len(w) != 3 or w[2] not in CURES:
+                raise Bad(
+                    where
+                    + "a cure is written: cure ELEMENT CURE, with one of: "
+                    + " ".join(CURES)
+                )
+            cures.append((element, w[2]))
+        else:
+            if len(w) != 4:
+                raise Bad(where + "a sum is written: sum ELEMENT NUMBER UNIT")
+            try:
+                value = float(w[2].replace(",", ""))
+            except ValueError:
+                raise Bad(
+                    where
+                    + f'the third word of a sum is a number, and this one is "{w[2]}"'
+                ) from None
+            if value != value or value in (float("inf"), float("-inf")):
+                raise Bad(where + "the third word of a sum is a number")
+            sums.append((element, value, w[3]))
+    return verdicts, sums, cures
+
+
+def load_ref(arg):
+    try:
+        ref = json.load(sys.stdin if arg == "-" else open(arg, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        author(f"it does not read as JSON ({e})")
+    if not isinstance(ref, dict) or set(ref) - {"elements", "rests", "sums", "cures"}:
+        author("its keys are elements, rests, sums and cures")
+    n = ref.get("elements")
+    if not isinstance(n, int) or not 1 <= n <= 99:
+        author("elements is a count from 1 to 99")
+    rests = ref.get("rests", {})
+    for e, fs in rests.items():
+        if not re.fullmatch(r"E[1-9][0-9]?", e) or int(e[1:]) > n:
+            author(f"rests names {e}, which the design does not have")
+        if not isinstance(fs, list) or not fs or any(f not in FALLACIES for f in fs):
+            author(f"{e}'s flaws are a list of the lab's words")
+    for e, spec in ref.get("sums", {}).items():
+        if e not in rests:
+            author(f"a sum belongs to an element that has a flaw, and {e} does not")
+        if not (
+            isinstance(spec, list) and len(spec) == 3 and isinstance(spec[2], list)
+        ):
+            author("a sum is [value, percent, [units]]")
+    for e, cs in ref.get("cures", {}).items():
+        if e not in rests:
+            author(f"a cure belongs to an element that has a flaw, and {e} does not")
+        if not isinstance(cs, list) or not cs or any(c not in CURES for c in cs):
+            author(f"{e}'s cures are a list of the lab's cure words")
+    return ref
+
+
+def main(argv):
+    global QUIETLY
+    if len(argv) >= 2 and argv[1] in ("--help", "-h"):
+        print(__doc__.strip())
+        sys.exit(0)
+    if not FALLACIES:
+        print("the lab has no words file (" + WORDS_FILE + "), which is not your doing")
+        sys.exit(2)
+    quiet = "--quiet" in argv
+    argv = [a for a in argv if a != "--quiet"]
+    if len(argv) < 3 or argv[1] not in PARTS:
+        print(
+            "usage: design-check PART REVIEW [REF.json | -] [--only ELEMENT] [--quiet]   (parts: {})".format(
+                " ".join(PARTS)
+            )
+        )
+        sys.exit(2)
+    only = None
+    if "--only" in argv:
+        i = argv.index("--only")
+        if i + 1 >= len(argv):
+            print("--only needs an element, such as E3")
+            sys.exit(2)
+        only = argv[i + 1]
+        argv = argv[:i] + argv[i + 2 :]
+    part, path = argv[1], argv[2]
+    QUIETLY = quiet and part in QUIET_PARTS
+    try:
+        verdicts, sums, cures = parse(path)
+    except Bad as e:
+        if part == "reads":
+            say(str(e))
+        say('the review doesn\'t read yet: "design-check reads" on it says where')
+    if not verdicts and not sums:
+        say("the review is empty")
+    if part == "reads":
+        say("ok")
+
+    seen = {}
+    for element, kind, fallacy in verdicts:
+        seen.setdefault(element, []).append((kind, fallacy))
+    if part == "complete":
+        if any(len(v) > MAX_FINDINGS_PER_ELEMENT for v in seen.values()):
+            say("an element has more than one verdict: choose one for each")
+        found_elements = {e for e, v in seen.items() if v[0][0] == "finding"}
+        if any(e not in found_elements for e, _, _ in sums):
+            say("a sum belongs to an element that has no finding")
+        if len({e for e, _, _ in sums}) != len(sums):
+            say("an element has more than one sum")
+        if any(e not in found_elements for e, _ in cures):
+            say("a cure belongs to an element that has no finding")
+        if len({e for e, _ in cures}) != len(cures):
+            say("an element has more than one cure: choose one")
+        say("ok")
+
+    if len(argv) < 4:
+        say("only the lab's checks hold this design's answers: run the lab's check")
+    ref = load_ref(argv[3])
+    rests = ref.get("rests", {})
+    if only is not None and only not in rests:
+        author(f"--only names {only}, which has no flaw in the reference")
+    every = {f"E{i}" for i in range(1, ref["elements"] + 1)}
+    # A review that lists where it should choose passes nothing below.
+    if any(len(v) > MAX_FINDINGS_PER_ELEMENT for v in seen.values()):
+        say("an element has more than one verdict: choose one for each")
+
+    if part == "covered":
+        if set(seen) - every:
+            say("the review has a verdict for an element the design does not have")
+        if every - set(seen):
+            say("an element of the design has no verdict yet")
+        say("ok")
+    if part == "found":
+        for e, allowed in rests.items():
+            if only and e != only:
+                continue
+            v = seen.get(e)
+            if not v or v[0][0] != "finding":
+                say("an element that has a flaw is not a finding yet")
+            if v[0][1] not in allowed:
+                say("a finding names a flaw its element does not have")
+        say("ok")
+    if part == "sound":
+        for e in every - set(rests):
+            v = seen.get(e)
+            if v and v[0][0] == "finding":
+                say("the review accuses an element that the design gets right")
+        say("ok")
+    if part == "sums":
+        given = {}
+        for e, value, unit in sums:
+            if e in given:
+                say("an element has more than one sum")
+            given[e] = (value, unit)
+        for e, (want, percent, units) in ref.get("sums", {}).items():
+            if only and e != only:
+                continue
+            if e not in given:
+                say("a number the design asks for is not in the review")
+            value, unit = given[e]
+            if unit not in units:
+                say("a sum is in a unit the design did not ask for")
+            if abs(value - want) > abs(want) * percent / 100 + 1e-9:
+                say("a sum is not the number the design's figures give")
+        if not only and set(given) - set(ref.get("sums", {})):
+            say("the review has a sum the design did not ask for")
+        say("ok")
+    if part == "cures":
+        want = ref.get("cures", {})
+        if not want:
+            say("this lab asks for no cures")
+        chosen = {}
+        for e, c in cures:
+            if e in chosen:
+                say("an element has more than one cure: choose one")
+            chosen[e] = c
+        for e, allowed in want.items():
+            if only and e != only:
+                continue
+            if e not in chosen:
+                say("a finding has no cure yet")
+            if chosen[e] not in allowed:
+                say("a cure does not answer the flaw it is written for")
+        if not only and set(chosen) - set(want):
+            say("the review has a cure for an element that needs none")
+        say("ok")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -1,0 +1,345 @@
+#!/usr/bin/python3
+"""clock-check: checks an event diagram stamped with logical clocks by hand.
+
+    clock-check PART FILE [REF|-] [--quiet]
+
+The file, one fact a line ('#' begins a comment):
+
+    machines ams nyc sgp                 the machines, in the order of a vector's parts
+    event a1 ams local  1  1,0,0         an event: NAME MACHINE WHAT LAMPORT VECTOR
+    event a2 ams send m1  2  2,0,0       WHAT is: local | send MESSAGE | recv MESSAGE
+    event n2 nyc recv m1  3  2,2,0       a machine's events stand in the order it did them
+    order a1 s2                          a1 happened before s2
+    concurrent a1 n1                     neither happened before the other
+    wall-winner s2                       the write "last write wins" keeps, by the logs' own times
+    causal-last n5                       the write every other write happened before
+
+Parts. Each prints "ok" or one sentence, and ends with status 0 either way
+(status 2: the command, or the lab's reference, is wrong):
+
+    reads     the file is in shape: every line one of the kinds above, each event
+              named once, each message sent once and received once, on two machines.
+              The only part a learner can run alone.
+    same      (needs REF) the events are the lab's: same names, machines, messages, order
+    lamport   (needs REF) every Lamport time follows from the rules
+    vector    (needs REF) every vector follows from the rules
+    pairs     (needs REF) each pair the lab asks about is stated once, and rightly
+    winners   (needs REF) wall-winner and causal-last are the lab's
+
+REF is a JSON object (a file, or - for standard input):
+    {"machines": [...], "events": [[name, machine, what, message-or-null], ...],
+     "pairs": [[x, y], ...], "wall_winner": name, "causal_last": name}
+The stamps are worked out from the file's own events by the rules, so REF holds
+no stamp. With --quiet a failing part says one fixed sentence that names nothing.
+"""
+
+# Each sentence a learner reads stays whole on one line, so a search for
+# it finds it: the line-length rule is off here, and only here.
+# ruff: noqa: E501
+import json
+import re
+import sys
+
+QUIET = {
+    "same": "the diagram is not yet the one the logs describe",
+    "lamport": "a Lamport time does not yet follow from the rules",
+    "vector": "a vector does not yet follow from the rules",
+    "pairs": "a pair is missing, stated twice or not yet right",
+    "winners": "a winner is missing or not yet right",
+}
+
+
+class Bad(Exception):
+    pass
+
+
+def parse(path):
+    machines, events, pairs, winners = None, [], [], {}
+    names = set()
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        raise Bad(f"there is no file at {path}") from None
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.split("#", 1)[0].replace("\r", "").strip()
+        if not line:
+            continue
+        if "___" in line:
+            raise Bad(f"line {n} still has a gap")
+        w = line.split()
+        kind = w[0]
+        if kind == "machines":
+            if machines is not None:
+                raise Bad(f"line {n}: the machines are listed twice")
+            machines = w[1:]
+            if len(machines) < 2 or len(set(machines)) != len(machines):
+                raise Bad(f"line {n}: list each machine once, at least two")
+        elif kind == "event":
+            if machines is None:
+                raise Bad(f"line {n}: the machines line comes before the first event")
+            rest = w[1:]
+            if len(rest) >= 3 and rest[2] in ("send", "recv"):
+                shape = 6
+            else:
+                shape = 5
+            if len(rest) != shape or (shape == 5 and rest[2] != "local"):
+                raise Bad(
+                    f"line {n}: an event is NAME MACHINE WHAT LAMPORT VECTOR, where WHAT is local, send MESSAGE or recv MESSAGE"
+                )
+            name, machine, what = rest[0], rest[1], rest[2]
+            msg = rest[3] if shape == 6 else None
+            lam, vec = rest[-2], rest[-1]
+            if name in names:
+                raise Bad(f"line {n}: event {name} is already on a line above")
+            if machine not in machines:
+                raise Bad(f"line {n}: {machine} is not on the machines line")
+            if not re.fullmatch(r"\d+", lam):
+                raise Bad(f"line {n}: a Lamport time is one whole number")
+            if not re.fullmatch(r"\d+(,\d+)*", vec) or len(vec.split(",")) != len(
+                machines
+            ):
+                raise Bad(
+                    f"line {n}: a vector is {len(machines)} whole numbers with commas between and no spaces, one for each machine in the machines line's order"
+                )
+            names.add(name)
+            events.append(
+                {
+                    "name": name,
+                    "machine": machine,
+                    "what": what,
+                    "msg": msg,
+                    "lam": int(lam),
+                    "vec": [int(x) for x in vec.split(",")],
+                    "line": n,
+                }
+            )
+        elif kind in ("order", "concurrent"):
+            if len(w) != 3 or w[1] == w[2]:
+                raise Bad(f"line {n}: {kind} takes two different events")
+            pairs.append((kind, w[1], w[2], n))
+        elif kind in ("wall-winner", "causal-last"):
+            if len(w) != 2:
+                raise Bad(f"line {n}: {kind} takes one event")
+            if kind in winners:
+                raise Bad(f"line {n}: {kind} is stated twice")
+            winners[kind] = (w[1], n)
+        else:
+            raise Bad(
+                f"line {n}: a line begins with machines, event, order, concurrent, wall-winner or causal-last"
+            )
+    if machines is None or not events:
+        raise Bad("the file needs a machines line and at least one event")
+    sends, recvs = {}, {}
+    for e in events:
+        if e["what"] == "send":
+            if e["msg"] in sends:
+                raise Bad(f"line {e['line']}: message {e['msg']} is sent twice")
+            sends[e["msg"]] = e
+        elif e["what"] == "recv":
+            if e["msg"] in recvs:
+                raise Bad(f"line {e['line']}: message {e['msg']} is received twice")
+            recvs[e["msg"]] = e
+    for m, e in recvs.items():
+        if m not in sends:
+            raise Bad(f"line {e['line']}: message {m} is received but never sent")
+        if sends[m]["machine"] == e["machine"]:
+            raise Bad(
+                f"line {e['line']}: message {m} is sent and received on one machine"
+            )
+    for m, e in sends.items():
+        if m not in recvs:
+            raise Bad(f"line {e['line']}: message {m} is sent but never received")
+    for _kind, x, y, n in pairs:
+        for z in (x, y):
+            if z not in names:
+                raise Bad(f"line {n}: there is no event {z}")
+    for z, n in winners.values():
+        if z not in names:
+            raise Bad(f"line {n}: there is no event {z}")
+    return machines, events, pairs, winners
+
+
+def truth(machines, events):
+    """The stamps the rules give, from the structure alone; None if it loops."""
+    idx = {m: i for i, m in enumerate(machines)}
+    sends = {e["msg"]: e for e in events if e["what"] == "send"}
+    by = {m: [e for e in events if e["machine"] == m] for m in machines}
+    pos = {m: 0 for m in machines}
+    last_l = {m: 0 for m in machines}
+    last_v = {m: [0] * len(machines) for m in machines}
+    out = {}
+    left = len(events)
+    while left:
+        moved = False
+        for m in machines:
+            while pos[m] < len(by[m]):
+                e = by[m][pos[m]]
+                if e["what"] == "recv":
+                    s = sends[e["msg"]]["name"]
+                    if s not in out:
+                        break
+                    sl, sv = out[s]
+                    lam = max(last_l[m], sl) + 1
+                    vec = [max(a, b) for a, b in zip(last_v[m], sv, strict=False)]
+                else:
+                    lam = last_l[m] + 1
+                    vec = list(last_v[m])
+                vec[idx[m]] += 1
+                out[e["name"]] = (lam, vec)
+                last_l[m], last_v[m] = lam, vec
+                pos[m] += 1
+                left -= 1
+                moved = True
+        if not moved:
+            return None
+    return out
+
+
+def before(tv, x, y):
+    a, b = tv[x][1], tv[y][1]
+    return all(i <= j for i, j in zip(a, b, strict=False)) and a != b
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--quiet"]
+    quiet = "--quiet" in sys.argv
+    if len(args) < 2 or args[0] not in (
+        "reads",
+        "same",
+        "lamport",
+        "vector",
+        "pairs",
+        "winners",
+    ):
+        print(__doc__)
+        return 2
+    part, path = args[0], args[1]
+    try:
+        machines, events, pairs, winners = parse(path)
+        tv = truth(machines, events)
+        if tv is None:
+            raise Bad(
+                "the events wait on each other in a circle: some message is received before it could have been sent"
+            )
+    except Bad as why:
+        print(
+            why
+            if part == "reads" or not quiet
+            else "the file does not read yet: run clock-check reads on it"
+        )
+        return 0
+    if part == "reads":
+        print("ok")
+        return 0
+    if len(args) < 3:
+        print(
+            "only the lab's checks hold this diagram's answers: press Check on the lab's page"
+        )
+        return 0
+    try:
+        ref = json.load(
+            sys.stdin if args[2] == "-" else open(args[2], encoding="utf-8")
+        )
+        ref_events = [
+            {"name": n, "machine": m, "what": w, "msg": g, "line": 0}
+            for n, m, w, g in ref["events"]
+        ]
+        ref_truth = truth(ref["machines"], ref_events)
+        assert ref_truth is not None, "the reference's events loop"
+        for x, y in ref.get("pairs", []):
+            assert x in ref_truth and y in ref_truth, (
+                f"the reference asks about {x} {y}"
+            )
+    except Exception as why:  # the author's mistake, not the learner's
+        print(f"clock-check: the lab's reference is wrong: {why}", file=sys.stderr)
+        return 2
+
+    def say(sentence):
+        print(QUIET[part] if quiet else sentence)
+        return 0
+
+    def structure(ms, evs):
+        return [
+            (m, [(e["name"], e["what"], e["msg"]) for e in evs if e["machine"] == m])
+            for m in ms
+        ]
+
+    same = structure(machines, events) == structure(ref["machines"], ref_events)
+    if part == "same":
+        if machines != ref["machines"]:
+            return say("the machines line is not the lab's machines in the lab's order")
+        if not same:
+            for (m, mine), (_, theirs) in zip(
+                structure(machines, events),
+                structure(ref["machines"], ref_events),
+                strict=False,
+            ):
+                if mine != theirs:
+                    return say(
+                        f"the events on {m} are not the ones its log holds, in its order"
+                    )
+        print("ok")
+        return 0
+    if not same:
+        # Every later part is judged on the lab's diagram, never on another one.
+        print(
+            QUIET[part]
+            if quiet
+            else "the diagram is not yet the lab's (see the check before this one)"
+        )
+        return 0
+    if part in ("lamport", "vector"):
+        for e in events:
+            lam, vec = tv[e["name"]]
+            if part == "lamport" and e["lam"] != lam:
+                return say(
+                    f"event {e['name']}: its Lamport time does not follow from the event before it on {e['machine']}"
+                    + (" and the message it receives" if e["what"] == "recv" else "")
+                )
+            if part == "vector" and e["vec"] != vec:
+                return say(
+                    f"event {e['name']}: its vector does not follow from the event before it on {e['machine']}"
+                    + (" and the message it receives" if e["what"] == "recv" else "")
+                )
+        print("ok")
+        return 0
+    if part == "pairs":
+        asked = {frozenset(p) for p in ref.get("pairs", [])}
+        said = {}
+        for kind, x, y, n in pairs:
+            key = frozenset((x, y))
+            if key not in asked:
+                return say(f"line {n}: the lab does not ask about {x} and {y}")
+            if key in said:
+                return say(f"line {n}: {x} and {y} are stated twice")
+            said[key] = (kind, x, y)
+        for key in asked:
+            if key not in said:
+                return say("a pair the lab asks about is not stated")
+        for kind, x, y in said.values():
+            right = (
+                "order"
+                if before(ref_truth, x, y)
+                else ("order-reversed" if before(ref_truth, y, x) else "concurrent")
+            )
+            if kind != right:
+                return say(
+                    "a pair is stated, but not rightly: one of its events did not happen before the other in the way the line says"
+                )
+        print("ok")
+        return 0
+    if part == "winners":
+        for kind, key in (
+            ("wall-winner", "wall_winner"),
+            ("causal-last", "causal_last"),
+        ):
+            if kind not in winners:
+                return say(f"there is no {kind} line")
+            if winners[kind][0] != ref[key]:
+                return say(f"the {kind} line does not name the right write")
+        print("ok")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,8 @@
+{"facts":[{"id":"bikes","value":12000,"unit":"bikes"},{"id":"rate","value":2,"unit":"reports/bike/min"},{"id":"keep","value":2,"unit":"year"},{"id":"copies","value":3,"unit":"x"},{"id":"installs","value":300000,"unit":"people"},{"id":"trips","value":45000,"unit":"trips/day"},{"id":"per_trip","value":40,"unit":"requests/trip"},{"id":"response","value":50,"unit":"KB/request"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"msg_price","value":0.25,"unit":"$/million/reports","also":[[0.25,"$/million/messages"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],
+"assume":[{"id":"report_size","unit":"B/report","min":150,"max":300,"typical":250},{"id":"peak","unit":"x","min":2,"max":5,"typical":3}],
+"answers":[
+{"what":"ingest-rate","unit":"reports/s","working":"bikes * rate / 60","tolerance":{"percent":25}},
+{"what":"api-peak","unit":"requests/s","working":"trips * per_trip / 86400 * peak","tolerance":{"percent":25}},
+{"what":"storage","unit":"GB","working":"bikes * rate / 60 * report_size * keep * 86400 * 365 * copies / 1000000000","tolerance":{"percent":25}},
+{"what":"peak-bandwidth","unit":"Mbit/s","working":"trips * per_trip / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},
+{"what":"monthly-cost","unit":"$/month","working":"bikes * rate / 60 * report_size * keep * 86400 * 365 * copies / 1000000000 * store_price + bikes * rate * 60 * 730 * msg_price / 1000000 + trips * per_trip * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}

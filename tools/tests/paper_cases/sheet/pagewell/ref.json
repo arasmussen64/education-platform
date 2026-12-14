@@ -1,0 +1,38 @@
+{"facts": [
+  {"id": "cards", "value": 900000, "unit": "people"},
+  {"id": "active", "value": 150000, "unit": "members/day", "also": [[150000, "members"], [150000, "people/day"], [150000, "people"]]},
+  {"id": "per_member", "value": 24, "unit": "requests/member", "also": [[24, "requests/member/day"], [24, "requests/people"], [24, "requests/people/day"], [24, "requests/person"], [24, "requests/person/day"]]},
+  {"id": "loans", "value": 9000, "unit": "titles/day", "also": [[9000, "loans/day"], [9000, "downloads/day"], [9000, "files/day"]]},
+  {"id": "size", "value": 10, "unit": "MB/title", "also": [[10, "MB/loan"], [10, "MB/download"], [10, "MB/file"]]},
+  {"id": "titles", "value": 250000, "unit": "titles", "also": [[250000, "files"]]},
+  {"id": "new", "value": 2500, "unit": "titles/month", "also": [[2500, "files/month"]]},
+  {"id": "copies", "value": 3, "unit": "x"},
+  {"id": "term", "value": 3, "unit": "year", "also": [[36, "month"]]},
+  {"id": "loan_days", "value": 21, "unit": "day"},
+  {"id": "libraries", "value": 14, "unit": "libraries"},
+  {"id": "per_server", "value": 40, "unit": "requests/s/server"},
+  {"id": "limit", "value": 70, "unit": "%", "also": [[0.7, "x"]]},
+  {"id": "zones", "value": 3, "unit": "zone"},
+  {"id": "lost", "value": 1, "unit": "zone"},
+  {"id": "store_price", "value": 0.023, "unit": "$/GB/month"},
+  {"id": "free", "value": 100, "unit": "GB/month"},
+  {"id": "out_price", "value": 0.08, "unit": "$/GB"},
+  {"id": "vm_price", "value": 0.08, "unit": "$/h/server", "also": [[0.08, "$/h/vm"], [0.08, "$/vm/h"], [0.08, "$/server/h"]]}
+ ],
+ "assume": [
+  {"id": "peak", "unit": "x", "min": 2, "max": 4, "typical": 3}
+ ],
+ "answers": [
+  {"what": "api-peak", "unit": "requests/s", "tolerance": {"percent": 25},
+   "working": "active * per_member / 86400 * peak"},
+  {"what": "per-zone", "unit": "server/zone", "tolerance": {"percent": 1},
+   "working": "ceil(active * per_member / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},
+  {"what": "servers", "unit": "server", "tolerance": {"percent": 1},
+   "working": "ceil(active * per_member / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones"},
+  {"what": "storage", "unit": "GB", "tolerance": {"percent": 25},
+   "working": "(titles + new * term * 12) * size * copies / 1000"},
+  {"what": "peak-bandwidth", "unit": "Mbit/s", "tolerance": {"percent": 25},
+   "working": "loans / 86400 * peak * size * 8"},
+  {"what": "monthly-cost", "unit": "$/month", "tolerance": {"percent": 15},
+   "working": "(titles + new * term * 12) * size * copies / 1000 * store_price + (loans * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_member / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}
+ ]}
