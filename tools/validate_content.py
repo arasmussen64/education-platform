@@ -1001,6 +1001,28 @@ def check_lab_bases(report: Report) -> None:
             seen.append(parent)
 
 
+def check_named_wrong_fixes(folder: Path, report: Report) -> None:
+    """A known-wrong fix may name, on its first line, the checks that must
+    refuse it (ADR-0018, fifth amendment): `# fails: CHECK-ID`. Each name
+    must be one of the lab's checks, and named once."""
+    import labcheck
+
+    ids = find_check_ids(folder / "checks.yaml")
+    if ids is None:
+        return
+    for wrong in sorted(folder.glob("wrong/*.sh")):
+        names = labcheck.named_in(wrong.read_text(encoding="utf-8"))
+        for name in sorted(set(names or [])):
+            if names.count(name) > 1:
+                report.add(wrong, f"its '# fails:' line names {name} twice")
+            if name not in ids:
+                report.add(
+                    wrong,
+                    f"its '# fails:' line names {name}, which isn't one of "
+                    "this lab's checks",
+                )
+
+
 def check_lab(folder: Path, exercise: Exercise, report: Report, run: bool) -> None:
     """A lab (ADR-0018) needs its image, its checks and its solution. Its
     contract (pristine fails, the solution passes, wrong fixes fail) needs
@@ -1013,6 +1035,7 @@ def check_lab(folder: Path, exercise: Exercise, report: Report, run: bool) -> No
         check_lab_base(folder / "Dockerfile", report)
     if (folder / "checks.yaml").exists():
         load(folder / "checks.yaml", LabChecks, report)
+        check_named_wrong_fixes(folder, report)
     # A lab's scenario may well include a Python program; what it can't have
     # is a Python exercise's files, which would mean two kinds of checks.
     for name in ("starter.py", "solution.py", "test_exercise.py"):

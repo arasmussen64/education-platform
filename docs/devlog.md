@@ -2,6 +2,24 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, a wrong fix names the check it must fail
+
+Step P1 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 7), built while the plan's pull request was in CI: [ADR-0018](decisions/0018-lab-checker-local-mode.md)'s fifth amendment, items 1 to 3.
+
+**What it does.** A lab's known-wrong fix may start with `# fails: CHECK-ID`. Then `labcheck test` applies it to a fresh container and runs only that check, which must fail by its own answer; a check that ran out of time refuses nothing, and says so. Before the wrong fixes, once the solution passes, each named check is run first and alone on a freshly solved lab and must pass, so a check can't lean on what an earlier one waited for. The validator refuses a name the lab doesn't have, or one named twice. A wrong fix without the line is tested exactly as before.
+
+**Why.** Today a wrong fix only has to fail some check, so one that slips past the check written for it still passes CI if something else breaks. And for Module 5, where checks wait for elections and load runs, running one check instead of all of them roughly halves a contract (the critic measured eight wrong fixes in 58 seconds against 265).
+
+**Checked.** Six new tests in `tools/tests/` with Docker stood in for: the line read, a named fix that slips past its check, a check that times out, a check that fails when it runs alone, and the old way kept; and the validator's two refusals. Then for real in Docker on `csa.linux.boot/build-close-the-hole`, whose four wrong fixes now name their checks: each ran only its check and was refused by it, and each named check passed alone on the solved lab. The full Python suite passes (943).
+
+**Author notes:**
+
+- _It doesn't save time on a lab with fast checks._ The boot build took 52 seconds against 37: the three stand-alone runs cost a boot each, more than skipping three quick checks saves. The saving is for slow checks, which Module 5 is full of; the plan's CI budget rests on Module 5's labs, not older ones.
+- _"First line", not "first comment line"._ No wrong fix has a shebang, and a first line is simpler to read and to check.
+- _Items 4 and 5 of the amendment need no code_ (checks that don't rest on chance; checks that stop scenery for a moment): they are rules for writers and land with Module 5's content guide (step P7). Item 6, naming the checks of the existing 1,500 wrong fixes, is a later chore.
+
+**What's next.** Step P2 of the plan: the network base's plumbing, proven by a full rerun of Modules 3 and 4 before it merges.
+
 ## 2026-12-13, cloud Module 5's plan is merged
 
 Later the same day. The last three pieces of the plan, each by an agent that read the fifteen topic briefs: the shared lab base, Checkpoint 5, and the critic who merged everything into [MODULE-5-BRIEF.md](plans/cloud-module-5/MODULE-5-BRIEF.md). The plan's [README](plans/cloud-module-5/README.md) lists every file.

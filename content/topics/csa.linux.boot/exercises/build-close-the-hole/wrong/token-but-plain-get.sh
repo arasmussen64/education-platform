@@ -1,3 +1,4 @@
+# fails: client-still-works
 # Wrong: the client asks for a token and sends it when it lists the role,
 # but fetches the credentials themselves with a plain GET that doesn't
 # carry it, which is refused once tokens are required.
