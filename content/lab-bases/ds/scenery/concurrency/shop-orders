@@ -1,0 +1,19 @@
+#!/bin/bash
+# shop-orders [--twice]: the orders the dependency (the lab's DEP in
+# /etc/shop/faults.conf, stock by default) has placed since it last
+# started: how many, and how many of them more than once. With --twice, each
+# order placed more than once and how many times. Needs root: sudo shop-orders.
+set -eu
+DEP=stock
+if [[ -r /etc/shop/faults.conf ]]; then
+  # shellcheck disable=SC1091 # the lab's own file
+  . /etc/shop/faults.conf
+fi
+f=/run/netlab/machines/$DEP/shop/orders
+[[ $(id -u) == 0 ]] || { echo "shop-orders needs root: sudo shop-orders $*" >&2; exit 1; }
+[[ -s $f ]] || { echo "no orders placed yet"; exit 0; }
+if [[ ${1:-} == --twice ]]; then
+  sort "$f" | uniq -c | awk '$1 > 1 {print "order " $2 " placed " $1 " times"}'
+else
+  sort "$f" | uniq -c | awk '{n++; if ($1 > 1) t++} END {print n + 0 " orders placed, " t + 0 " of them more than once"}'
+fi

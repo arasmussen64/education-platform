@@ -1,0 +1,14 @@
+id: mcq-saga-isolation
+type: mcq
+rev: 1
+prompt: |
+  Between a saga's steps, a seat is held but not yet paid for, and another customer's search already shows it as sold. Which weakness is this, and what helps?
+choices:
+  - "No isolation: others see the half-done change; mark it pending"
+  - "A lost update: the seat was overwritten; use one retry layer"
+  - "A missing retry: the payment step failed; retry with backoff"
+  - "A deep check: the seat service is out; make its check shallow"
+answer: 0
+explanation: |
+  Each step of a saga commits on its own, so others can read the half-done purchase (a dirty read, in Azure's Saga page's words). A semantic lock, a status such as "pending" that other requests respect, is one counter-measure the page lists. Nothing was overwritten, no step failed, and health checks aren't involved.
+skills: [distributed-transactions]

@@ -1,0 +1,41 @@
+id: example-watch-a-retry-storm
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Watch a retry storm"
+prompt: |
+  **Before your first failure lab.** This topic's labs are one chain of five machines, the shop's services in a row:
+
+  - **`office`**: the customers and their apps (`shoppers@office`), 100 stock lookups a second, started on a clock whether or not earlier ones have been answered. How the apps retry is `/etc/shop/shoppers.conf` on office, read when they start (`sudo systemctl restart shoppers@office`). The apps are a small program of ours standing in for real apps, whose retry settings live in the cloud SDKs.
+  - **`edge`**: the shop's front door, HAProxy (`haproxy@edge`), at `shop.test`. It passes every request to an API machine and checks each one's `/ready`.
+  - **`api1`** and **`api2`**: nginx (`nginx@api1`, `nginx@api2`). Each answers the front page, `/`, itself and passes stock lookups on to the stock service.
+  - **`stock`**: the stock service, `stock.shop.test` port 8000 (`shop-api@stock`): four workers, one 20 ms lookup at a time each, so at most 200 a second.
+
+  Three helpers come with the chain. `sudo stock-stutter SECONDS` makes every lookup 300 ms slower for that long; `shop-watch SECONDS` prints a line a second: what the apps started, how many retries they sent, how many lookups worked (`ok`) and how many they gave up on (`failed`), then how many requests a second reached the API machines (both together), reached stock's door, and stock finished. A stutter ends by itself; a storm may not. If the chain gets into a state you don't want, `sudo netlab restart` starts every machine afresh (your changes to the files stay).
+
+  **This walkthrough** reads each layer's retry settings and multiplies them, makes a stutter and watches the storm that outlives it, stops it the way DynamoDB's team did, then takes the retries out of the proxies, gives the apps a retry budget, and shows what a readiness check that asks stock does to the front page. Type each line yourself and read what it prints before the next. Your numbers will differ from the notes' a little; the shapes won't.
+steps:
+  - label: "The chain, working"
+    lines: "1-2"
+    note: "`netlab show` lists the five machines. `shop-watch 5` shows a calm chain: 100 started a second, 0 retries, about 100 `ok`, 0 `failed`, and about 100 requests a second at the API machines, at stock's door and finished by stock. Each lookup crosses every layer once."
+  - label: "Each layer's retries"
+    lines: "3-5"
+    note: "The apps: `TIMEOUT_MS=2000`, `MAX_ATTEMPTS=3`, `RETRY_BUDGET=0` (no budget). The edge: `timeout server 1s`, `retries 3` (three more after the first, so 4 tries) and `retry-on all-retryable-errors` (it retries timeouts and 5xx answers too, not only connections that failed). nginx on api1 (api2's file is the same): three `server` lines that are all the stock service, with `max_fails=0`, `proxy_read_timeout 500ms` and `proxy_next_upstream_tries 3`. Notice too that nginx's 3 tries of 500 ms are longer than the edge's 1 s wait: the timeouts don't nest."
+  - label: "Multiply"
+    lines: "6-9"
+    note: "Each layer retries every try of the layer above, so the most tries one lookup can become at stock is 3 × 4 × 3 = 36. `cat > FILE <<'END' ... END` writes the lines between into the file; `nano ~/example/notes.txt` works as well. The check reads the line `worst 36`."
+  - label: "A stutter, and a storm that outlives it"
+    lines: "10-11"
+    note: "Use `sudo stock-stutter 10` and `shop-watch 30 | tee ~/example/storm.txt` in the lab (the lines here are shorter); `tee` shows the lines and saves them. In the measured run, during the stutter stock finished about 12 a second; the apps' retries went to 200 a second, every lookup `failed`, and the requests reaching the API machines rose to about 1,200 a second. Then the stutter ended, stock finished 150 to 200 a second again, flat out, and `ok` stayed at 0 for the rest of the half minute. Stock's door is a full queue of tries whose callers gave up; it answers them to nobody while new tries wait behind them. Then try what DynamoDB's team did: `sudo systemctl stop shoppers@office`, and `shop-watch 25`. Requests stop arriving at once, but stock keeps finishing about 150 a second for another 15 or so: the dead queue draining. Start the apps again (`sudo systemctl start shoppers@office`) only once stock has nothing left to finish; started too early, they meet the queue and the storm comes back."
+  - label: "Retry at one layer"
+    lines: "12-14"
+    note: "The edge now retries only connections that never reached an API machine (`retry-on conn-failure`: always safe), and nginx tries stock once. Make another `sudo stock-stutter 10` and `shop-watch 30`: in the measured run the requests at the API machines fell to about 300 a second, a quarter of before, but the shop still never came back. The apps alone, with 3 tries each and no limit, are enough to keep stock's queue full."
+  - label: "A retry budget"
+    lines: "15-16"
+    note: "`RETRY_BUDGET=10`: the apps' retries may be at most 10% of the lookups they start. The restart makes them read it. Stutter and watch again: retries stay near 10 a second, the API machines see about 110, and the shop comes back by itself, in the measured run about 17 seconds after the stutter ended. Not at once: the queue the stutter left at stock's door still has to be worked through, with new lookups waiting behind it. That queue is the fill-in's subject."
+  - label: "A readiness check that asks stock"
+    lines: "17-19"
+    note: "Line 17 makes each API machine's `/ready` ask stock's own `/health`, with a 1 s limit. Run `sudo stock-stutter 10` in a second terminal, then line 18, which asks for the front page twice a second (run it a few times): in the measured run the front page, which never touches stock, answered `503` for about 9 seconds. Both machines asked the same slow stock, failed the edge's check together, and the edge took both out. Line 19 puts the check back as it was: answered by nginx itself."

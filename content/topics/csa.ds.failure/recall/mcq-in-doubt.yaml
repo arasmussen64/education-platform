@@ -1,0 +1,14 @@
+id: mcq-in-doubt
+type: mcq
+rev: 1
+prompt: |
+  In two-phase commit, a participant has prepared, and the coordinator crashes before saying commit or abort. What does the participant do?
+choices:
+  - "Waits for the coordinator's decision, holding its locks all along"
+  - "Commits after a while, since it already promised to be ready to"
+  - "Rolls back after a while, since no commit ever reached it at all"
+  - "Asks the others and does whatever most of them have done so far"
+answer: 0
+explanation: |
+  It is in doubt. It must not commit (others may have aborted) or abort (the coordinator may have told others to commit), so it waits, and its locks stay held, through a restart too: PostgreSQL keeps a prepared transaction on disk. Asking the others doesn't settle it, since none of them knows the coordinator's decision either.
+skills: [distributed-transactions]

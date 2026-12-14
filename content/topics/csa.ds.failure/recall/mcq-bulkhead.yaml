@@ -1,0 +1,14 @@
+id: mcq-bulkhead
+type: mcq
+rev: 1
+prompt: |
+  One pool of 64 threads serves a service's calls to payments, search and reviews. Reviews hangs, and checkout stops working too. What would have kept checkout going?
+choices:
+  - "A separate, bounded pool of threads for each of the three dependencies"
+  - "A pool of 640 threads, so that plenty are left when one service hangs"
+  - "Quicker retries of the review calls, so that each thread is freed sooner"
+  - "A cache in front of payments, so that checkout makes fewer payment calls"
+answer: 0
+explanation: |
+  A bulkhead: with its own pool of, say, 10, reviews can hold only those 10, and payments and search keep theirs. A bigger shared pool only takes longer to fill (calls arriving at 200 a second that hang for 2 s want 400 threads). Retrying a hung call adds load. A cache for payments does nothing about the threads stuck on reviews.
+skills: [breakers-and-bulkheads]

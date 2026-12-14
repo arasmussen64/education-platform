@@ -1,0 +1,57 @@
+id: est-deadline-left
+type: estimate
+rev: 1
+prompt: |
+  A request arrives with a deadline 2,000 ms away. The edge spends 40 ms on it and the API 260 ms, and each of the 2 hops down to the stock service keeps back 100 ms for the answer's way back. With deadline propagation, how many ms does the stock service get? Exactly.
+unit: "ms"
+answer: 1500
+tolerance: { absolute: 0 }
+given: { deadline: 2000, edge: 40, api: 260, hops: 2, margin: 100 }
+working: deadline - edge - api - hops * margin
+mistakes:
+  - id: no-margin
+    value: 1700
+    working: deadline - edge - api
+    why: |
+      The 2 hops each keep 100 ms back for the way back, so take 2 × 100 off as well.
+  - id: edge-only
+    value: 1960
+    working: deadline - edge
+    why: |
+      The API's 260 ms is spent before the stock service is called, so it comes off the time left too.
+explanation: |
+  What is left is passed down: 2,000 − 40 − 260 = 1,700 ms reach the call to stock, and the two hops keep back 2 × 100 = 200 for the way back: 1,500 ms.
+skills: [timeouts]
+variants:
+  - id: b
+    prompt: |
+      A request arrives with a deadline 1,500 ms away. The gateway spends 25 ms on it and the orders service 175 ms, and each of the 2 hops down to the database keeps back 50 ms for the answer's way back. With deadline propagation, how many ms does the database get? Exactly.
+    given: { deadline: 1500, edge: 25, api: 175, hops: 2, margin: 50 }
+    answer: 1200
+    mistakes:
+      - id: no-margin
+        value: 1300
+        why: |
+          The 2 hops each keep 50 ms back for the way back, so take 2 × 50 off as well.
+      - id: edge-only
+        value: 1475
+        why: |
+          The orders service's 175 ms is spent before the database is called, so it comes off the time left too.
+    explanation: |
+      1,500 − 25 − 175 = 1,300 ms, less 2 × 50 for the way back: 1,200 ms.
+  - id: c
+    prompt: |
+      A request arrives with a deadline 3,000 ms away. The front end spends 60 ms on it and the search service 440 ms, and each of the 2 hops down to the index keeps back 250 ms for the answer's way back. With deadline propagation, how many ms does the index get? Exactly.
+    given: { deadline: 3000, edge: 60, api: 440, hops: 2, margin: 250 }
+    answer: 2000
+    mistakes:
+      - id: no-margin
+        value: 2500
+        why: |
+          The 2 hops each keep 250 ms back for the way back, so take 2 × 250 off as well.
+      - id: edge-only
+        value: 2940
+        why: |
+          The search service's 440 ms is spent before the index is called, so it comes off the time left too.
+    explanation: |
+      3,000 − 60 − 440 = 2,500 ms, less 2 × 250 for the way back: 2,000 ms.

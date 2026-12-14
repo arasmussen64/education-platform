@@ -1,0 +1,14 @@
+id: mcq-timeout-everywhere
+type: mcq
+rev: 1
+prompt: |
+  The search service calls a venue-map service in the same data centre with no timeout, "because it is always fast". One afternoon the map service hangs: it accepts connections and never answers. What happens to search?
+choices:
+  - "Its threads all end up waiting on the map, so search stops too"
+  - "It answers as usual, and only the map tile is missing from its pages"
+  - "The operating system closes the stuck calls after a minute or so"
+  - "Its load balancer still sees it healthy, so its users see no change"
+answer: 0
+explanation: |
+  Every search that calls the map waits for ever, holding its thread: in progress = rate × time, and the time has no end, so the pool empties and search stops answering even searches that need no map. Missing tile only happens with a timeout. The operating system doesn't time out an open connection that is simply quiet; TCP's own limits run to many minutes or hours. And a balancer's check that asks only the process sees nothing wrong, which is the problem, not a comfort.
+skills: [timeouts]

@@ -1,0 +1,33 @@
+id: build-search-survives-a-stutter
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Search survives a stutter"
+prompt: |
+  Last Friday the shop's search index stuttered for a few seconds, and search stayed down for forty minutes, until someone restarted every machine. Search runs through the same kind of chain as the stock lookups in the worked example:
+
+  - **`office`** is the customers and their apps (`shoppers@office`), which start **80 searches a second**, whatever happens to the earlier ones. How the apps retry is in `/etc/shop/shoppers.conf` on office (`on office nano /etc/shop/shoppers.conf`; each line's comment says what it does), read only when they start: `sudo systemctl restart shoppers@office`.
+  - **`edge`** is the shop's front door, HAProxy (`haproxy@edge`), at `shop.test`, passing every request to the two API machines. Its file: `on edge nano /etc/haproxy/haproxy.cfg`, then `sudo systemctl reload haproxy@edge`.
+  - **`api1`** and **`api2`** run nginx (`nginx@api1`, `nginx@api2`): each answers the shop's front page, `/`, itself, and passes searches on to the search service. Their files: `on api1 nano /etc/nginx/nginx.conf`, then `sudo systemctl reload nginx@api1`, and the same on api2.
+  - **`search`** is the search service, `search.shop.test` on port 8000 (`shop-api@search`): three workers, each doing one 25 ms lookup at a time, so at most 120 searches a second.
+
+  Three commands repeat what happened: `sudo search-stutter 5` makes every lookup take 1.5 s longer for 5 seconds, `sudo search-blip 10` makes 1 lookup in 10 fail at once for 10 seconds, and `shop-watch 30` shows each layer, a line a second for 30 seconds: what the apps started, retried, got working and gave up on, and how many requests reached the API machines and the search service. Both faults end by themselves.
+
+  Change the chain's settings so that:
+
+  1. **While search fails now and then** (as `search-blip 10` makes it), at least 94% of searches work.
+  2. **While search stutters** (as `search-stutter 5` makes it), the apps send at most half a retry for each search they start, and the API machines (together) and the search service each receive at most 2 requests for each search the apps start.
+  3. **The front page answers every time,** during a stutter and after.
+  4. **The shop is back within seconds:** of the searches started from 3 seconds after a stutter ends, at least 80% work within 2 seconds.
+
+  The rules:
+
+  - The apps still start 80 searches a second (that is the customers, not a setting), and give up on a try after at most 2 seconds.
+  - The search service, its settings, the counters and every program are not yours to change. Change only the three kinds of file above.
+  - Every change lasts a restart of the lab.
+
+  Each check makes its own blip or stutter and measures what happens, so the checks take about 40 seconds.
+skills: [retries, timeouts, load-shedding, health-checks]

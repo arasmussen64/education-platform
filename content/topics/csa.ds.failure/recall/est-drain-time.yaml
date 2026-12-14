@@ -1,0 +1,57 @@
+id: est-drain-time
+type: estimate
+rev: 1
+prompt: |
+  After a stutter, 1,000 requests nobody is waiting for are queued at a service. It finishes 200 a second, and 114 new ones arrive each second. How many seconds until the old queue is gone? Within 5%.
+unit: "s"
+answer: 11.6
+tolerance: { percent: 5 }
+given: { queued: 1000, served: 200, arriving: 114 }
+working: queued / (served - arriving)
+mistakes:
+  - id: no-arrivals
+    value: 5
+    working: queued / served
+    why: |
+      New requests keep arriving at 114 a second, and they take their share of the 200. Only 86 a second go to the old queue.
+  - id: arrivals-only
+    value: 8.77
+    working: queued / arriving
+    why: |
+      Divide by what the service gains on the queue each second: 200 served less 114 arriving.
+explanation: |
+  The service gains 200 − 114 = 86 a second on its queue: 1,000 ÷ 86 = 11.6 s. Until then every new request waits behind the dead ones, which is why a budget alone brought the lab back only seconds after the stutter.
+skills: [load-shedding]
+variants:
+  - id: b
+    prompt: |
+      After a stutter, 2,000 requests nobody is waiting for are queued at a service. It finishes 300 a second, and 220 new ones arrive each second. How many seconds until the old queue is gone? Within 5%.
+    given: { queued: 2000, served: 300, arriving: 220 }
+    answer: 25
+    mistakes:
+      - id: no-arrivals
+        value: 6.67
+        why: |
+          New requests keep arriving at 220 a second. Only 80 a second go to the old queue.
+      - id: arrivals-only
+        value: 9.09
+        why: |
+          Divide by what the service gains on the queue each second: 300 served less 220 arriving.
+    explanation: |
+      300 − 220 = 80 a second: 2,000 ÷ 80 = 25 s.
+  - id: c
+    prompt: |
+      After a stutter, 600 requests nobody is waiting for are queued at a service. It finishes 150 a second, and 100 new ones arrive each second. How many seconds until the old queue is gone? Within 5%.
+    given: { queued: 600, served: 150, arriving: 100 }
+    answer: 12
+    mistakes:
+      - id: no-arrivals
+        value: 4
+        why: |
+          New requests keep arriving at 100 a second. Only 50 a second go to the old queue.
+      - id: arrivals-only
+        value: 6
+        why: |
+          Divide by what the service gains on the queue each second: 150 served less 100 arriving.
+    explanation: |
+      150 − 100 = 50 a second: 600 ÷ 50 = 12 s.

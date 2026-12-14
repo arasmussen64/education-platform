@@ -1,18 +1,310 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.failure
 kind: topic
-status: planned
+status: ready
 title: Handling failure
-summary: Design timeouts, retries with jittered backoff and retry budgets, circuit breakers and bulkheads.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "What callers should do when the services they call fail: a timeout on every call, nested so inner layers give up first; retries only of what is safe to repeat, in one place, with backoff, jitter and a budget, so a stutter can't become a retry storm that outlives it; circuit breakers, bulkheads and admission control, so an overloaded service gets a rest and refuses fast what it can't serve in time; health checks that restart, remove or wait for the right reasons; and choosing two-phase commit or a saga for one change across several services."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
+# 2 to 5, 8, 9 and 11) and the designer's brief (csa.ds.failure.md); the
+# plan wins where they differ: distributed-transactions stays here as a
+# lesson part without a lab, with its element in the write lab's review,
+# and the write lab has cure lines for Checkpoint 5. The prerequisites are
+# csa.ds.concurrency (the listen queue, in progress = rate × time, the
+# utilization curve, through csa.ds.latency the percentiles) and
+# csa.ds.fallacies (design-check's review format). Through Checkpoint 3 the
+# topic builds on csa.net.load-balancing (HAProxy, health checks, fail
+# open, hysteresis, draining) and csa.net.http-semantics (idempotent,
+# idempotency key). Module 4 is not assumed.
+# This topic owns (the plan's 3.4): timeout, deadline, deadline
+# propagation, retry, exponential backoff, jitter (full jitter), retry
+# budget (retry quota), retry amplification, retry storm, metastable
+# failure, goodput, cascading failure, circuit breaker, bulkhead, admission
+# control, load shedding, liveness/readiness/startup check (each alias
+# "... probe"), two-phase commit (2PC), in-doubt transaction, saga,
+# compensating transaction. Not fail open (csa.net.load-balancing's,
+# widened in this topic's pull request as the plan's 3.5 asks); not fail
+# closed, fail-safe or fail fast (csa.ds.degradation's: "fail fast" and
+# "fails closed" are said here in plain words); not bounded queue or
+# backpressure (csa.ds.messaging's); not Little's law (csa.ds.capacity's).
+prerequisites: [csa.ds.concurrency, csa.ds.fallacies]
+# Worked out: the lesson about 32 minutes (about 4,200 words with its
+# story and puzzle, at 130 a minute), 29 practice quick questions at 1.5
+# each 44 (the eight placed in the lesson among them), then the worked
+# example 35, the fill-in 25, the write 30, the build 60, the debug 45 and
+# the explain 20: about 291, with time to reread the chain's description
+# in each lab. The plan's 305 assumed a longer lesson. Nobody has done the labs from
+# their prompts yet (the cold review times them).
+estimated_minutes: 300
 rev: 1
 objectives:
-- Design timeouts, retries with jittered backoff and retry budgets, circuit breakers and bulkheads.
-- Prevent retry storms.
-- Shed load with admission control and bounded queues.
-- Design liveness, readiness and startup checks, and explain how a deep health check causes a cascading failure.
-- Choose two-phase commit or a saga.
+  - "Give every call a timeout chosen from the dependency's percentiles; make a chain's timeouts nest, each layer's time (times its tries) inside its caller's; work out what a missing or huge timeout holds up (rate × time); explain deadline propagation."
+  - "Decide whether and where to retry: transient failures of idempotent requests only, at one layer; work out how retrying layers multiply; add capped exponential backoff with full jitter and a retry budget; recognise a retry storm and a metastable failure, and say why backoff alone doesn't end one."
+  - "Use a circuit breaker (closed, open, half-open) and a bulkhead, and say what each costs; read nginx's max_fails and fail_timeout as a breaker and Envoy's circuit breakers as bulkheads."
+  - "Shed load: admission control at the door, a queue bounded by what can be served within the callers' timeout, fast refusals with 503 or 429 and Retry-After, the least valuable work first."
+  - "Design liveness, readiness and startup checks, and explain how a readiness check on a shared dependency takes every instance out at once, and why Kubernetes fails closed where AWS's balancers fail open."
+  - "Choose two-phase commit or a saga for one change across several services, and explain the in-doubt participant, compensating transactions and what a saga gives up."
+# Facts the lesson and the items rely on, each read as text on 2026-12-14
+# unless a line says otherwise (the designer's copies of 2026-12-13 for
+# the pages marked so, read again today in those copies):
+# - AWS SDKs and Tools, "Retry behavior": "requires opting in until it
+#   becomes the default behavior. Set AWS_NEW_RETRIES_2026=true"; standard
+#   mode the default; max attempts 3 (DynamoDB 4, base 25 ms); base delay
+#   50 ms (transient), 1,000 ms (throttling); delay = random(0, 1) ×
+#   min(20,000 ms, base_delay × 2^retry); retry quota 500 tokens, 14 a
+#   transient retry, 5 a throttling retry, 1 back for a first-try
+#   success; "stops retrying and returns errors directly":
+#   docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html
+# - nginx upstream module: max_fails "By default ... 1", "The zero value
+#   disables the accounting"; fail_timeout "By default ... 10 seconds";
+#   max_conns (1.11.5), "If the server group does not reside in the shared
+#   memory, the limitation works per each worker process"; "If there is
+#   only a single server in a group, max_fails, fail_timeout and
+#   slow_start parameters are ignored": nginx.org/en/docs/http/ngx_http_upstream_module.html
+# - nginx proxy module: proxy_next_upstream default "error timeout";
+#   non_idempotent ("POST, LOCK, PATCH ... are not passed to the next
+#   server if a request has been sent"); proxy_next_upstream_tries 0 (no
+#   limit): nginx.org/en/docs/http/ngx_http_proxy_module.html
+# - The story: "Summary of the Amazon DynamoDB Service Disruption and
+#   Related Impacts in the US-East Region", read at
+#   aws.amazon.com/message/5467D2/ (no licence stated, © Amazon): "Early
+#   Sunday morning, September 20"; 2:19am PDT; GSIs; ~55% by 2:37am; 5:06am
+#   pause "decreased retry activity"; 7:10am; the console's "very long
+#   timeout".
+# - Kubernetes, "Liveness, Readiness, and Startup Probes" (last modified
+#   2026-10-28): "Incorrect implementation of liveness probes can lead to
+#   cascading failures"; readiness removes the Pod's IP from EndpointSlices;
+#   "each required back-end service is available"; periodSeconds 10 s by
+#   default. The Probe API (failureThreshold 3, timeoutSeconds 1) and the
+#   task page's 30 × 10 = 300 s: the designer's copies (2026-12-13).
+# - Cloud Run, "Configure container health checks": startup, liveness and
+#   readiness probes; liveness probes "determine whether to restart a
+#   container": docs.cloud.google.com/run/docs/configuring/healthchecks.
+#   Azure Container Apps, "Health probes" (updated 2026-03-25): startup,
+#   liveness and readiness: learn.microsoft.com/en-us/azure/container-apps/health-probes
+# - Brooker, "Timeouts, retries, and backoff with jitter" (Amazon Builders'
+#   Library), "Exponential Backoff And Jitter" (AWS Architecture Blog,
+#   2015: Full Jitter "uses less work", Equal Jitter "the loser"),
+#   "Metastability and Distributed Systems" (2021, quoting Bronson et
+#   al.); Google SRE book chapters 21 and 22 (1,000 QPS, 5% at a 100 s
+#   deadline: "5,000 threads", 19.6% served; 30 s, 7 used, 23 passed on;
+#   "a per-client retry budget" of 10%; process against service health
+#   checking); Azure's Circuit Breaker and Saga pattern pages (Closed,
+#   Open, Half-Open; pivot, choreography, orchestration, lost updates,
+#   dirty reads, semantic lock): the designer's copies (2026-12-13).
+# - PostgreSQL 16, PREPARE TRANSACTION: "fully stored on disk", "not
+#   intended for use in applications", max_prepared_transactions 0 by
+#   default; the designer's run on PostgreSQL 16.16 (a prepared update
+#   blocking another through a restart): the designer's brief, fact 21.
+# - HAProxy 2.8: retry-on conn-failure the default; "very dangerous to use
+#   any retry-on value beside conn-failure and none" without replay
+#   protection; observe layer7, error-limit, on-error mark-down; server
+#   maxconn and timeout queue: the designer's copy (2026-12-13).
+# - Envoy circuit breaking: per-cluster connections, pending requests,
+#   requests, retries, 1,024 by default: the designer's copy (2026-12-13).
+# Measured in this topic's labs (lab-base-ds, Docker Desktop on the
+# owner's PC with other agents' labs running), 2026-12-14: every "measured"
+# number in the lesson, and the thresholds below.
+# Thresholds, each in the middle of a gap measured at least five times
+# (the solution) and three to five times (each wrong fix) on 2026-12-14,
+# two labs at once beside other agents' labs on the owner's PC:
+# - build, survives-blips (1 lookup in 10 fails for 6 s): the solution 97.0
+#   to 100% worked, no-retries-anywhere 88.0 to 91.8%: at least 94%.
+# - build, holds-in-a-stutter (5 s at +1,500 ms): retries a search, the
+#   solution 0.11 to 0.23, shed-only 1.48 to 1.63 (at most 0.5); requests
+#   a search at the API machines, the solution 1.20 to 1.37,
+#   budget-but-proxies-retry 3.72 to 3.86, shed-only 10.1 to 12.1 (at most
+#   2), and at search, the solution 0.21 to 0.27, budget-but-proxies-retry
+#   3.78 to 4.04 (at most 2); searches started 3 to 5 s after it that worked
+#   within 2 s, the solution 94.6 to 100%, no-shedding 0% (at least 80%);
+#   the front page, the solution every probe, deep-readiness 4 to 7 of 12
+#   to 14 failed (every probe).
+# - debug, one-api-down (api2's cable cut 8 s): taken out after 3 to 4 s,
+#   never with the checks removed (at most 6); the solution 99.7 to 100%
+#   worked, edge-retries-zero 85.4 to 86.8% (at least 93%).
+# - debug, in-a-hiccup (5 s at +1,500 ms): orders placed twice, the solution
+#   0, each fault 85 to 96; requests a request at the API machines, the
+#   solution 1.29 to 1.38, post-only 2.78 to 3.14 (at most 2).
+# - fill-in, stock-not-queued (4 s at +300 ms): the most waiting at the
+#   stock service's door, the solution 0 to 6, limit-8 27 to 29, no-zone 19
+#   to 21 (at most 12); back-at-once, the solution 298 to 300 of 300,
+#   limit-1 not working even before the stutter (at least 95%).
+resources:
+  - title: "Timeouts, retries, and backoff with jitter (Marc Brooker, Amazon Builders' Library): timeouts from percentiles, retries in one place, jitter"
+    url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Amazon); linked, not copied"
+  - title: "Addressing Cascading Failures (Google SRE book, chapter 22): queues, load shedding, deadlines and health checks"
+    url: https://sre.google/sre-book/addressing-cascading-failures/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0 (the page's footer); no derivatives, so linked, not copied"
+  - title: "Handling Overload (Google SRE book, chapter 21): client-side throttling and retry budgets"
+    url: https://sre.google/sre-book/handling-overload/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0 (the page's footer); no derivatives, so linked, not copied"
+  - title: "Exponential Backoff And Jitter (Marc Brooker, AWS Architecture Blog, 2015): full, equal and decorrelated jitter compared"
+    url: https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Amazon); linked, not copied"
+  - title: "Metastability and Distributed Systems (Marc Brooker, 2021): failures that outlive their trigger"
+    url: https://brooker.co.za/blog/2021/05/24/metastable.html
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "Liveness, Readiness, and Startup Probes (Kubernetes documentation)"
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence seen in the page's text on 2026-12-14; linked, not copied"
+  - title: "Circuit Breaker pattern (Azure Architecture Center): closed, open and half-open"
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker
+    type: reading
+    use: link
+    optional: true
+    license: "No licence seen in the page's text (© Microsoft); linked, not copied"
+  - title: "Using load shedding to avoid overload (David Yanacek, Amazon Builders' Library)"
+    url: https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Amazon); linked, not copied"
+  - title: "Saga distributed transactions pattern (Azure Architecture Center): compensations, the pivot, orchestration and choreography"
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/saga
+    type: reading
+    use: link
+    optional: true
+    license: "No licence seen in the page's text (© Microsoft); linked, not copied"
+  - title: "Summary of the Amazon DynamoDB Service Disruption and Related Impacts in the US-East Region (AWS, 2015): the lesson's story"
+    url: https://aws.amazon.com/message/5467D2/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Amazon); linked, not copied"
+practice:
+  - example-watch-a-retry-storm
+  - est-threads-held
+  - est-nested-timeouts
+  - est-deadline-left
+  - mcq-timeout-everywhere
+  - est-success-with-retries
+  - mcq-which-to-retry
+  - typed-safe-retry-on
+  - est-layers-multiply
+  - est-storm-load
+  - mcq-metastable
+  - est-jitter-spread
+  - mcq-backoff-alone
+  - est-budget-cap
+  - typed-nginx-tries
+  - mcq-where-to-retry
+  - mcq-breaker-states
+  - mcq-no-live-upstreams
+  - est-stall-threads
+  - mcq-bulkhead
+  - est-queue-wait
+  - est-dead-work
+  - est-max-queue
+  - fill-admission-control
+  - mcq-429-or-503
+  - mcq-liveness-asks-db
+  - mcq-deep-readiness
+  - typed-restart-probe
+  - est-startup-window
+  - mcq-startup-why
+  - mcq-in-doubt
+  - mcq-2pc-or-saga
+  - write-review-the-ticket-sale
+prove:
+  build: build-search-survives-a-stutter
+  debug: debug-the-hiccup-that-never-ended
+  explain:
+    prompt: |
+      A team's checkout chain (an app, a gateway, three services and a database) fell over for an hour after its database paused for ten seconds. Explain, in your own words: what happened inside the chain during and after the pause, and why it didn't end when the pause did; where retries should and shouldn't happen, which requests may be retried, and how you would cap them; how the chain's timeouts should relate to each other; what admission control, a circuit breaker and a bulkhead each add and what each costs; how health checks should be designed so a slow database can't take every instance out at once; and, since a checkout touches three services' databases, whether you would make it one two-phase commit or a saga, and why. Say one way the three clouds' services help or differ.
+    rubric:
+      - id: storm
+        required: true
+        description: "Timeouts fired and every layer retried, so the tries multiplied; the queue filled with requests nobody was waiting for, so the database worked with no useful answers; the loop of timeouts, retries and a full queue outlived the trigger (a metastable failure), and only cutting the load ends it."
+      - id: retries
+        required: true
+        description: "Retry at one layer, transient failures only, idempotent requests only (or with an idempotency key); capped exponential backoff with jitter; a budget or token bucket; and that backoff alone doesn't reduce the number of tries."
+      - id: timeouts
+        required: true
+        description: "A timeout on every call, chosen from the dependency's percentiles; an inner layer's time, times its tries, shorter than its caller's; the deadline passed down the chain."
+      - id: overload
+        required: true
+        description: "Refuse fast at the dependency's door beyond what it can start, with queues bounded by rate × the callers' timeout; a breaker fails fast and lets it recover, at the cost of modal behaviour and a timed recovery; a bulkhead keeps one dependency from taking every thread."
+      - id: health
+        required: true
+        description: "Liveness from the process alone (its failure restarts); readiness never on a shared dependency (its failure removes, and every instance would go at once); a startup check for slow starts."
+      - id: transactions
+        required: true
+        description: "Two-phase commit blocks while its coordinator is gone (prepared participants hold their locks, in doubt); a saga commits each step and undoes with compensating transactions, giving up isolation; across services a saga, with each step and compensation idempotent."
+      - id: clouds
+        required: false
+        description: "For example: the AWS SDKs' retry quota and full jitter (the 2026 behaviour, opt-in at the time of writing); Kubernetes probes on EKS, AKS and GKE, and liveness probes on Cloud Run and Container Apps; AWS's balancers fail open where a Kubernetes Service fails closed; service meshes' Envoy limits and retry budgets."
+    model_answer: |
+      The pause made every call to the database slow, so callers timed out, and because the app, the gateway and each service all retried, every request became many tries at the database: three tries at each of four layers is 81. The database's queue filled with requests whose callers had already given up. When the pause ended the database was as fast as ever but spent all its time answering requests nobody was waiting for, while new requests waited behind them, timed out and were retried again. That loop of timeouts, retries and a full queue kept itself going after its trigger had gone: a metastable failure. It ends only when the load is cut, as AWS did in DynamoDB's 2015 outage by pausing requests to the overloaded service.
+
+      I would retry in one place, the layer nearest the caller, only failures that may be temporary (a refused connection, a timeout, a 503), and only requests that are safe to repeat: a GET, or a payment that carries an idempotency key. Each retry waits a capped, doubling backoff with full jitter, and retries are capped by a budget of about 10% of requests, or a token bucket like the AWS SDKs'. Backoff on its own isn't enough: customers keep arriving, and every request still makes all its tries, just later.
+
+      Every call needs a timeout chosen from the dependency's percentiles, and they must nest: the database's time, times its tries, inside the service's, inside the gateway's, inside the app's. Better still, the first layer sets a deadline and passes the time left down, so deep layers stop work their caller has abandoned.
+
+      Admission control at each dependency's door refuses at once what it can't start, and keeps its queue no longer than it can serve before callers give up (rate × timeout); the cost is refusing requests that a longer wait might have served. A circuit breaker stops calling a failing dependency for a while and fails fast, which gives it room to recover, but it behaves differently in an outage than in tests and recovery waits for its timer. A bulkhead gives each dependency its own bounded pool, so one that hangs can't take every thread, at the cost of some idle capacity.
+
+      Liveness should ask only the process; if it queried the shared database, every instance would be restarted together. Readiness must not ask the shared database either, or one slow database takes every instance out at once; a startup check covers a slow start.
+
+      For the checkout I'd use a saga: hold the stock, take the payment, create the order, each committed in its own service, with compensations (release the stock, refund) if a later step fails, and every step idempotent by the order's id. Two-phase commit would leave prepared databases holding their locks whenever the coordinator is lost, and few cloud services join one anyway.
+
+      The clouds help with this: the AWS SDKs' newer retry behaviour has full jitter and a token-bucket quota, Kubernetes on EKS, AKS and GKE gives all three probe kinds, and AWS's load balancers fail open when every target fails, where a Kubernetes Service fails closed.
+review_pool:
+  - est-threads-held
+  - est-nested-timeouts
+  - est-timeout-from-p999
+  - mcq-deadline-propagation
+  - est-layers-multiply
+  - est-budget-cap
+  - typed-safe-retry-on
+  - est-aws-243
+  - est-sdk-quota
+  - mcq-dynamodb-2015
+  - est-stall-threads
+  - mcq-no-live-upstreams
+  - mcq-max-fails-zero
+  - mcq-envoy-breakers
+  - est-dead-work
+  - est-max-queue
+  - est-drain-time
+  - mcq-shed-what-first
+  - typed-restart-probe
+  - est-startup-window
+  - mcq-k8s-fails-closed
+  - mcq-in-doubt
+  - est-blocked-orders
+  - mcq-saga-isolation
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+# Not the build or the debug: each check makes a stutter and measures it.
+review_labs:
+  - fill-admission-control
+  - write-review-the-ticket-sale
+skills:
+  - id: timeouts
+    description: "A timeout on every call, chosen from a percentile with padding; what a missing one holds (rate × time); nesting, each layer's time times its tries inside its caller's; deadlines and deadline propagation; work done after the caller left."
+  - id: retries
+    description: "Which failures and requests to retry; one layer; how layers multiply; capped exponential backoff and full jitter; retry budgets (the SRE book's 10%, the AWS SDKs' quota); why backoff alone doesn't end a storm; metastable failure; reading a chain's retry settings."
+  - id: breakers-and-bulkheads
+    description: "A circuit breaker's three states and costs; nginx's max_fails and fail_timeout, HAProxy's observe layer7; a bounded pool for each dependency; Envoy's circuit breakers as bulkheads."
+  - id: load-shedding
+    description: "Admission control at the door; a queue bounded at rate × the callers' timeout; dead work and how long a dead queue takes to drain; 503 and 429 with Retry-After; what to shed first."
+  - id: health-checks
+    description: "Liveness, readiness and startup checks and what each failing does; liveness never asks a dependency; deep readiness on a shared dependency takes every instance out; Kubernetes fails closed where AWS's balancers fail open; the startup window."
+  - id: distributed-transactions
+    description: "Two-phase commit and the in-doubt participant that waits holding its locks; sagas, compensating transactions, orchestration and choreography, the pivot, no isolation; choosing between them."

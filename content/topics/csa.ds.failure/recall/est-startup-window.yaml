@@ -1,0 +1,57 @@
+id: est-startup-window
+type: estimate
+rev: 1
+prompt: |
+  A Kubernetes startup probe runs every 10 seconds (periodSeconds) and allows 30 failures (failureThreshold) before the container is restarted. How many seconds does the program get to start? Exactly.
+unit: "s"
+answer: 300
+tolerance: { absolute: 0 }
+given: { period: 10, threshold: 30 }
+working: threshold * period
+mistakes:
+  - id: added
+    value: 40
+    working: threshold + period
+    why: |
+      Each of the 30 failures takes one 10-second period: multiply.
+  - id: threshold-only
+    value: 30
+    working: threshold
+    why: |
+      30 is a count of failed probes, one every 10 seconds, not seconds.
+explanation: |
+  30 failed probes, one every 10 s: 30 × 10 = 300 s, five minutes, the example on Kubernetes's own page. The liveness probe takes over once the startup probe has passed.
+skills: [health-checks]
+variants:
+  - id: b
+    prompt: |
+      A Kubernetes startup probe runs every 5 seconds (periodSeconds) and allows 24 failures (failureThreshold) before the container is restarted. How many seconds does the program get to start? Exactly.
+    given: { period: 5, threshold: 24 }
+    answer: 120
+    mistakes:
+      - id: added
+        value: 29
+        why: |
+          Each of the 24 failures takes one 5-second period: multiply.
+      - id: threshold-only
+        value: 24
+        why: |
+          24 is a count of failed probes, one every 5 seconds, not seconds.
+    explanation: |
+      24 × 5 = 120 s.
+  - id: c
+    prompt: |
+      A Kubernetes startup probe runs every 15 seconds (periodSeconds) and allows 12 failures (failureThreshold) before the container is restarted. How many seconds does the program get to start? Exactly.
+    given: { period: 15, threshold: 12 }
+    answer: 180
+    mistakes:
+      - id: added
+        value: 27
+        why: |
+          Each of the 12 failures takes one 15-second period: multiply.
+      - id: threshold-only
+        value: 12
+        why: |
+          12 is a count of failed probes, one every 15 seconds, not seconds.
+    explanation: |
+      12 × 15 = 180 s.

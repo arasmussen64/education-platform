@@ -1,0 +1,57 @@
+id: est-nested-timeouts
+type: estimate
+rev: 1
+prompt: |
+  An API machine waits 400 ms for the stock service and tries it up to 3 times. The edge in front of it waits 1,000 ms for the API machine. In the worst case, how many milliseconds of the API machine's work go on after the edge has given up? Exactly.
+unit: "ms"
+answer: 200
+tolerance: { absolute: 0 }
+given: { per_try: 400, tries: 3, outer: 1000 }
+working: per_try * tries - outer
+mistakes:
+  - id: all-of-it
+    value: 1200
+    working: per_try * tries
+    why: |
+      1,200 ms is the API machine's whole worst case. The first 1,000 ms of it the edge is still waiting for; only the rest is wasted.
+  - id: fits
+    value: 0
+    working: "0"
+    why: |
+      One try of 400 ms fits inside 1,000, but three tries in a row take 1,200 ms.
+explanation: |
+  Three tries of 400 ms take up to 3 × 400 = 1,200 ms. The edge gives up at 1,000 ms, so the last 1,200 − 1,000 = 200 ms is work for an answer nobody will read. The inner layer's time times its tries should fit inside its caller's.
+skills: [timeouts]
+variants:
+  - id: b
+    prompt: |
+      A gateway waits 800 ms for the orders service and tries it up to 2 times. The app in front of it waits 1,200 ms for the gateway. In the worst case, how many milliseconds of the gateway's work go on after the app has given up? Exactly.
+    given: { per_try: 800, tries: 2, outer: 1200 }
+    answer: 400
+    mistakes:
+      - id: all-of-it
+        value: 1600
+        why: |
+          1,600 ms is the gateway's whole worst case. The first 1,200 ms of it the app is still waiting for; only the rest is wasted.
+      - id: fits
+        value: 0
+        why: |
+          One try of 800 ms fits inside 1,200, but two in a row take 1,600 ms.
+    explanation: |
+      2 × 800 = 1,600 ms against an app that waits 1,200: 400 ms of work after the app has given up.
+  - id: c
+    prompt: |
+      A service waits 300 ms for its database and tries it up to 4 times. The proxy in front of it waits 900 ms for the service. In the worst case, how many milliseconds of the service's work go on after the proxy has given up? Exactly.
+    given: { per_try: 300, tries: 4, outer: 900 }
+    answer: 300
+    mistakes:
+      - id: all-of-it
+        value: 1200
+        why: |
+          1,200 ms is the service's whole worst case. The first 900 ms of it the proxy is still waiting for; only the rest is wasted.
+      - id: fits
+        value: 0
+        why: |
+          One try of 300 ms fits inside 900, but four in a row take 1,200 ms.
+    explanation: |
+      4 × 300 = 1,200 ms against a proxy that waits 900: 300 ms of work after the proxy has given up.

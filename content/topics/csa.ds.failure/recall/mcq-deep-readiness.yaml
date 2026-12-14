@@ -1,0 +1,14 @@
+id: mcq-deep-readiness
+type: mcq
+rev: 1
+prompt: |
+  Both API machines' readiness checks ask the payments service. Payments slows to 3 seconds an answer for 20 seconds. What does a customer opening the shop's front page, which never touches payments, see?
+choices:
+  - "An error page: the edge has taken both API machines out at once"
+  - "The front page as usual, since the front page never calls payments"
+  - "A slow front page, as the machines leave the rotation one by one"
+  - "The front page as usual, as the edge sends to all when all fail"
+answer: 0
+explanation: |
+  Both machines ask the same slow service, so both fail their checks together and the edge removes both: nothing is left to serve the front page. The build lab measured it on its chain. The machines don't drop one at a time, because they share the cause. And HAProxy doesn't fail open; AWS's load balancers do, a Kubernetes Service doesn't.
+skills: [health-checks]

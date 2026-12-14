@@ -1,0 +1,14 @@
+id: mcq-liveness-asks-db
+type: mcq
+rev: 1
+prompt: |
+  Every pod's liveness probe runs a query on the shared database. The database slows down for a minute. What happens?
+choices:
+  - "Every pod fails it and restarts, adding load as they all warm up"
+  - "The pods leave the Service's endpoints but keep running meanwhile"
+  - "Only the slowest pod is restarted, and the rest carry its share"
+  - "Nothing, since a liveness probe only gives up after many minutes"
+answer: 0
+explanation: |
+  Liveness failing means restart. Every pod asks the same slow database, so every pod fails at the same time and is restarted together, and the restarts add warm-up load just when the database is struggling: the cascading failure Kubernetes's page warns of. Leaving the endpoints is what a failing readiness probe does. With the defaults (every 10 s, 3 failures) a pod is restarted after about half a minute.
+skills: [health-checks]

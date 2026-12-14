@@ -1,0 +1,54 @@
+# The checks of "Search survives a stutter". Each measuring check makes its
+# own fault (failure.sh in the base: blips, stutter) and reads what the
+# system did: the apps' own counts, the sealed counters of requests arriving
+# at each API machine and at search, and search's own count of lookups
+# done. Each waits for a working shop first, so it can run first and alone.
+# Thresholds sit in the middle of gaps measured on this lab (the topic's
+# topic.yaml records them).
+checks:
+  - id: settings-kept
+    description: "The search service, the customers' traffic, the counters and every program are as they were; the apps run, and give up on a try after at most 2 seconds."
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      netlab intact > /dev/null || { echo "a file that is not yours to change has changed: $(netlab intact | tail -n +2 | tr '\n' ' ')"; exit 0; }
+      running shoppers@office || { echo "the apps (shoppers@office) are not running and enabled"; exit 0; }
+      wait_until 20 test -s "$RUNS/office/shop/config" || { echo "the apps have not started"; exit 0; }
+      t=$(running_conf TIMEOUT_MS)
+      [[ $t =~ ^[0-9]+$ ]] && ((t <= 2000)) || { echo "the running apps wait ${t:-?} ms for a try, more than 2 seconds"; exit 0; }
+      for m in api1 api2 search; do
+        [[ $(on $m nft list counter inet shop arrivals 2> /dev/null) == *packets* ]] || { echo "the counters on $m are not running"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: survives-blips
+    description: "While search fails now and then (1 search in 10 fails at once, for 6 seconds), at least 94% of searches work, each answered by the search service."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before search fails"; exit 0; }
+      read -r ok failed done < <(blips 6 10)
+      n=$((ok + failed))
+      ((n >= 300)) || { echo "only $n searches finished in 5 seconds; the apps start 80 a second"; exit 0; }
+      ((ok <= done)) || { echo "$ok searches worked, but search answered only $done"; exit 0; }
+      awk -v o="$ok" -v n="$n" 'BEGIN { p = 100 * o / n; if (p >= 94) printf "pass: %.1f%% worked\n", p; else printf "%.1f%% of searches worked while search failed now and then\n", p }'
+    expect:
+      matches: "^pass"
+  - id: holds-in-a-stutter
+    description: "While search stutters, and after: the apps send at most half a retry for each search they start; the API machines and search each receive at most 2 requests for each search; the front page answers every time, from an API machine; and of the searches started from 3 seconds after the stutter ends, at least 80% work within 2 seconds."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before search stutters"; exit 0; }
+      eval "$(stutter 5 1500 3 | grep -E '^[a-z_]+=[0-9]*$')"
+      ((${started:-0} >= 400)) || { echo "only ${started:-0} searches started in 7 seconds; the apps start 80 a second"; exit 0; }
+      read -r rs as ds < <(awk -v s="$started" -v r="$retries" -v a="$api" -v d="$dep" 'BEGIN { printf "%.2f %.2f %.2f", r / s, a / s, d / s }')
+      b=${back_n:-0}
+      seen="(measured: $rs retries, $as requests at the API machines and $ds at search for each search; front page $front_ok of $front_n; $back_ok of $b worked soon after)"
+      awk -v x="$rs" 'BEGIN { exit !(x <= 0.5) }' || { echo "in a stutter, the apps sent $rs retries for each search $seen"; exit 0; }
+      awk -v a="$as" -v d="$ds" 'BEGIN { exit !(a <= 2 && d <= 2) }' || { echo "in a stutter, $as requests reached the API machines and $ds reached search for each search $seen"; exit 0; }
+      ((front_ok == front_n && front_seen >= front_n)) || { echo "the front page answered $front_ok times in $front_n while search stuttered, and the API machines saw $front_seen of them $seen"; exit 0; }
+      awk -v o="$back_ok" -v n="$b" 'BEGIN { exit !(n > 0 && 100 * o / n >= 80) }' || { echo "of the searches started 3 to 5 seconds after the stutter ended, $back_ok of $b worked within 2 seconds $seen"; exit 0; }
+      echo "pass $seen"
+    expect:
+      matches: "^pass"

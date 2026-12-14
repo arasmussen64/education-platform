@@ -1,0 +1,57 @@
+id: est-queue-wait
+type: estimate
+rev: 1
+prompt: |
+  1,000 requests are waiting in a service's queue, and it finishes 200 a second. How many seconds does the last one wait before it starts? Exactly.
+unit: "s"
+answer: 5
+tolerance: { absolute: 0 }
+given: { queued: 1000, rate: 200 }
+working: queued / rate
+mistakes:
+  - id: inverted
+    value: 0.2
+    working: rate / queued
+    why: |
+      Divide the queue by the rate: 1,000 requests at 200 a second.
+  - id: count
+    value: 1000
+    working: queued
+    why: |
+      1,000 is how many wait, not for how long. At 200 a second they take a while to clear.
+explanation: |
+  The queue clears at 200 a second: 1,000 ÷ 200 = 5 s for the last one. If its caller gives up after 2 s, it is answered to nobody.
+skills: [load-shedding]
+variants:
+  - id: b
+    prompt: |
+      2,400 requests are waiting in a service's queue, and it finishes 300 a second. How many seconds does the last one wait before it starts? Exactly.
+    given: { queued: 2400, rate: 300 }
+    answer: 8
+    mistakes:
+      - id: inverted
+        value: 0.125
+        why: |
+          Divide the queue by the rate: 2,400 requests at 300 a second.
+      - id: count
+        value: 2400
+        why: |
+          2,400 is how many wait, not for how long.
+    explanation: |
+      2,400 ÷ 300 = 8 s.
+  - id: c
+    prompt: |
+      900 requests are waiting in a service's queue, and it finishes 150 a second. How many seconds does the last one wait before it starts? Exactly.
+    given: { queued: 900, rate: 150 }
+    answer: 6
+    mistakes:
+      - id: inverted
+        value: 0.17
+        why: |
+          Divide the queue by the rate: 900 requests at 150 a second.
+      - id: count
+        value: 900
+        why: |
+          900 is how many wait, not for how long.
+    explanation: |
+      900 ÷ 150 = 6 s.

@@ -1,0 +1,57 @@
+id: est-jitter-spread
+type: estimate
+rev: 1
+prompt: |
+  12,000 phones all fail at the same moment, and each retries once after a wait chosen at random between 0 and 4 seconds (full jitter). About how many retries arrive in any one of those seconds? Within 10%.
+unit: "retries"
+answer: 3000
+tolerance: { percent: 10 }
+given: { phones: 12000, window: 4 }
+working: phones / window
+mistakes:
+  - id: no-spread
+    value: 12000
+    working: phones
+    why: |
+      That is what a fixed wait gives: every phone back in the same second. Jitter spreads them over the 4 seconds.
+  - id: half-window
+    value: 6000
+    working: phones / (window / 2)
+    why: |
+      The waits average 2 seconds, but they are spread over all 4: each second gets about a quarter.
+explanation: |
+  Random waits spread evenly over 0 to 4 s put about a quarter of the phones in each second: 12,000 ÷ 4 = 3,000. Without jitter all 12,000 would come back in one second.
+skills: [retries]
+variants:
+  - id: b
+    prompt: |
+      18,000 smart meters all lose their connection at the same moment, and each retries once after a wait chosen at random between 0 and 3 seconds (full jitter). About how many retries arrive in any one of those seconds? Within 10%.
+    given: { phones: 18000, window: 3 }
+    answer: 6000
+    mistakes:
+      - id: no-spread
+        value: 18000
+        why: |
+          That is what a fixed wait gives: every meter back in the same second. Jitter spreads them over the 3 seconds.
+      - id: half-window
+        value: 12000
+        why: |
+          The waits average 1.5 seconds, but they are spread over all 3: each second gets about a third.
+    explanation: |
+      18,000 ÷ 3 = 6,000 a second.
+  - id: c
+    prompt: |
+      40,000 game clients all fail at the same moment, and each retries once after a wait chosen at random between 0 and 8 seconds (full jitter). About how many retries arrive in any one of those seconds? Within 10%.
+    given: { phones: 40000, window: 8 }
+    answer: 5000
+    mistakes:
+      - id: no-spread
+        value: 40000
+        why: |
+          That is what a fixed wait gives: every client back in the same second. Jitter spreads them over the 8 seconds.
+      - id: half-window
+        value: 10000
+        why: |
+          The waits average 4 seconds, but they are spread over all 8: each second gets about an eighth.
+    explanation: |
+      40,000 ÷ 8 = 5,000 a second.

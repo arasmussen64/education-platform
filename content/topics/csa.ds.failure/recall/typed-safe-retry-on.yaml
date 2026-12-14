@@ -1,0 +1,18 @@
+id: typed-safe-retry-on
+type: typed
+rev: 1
+prompt: |
+  Which `retry-on` keyword makes HAProxy retry only requests whose connection to a server was never made, so they never reached it? Type the keyword.
+kind: text
+answers:
+  - "conn-failure"
+mistakes:
+  - id: response-timeout
+    answers: ["response-timeout"]
+    why: "A response timeout means the server had the request and may have acted on it: retrying can do the work twice."
+  - id: all-retryable
+    answers: ["all-retryable-errors"]
+    why: "That retries timeouts and 5xx answers too, requests a server may already have acted on."
+explanation: |
+  **conn-failure**, HAProxy's default: the connection was refused or never completed, so no server saw the request, and sending it again (on another server, with `option redispatch`) is always safe. HAProxy's manual calls any other value but `none` "very dangerous" without a replay protection mechanism.
+skills: [retries]

@@ -156,7 +156,16 @@ def test_the_shop_api_program_is_python_312() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["shop-api", "loadtest", "db-watch", "nightly-invoices"]
+    "name",
+    [
+        "shop-api",
+        "loadtest",
+        "db-watch",
+        "nightly-invoices",
+        "shop-fault",
+        "shop-watch",
+        "shop-orders",
+    ],
 )
 def test_the_shop_api_labs_scripts_start_with_bash(name) -> None:
     assert (CONCURRENCY / name).read_bytes().startswith(b"#!/bin/bash\n"), name
@@ -177,6 +186,27 @@ def test_the_software_base_installs_the_shop_api_labs_scenery() -> None:
     # The access log the labs' checks count: caller method path status ms.
     launcher = (CONCURRENCY / "shop-api").read_text(encoding="utf-8")
     assert '"%(h)s %(m)s %(U)s %(s)s %(M)s"' in launcher
+
+
+def test_the_shoppers_program_is_python_312() -> None:
+    data = (CONCURRENCY / "shoppers").read_bytes()
+    assert data.startswith(b"#!/usr/bin/python3\n")
+    ast.parse(data.decode("utf-8"), feature_version=(3, 12))
+
+
+def test_the_software_base_installs_the_chain_labs_scenery() -> None:
+    # csa.ds.failure's additions to the shop program: the apps, the faults
+    # (one program linked under each machine's name), the watcher, the
+    # orders and the checks' helpers.
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        "COPY --chmod=755 scenery/concurrency/shoppers scenery/concurrency/shop-fault "
+        "scenery/concurrency/shop-watch \\\n     scenery/concurrency/shop-orders "
+        "/usr/local/bin/" in text
+    )
+    assert "scenery/concurrency/shoppers@.service /etc/systemd/system/" in text
+    assert "scenery/concurrency/failure.sh /usr/local/lib/dslab/" in text
+    assert 'ln -s shop-fault "/usr/local/bin/$m-$k"' in text
 
 
 CACHING = DS / "scenery" / "caching"

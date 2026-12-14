@@ -1,0 +1,14 @@
+id: mcq-k8s-fails-closed
+type: mcq
+rev: 1
+prompt: |
+  Every pod behind a Kubernetes Service fails its readiness probe. What happens to requests sent to the Service?
+choices:
+  - "They fail, because the Service has no ready endpoints at all"
+  - "They go to every pod anyway, as if all had passed their probes"
+  - "They go to whichever pod passed its probe most recently"
+  - "They wait while Kubernetes restarts every pod that failed"
+answer: 0
+explanation: |
+  A Service sends only to ready endpoints, and readiness failing removes a pod from them: with none ready, requests fail. Kubernetes fails closed, where AWS's load balancers fail open and send to every target. A failed readiness probe restarts nothing; that is liveness.
+skills: [health-checks]

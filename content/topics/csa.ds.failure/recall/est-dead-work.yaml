@@ -1,0 +1,57 @@
+id: est-dead-work
+type: estimate
+rev: 1
+prompt: |
+  1,000 requests wait in a queue; the service finishes 200 a second, and each caller gives up after waiting 2 seconds. What percentage of the queued requests are answered after their caller has gone? Exactly.
+unit: "%"
+answer: 60
+tolerance: { absolute: 0 }
+given: { queued: 1000, rate: 200, timeout: 2 }
+working: (queued - rate * timeout) / queued * 100
+mistakes:
+  - id: answered-share
+    value: 40
+    working: rate * timeout / queued * 100
+    why: |
+      40% is the share answered in time: the first 400. The question asks for the rest.
+  - id: none
+    value: 0
+    working: "0"
+    why: |
+      The queue takes 5 s to clear, and callers wait only 2: everything after the first 400 is answered too late.
+explanation: |
+  In 2 seconds the service answers 200 × 2 = 400 of them; the other 600 start after their callers have gone. 600 ÷ 1,000 = 60% of the queue is dead work.
+skills: [load-shedding]
+variants:
+  - id: b
+    prompt: |
+      2,400 requests wait in a queue; the service finishes 300 a second, and each caller gives up after waiting 5 seconds. What percentage of the queued requests are answered after their caller has gone? Exactly.
+    given: { queued: 2400, rate: 300, timeout: 5 }
+    answer: 37.5
+    mistakes:
+      - id: answered-share
+        value: 62.5
+        why: |
+          62.5% is the share answered in time: the first 1,500. The question asks for the rest.
+      - id: none
+        value: 0
+        why: |
+          The queue takes 8 s to clear, and callers wait only 5.
+    explanation: |
+      300 × 5 = 1,500 answered in time; 900 of 2,400 = 37.5% too late.
+  - id: c
+    prompt: |
+      1,200 requests wait in a queue; the service finishes 150 a second, and each caller gives up after waiting 2 seconds. What percentage of the queued requests are answered after their caller has gone? Exactly.
+    given: { queued: 1200, rate: 150, timeout: 2 }
+    answer: 75
+    mistakes:
+      - id: answered-share
+        value: 25
+        why: |
+          25% is the share answered in time: the first 300. The question asks for the rest.
+      - id: none
+        value: 0
+        why: |
+          The queue takes 8 s to clear, and callers wait only 2.
+    explanation: |
+      150 × 2 = 300 answered in time; 900 of 1,200 = 75% too late.

@@ -1,0 +1,57 @@
+id: est-aws-243
+type: estimate
+rev: 1
+prompt: |
+  A stack is 5 layers deep, and each layer tries every call to the layer below up to 3 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+unit: "calls"
+answer: 243
+tolerance: { absolute: 0 }
+given: { layers: 5, tries: 3 }
+working: tries ** layers
+mistakes:
+  - id: added
+    value: 15
+    working: tries * layers
+    why: |
+      Each layer retries every try of the layer above, so the tries multiply: 3 × 3 × 3 × 3 × 3.
+  - id: one-short
+    value: 81
+    working: tries ** (layers - 1)
+    why: |
+      All 5 layers retry, the one calling the bottom included: five threes multiplied.
+explanation: |
+  3 × 3 × 3 × 3 × 3 = 243, the example in Brooker's article on timeouts and retries: retry at a single point in the stack.
+skills: [retries]
+variants:
+  - id: b
+    prompt: |
+      A stack is 2 layers deep, and each layer tries every call to the layer below up to 5 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+    given: { layers: 2, tries: 5 }
+    answer: 25
+    mistakes:
+      - id: added
+        value: 10
+        why: |
+          Each layer retries every try of the layer above, so the tries multiply: 5 × 5.
+      - id: one-short
+        value: 5
+        why: |
+          Both layers retry, the one calling the bottom included: two fives multiplied.
+    explanation: |
+      5 × 5 = 25.
+  - id: c
+    prompt: |
+      A stack is 3 layers deep, and each layer tries every call to the layer below up to 4 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+    given: { layers: 3, tries: 4 }
+    answer: 64
+    mistakes:
+      - id: added
+        value: 12
+        why: |
+          Each layer retries every try of the layer above, so the tries multiply: 4 × 4 × 4.
+      - id: one-short
+        value: 16
+        why: |
+          All 3 layers retry, the one calling the bottom included: three fours multiplied.
+    explanation: |
+      4 × 4 × 4 = 64.
