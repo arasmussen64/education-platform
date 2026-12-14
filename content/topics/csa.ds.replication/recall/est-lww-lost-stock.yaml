@@ -1,0 +1,68 @@
+id: est-lww-lost-stock
+type: estimate
+rev: 1
+prompt: |
+  A shop keeps its stock in two regions, each with a database that takes writes, under last-writer-wins. A product starts at 200. While the regions can't reach each other, region A sells 12 at 12:00:01 (setting its count to 188) and region B sells 30 at 12:00:02 (setting its count to 170). The link comes back. What count do both regions show? Exactly.
+unit: in stock
+answer: 170
+tolerance:
+  absolute: 0
+given:
+  start: 200
+  earlier: 12
+  later: 30
+working: start - later
+mistakes:
+- id: the-truth
+  value: 158
+  working: start - earlier - later
+  why: |
+    158 is what is really left, but last-writer-wins doesn't add sales up: it keeps the later write, B's count of 170, and throws A's away.
+- id: earlier-wins
+  value: 188
+  working: start - earlier
+  why: |
+    The later write wins, by its time stamp: B's, at 12:00:02.
+explanation: |
+  Each region wrote a whole count, and the later one, B's 170 at 12:00:02, wins on both sides. A's 12 sales vanish from the count with no error anywhere: 170 shown, 158 really left. Last-writer-wins agrees by throwing writes away.
+skills:
+- conflicts
+variants:
+- id: b
+  prompt: |
+    A ticket seller keeps its seat count in two regions under last-writer-wins. A show starts with 80 seats. Cut off from each other, region A sells 7 at 18:30:05 (count 73) and region B sells 2 at 18:30:09 (count 78). The link returns. What count do both show? Exactly.
+  given:
+    start: 80
+    earlier: 7
+    later: 2
+  answer: 78
+  mistakes:
+  - id: the-truth
+    value: 71
+    why: |
+      71 seats are really left, but last-writer-wins keeps the later count, B's 78, and drops A's sale of 7.
+  - id: earlier-wins
+    value: 73
+    why: |
+      The later write wins: B's, at 18:30:09.
+  explanation: |
+    B's 78 is later and wins on both sides: 7 seats are sold twice over.
+- id: c
+  prompt: |
+    A warehouse keeps its stock in two regions under last-writer-wins. An item starts at 500. Cut off, region A ships 40 at 09:15:00 (count 460) and region B ships 25 at 09:15:03 (count 475). The link returns. What count do both show? Exactly.
+  given:
+    start: 500
+    earlier: 40
+    later: 25
+  answer: 475
+  mistakes:
+  - id: the-truth
+    value: 435
+    why: |
+      435 are really left, but last-writer-wins keeps the later count, B's 475.
+  - id: earlier-wins
+    value: 460
+    why: |
+      The later write wins: B's, at 09:15:03.
+  explanation: |
+    B's 475 wins; the 40 A shipped vanish from the count.

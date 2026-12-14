@@ -1,0 +1,14 @@
+id: mcq-cooldown-vs-stabilization
+type: mcq
+rev: 1
+prompt: |
+  Google's autoscaler has a stabilization period of 10 minutes by default. What does it hold back?
+choices:
+  - "Scaling in: it keeps enough for the last 10 minutes' peak"
+  - "Scaling out: it adds no servers for 10 minutes after a rise"
+  - "Both ways: it makes no change of any kind for 10 minutes"
+  - "Booting: each new server waits 10 minutes before it serves"
+answer: 0
+explanation: |
+  Google uses the stabilization period "only for scale-in decisions": as load falls, it removes VMs only once the capacity left would still have served the highest load of the last 10 minutes, so a dip doesn't throw away servers a moment before the next rise. Scaling out isn't held back by it; a new VM's start-up is the initialization period's business (60 seconds by default). Azure's word for a wait after a scale action is cooldown, set on each rule, with no default.
+skills: [autoscaling]

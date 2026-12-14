@@ -1,0 +1,26 @@
+id: typed-lww
+type: typed
+rev: 1
+prompt: |
+  Two copies changed one record while they couldn't reach each other. Name the rule that settles it by keeping the change with the latest time stamp and throwing the other away.
+kind: text
+answers:
+- last-writer-wins
+- last write wins
+- last-write-wins
+- LWW
+- last writer wins
+mistakes:
+- id: crdt
+  answers:
+  - CRDT
+  - conflict-free replicated data type
+  why: A CRDT keeps both changes by merging them; it throws nothing away.
+- id: first-writer
+  answers:
+  - first-writer-wins
+  - first write wins
+  why: The later stamp wins under this rule, not the earlier.
+explanation: |
+  Last-writer-wins (LWW): every write carries a time stamp, and on a conflict the later stamp is kept on every copy. The copies agree, and the other write is gone with no error. DynamoDB global tables and Cosmos DB use it by default; Cassandra always.
+skills: [conflicts]

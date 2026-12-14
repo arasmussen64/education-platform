@@ -1,0 +1,17 @@
+id: review-orders-have-stopped
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "No order is confirmed"
+prompt: |
+  The shop's pair: **db1** leads and takes the orders of the desk on `app`; **db2**, over a line that takes 150 ms each way, is its synchronous standby. db1 confirms an order only once db2 has it on its own disk, so that no confirmed order can be lost with db1's building. Last night someone did maintenance on the databases.
+
+  Since this morning, no order is confirmed: `sudo journalctl -u orders@app -n 3` shows `0 acknowledged`, and the orders waiting pile up. There is **one** fault.
+
+  Make the shop take orders again, and keep its promise: db1 confirms no order that db2 doesn't hold, the desk's included. Change nothing about the desk, the line or db1's settings file. The fix must still hold after a reboot.
+
+  `on db1 psql -U postgres -xc "select application_name, state, sync_state from pg_stat_replication"` shows the standbys following db1; `systemctl status postgres@db1` (or `db2`) a database's state, and `journalctl -u postgres@db2` its log. The checks cut the line between db1 and db2 for a moment (`sudo netlab link db1 eth1 cut`, then `restore`), and mend it afterwards.
+skills: [sync-or-async, build-a-standby]

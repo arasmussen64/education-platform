@@ -1,0 +1,31 @@
+# The worked example's end state, in one check (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab, so the end states are folded into one; it says which part is
+# missing): the learner's files of the conflicts they made, then both
+# leaders' sales rows, and the subscription that stopped.
+checks:
+  - id: conflicts-seen
+    description: "~/leaders/no-rule.txt holds the pen count east and west showed after a conflict with no rule (two counts that differ), and ~/leaders/lww.txt the count both showed after the same conflict under last-writer-wins (one count, twice); east and west hold the same sales rows, two or more, and ~/leaders/rows.txt holds the pens left by each (the same number twice); and one of the leaders' subscriptions has stopped on a conflicting insert"
+    timeout: 70
+    command: |
+      f() { runuser -u learner -- cat "/home/learner/leaders/$1" 2> /dev/null | tr -d ' \r' | grep -v '^$' | tr '\n' ' '; }
+      set -- $(f no-rule.txt)
+      [ $# = 2 ] && [ "$1" != "$2" ] || { echo "~/leaders/no-rule.txt should hold east's pen count and then west's after the conflict with no rule, two numbers that differ; it holds: $*"; exit 0; }
+      set -- $(f lww.txt)
+      [ $# = 2 ] && [ "$1" = "$2" ] || { echo "~/leaders/lww.txt should hold east's pen count and then west's after the same conflict under last-writer-wins, the same number twice; it holds: $*"; exit 0; }
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 20 pg_ready east || { echo "east's database is not answering"; exit 0; }
+      wait_until 20 pg_ready west || { echo "west's database is not answering"; exit 0; }
+      e=$(pg east -d shop "select string_agg(id, ',' order by id) from sales")
+      w=$(pg west -d shop "select string_agg(id, ',' order by id) from sales")
+      n=$(pg east -d shop "select count(*) from sales")
+      [ -n "$e" ] && [ "$n" -ge 2 ] || { echo "east holds fewer than two sales rows"; exit 0; }
+      [ "$e" = "$w" ] || { echo "east and west don't hold the same sales rows"; exit 0; }
+      left=$(pg east -d shop "select 50 - sum(n) from sales where item = 'pen'")
+      got=$(runuser -u learner -- cat /home/learner/leaders/rows.txt 2> /dev/null | tr -d ' \r' | grep -v '^$' | tr '\n' ' ')
+      [ "$got" = "$left $left " ] || { echo "~/leaders/rows.txt should hold the pens left by east and by west, from the sales rows ($left each); it holds: $got"; exit 0; }
+      stuck() { [ "$(pg east -d shop 'select coalesce(sum(apply_error_count), 0) from pg_stat_subscription_stats')" -gt 0 ] \
+        || [ "$(pg west -d shop 'select coalesce(sum(apply_error_count), 0) from pg_stat_subscription_stats')" -gt 0 ]; }
+      wait_until 30 stuck || { echo "neither leader's subscription has stopped on a conflict"; exit 0; }
+      echo ok
+    expect: { equals: ok }

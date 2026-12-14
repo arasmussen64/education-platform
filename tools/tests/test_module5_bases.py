@@ -105,7 +105,9 @@ def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
     assert sorted(p.name for p in (DS / "scenery").iterdir()) == [
         "availability",
         "caching",
+        "capacity",
         "concurrency",
+        "messaging",
     ]
     assert not (DS / "units" / "shop-api@.service").exists()
 

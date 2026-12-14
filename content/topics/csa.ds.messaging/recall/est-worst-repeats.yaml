@@ -1,0 +1,57 @@
+id: est-worst-repeats
+type: estimate
+rev: 1
+prompt: |
+  4 workers each hold up to 25 unacknowledged messages at a time (their prefetch). A deployment kills all four at once. At most how many messages will be handed out again? Exactly.
+unit: messages
+answer: 100
+tolerance: { absolute: 0 }
+given: { workers: 4, prefetch: 25 }
+working: "workers * prefetch"
+mistakes:
+  - id: one-worker
+    value: 25
+    working: "prefetch"
+    why: |
+      That is one worker's share. All four died, each holding up to 25.
+  - id: added
+    value: 29
+    working: "workers + prefetch"
+    why: |
+      Each worker holds 25, so four hold four times as many: multiply.
+explanation: |
+  Each worker can hold 25 unacknowledged messages, so 4 × 25 = 100 can be in hand when they die, and every one comes back after its timeout. Each might have been half done, so each is a possible repeat: one reason to keep prefetch small and keys at the side effect.
+skills: [delivery-guarantees]
+variants:
+  - id: b
+    prompt: |
+      6 email workers each hold up to 10 unacknowledged messages at a time (their prefetch). A power cut stops all six at once. At most how many messages will be handed out again? Exactly.
+    given: { workers: 6, prefetch: 10 }
+    answer: 60
+    mistakes:
+      - id: one-worker
+        value: 10
+        why: |
+          That is one worker's share. All six stopped, each holding up to 10.
+      - id: added
+        value: 16
+        why: |
+          Each worker holds 10, so six hold six times as many: multiply.
+    explanation: |
+      6 × 10 = 60 messages can be in hand when they stop, and every one comes back after its timeout.
+  - id: c
+    prompt: |
+      3 workers each hold up to 50 unacknowledged messages at a time (their prefetch). A bad release crashes all three at once. At most how many messages will be handed out again? Exactly.
+    given: { workers: 3, prefetch: 50 }
+    answer: 150
+    mistakes:
+      - id: one-worker
+        value: 50
+        why: |
+          That is one worker's share. All three crashed, each holding up to 50.
+      - id: added
+        value: 53
+        why: |
+          Each worker holds 50, so three hold three times as many: multiply.
+    explanation: |
+      3 × 50 = 150 messages can be in hand when they crash, and every one comes back after its timeout.

@@ -1,0 +1,14 @@
+id: mcq-dlq-quiet
+type: mcq
+rev: 1
+prompt: |
+  A dead-letter queue has quietly held 300 orders for a week. What went wrong, and what were they?
+choices:
+  - "Nobody had an alarm on it; 300 orders nobody charged"
+  - "Its retention is too long; 300 orders to delete now"
+  - "Maximum deliveries too high; 300 orders charged twice"
+  - "Nothing; only the broker reads a dead-letter queue"
+answer: 0
+explanation: |
+  A dead-letter queue is where work goes that the system gave up on: each message is an order nobody charged. It needs an alarm on its depth, someone to fix the cause, and a redrive. Long retention is good there (longer than the source's, so messages aren't deleted before anyone looks). A high maximum delays dead-lettering but doesn't charge anyone twice. People read dead-letter queues; that is what they're for.
+skills: [dead-letters]

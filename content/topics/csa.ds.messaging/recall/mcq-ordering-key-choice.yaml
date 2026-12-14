@@ -1,0 +1,14 @@
+id: mcq-ordering-key-choice
+type: mcq
+rev: 1
+prompt: |
+  A bank's transfers must be applied in order for each account, and there are millions of accounts. What should the ordering key (an SQS FIFO message group id) be?
+choices:
+  - "The account number"
+  - "The transfer's own id"
+  - "The branch's code"
+  - "None: use one consumer"
+answer: 0
+explanation: |
+  Order is needed per account, so the account is the key: one account's transfers go one at a time, and millions of accounts run in parallel. The transfer's id is unique, so every message is its own group and nothing is kept in order. A branch keeps order but puts thousands of accounts behind one key: little parallelism, and a busy branch is a hot key. One consumer keeps every order but serialises the whole bank.
+skills: [ordering]

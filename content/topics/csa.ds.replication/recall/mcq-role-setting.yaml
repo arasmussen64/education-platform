@@ -1,0 +1,14 @@
+id: mcq-role-setting
+type: mcq
+rev: 1
+prompt: |
+  A shop's only synchronous standby is 60 ms away (there and back). The order desk's commits take 2 ms. What does that tell you?
+choices:
+- Its commits aren't waiting for the standby; find what skips it
+- The standby is fast enough to confirm each commit in time
+- The standby is ahead of the leader, so lag is below zero
+- The network keeps the standby's last answer and replays it
+answer: 0
+explanation: |
+  A commit that waits for a copy 60 ms away and back can't take less than 60 ms. 2 ms is the leader's own disk alone: something lets these commits skip the wait. The usual cause is `synchronous_commit` set to `local` or `off` for the program's role, its database or its session, which `\drds` and `show synchronous_commit` (signed in as that role) reveal.
+skills: [sync-or-async]

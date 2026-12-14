@@ -1,0 +1,19 @@
+id: typed-nats-msg-id
+type: typed
+rev: 1
+prompt: |
+  Which message header does a NATS publisher set, so that JetStream stores a resend only once if it arrives within the stream's duplicate window? Type the header's name.
+kind: text
+case: sensitive
+answers:
+  - "Nats-Msg-Id"
+mistakes:
+  - id: idempotency-key
+    answers: ["Idempotency-Key"]
+    why: "That is HTTP's header for a repeated POST (Module 3). NATS has its own."
+  - id: message-id
+    answers: ["Message-Id", "MessageId"]
+    why: "MessageId is Service Bus's property for its duplicate detection; NATS's header has its own name."
+explanation: |
+  `Nats-Msg-Id`, as the labs use it: `nats pub --jetstream orders.new '...' -H Nats-Msg-Id:A103`. A second publish with the same id inside the window answers `Duplicate: true` and stores nothing.
+skills: [idempotency]

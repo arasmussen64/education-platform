@@ -1,0 +1,14 @@
+id: mcq-which-shape
+type: mcq
+rev: 1
+prompt: |
+  Payments, the warehouse and the email service each need to hear about every order, and the fraud team wants to run last week's orders through a new rule. Which shape should carry the orders?
+choices:
+  - "A stream that keeps a week of orders, each reader at its own place"
+  - "One work queue that payments, warehouse and email workers share"
+  - "A FIFO queue, so every order is handled in the order it arrived"
+  - "Three queues, and checkout sends each order to all three of them"
+answer: 0
+explanation: |
+  A stream keeps its history for its retention period, and each reader (payments, the warehouse, email, the fraud team) keeps its own place in it, so a new reader can start from last week. One shared work queue gives each order to one consumer only, so the warehouse would never see the orders payments took. A FIFO queue is still a queue: one consumer gets each order, and order isn't what's asked. Three queues do give everyone a copy (that's publish-subscribe by hand), but a queue deletes what has been handled, so last week's orders can't be run again.
+skills: [queues-and-streams]

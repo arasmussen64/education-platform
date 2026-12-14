@@ -1,0 +1,36 @@
+checks:
+  - id: crashes-tried
+    description: "The ledger shows the walkthrough's two crashes: order A101 charged twice, before the key, and order A102 charged once, after it."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      a=$(paid A101); b=$(paid A102)
+      [ "$a" -ge 2 ] || { echo "A101 was charged $a times (the first crash, with no key, charges it twice)"; exit 0; }
+      [ "$b" = 1 ] || { echo "A102 was charged $b times (the second crash, with the key, charges it once)"; exit 0; }
+      echo tried
+    expect:
+      equals: tried
+  - id: key-is-order
+    description: "Every worker sends the bank the order's own id as its idempotency key."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 consumer_json ORDERS charge || { echo "the broker has no consumer charge on ORDERS"; exit 0; }
+      # Three orders at once, so three idle workers take one each; rounds go
+      # on until every worker has handled one (three at most).
+      took=""
+      for round in 1 2 3; do
+        c=$(cursor); ids=""
+        for i in 1 2 3; do id=$(newid K); ids="$ids $id"; pub orders.new "{\"order\":\"$id\",\"amount\":3}" "$id" > /dev/null; done
+        done_all() { for id in $ids; do [ "$(count_in "$c" "^pay[0-9]: $id: receipt sent")" -ge 1 ] || return 1; done; }
+        wait_until 20 done_all || { echo "three orders weren't all charged within 10 s"; exit 0; }
+        for id in $ids; do
+          k=$(worked "$c" | grep -m1 -oE "charge $id .*key [^)]*" | sed 's/.*key //')
+          [ "$k" = "$id" ] || { echo "an order was charged with the key \"$k\""; exit 0; }
+        done
+        took="$took $(worked "$c" | grep -oE '^pay[0-9]: [^ ]+: receipt sent' | cut -d: -f1 | tr '\n' ' ')"
+        all=1; for m in pay1 pay2 pay3; do [[ " $took " == *" $m "* ]] || all=0; done
+        [ "$all" = 1 ] && { echo order; exit 0; }
+      done
+      echo "not every worker charged an order in three rounds (took:$took)"
+    expect:
+      equals: order

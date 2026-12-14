@@ -1,0 +1,63 @@
+checks:
+  - id: script-filled
+    description: "~/mq/emails.sh has every gap filled, and the broker's streams and consumer are the ones it makes."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      f=$(runuser -u learner -- cat /home/learner/mq/emails.sh 2> /dev/null) || { echo "~/mq/emails.sh can't be read"; exit 0; }
+      # Gaps left in the commands; the file's own comments mention ___ too.
+      ! grep -v '^[[:space:]]*#' <<< "$f" | grep -q '___' || { echo "~/mq/emails.sh still has a gap (___)"; exit 0; }
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      e=$(stream_json EMAILS) || { echo "there is no stream EMAILS: run the script"; exit 0; }
+      d=$(stream_json DEAD-EMAILS) || { echo "there is no stream DEAD-EMAILS: run the script"; exit 0; }
+      s=$(consumer_json EMAILS send) || { echo "EMAILS has no consumer send: run the script"; exit 0; }
+      word() { grep -oE -- "--$1[ =]+'?[^ ']+" <<< "$f" | head -n 1 | sed -E "s/^--$1[ =]+'?//"; }
+      [ "$(word max-msgs)" = "$(json "d['config']['max_msgs']" <<< "$e")" ] \
+        && [ "$(word discard)" = "$(json "d['config']['discard']" <<< "$e")" ] \
+        && [ "$(word max-deliver)" = "$(json "d['config']['max_deliver']" <<< "$s")" ] \
+        && [ "$(grep 'DEAD-EMAILS --subjects' <<< "$f" | sed -E "s/.*--subjects[ =]+'?([^ ']+).*/\1/")" = "$(json "d['config']['subjects'][0]" <<< "$d")" ] \
+        || { echo "the broker's settings aren't the ones ~/mq/emails.sh makes: run it again"; exit 0; }
+      echo filled
+    expect:
+      equals: filled
+  - id: full-refuses
+    description: "No more emails wait at once than the prompt allows, and when that many are waiting the shop is refused, never an email thrown away to make room."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      e=$(stream_json EMAILS) || { echo "there is no stream EMAILS"; exit 0; }
+      m=$(json "d['config']['max_msgs']" <<< "$e")
+      [ "$m" -ge 1 ] && [ "$m" -le 50 ] 2> /dev/null || { echo "EMAILS lets $m emails wait at once"; exit 0; }
+      [ "$(json "d['config']['discard']" <<< "$e")" = new ] || { echo "when EMAILS is full, it throws away an email already waiting"; exit 0; }
+      echo refuses
+    expect:
+      equals: refuses
+  - id: poison-set-aside
+    description: "An email no worker can read is delivered no more times than the prompt allows, then given up with a notice kept on disk that names it by its number, and the emails after it are still sent."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      consumer_json EMAILS send > /dev/null || { echo "EMAILS has no consumer send"; exit 0; }
+      bad=$(newid bad); c=$(cursor)
+      s=$(seq_of "$(pub emails.new "{\"email\":\"$bad\",\"to\":12}" "$bad")")
+      [ -n "$s" ] || { echo "the broker refused an email"; exit 0; }
+      ok=$(newid chk); pub emails.new "{\"email\":\"$ok\",\"to\":\"kim@example.com\"}" "$ok" > /dev/null
+      ok_sent() { [ "$(count_in "$c" "email $ok to .*: sent")" -ge 1 ]; }
+      wait_until 30 ok_sent || { echo "an email sent after an unreadable one wasn't sent within 15 s"; exit 0; }
+      found() {
+        local st
+        for st in $(js stream ls -n 2> /dev/null); do
+          js stream get "$st" --last-for '$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.EMAILS.send' 2> /dev/null \
+            | grep -q "\"stream_seq\": *$s[,}]" && { echo "$st"; return 0; }
+        done
+        return 1
+      }
+      wait_until 20 found || { echo "nothing kept a notice that the unreadable email was given up"; exit 0; }
+      st=$(found)
+      [ "$(stream_json "$st" | json "d['config']['storage']")" = file ] || { echo "the notice is kept in memory only, and a restart loses it"; exit 0; }
+      sleep 2
+      t=$(count_in "$c" "message $s can't be read")
+      [ "$t" -ge 1 ] && [ "$t" -le 3 ] || { echo "the unreadable email was delivered $t times"; exit 0; }
+      echo set aside
+    expect:
+      equals: set aside

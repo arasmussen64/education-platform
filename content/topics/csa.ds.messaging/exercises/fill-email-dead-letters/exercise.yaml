@@ -1,0 +1,37 @@
+id: fill-email-dead-letters
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Emails that can't be sent"
+prompt: |
+  The shop's emails (order confirmations, receipts) are moving onto the message broker. Four machines (`netlab show`):
+
+  - `shop` publishes each email on a subject under `emails.` (`emails.new`), with the email's id as its message id.
+  - `mq` runs NATS with JetStream (`nats@mq`), with nothing set up on it yet.
+  - `mail1` and `mail2` run the shop's email worker (`shop-worker@mail1`, `shop-worker@mail2`). Each takes one email at a time from the consumer `send` on the stream `EMAILS`, sends it, and acknowledges it. An email it can't read (no address, say), it refuses, and the broker offers it again. `journalctl -u 'shop-worker@*' -f` shows what they do.
+
+  The set-up is a script, `~/mq/emails.sh`, and it has four gaps, `___`. Fill each in (`nano ~/mq/emails.sh`):
+
+  1. **How many may wait** (`--max-msgs`): at most 50 emails at once.
+  2. **What the stream does when it's full** (`--discard`): refuse the shop, so it knows the email wasn't taken, rather than throw away an email that is already waiting.
+  3. **Where the give-up notices are kept** (the stream `DEAD-EMAILS`'s `--subjects`): the broker announces each email it gives up on, on the subject `$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.STREAM.CONSUMER`. Keep every such notice for the stream `EMAILS`, whichever of its consumers gave up (a `*` stands for one word of a subject).
+  4. **How many deliveries** (`--max-deliver`): an email is delivered at most 3 times in all, then given up.
+
+  Then run it: `bash ~/mq/emails.sh` (it removes what an earlier run made first, so you can run it again after a change). `on mq nats stream info EMAILS` and `on mq nats consumer info EMAILS send` show what it made.
+
+  To see it work, send an email the workers can't read, then a good one:
+
+  ```
+  on mq nats pub --jetstream emails.new '{"email":"E1","to":12}' -H Nats-Msg-Id:E1
+  on mq nats pub --jetstream emails.new '{"email":"E2","to":"kim@example.com"}' -H Nats-Msg-Id:E2
+  ```
+
+  The workers' journal shows E1 refused three times, and E2 sent. Then `on mq nats stream view DEAD-EMAILS` shows the notice, with the unreadable email's number in the stream (`stream_seq`); `on mq nats stream get EMAILS NUMBER` shows the email itself, still where it was. The settings last a restart of the lab: JetStream keeps them on disk.
+skills: [dead-letters, backpressure]
+# Cheats tried by hand, 2026-12-14: 1000 allowed to wait (refused by
+# full-refuses); the consumer's limit changed by hand after the script ran
+# (refused by script-filled); notices kept for every stream,
+# MAX_DELIVERIES.> (a right answer: passes).

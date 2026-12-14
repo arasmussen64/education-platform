@@ -1,0 +1,104 @@
+checks:
+  - id: left-alone
+    description: "The shop's programs, the workers' units and the network are as the lab began, and all three workers run and start at boot."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      intact > /dev/null || { netlab intact; exit 0; }
+      for m in pay1 pay2 pay3; do
+        u=shop-worker@$m
+        running "$u" || { echo "$u isn't running, or doesn't start at boot"; exit 0; }
+        [ -z "$(systemctl show -p DropInPaths --value "$u")" ] || { echo "$u has been changed by a drop-in"; exit 0; }
+      done
+      echo intact
+    expect:
+      equals: intact
+  - id: one-charge-one-receipt
+    description: "Each order is charged once and its receipt sent once, whichever worker takes it."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 consumer_json ORDERS charge || { echo "the broker has no consumer charge on ORDERS"; exit 0; }
+      c=$(cursor); ids=""; t0=$(date +%s)
+      for i in 1 2 3; do
+        id=$(newid chk); ids="$ids $id"
+        pub orders.new "{\"order\":\"$id\",\"amount\":10}" "$id" > /dev/null
+      done
+      done_all() { for id in $ids; do [ "$(count_in "$c" "^pay[0-9]: $id: receipt sent")" -ge 1 ] || return 1; done; }
+      wait_until 30 done_all || { echo "not every order was charged and its receipt sent within 15 s"; exit 0; }
+      td=$(($(date +%s) - t0))
+      # Long enough for a second delivery to finish, if there is one.
+      sleep 5
+      for id in $ids; do
+        n=$(paid "$id"); [ "$n" = 1 ] || { echo "an order was charged $n times"; exit 0; }
+        r=$(count_in "$c" "^pay[0-9]: $id: receipt sent"); [ "$r" = 1 ] || { echo "an order's receipt was sent $r times"; exit 0; }
+      done
+      echo "once (three orders done in $td s)"
+    expect:
+      matches: "^once"
+  - id: resent-order-not-charged
+    description: "An order the checkout sends again as a new message is charged once, whichever of the three workers takes each copy."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 consumer_json ORDERS charge || { echo "the broker has no consumer charge on ORDERS"; exit 0; }
+      # Three copies of one order at once, each a new message: three idle
+      # workers take one each. Rounds go on until every worker has handled
+      # a copy (four at most), so the answer never rests on who took what.
+      took=""
+      for round in 1 2 3 4; do
+        id=$(newid chk); c=$(cursor)
+        for copy in a b c; do pub orders.new "{\"order\":\"$id\",\"amount\":20}" "$id-$copy" > /dev/null; done
+        three() { [ "$(count_in "$c" "^pay[0-9]: $id: receipt sent")" -ge 3 ]; }
+        wait_until 20 three || { echo "the three copies of an order weren't all handled within 10 s"; exit 0; }
+        n=$(paid "$id"); [ "$n" = 1 ] || { echo "an order sent three times was charged $n times"; exit 0; }
+        took="$took $(worked "$c" | grep -oE "^pay[0-9]: $id: receipt sent" | cut -d: -f1 | tr '\n' ' ')"
+        all=1; for m in pay1 pay2 pay3; do [[ " $took " == *" $m "* ]] || all=0; done
+        [ "$all" = 1 ] && { echo once; exit 0; }
+      done
+      echo "not every worker took a copy in four rounds (took:$took)"
+    expect:
+      equals: once
+  - id: crash-picked-up
+    description: "When a worker dies in the middle of an order, another takes it up within 10 seconds and the customer is charged once."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 consumer_json ORDERS charge || { echo "the broker has no consumer charge on ORDERS"; exit 0; }
+      id=$(newid chk); c=$(cursor)
+      pub orders.new "{\"order\":\"$id\",\"amount\":30}" "$id" > /dev/null
+      who() { worked "$c" | grep -m1 -oE "^pay[0-9]: charge $id " | cut -d: -f1; }
+      taken() { [ -n "$(who)" ]; }
+      wait_until 20 taken || { echo "nobody took the order within 10 s"; exit 0; }
+      w=$(who); systemctl kill -s KILL "shop-worker@$w"; t=$(date +%s)
+      again() { [ "$(count_in "$c" "^pay[0-9]: charge $id ")" -ge 2 ]; }
+      wait_until 26 again || { echo "after a worker died mid-order, nobody took the order up again within 13 s"; exit 0; }
+      tu=$(($(date +%s) - t))
+      sent() { [ "$(count_in "$c" "^pay[0-9]: $id: receipt sent")" -ge 1 ]; }
+      wait_until 10 sent
+      n=$(paid "$id"); [ "$n" = 1 ] || { echo "an order whose worker died was charged $n times"; exit 0; }
+      echo "once (taken up again $tu s after the kill)"
+    expect:
+      matches: "^once"
+  - id: backlog-bounded-not-lost
+    description: "At most 100 orders wait at once; when the backlog is full the checkout is refused, and no order already waiting is thrown away. (This check stops the three workers for a few seconds.)"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 stream_json ORDERS || { echo "the broker has no stream ORDERS"; exit 0; }
+      fill() {
+        local first s1 refused n
+        first=$(newid drill)
+        s1=$(seq_of "$(pub orders.drill "{\"order\":\"$first\",\"amount\":0,\"drill\":true}" "$first")")
+        [ -n "$s1" ] || { echo "the broker refused an order with nothing waiting"; return 0; }
+        # 110 more drills in one go; the tool stops at the first one refused.
+        refused=no
+        js pub --jetstream -q --count 110 orders.drill '{"order":"{{ID}}","amount":0,"drill":true}' > /dev/null 2>&1 || refused=yes
+        n=$(stream_json ORDERS | json "d['state']['messages']")
+        [ "$n" -le 100 ] 2> /dev/null || { echo "$n orders were waiting at once"; return 0; }
+        [ "$refused" = yes ] || { echo "the checkout was never refused"; return 0; }
+        js stream get ORDERS "$s1" 2> /dev/null | grep -q "$first" || { echo "an order that was waiting was thrown away to make room"; return 0; }
+        echo "bounded ($n waiting, then the checkout was refused)"
+      }
+      with_scenery_stopped shop-worker@pay1 shop-worker@pay2 shop-worker@pay3 -- fill
+    expect:
+      matches: "^bounded"

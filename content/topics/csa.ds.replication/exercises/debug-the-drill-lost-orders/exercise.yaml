@@ -1,0 +1,25 @@
+id: debug-the-drill-lost-orders
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The drill that lost orders"
+prompt: |
+  The shop's order database, `shop`, is on three machines, each with a slot of its own name on db1:
+
+  - **db1** leads, and takes 100 orders a second from the desk on `app`, as the role `shop` (the desk's receipts are in `/var/lib/shop/acked`, its line a second in `sudo journalctl -u orders@app`).
+  - **db2**, in another region over db1's second cable (30 ms each way), is the synchronous standby, so that no confirmed order is lost if db1's building is.
+  - **db3**, in db1's building at `10.0.1.30`, is an asynchronous copy the reports team reads.
+
+  A fourth machine, db4, was retired in November. Since then:
+
+  - last week's drill pulled db1's plug, promoted db2, and found confirmed orders missing;
+  - db1's disk is filling: its database folder is far larger than the data in it, and grows;
+  - the reports team says db3 shows Monday's numbers.
+
+  There are **three** faults. The rules of the fix: db2 stays the one synchronous standby and db3 stays asynchronous (reports must never hold an order up); replication stays limited to the two standbys, as the replication role with its password; no order may be removed and nothing rebuilt from scratch; the desk and its settings are not to be changed. The fix must still hold after a reboot.
+
+  db1's files are `/etc/postgresql/16/main/postgresql.conf` (with a `conf.d/` folder) and `pg_hba.conf`; each database's administrator shell is `on db1 psql -U postgres` (and `db2`, `db3`), and its log `journalctl -u postgres@db1` (and so on). The checks cut the lines to db2 and db3 for a moment (`sudo netlab link db1 eth1 cut` is db2's, `sudo netlab link db3 eth0 cut` db3's; `restore` mends each), and mend them afterwards.
+skills: [build-a-standby, sync-or-async, lag-and-loss]

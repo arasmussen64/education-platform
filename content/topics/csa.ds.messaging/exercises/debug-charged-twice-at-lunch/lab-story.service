@@ -1,0 +1,15 @@
+# The colleague's set-up of the broker, laid down once at the first boot
+# (sealed scenery).
+[Unit]
+Description=The story, laid down at the first boot
+After=netlab.service nats@mq.service
+Requires=netlab.service nats@mq.service
+ConditionPathExists=!/var/lib/shop/seeded
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/lab/story.sh
+
+[Install]
+WantedBy=multi-user.target

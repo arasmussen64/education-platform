@@ -1,0 +1,14 @@
+id: mcq-silent-first
+type: mcq
+rev: 1
+prompt: |
+  A leader has `synchronous_standby_names = 'FIRST 1 (db2, db3)'`. db2 stops answering, but nothing tells the leader: its connection to db2 stays open. What do commits do?
+choices:
+- Wait for db2, until the leader gives up on its connection
+- Go to db3 at once, the moment db2 misses a single reply
+- Get confirmed without either standby until db2 answers
+- Skip db2 after one slow commit and go on with db3 after
+answer: 0
+explanation: |
+  `FIRST 1 (db2, db3)` waits for db2 while db2 is connected, and db3 only when it isn't. A standby that has gone silent stays "connected" until `wal_sender_timeout` ends the connection, 60 seconds by default, and every commit waits until then. `ANY 1 (db2, db3)` waits for whichever answers first, so it doesn't stall.
+skills: [sync-or-async]

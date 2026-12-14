@@ -1,0 +1,14 @@
+id: mcq-scale-on-what
+type: mcq
+rev: 1
+prompt: |
+  An API spends 90% of each request waiting for a payment service to answer. Which signal should its autoscaling follow?
+choices:
+  - "Requests per server, or how many of its threads are in use"
+  - "The average CPU use of its servers, as most teams' rules do"
+  - "The memory its servers use, since waiting requests hold it"
+  - "The CPU use of the payment service that it is waiting on"
+answer: 0
+explanation: |
+  Waiting costs no CPU, so when the payment service slows down this API's threads fill while its CPU falls, and a CPU rule removes servers just when it needs more (Slack, 2021). Requests per server (AWS's `ALBRequestCountPerTarget`) or threads in use rise with the work in flight. Memory moves too little and too late, and the other service's CPU says nothing about this API.
+skills: [autoscaling]

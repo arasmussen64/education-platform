@@ -1,0 +1,68 @@
+id: est-lag-grows
+type: estimate
+rev: 1
+prompt: |
+  A nightly import makes a database write 6 MB of log a second for 30 minutes. The line to its standby carries 4 MB a second. How many GB behind is the standby when the import ends? Take 1 GB as 1000 MB. Within 5%.
+unit: GB
+answer: 3.6
+tolerance:
+  percent: 5
+given:
+  make: 6
+  carry: 4
+  minutes: 30
+working: (make - carry) * minutes * 60 / 1000
+mistakes:
+- id: all-of-it
+  value: 10.8
+  working: make * minutes * 60 / 1000
+  why: |
+    That is all the log the import wrote. The line still carries 4 MB of every 6; only the difference piles up.
+- id: minutes-as-seconds
+  value: 0.06
+  working: (make - carry) * minutes / 1000
+  why: |
+    The rates are a second, and the import runs 30 minutes: 1,800 seconds, not 30.
+explanation: |
+  Each second 2 MB more is written than the line carries (6 − 4), for 1,800 seconds: 3,600 MB, 3.6 GB behind. A line slower than the log makes the lag grow for as long as that lasts, and every one of those seconds is at risk if the leader dies.
+skills:
+- lag-and-loss
+variants:
+- id: b
+  prompt: |
+    A bulk delete makes a database write 10 MB of log a second for 40 minutes, and the line to its standby carries 7 MB a second. How many GB behind is the standby when it ends? Take 1 GB as 1000 MB. Within 5%.
+  given:
+    make: 10
+    carry: 7
+    minutes: 40
+  answer: 7.2
+  mistakes:
+  - id: all-of-it
+    value: 24
+    why: |
+      That is all the log the delete wrote. The line still carries 7 MB of every 10; only the difference piles up.
+  - id: minutes-as-seconds
+    value: 0.12
+    why: |
+      The rates are a second, and it runs 40 minutes: 2,400 seconds, not 40.
+  explanation: |
+    3 MB a second more than the line carries (10 − 7), for 2,400 seconds: 7,200 MB, 7.2 GB behind.
+- id: c
+  prompt: |
+    A reindex makes a database write 5 MB of log a second for an hour (60 minutes), and the line to its standby carries 4.5 MB a second. How many GB behind is the standby at the end? Take 1 GB as 1000 MB. Within 5%.
+  given:
+    make: 5
+    carry: 4.5
+    minutes: 60
+  answer: 1.8
+  mistakes:
+  - id: all-of-it
+    value: 18
+    why: |
+      That is all the log the reindex wrote. The line still carries 4.5 MB of every 5; only the difference piles up.
+  - id: minutes-as-seconds
+    value: 0.03
+    why: |
+      The rates are a second, and it runs 60 minutes: 3,600 seconds, not 60.
+  explanation: |
+    0.5 MB a second more than the line carries, for 3,600 seconds: 1,800 MB, 1.8 GB behind. A small gap, kept up for an hour, is a big lag.

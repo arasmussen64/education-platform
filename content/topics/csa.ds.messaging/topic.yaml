@@ -1,15 +1,231 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.messaging
 kind: topic
-status: planned
+status: ready
 title: Queues and streams
-summary: Explain delivery guarantees, ordering, idempotency, backpressure and dead-letter queues.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "Putting a message broker between two services, and what it promises: queues, streams and publish-subscribe; why the moment a consumer acknowledges decides between losing work and repeating it, and why no broker can deliver exactly once; making a repeat harmless with an idempotency key from the business and a deduplication window for resends; keeping order per key; setting aside a message that can never be processed; and bounding a backlog so the producer is refused rather than work being lost."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.messaging.md). The
+# prerequisite is csa.ds.concurrency (service time, arrival rate, workers,
+# "in progress at once = rate × time"); through Checkpoint 3 the topic
+# builds on csa.net.http-semantics (idempotent, idempotency key: widened in
+# a sentence here, a message's key is the business's own id),
+# csa.linux.scripting (idempotency) and csa.linux.services (systemctl kill,
+# journalctl). Module 4 is not assumed. csa.ds.partitioning's partition
+# key and hot partition are said in a sentence each (that topic is not a
+# prerequisite here).
+# This topic owns, for the module (the plan's 3.4): message broker (never
+# bare "broker", the finance track's word), message queue, stream,
+# publish-subscribe, producer, consumer, acknowledgement, redelivery,
+# visibility timeout, at-most-once, at-least-once, exactly-once, Two
+# Generals problem, deduplication window, poison message, dead-letter
+# queue, maximum deliveries, redrive, ordering key, backlog (alias consumer
+# lag), backpressure, bounded queue and retention period. "In flight" is
+# csa.ds.capacity's: here "unacknowledged" in plain words. Retries, backoff
+# and load shedding are csa.ds.failure's, said in a sentence.
+prerequisites: [csa.ds.concurrency]
+# Worked out: the lesson about 25 minutes (about 3,200 words with its
+# tables, the story and the puzzle, at 130 a minute), the copied reading 5
+# (586 words), 23 practice quick questions at 1.5 each 35, then the worked
+# example 30, the fill-in 20, the write 30, the build 50, the debug 45 and
+# the explain 20: about 260. Nobody has done the labs from their prompts
+# yet; the cold review times them.
+estimated_minutes: 260
 rev: 1
 objectives:
-- Explain delivery guarantees, ordering, idempotency, backpressure and dead-letter queues.
-- Explain why exactly-once delivery is usually a myth and how idempotency keys and deduplication windows fix it.
+  - "Tell a message queue, a stream and publish-subscribe apart, say what each is for, and name each cloud's service for each."
+  - "Explain the delivery guarantees from where the consumer acknowledges, choose a visibility timeout from the work's time, and explain why exactly-once delivery can't be promised and what the clouds sell under the name."
+  - "Make processing effectively once with an idempotency key from the business, checked where the side effect happens, and a deduplication window for a producer's resends; say what each misses, and size both."
+  - "Say when order holds and how it is lost, keep it per ordering key, and work out what one key's order costs in throughput."
+  - "Handle a poison message with a limit on deliveries, a dead-letter queue (or NATS's notice), an alarm and a redrive."
+  - "Work out a backlog's growth and drain time, and bound it so the producer is refused (backpressure), never so that waiting work is dropped or expires."
+# Facts the lesson and the items rely on, each read as text on 2026-12-14
+# unless a line says otherwise:
+# - SQS: "By default, a message is retained for 4 days. The minimum is 60
+#   seconds (1 minute). The maximum is 1,209,600 seconds (14 days)"; "The
+#   default visibility timeout for a message is 30 seconds. The minimum is
+#   0 seconds. The maximum is 12 hours"; maximum message size "1,048,576
+#   bytes (1 MiB)":
+#   docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html
+# - SQS FIFO: "within a 5-minute deduplication window, only one instance of
+#   a message with the same deduplication ID is processed and delivered":
+#   .../using-messagededuplicationid-property.html
+# - SQS dead-letter queues: maxReceiveCount; a message keeps its original
+#   enqueue time, so "always set the retention period of a dead-letter
+#   queue to be longer than the retention period of the original queue";
+#   for FIFO queues the enqueue timestamp resets on the move:
+#   .../sqs-dead-letter-queues.html
+# - SQS standard queues are at least once: "you might get that message
+#   copy again" (the designer, 2026-12-13): .../standard-queues-at-least-once-delivery.html
+# - Service Bus duplicate detection (last updated 2026-10-13): the window
+#   "defaults to 10 minutes for queues and topics, with a minimum value of
+#   20 seconds and a maximum value of 7 days"; MessageId anchored to the
+#   business process, "such as a purchase order number":
+#   learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection
+# - Service Bus dead letters (last updated 2026-07-22): maximum delivery
+#   count "The default value is 10"; past it "the message is moved to the
+#   DLQ" with the reason MaxDeliveryCountExceeded:
+#   learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues
+# - Service Bus's lock duration of 1 minute by default and sessions (the
+#   designer, 2026-12-13, as text).
+# - Pub/Sub subscription properties: acknowledgement deadline "Default value
+#   = 10 seconds", at most 600; retention "Default value = 7 days", at most
+#   31 days: cloud.google.com/pubsub/docs/subscription-properties
+# - Pub/Sub dead-letter topics: maximum delivery attempts "Default value = 5
+#   Maximum value = 100 Minimum value = 5": cloud.google.com/pubsub/docs/handling-failures
+# - Pub/Sub exactly-once delivery: "No redelivery occurs after the message
+#   is successfully acknowledged"; "within a cloud region"; "Push and
+#   export subscriptions don't support exactly-once delivery". CC BY 4.0
+#   (the page's footer): cloud.google.com/pubsub/docs/exactly-once-delivery
+# - Pub/Sub ordering keys, Kinesis's duplicates and limits, EventBridge's 24
+#   hours and 185 tries, SQS FIFO's 300 calls a second a partition: the
+#   designer, 2026-12-13, as text (the brief's facts 6 to 9 and 15).
+# - NATS JetStream (the labs' nats-server 2.10.7 and nats 0.5.2), read from
+#   the labs themselves on 2026-12-14: Duplicate Window 2m0s by default,
+#   Ack Wait 30s, Max Ack Pending 1,000, Discard Policy Old, max deliver
+#   unlimited; "Duplicate: true" on a resend inside the window; "maximum
+#   messages exceeded (10077)" when a discard-new stream is full; one
+#   MAX_DELIVERIES advisory after the last try.
+# - GitHub's "October 21 post-incident analysis" (2018): webhook delivery
+#   and Pages builds paused on purpose; "over five million hook events and
+#   80 thousand Pages builds queued"; "~200,000 webhook payloads that had
+#   outlived an internal TTL and were dropped", then processing paused and
+#   the TTL raised; all processed by 23:03 UTC on 22 October:
+#   github.blog/news-insights/company-news/oct21-post-incident-analysis/
+resources:
+  - title: "Duplicate detection (Azure Service Bus): how a message broker's deduplication window works, and how long to keep it"
+    url: https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection
+    type: reading
+    use: embed
+    # The page's source is the MicrosoftDocs/azure-docs repository, whose
+    # licence GitHub reports as CC-BY-4.0 (read 2026-12-14); the page was
+    # last updated on 2026-10-13.
+    license: "CC BY 4.0"
+    text:
+      file: readings/duplicate-detection.html
+      by: "Microsoft and the contributors to the MicrosoftDocs/azure-docs repository"
+      license_url: "https://creativecommons.org/licenses/by/4.0/"
+      retrieved: "2026-12-14"
+      words: 586
+      changes: "The article's text from its opening to the end of \"Duplicate detection window size\"; its title is shown as the first heading. The page's menus, its \"In this article\" contents list, \"Next steps\" and the feedback links are left out; the two notes and the \"Important\" box keep their labels as plain lines."
+  - title: "Exactly-once delivery (Google Cloud Pub/Sub): what the one cloud that sells it promises, and where it stops"
+    url: https://cloud.google.com/pubsub/docs/exactly-once-delivery
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (the page's footer); linked, not copied"
+  - title: "Using dead-letter queues in Amazon SQS: the maximum receive count, retention, and redrive"
+    url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "You Cannot Have Exactly-Once Delivery (Tyler Treat, 2015): the argument, from the Two Generals problem"
+    url: https://bravenewgeek.com/you-cannot-have-exactly-once-delivery/
+    type: reading
+    use: link
+    optional: true
+    license: "© Tyler Treat, no licence stated; linked, not copied"
+practice:
+  - example-charged-twice
+  - mcq-which-shape
+  - mcq-ack-before-work
+  - mcq-timeout-too-short
+  - est-visibility-timeout
+  - est-redelivery-wait
+  - mcq-exactly-once-claim
+  - typed-two-generals
+  - mcq-which-key
+  - mcq-where-checked
+  - typed-nats-msg-id
+  - est-key-store
+  - est-window-from-resends
+  - ledger-repeats
+  - mcq-consumers-added
+  - mcq-redelivery-reorders
+  - est-key-throughput
+  - write-stock-in-order
+  - fill-email-dead-letters
+  - mcq-poison-or-passing
+  - est-poison-holds-group
+  - mcq-reject-or-drop
+  - est-backlog-at-lunch
+  - est-drain-time
+  - est-bound-fills
+prove:
+  build: build-refunds-pipeline
+  debug: debug-charged-twice-at-lunch
+  explain:
+    prompt: |
+      The shop's architect asks you to move order payments from a direct call to the card network onto a queue. Explain, in your own words: what the queue gains and what it costs; when a worker should acknowledge a message and what each choice risks; why no queue can promise to deliver each order exactly once, and how you would still make sure no customer is charged twice (which key, checked where, kept how long, and what the queue's own deduplication window does and doesn't catch); what happens to order when you add workers, and how you would keep it where it matters; what happens to a message that can never be processed; and what the queue should do when the workers can't keep up. Name each idea's service on two clouds.
+    rubric:
+      - id: why-queue
+        required: true
+        description: "The two sides fail separately and a rush is smoothed; the cost is another component to run, a little latency, and repeats and reordering to design for; a queue (work done once) against a stream (a kept history, replayable) against publish-subscribe (a copy for every subscriber)."
+      - id: ack-and-guarantees
+        required: true
+        description: "Acknowledge after the work: a crash then means a repeat (at-least-once); acknowledging before it loses the work (at-most-once); a visibility timeout longer than the slowest normal job, short enough that a crash is noticed in time."
+      - id: exactly-once
+        required: true
+        description: "The acknowledgement can be lost, so the broker can't know whether the work happened (the Two Generals problem); effectively once is at-least-once plus an idempotency key from the business (the order's id), checked where the side effect happens, kept longer than any repeat can arrive; a deduplication window catches only a producer's resends inside it."
+      - id: order-poison-backlog
+        required: true
+        description: "More consumers or a redelivery break order; an ordering key keeps it per key at one message at a time for each key; a poison message is set aside after a maximum number of deliveries into a dead-letter queue, with an alarm and a redrive; a bounded queue refuses new work (backpressure), never drops the oldest or lets retention expire it."
+      - id: two-clouds
+        required: false
+        description: "SQS (FIFO with message groups and a 5-minute deduplication window, a dead-letter queue by maxReceiveCount), Service Bus (duplicate detection, sessions, MaxDeliveryCount), Pub/Sub (ordering keys, dead-letter topics, exactly-once within a region), Kinesis or Event Hubs for a stream."
+    model_answer: |
+      Today checkout calls the card network itself, so when the bank is slow checkout is slow, and when it fails orders fail. With a queue in between, checkout hands each order over and answers the customer at once, and payment workers take orders at their own pace: the two sides fail separately, a lunchtime rush waits in the queue instead of timing out, and we can add workers. The costs are another component to run and watch, a little delay before a charge, and two things we must now design for: repeats and reordering. A queue fits work done once; if several teams needed every order, or we wanted to replay last week's, I'd use publish-subscribe or a stream.
+
+      A worker should acknowledge an order only after charging it and sending the receipt. Then a worker that dies mid-order loses nothing: the queue hands the order to another worker once the visibility timeout runs out. The price is that a worker which charged and died before acknowledging causes a repeat. Acknowledging first would mean a crash loses the order: at-most-once. I'd set the timeout above the slowest normal charge with a margin, and no longer, so a crashed worker's order comes back quickly.
+
+      No queue can promise exactly once, because "done" can be lost on the way back, and the queue can't tell a worker that died before charging from one that died after: that's the Two Generals problem. So we make processing effectively once. Each charge carries the order's id as its idempotency key, and the bank (where the money actually moves) keeps the keys it has seen and answers a repeat with the first result. The key must be the business's id, not the delivery's number or the queue's message number, which change on a redelivery or a resend. The bank must keep keys longer than any repeat can arrive: a day, say, at 300 orders a second and 100 bytes a key, about 2.6 GB. The queue's own deduplication window (5 minutes on SQS FIFO, 10 by default on Service Bus) only drops a resend by checkout that arrives inside it; a later resend, or a redelivery to a worker, gets past it, which is why the key is still needed.
+
+      With more than one worker, orders finish in whatever order the workers finish them, and a redelivered order is handled after later ones. For payments that doesn't matter; for stock counts it does. There I'd use an ordering key, the product id: messages with one key go one at a time, keys in parallel (SQS FIFO's message group id, Service Bus sessions, Pub/Sub ordering keys).
+
+      An order that can never be processed, say one naming a product that doesn't exist, would come round for ever. After a set number of deliveries it goes to a dead-letter queue (SQS's maxReceiveCount, Service Bus's MaxDeliveryCount, Pub/Sub's dead-letter topic). Someone gets an alarm when that queue isn't empty, fixes the cause, and redrives the messages, expecting repeats.
+
+      If the workers can't keep up, the backlog grows by the difference between arrivals and what the workers finish each second. I'd bound the queue and have it refuse new orders when full, so checkout can tell the customer: that's backpressure. Never drop the oldest waiting order, and never let a retention period quietly delete orders nobody handled; on SQS that's 4 days by default.
+review_pool:
+  - mcq-which-shape
+  - mcq-stream-or-queue-cloud
+  - mcq-fanout-service
+  - mcq-timeout-too-short
+  - est-visibility-timeout
+  - est-worst-repeats
+  - typed-two-generals
+  - est-key-store
+  - est-window-from-resends
+  - est-dedup-ids-held
+  - mcq-window-miss
+  - typed-sqs-window
+  - est-key-throughput
+  - mcq-redelivery-reorders
+  - est-ordered-backlog
+  - mcq-ordering-key-choice
+  - est-poison-holds-group
+  - est-dlq-lifetime
+  - est-dead-letters-a-week
+  - mcq-dlq-quiet
+  - typed-sb-max-delivery
+  - est-backlog-at-lunch
+  - est-drain-time
+  - est-retention-gap
+  - ledger-repeats
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - fill-email-dead-letters
+  - write-stock-in-order
+skills:
+  - id: queues-and-streams
+    description: "A message queue (each message to one consumer), publish-subscribe (a copy for every subscriber) and a stream (a kept history each reader reads from its own place); what each is for, and each cloud's service for each: SQS, SNS and EventBridge, Kinesis; Service Bus queues and topics, Event Grid, Event Hubs; Pub/Sub."
+  - id: delivery-guarantees
+    description: "Acknowledging before or after the work; at-most-once and at-least-once; a redelivery after a crash or an expired visibility timeout; choosing the timeout from the work's time; the most messages a crash can send round again; why exactly-once delivery can't be promised (the Two Generals problem) and what the clouds' exactly-once products promise."
+  - id: idempotency
+    description: "An idempotency key from the business (the order's id), never a delivery's or a message's number; checked where the side effect happens; kept longer than any repeat can arrive, and its store sized; a deduplication window for a producer's resends, what slips past it, and how long it must be."
+  - id: ordering
+    description: "When order holds and how it is lost (more consumers, a redelivery); an ordering key (SQS FIFO's message group, Service Bus sessions, Pub/Sub ordering keys, a stream's partition key), one message at a time for each key; what order costs in throughput; a poison message holding up its key."
+  - id: dead-letters
+    description: "A poison message against a passing failure; a maximum number of deliveries; a dead-letter queue, its retention and an alarm on it; redrive after the fix; NATS's notice where the clouds move the message."
+  - id: backpressure
+    description: "A backlog's growth, (arrivals − service) × time, and its drain time; a bounded queue that refuses new work (backpressure) against one that drops the oldest; retention as a silent bound; how long a bound lasts in a rush."

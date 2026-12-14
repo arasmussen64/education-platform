@@ -1,0 +1,31 @@
+#!/bin/bash
+# inflight [SECONDS]: how many requests the balancer holds right now (in
+# progress at a server or waiting for one), asked four times a second for
+# SECONDS (default 10). Prints the four samples of each second on a line,
+# then their average:
+#   1s: 6 7 5 6
+#   ...
+#   average 6.47 (40 samples)
+# It reads HAProxy's own count (CurrConns in "show info") on the machine lb
+# (INFLIGHT_ON=MACHINE names another). Run it while a load test runs, in a
+# second terminal or with "&": the average is what Little's law calls L.
+# The average also goes to the journal (journalctl -t inflight), so a lab's
+# checks can see that it ran and what it said.
+set -eu
+usage() { echo "usage: inflight [SECONDS]   (samples the balancer four times a second; default 10)" >&2; exit 2; }
+secs=${1:-10}
+[[ $secs =~ ^[0-9]+$ && $secs -ge 1 && $secs -le 120 ]] || usage
+lb=${INFLIGHT_ON:-lb}
+# One shell on the balancer's machine takes every sample, so each takes a
+# few milliseconds, not the time to enter the machine again.
+samples=$(/usr/local/bin/on "$lb" bash -c '
+  for ((i = 0; i < '"$((secs * 4))"'; i++)); do
+    echo "show info" | socat -t 1 stdio /run/haproxy/admin.sock 2> /dev/null | sed -n "s/^CurrConns: //p" | head -n 1
+    sleep 0.25
+  done' | tr -d '\r') || true
+[[ -n $samples ]] || { echo "inflight: the balancer on $lb didn't answer (is haproxy@$lb running?)" >&2; exit 1; }
+echo "$samples" | awk '{s[NR] = $1} END {for (i = 1; i <= NR; i += 4) {line = int((i + 3) / 4) "s:"; for (j = i; j < i + 4 && j <= NR; j++) line = line " " s[j]; print line}}'
+avg=$(echo "$samples" | awk '{t += $1; n++} END {printf "%.2f", t / n}')
+n=$(echo "$samples" | wc -l)
+echo "average $avg ($n samples)"
+logger -t inflight "average $avg ($n samples over ${secs} s on $lb)" 2> /dev/null || true

@@ -1,0 +1,49 @@
+# The checks of Fernway's N+2 sheet (a paper lab: no sudo, so the learner
+# can't replace the checker; the first check proves it by its hash anyway).
+# Each runs one part of the paper base's sheet-check on the learner's sheet,
+# with the brief's facts and answers (the reference) handed in on standard
+# input, never as a file in the lab. A practice lab, so every part speaks
+# plainly.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was"
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect: { equals: intact }
+  - id: brief-untouched
+    description: "~/brief.md is as it was"
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /home/learner/brief.md 8a992bda1619404a73bb0a186937b3e6316b99d5b9b96d1882d25efedf4a7341 && echo same || echo "~/brief.md is not as it was given"
+    expect: { equals: same }
+  - id: sheet-reads
+    description: "~/plan.est reads: every line is one of the sheet's kinds, in its shape"
+    timeout: 10
+    command: |
+      /usr/local/bin/sheet-check reads /home/learner/plan.est
+    expect: { equals: ok }
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says"
+    timeout: 10
+    command: |
+      /usr/local/bin/sheet-check sums /home/learner/plan.est
+    expect: { equals: ok }
+  - id: facts
+    description: "Every given is a number the brief states, in the brief's units"
+    timeout: 10
+    command: |
+      echo '{"facts":[{"id":"peak","value":2600,"unit":"requests/s"},{"id":"per_server","value":210,"unit":"requests/s/server"},{"id":"limit","value":65,"unit":"%"},{"id":"zones","value":4,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"deploy","value":1,"unit":"server"},{"id":"least","value":3,"unit":"server/zone"}],"answers":[{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least)"},{"what":"servers","unit":"server","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least) * zones"}]}' | /usr/local/bin/sheet-check facts /home/learner/plan.est -
+    expect: { equals: ok }
+  - id: per-zone
+    description: "The answer to per-zone follows from the brief"
+    timeout: 10
+    command: |
+      echo '{"facts":[{"id":"peak","value":2600,"unit":"requests/s"},{"id":"per_server","value":210,"unit":"requests/s/server"},{"id":"limit","value":65,"unit":"%"},{"id":"zones","value":4,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"deploy","value":1,"unit":"server"},{"id":"least","value":3,"unit":"server/zone"}],"answers":[{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least)"},{"what":"servers","unit":"server","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least) * zones"}]}' | /usr/local/bin/sheet-check answer /home/learner/plan.est - --only per-zone
+    expect: { equals: ok }
+  - id: servers
+    description: "The answer to servers follows from the brief"
+    timeout: 10
+    command: |
+      echo '{"facts":[{"id":"peak","value":2600,"unit":"requests/s"},{"id":"per_server","value":210,"unit":"requests/s/server"},{"id":"limit","value":65,"unit":"%"},{"id":"zones","value":4,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"deploy","value":1,"unit":"server"},{"id":"least","value":3,"unit":"server/zone"}],"answers":[{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least)"},{"what":"servers","unit":"server","tolerance":{"percent":1},"working":"max(ceil((peak / (per_server * limit / 100) + deploy) / (zones - lost)), least) * zones"}]}' | /usr/local/bin/sheet-check answer /home/learner/plan.est - --only servers
+    expect: { equals: ok }

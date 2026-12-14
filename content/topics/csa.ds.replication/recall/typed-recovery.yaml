@@ -1,0 +1,24 @@
+id: typed-recovery
+type: typed
+rev: 1
+prompt: |
+  Which PostgreSQL function returns true on a standby and false on the leader? Type its name.
+kind: text
+answers:
+- pg_is_in_recovery
+- pg_is_in_recovery()
+- select pg_is_in_recovery()
+mistakes:
+- id: promote
+  answers:
+  - pg_promote
+  - pg_promote()
+  why: That turns a standby into a leader; it doesn't ask which one it is.
+- id: receive
+  answers:
+  - pg_last_wal_receive_lsn
+  - pg_last_wal_receive_lsn()
+  why: That says how far a standby has received the log, not whether it is one.
+explanation: |
+  `select pg_is_in_recovery()`: a standby is "in recovery" for as long as it replays a leader's log, so `t` means standby and `f` leader. After `pg_promote()` it turns `f`.
+skills: [build-a-standby]

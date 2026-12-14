@@ -1,0 +1,57 @@
+id: est-redelivery-wait
+type: estimate
+rev: 1
+prompt: |
+  A worker takes an order and crashes 5 seconds later. The queue's visibility timeout is 45 seconds, counted from when the order was taken, and the work takes 8 seconds. At the earliest, how many seconds after the order was first taken does a second worker finish it? Exactly.
+unit: seconds
+answer: 53
+tolerance: { absolute: 0 }
+given: { crash: 5, timeout: 45, work: 8 }
+working: "timeout + work"
+mistakes:
+  - id: crash-noticed
+    value: 13
+    working: "crash + work"
+    why: |
+      The queue never hears of the crash. It only notices the missing acknowledgement when the visibility timeout runs out.
+  - id: from-crash
+    value: 58
+    working: "crash + timeout + work"
+    why: |
+      The timeout runs from when the order was taken, not from the crash.
+explanation: |
+  The order is invisible for the whole timeout, 45 s from when it was taken, whenever the worker died; then a second worker takes it and needs the full 8 s: 45 + 8 = 53 seconds. A shorter timeout brings a crashed worker's order back sooner.
+skills: [delivery-guarantees]
+variants:
+  - id: b
+    prompt: |
+      A worker takes an invoice job and crashes 10 seconds later. The queue's visibility timeout is 120 seconds, counted from when the job was taken, and the work takes 30 seconds. At the earliest, how many seconds after the job was first taken does a second worker finish it? Exactly.
+    given: { crash: 10, timeout: 120, work: 30 }
+    answer: 150
+    mistakes:
+      - id: crash-noticed
+        value: 40
+        why: |
+          The queue never hears of the crash. It only notices the missing acknowledgement when the visibility timeout runs out.
+      - id: from-crash
+        value: 160
+        why: |
+          The timeout runs from when the job was taken, not from the crash.
+    explanation: |
+      The job is invisible for the whole timeout, 120 s from when it was taken; then a second worker needs the full 30 s: 120 + 30 = 150 seconds.
+  - id: c
+    prompt: |
+      A worker takes a refund and crashes 2 seconds later. The queue's visibility timeout is 30 seconds, counted from when the refund was taken, and the work takes 6 seconds. At the earliest, how many seconds after the refund was first taken does a second worker finish it? Exactly.
+    given: { crash: 2, timeout: 30, work: 6 }
+    answer: 36
+    mistakes:
+      - id: crash-noticed
+        value: 8
+        why: |
+          The queue never hears of the crash. It only notices the missing acknowledgement when the visibility timeout runs out.
+      - id: from-crash
+        value: 38
+        why: |
+          The timeout runs from when the refund was taken, not from the crash.
+    explanation: |
+      The refund is invisible for the whole timeout, 30 s from when it was taken; then a second worker needs the full 6 s: 30 + 6 = 36 seconds.

@@ -1,0 +1,14 @@
+id: mcq-promote-which
+type: mcq
+rev: 1
+prompt: |
+  A leader with `ANY 1 (db2, db3)` dies. db2 is in the same building; db3 is 40 ms away. Which should be promoted?
+choices:
+- The one that received more of the log, read on each standby
+- db2, the nearer one, since it answered most of the commits
+- Either one, since both hold every confirmed commit by now
+- db2, the one listed first in the leader's setting, as FIRST would
+answer: 0
+explanation: |
+  With "any one", a confirmed commit is on at least one standby, not necessarily both, and the one furthest ahead holds every confirmed commit. Compare `select pg_last_wal_receive_lsn()` on each and promote the higher. The nearer one is usually ahead, but not always (a slow line, a busy disk). Promoting the one behind loses what only the other had.
+skills: [quorums, build-a-standby]

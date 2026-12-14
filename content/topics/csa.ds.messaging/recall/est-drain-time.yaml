@@ -1,0 +1,57 @@
+id: est-drain-time
+type: estimate
+rev: 1
+prompt: |
+  After the rush, 12000 orders are waiting. Arrivals fall to 25 a second, and the workers finish 40 a second. How many minutes until the queue is empty? Within 5%.
+unit: minutes
+answer: 13.33
+tolerance: { percent: 5 }
+given: { backlog: 12000, arrive: 25, serve: 40 }
+working: "backlog / (serve - arrive) / 60"
+mistakes:
+  - id: no-arrivals
+    value: 5
+    working: "backlog / serve / 60"
+    why: |
+      New orders keep arriving while the backlog drains: it shrinks by 40 − 25 a second, not 40.
+  - id: by-arrivals
+    value: 8
+    working: "backlog / arrive / 60"
+    why: |
+      The backlog shrinks by the difference between what is finished and what arrives.
+explanation: |
+  It shrinks by 40 − 25 = 15 a second: 12,000 ÷ 15 = 800 seconds, about 13.3 minutes. A small surplus of capacity drains a backlog slowly.
+skills: [backpressure]
+variants:
+  - id: b
+    prompt: |
+      After a newsletter, 4500 sign-ups are waiting. Arrivals fall to 10 a second, and the workers finish 25 a second. How many minutes until the queue is empty? Within 5%.
+    given: { backlog: 4500, arrive: 10, serve: 25 }
+    answer: 5
+    mistakes:
+      - id: no-arrivals
+        value: 3
+        why: |
+          New sign-ups keep arriving while the backlog drains: it shrinks by 25 − 10 a second, not 25.
+      - id: by-arrivals
+        value: 7.5
+        why: |
+          The backlog shrinks by the difference between what is finished and what arrives.
+    explanation: |
+      It shrinks by 25 − 10 = 15 a second: 4,500 ÷ 15 = 300 seconds, 5 minutes.
+  - id: c
+    prompt: |
+      After a ticket sale, 6000 bookings are waiting. Arrivals fall to 40 a second, and the workers finish 70 a second. How many minutes until the queue is empty? Within 5%.
+    given: { backlog: 6000, arrive: 40, serve: 70 }
+    answer: 3.33
+    mistakes:
+      - id: no-arrivals
+        value: 1.43
+        why: |
+          New bookings keep arriving while the backlog drains: it shrinks by 70 − 40 a second, not 70.
+      - id: by-arrivals
+        value: 2.5
+        why: |
+          The backlog shrinks by the difference between what is finished and what arrives.
+    explanation: |
+      It shrinks by 70 − 40 = 30 a second: 6,000 ÷ 30 = 200 seconds, about 3.3 minutes.

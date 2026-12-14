@@ -1,0 +1,57 @@
+id: est-dead-letters-a-week
+type: estimate
+rev: 1
+prompt: |
+  A queue takes 40000 orders a day, and 0.5% of them are poison: they always fail and end in the dead-letter queue. Nobody watches it for 7 days. How many orders are waiting there at the end? Exactly.
+unit: orders
+answer: 1400
+tolerance: { absolute: 0 }
+given: { per_day: 40000, share: 0.5, days: 7 }
+working: "per_day * share / 100 * days"
+mistakes:
+  - id: one-day
+    value: 200
+    working: "per_day * share / 100"
+    why: |
+      That is one day's. Nobody looked for 7 days.
+  - id: percent-as-share
+    value: 140000
+    working: "per_day * share * days"
+    why: |
+      0.5% is 0.005 of the orders, not 0.5 of them.
+explanation: |
+  0.5% of 40,000 is 200 a day; for 7 days, 1,400 orders nobody charged. An alarm on the dead-letter queue's depth turns that into a page on the first day.
+skills: [dead-letters]
+variants:
+  - id: b
+    prompt: |
+      A queue takes 12000 sign-up emails a day, and 2% of them are poison: they always fail and end in the dead-letter queue. Nobody watches it for 5 days. How many emails are waiting there at the end? Exactly.
+    given: { per_day: 12000, share: 2, days: 5 }
+    answer: 1200
+    mistakes:
+      - id: one-day
+        value: 240
+        why: |
+          That is one day's. Nobody looked for 5 days.
+      - id: percent-as-share
+        value: 120000
+        why: |
+          2% is 0.02 of the emails, not 2 of them.
+    explanation: |
+      2% of 12,000 is 240 a day; for 5 days, 1,200.
+  - id: c
+    prompt: |
+      A queue takes 90000 delivery updates a day, and 0.2% of them are poison: they always fail and end in the dead-letter queue. Nobody watches it for 10 days. How many updates are waiting there at the end? Exactly.
+    given: { per_day: 90000, share: 0.2, days: 10 }
+    answer: 1800
+    mistakes:
+      - id: one-day
+        value: 180
+        why: |
+          That is one day's. Nobody looked for 10 days.
+      - id: percent-as-share
+        value: 180000
+        why: |
+          0.2% is 0.002 of the updates, not 0.2 of them.
+    explanation: |
+      0.2% of 90,000 is 180 a day; for 10 days, 1,800.

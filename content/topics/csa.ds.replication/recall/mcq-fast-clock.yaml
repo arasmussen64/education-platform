@@ -1,0 +1,14 @@
+id: mcq-fast-clock
+type: mcq
+rev: 1
+prompt: |
+  Two sites settle conflicts by last-writer-wins. Site B's clock runs 40 seconds fast. What goes wrong?
+choices:
+- For 40 s after B writes a record, A's later writes to it lose
+- Nothing goes wrong, since the database compares the stamps
+- B's writes are refused until its clock is corrected by NTP
+- Both writes are kept, side by side, until someone chooses
+answer: 0
+explanation: |
+  "Later" means the bigger stamp, and B stamps its writes 40 s ahead. So a change A makes to the same record up to 40 s after B's looks older, and is thrown away on both sides, with no error. Comparing stamps is exactly the problem: they are only as right as the writers' clocks (the Time topic says why clocks drift).
+skills: [conflicts]

@@ -1,0 +1,57 @@
+id: est-window-from-resends
+type: estimate
+rev: 1
+prompt: |
+  A till that hears nothing back resends an order after 2 seconds, then waits 4, 8, 16 and 32 seconds before each later resend. How many seconds after the first send is its last resend? Exactly.
+unit: seconds
+answer: 62
+tolerance: { absolute: 0 }
+given: { a: 2 }
+working: "a + 2 * a + 4 * a + 8 * a + 16 * a"
+mistakes:
+  - id: last-wait
+    value: 32
+    working: "16 * a"
+    why: |
+      That is only the last wait. The resends come one after another, so the waits add up.
+  - id: first-missed
+    value: 60
+    working: "2 * a + 4 * a + 8 * a + 16 * a"
+    why: |
+      The first resend itself comes 2 seconds after the first send: add that wait too.
+explanation: |
+  The waits add up: 2 + 4 + 8 + 16 + 32 = 62 seconds. A deduplication window shorter than that (one minute, say) misses the last resend, and only an idempotency key at the side effect stops it being charged again. How the waits are chosen is the next topic's (retries and backoff).
+skills: [idempotency]
+variants:
+  - id: b
+    prompt: |
+      A mobile app that hears nothing back resends a payment after 1 second, then waits 2, 4, 8 and 16 seconds before each later resend. How many seconds after the first send is its last resend? Exactly.
+    given: { a: 1 }
+    answer: 31
+    mistakes:
+      - id: last-wait
+        value: 16
+        why: |
+          That is only the last wait. The resends come one after another, so the waits add up.
+      - id: first-missed
+        value: 30
+        why: |
+          The first resend itself comes 1 second after the first send: add that wait too.
+    explanation: |
+      The waits add up: 1 + 2 + 4 + 8 + 16 = 31 seconds.
+  - id: c
+    prompt: |
+      A warehouse scanner that hears nothing back resends a count after 3 seconds, then waits 6, 12, 24 and 48 seconds before each later resend. How many seconds after the first send is its last resend? Exactly.
+    given: { a: 3 }
+    answer: 93
+    mistakes:
+      - id: last-wait
+        value: 48
+        why: |
+          That is only the last wait. The resends come one after another, so the waits add up.
+      - id: first-missed
+        value: 90
+        why: |
+          The first resend itself comes 3 seconds after the first send: add that wait too.
+    explanation: |
+      The waits add up: 3 + 6 + 12 + 24 + 48 = 93 seconds, past a one-minute window.

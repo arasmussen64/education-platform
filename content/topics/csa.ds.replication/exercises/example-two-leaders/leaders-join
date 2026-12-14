@@ -1,0 +1,22 @@
+#!/bin/bash
+# leaders-join (csa.ds.replication's two-leaders lab, scenery): at boot,
+# once both databases answer, each leader subscribes to the other's
+# changes, unless it already has. A subscription can't be made at image
+# build, which has no network. origin = none: a leader passes on only the
+# changes made on it, so a change never comes back to where it started.
+set -u
+pgm() { ip netns exec "$1" /usr/local/lib/netlab/lab-enter "$1" runuser -u postgres -- psql -X -At -q -d shop -c "$2" 2> /dev/null; }
+for _ in $(seq 1 60); do
+  [[ $(pgm east 'select 1') == 1 && $(pgm west 'select 1') == 1 ]] && break
+  sleep 0.5
+done
+join() { # join HERE THERE THERE_IP
+  [[ $(pgm "$1" "select count(*) from pg_subscription where subname = 'from_$2'") == 1 ]] && return 0
+  pgm "$1" "create subscription from_$2 connection 'host=$3 dbname=shop user=replicator password=copy-lab-pw connect_timeout=2' publication shop_pub with (origin = none, copy_data = false)"
+}
+for _ in $(seq 1 20); do
+  join east west 10.0.3.2 && join west east 10.0.3.1 && exit 0
+  sleep 1
+done
+echo "leaders-join: the two leaders could not subscribe to each other" >&2
+exit 1
