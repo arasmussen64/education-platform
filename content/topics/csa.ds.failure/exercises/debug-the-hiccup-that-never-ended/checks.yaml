@@ -1,0 +1,64 @@
+# The checks of "The hiccup that never ended". in-a-hiccup makes its own
+# stutter of the stock service (failure.sh in the base) and reads what the
+# system did: the apps' own counts, the sealed counters of requests reaching
+# each API machine and the stock service, the orders the stock service wrote
+# down, and front-page answers. one-api-down cuts api2's cable for a few
+# seconds (restored in an EXIT trap) and reads the apps' counts and the
+# edge's own view. Each waits for a working shop first, so it can run first
+# and alone. Thresholds sit in the middle of gaps measured on this lab (the
+# topic's topic.yaml records them).
+checks:
+  - id: apps-and-programs-kept
+    description: "The apps and their settings, the stock service, the counters and every program are as they were, and the apps run."
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      netlab intact > /dev/null || { echo "a file that is not yours to change has changed: $(netlab intact | tail -n +2 | tr '\n' ' ')"; exit 0; }
+      running shoppers@office || { echo "the apps (shoppers@office) are not running and enabled"; exit 0; }
+      for m in api1 api2 stock; do
+        [[ $(on $m nft list counter inet shop arrivals 2> /dev/null) == *packets* ]] || { echo "the counters on $m are not running"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: one-api-down
+    description: "When api2 loses its cable for 8 seconds, the edge takes it out of use within 6 seconds and at least 97% of requests still work."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before api2 goes"; exit 0; }
+      trap 'netlab link api2 eth0 restore > /dev/null 2>&1' EXIT
+      st() { echo "show servers state api" | on edge socat -t 2 stdio /run/haproxy/admin.sock 2> /dev/null | awk '$4 == "api2" {print $6}'; }
+      t=$(next_second)
+      netlab link api2 eth0 cut > /dev/null
+      down=no
+      while (($(date +%s) < t + 8)); do
+        [[ $down == no && $(st) == 0 ]] && down=$(($(date +%s) - t))
+        sleep 0.3
+      done
+      netlab link api2 eth0 restore > /dev/null
+      until_t $((t + 10))
+      read -r _ _ ok failed < <(window "$t" $((t + 8)))
+      n=$((ok + failed))
+      seen="(measured: taken out after ${down} s; $ok of $n worked)"
+      [[ $down != no ]] && ((down <= 6)) || { echo "the edge still sent to api2 6 seconds after it lost its cable $seen"; exit 0; }
+      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 97) }' || { echo "while api2 was gone, $ok of $n requests worked $seen"; exit 0; }
+      echo "pass $seen"
+    expect:
+      matches: "^pass"
+  - id: in-a-hiccup
+    description: "When the stock service hiccups for 5 seconds: no order is placed twice, and every request that works was answered by the stock service; the API machines and the stock service each receive at most 2 requests for each request the apps start; and the front page answers every time, from an API machine."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before the hiccup"; exit 0; }
+      eval "$(stutter 5 1500 - | grep -E '^[a-z_]+=[0-9]*$')"
+      ((${started:-0} >= 500)) || { echo "only ${started:-0} requests started in 7 seconds; the apps start 100 a second"; exit 0; }
+      read -r as ds < <(awk -v s="$started" -v a="$api" -v d="$dep" 'BEGIN { printf "%.2f %.2f", a / s, d / s }')
+      seen="(measured: $twice orders placed twice; $as requests at the API machines and $ds at the stock service for each request; front page $front_ok of $front_n)"
+      ((twice == 0)) || { echo "$twice orders were placed more than once $seen"; exit 0; }
+      awk -v a="$as" -v d="$ds" 'BEGIN { exit !(a <= 2 && d <= 2) }' || { echo "in the hiccup, $as requests reached the API machines and $ds the stock service for each request $seen"; exit 0; }
+      ((worked <= answered + 20)) || { echo "$worked requests worked in the stutter, but the stock service finished only $answered lookups $seen"; exit 0; }
+      ((front_ok == front_n && front_seen >= front_n)) || { echo "the front page answered $front_ok times in $front_n during the hiccup, and the API machines saw $front_seen of them $seen"; exit 0; }
+      echo "pass $seen"
+    expect:
+      matches: "^pass"

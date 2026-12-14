@@ -1,0 +1,38 @@
+#!/bin/bash
+# shop-watch [SECONDS]: what each layer of the shop's chain does, one line a
+# second for SECONDS (default 10), each line the second just ended. Ctrl+C
+# stops it early. The first four columns are the apps' own counts; the rest
+# are a second's worth of what the counters saw.
+#   started   requests the customers' apps began that second
+#   retries   retries the apps sent
+#   ok        requests that worked (a 2xx answer)
+#   failed    requests the apps gave up on
+#   at api    requests arriving at the API machines (all of them together)
+#   at DEP    requests arriving at the dependency's door (stock, search)
+#   DEP done  lookups it finished, answered or not
+# The machines are the lab's /etc/shop/faults.conf: OFFICE, APIS, DEP.
+set -u
+secs=${1:-10}
+[[ $secs =~ ^[0-9]+$ ]] || { echo "usage: shop-watch [SECONDS]" >&2; exit 2; }
+OFFICE=office APIS="api1 api2" DEP=stock
+if [[ -r /etc/shop/faults.conf ]]; then
+  # shellcheck disable=SC1091 # the lab's own file
+  . /etc/shop/faults.conf
+fi
+run=/run/netlab/machines
+count() { ip netns exec "$1" nft list counter inet shop "$2" 2> /dev/null | awk '/packets/ {for (i = 1; i < NF; i++) if ($i == "packets") print $(i + 1)}'; }
+apis() { local m n=0 c; for m in $APIS; do c=$(count "$m" arrivals); n=$((n + ${c:-0})); done; echo "$n"; }
+done_at() { stat -c %s "$run/$DEP/shop/done" 2> /dev/null || echo 0; }
+# rate A B SECONDS: (B - A) a second, over the SECONDS that really passed.
+rate() { awk -v a="$1" -v b="$2" -v s="$3" 'BEGIN { printf "%d", (b - a) / s + 0.5 }'; }
+printf '%-8s %7s %7s %6s %6s %7s %8s %9s\n' time started retries ok failed "at api" "at $DEP" "$DEP done"
+t0=$(date +%s.%N) a0=$(apis) k0=$(count "$DEP" arrivals) d0=$(done_at)
+for _ in $(seq 1 "$secs"); do
+  sleep "$(awk -v t="$(date +%s.%N)" 'BEGIN { print 1 - (t - int(t)) + 0.05 }')"
+  t1=$(date +%s.%N) a1=$(apis) k1=$(count "$DEP" arrivals) d1=$(done_at)
+  el=$(awk -v a="$t0" -v b="$t1" 'BEGIN { print b - a }')
+  read -r _ s r o f < <(tail -n 1 "$run/$OFFICE/shop/stats" 2> /dev/null || echo "- - - - -")
+  printf '%-8s %7s %7s %6s %6s %7s %8s %9s\n' "$(date +%T)" "${s:--}" "${r:--}" "${o:--}" "${f:--}" \
+    "$(rate "$a0" "$a1" "$el")" "$(rate "${k0:-0}" "${k1:-0}" "$el")" "$(rate "$d0" "$d1" "$el")"
+  t0=$t1 a0=$a1 k0=$k1 d0=$d1
+done

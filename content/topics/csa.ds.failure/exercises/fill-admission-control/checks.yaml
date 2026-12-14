@@ -1,0 +1,64 @@
+# The checks of "Admission control at the API machines". stock-not-queued
+# makes its own stutter of the stock service (+300 ms a lookup for 4 s, from
+# failure.sh's tools in the base) and watches the stock service's door: the
+# Recv-Q of its listening socket (connections waiting for a worker), and how
+# fast a lookup from the office is refused. back-at-once reads the apps'
+# own record of each request. Each waits for a working shop first.
+checks:
+  - id: kept
+    description: "The apps, the edge, the stock service, the counters and every program are as they were, and the apps run."
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      netlab intact > /dev/null || { echo "a file that is not yours to change has changed: $(netlab intact | tail -n +2 | tr '\n' ' ')"; exit 0; }
+      running shoppers@office && echo ok || echo "the apps (shoppers@office) are not running and enabled"
+    expect:
+      equals: ok
+  - id: config-loads
+    description: "Both API machines' files have no gap left, nginx accepts them, and each machine is running them."
+    command: |
+      for m in api1 api2; do
+        on $m awk '!/^[[:space:]]*#/' /etc/nginx/nginx.conf | grep -q ___ && { echo "$m's file still has a gap (___)"; exit 0; }
+        on $m nginx -t > /dev/null 2>&1 || { echo "nginx on $m refuses its file: $(on $m nginx -t 2>&1 | grep emerg | head -n 1)"; exit 0; }
+        systemctl is-active --quiet nginx@$m || { echo "nginx@$m is not running"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: stock-not-queued
+    description: "While the stock service stutters, it is never offered more lookups at once than its four workers can start, and a lookup the API machines can't pass on is refused at once (in under 0.2 s)."
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before the stock service stutters"; exit 0; }
+      t=$(next_second)
+      stock-stutter 4 300 > /dev/null
+      most=0 refused=0 slow=0
+      while (($(date +%s) < t + 4)); do
+        q=$(listen_queue stock 8000)
+        ((${q:-0} > most)) && most=$q
+        read -r code secs < <(on office curl -s -o /dev/null -m 2 -w '%{http_code} %{time_total}\n' http://shop.test/stock/1)
+        if [[ $code != 200 ]]; then
+          refused=$((refused + 1))
+          awk -v s="$secs" 'BEGIN { exit !(s >= 0.2) }' && slow=$((slow + 1))
+        fi
+        sleep 0.2
+      done
+      seen="(measured: at most $most waiting at the stock service's door; $refused lookups refused, $slow of them slowly)"
+      ((most <= 2)) || { echo "up to $most lookups waited at the stock service's door for a worker $seen"; exit 0; }
+      ((refused > 0 && slow == 0)) || { echo "lookups the API machines couldn't pass on were not refused at once $seen"; exit 0; }
+      echo "pass $seen"
+    expect:
+      matches: "^pass"
+  - id: back-at-once
+    description: "Of the lookups started from 1 second after a stutter ends, at least 95% work within 2 seconds."
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      calm > /dev/null || { echo "the shop doesn't work even before the stock service stutters"; exit 0; }
+      t=$(next_second)
+      stock-stutter 4 300 > /dev/null
+      until_t $((t + 10))
+      read -r ok n < <(worked_by $((t + 5)) $((t + 7)) 2)
+      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 95) }' && echo "pass: $ok of $n" || echo "of the lookups started 1 to 3 seconds after the stutter ended, $ok of $n worked within 2 seconds"
+    expect:
+      matches: "^pass"

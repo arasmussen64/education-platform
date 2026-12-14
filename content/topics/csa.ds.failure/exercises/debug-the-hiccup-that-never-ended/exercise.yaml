@@ -1,0 +1,35 @@
+id: debug-the-hiccup-that-never-ended
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The hiccup that never ended"
+prompt: |
+  The shop's chain, every part of it, the broken and the working alike:
+
+  - **`office`** is the customers and their apps (`shoppers@office`): 100 requests a second, half of them stock lookups (`GET /stock/N`) and half orders placed (`POST /order/N`). The apps are right: each tries a lookup up to 3 times, with a jittered backoff and a 10% retry budget, and never sends an order twice. Their settings, `/etc/shop/shoppers.conf` on office, are not yours.
+  - **`edge`** is the shop's front door, HAProxy (`haproxy@edge`) at `shop.test`, passing every request to the two API machines and checking each one's health. Its file: `on edge nano /etc/haproxy/haproxy.cfg`, then `sudo systemctl reload haproxy@edge`.
+  - **`api1`** and **`api2`** run nginx (`nginx@api1`, `nginx@api2`): each answers the front page, `/`, itself, which needs nothing else, and passes lookups and orders on to the stock service. Their files: `on api1 nano /etc/nginx/nginx.conf`, then `sudo systemctl reload nginx@api1`, and the same on api2.
+  - **`stock`** is the stock service, `stock.shop.test` on port 8000 (`shop-api@stock`): four workers, each doing one 20 ms lookup at a time, at most 200 a second. It writes down every order it places.
+
+  On Tuesday night the stock service hiccupped for five seconds. Since then:
+
+  - the shop didn't come back until someone restarted every machine half an hour later;
+  - during the hiccup even the front page, which never touches stock, answered `503` now and then;
+  - the warehouse found orders placed twice.
+
+  `sudo stock-stutter 5` repeats the hiccup (every lookup takes 1.5 s longer for 5 seconds; it ends by itself), `shop-watch 30` shows each layer, a line a second (what the apps started, retried, got working and gave up on, and how many requests reached the API machines and the stock service), and `sudo shop-orders --twice` lists the orders placed more than once.
+
+  There are **three faults**, in the edge's and the API machines' settings. Fixing one can change what you see of the others.
+
+  The rules of the fix:
+
+  - Every order is placed at most once.
+  - In a hiccup, the API machines (together) and the stock service each receive at most 2 requests for each request the apps start.
+  - If an API machine loses its network, the edge stops sending to it within a few seconds, and the shop's requests keep working.
+  - The apps' settings, the stock service and every program are not yours; every change lasts a restart of the lab.
+
+  Each check makes its own hiccup, or takes api2's network away for a few seconds, and measures what happens, so the checks take about 40 seconds.
+skills: [retries, health-checks, breakers-and-bulkheads]

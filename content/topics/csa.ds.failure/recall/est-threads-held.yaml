@@ -1,0 +1,57 @@
+id: est-threads-held
+type: estimate
+rev: 1
+prompt: |
+  A checkout frontend takes 800 requests a second. 4% of them call a fraud-check service that has stopped answering, and the frontend waits 60 seconds before it gives up on a call. How many of the frontend's threads end up waiting on the fraud check? Exactly.
+unit: "threads"
+answer: 1920
+tolerance: { absolute: 0 }
+given: { rate: 800, share: 4, timeout: 60 }
+working: rate * share / 100 * timeout
+mistakes:
+  - id: no-time
+    value: 32
+    working: rate * share / 100
+    why: |
+      32 calls a second start waiting, but each waits 60 seconds. Multiply by how long each one holds its thread.
+  - id: all-requests
+    value: 48000
+    working: rate * timeout
+    why: |
+      Only 4% of requests call the fraud check. The other 96% return their threads as usual.
+explanation: |
+  Calls to the dead service: 800 × 4% = 32 a second. Each holds a thread for 60 s, so 32 × 60 = 1,920 threads wait at once: in progress = rate × time. A 1-second timeout would make it 32.
+skills: [timeouts]
+variants:
+  - id: b
+    prompt: |
+      A search frontend takes 400 requests a second. 10% of them call a spelling service that has stopped answering, and the frontend waits 30 seconds before it gives up on a call. How many of the frontend's threads end up waiting on the spelling service? Exactly.
+    given: { rate: 400, share: 10, timeout: 30 }
+    answer: 1200
+    mistakes:
+      - id: no-time
+        value: 40
+        why: |
+          40 calls a second start waiting, but each waits 30 seconds. Multiply by how long each one holds its thread.
+      - id: all-requests
+        value: 12000
+        why: |
+          Only 10% of requests call the spelling service. The other 90% return their threads as usual.
+    explanation: |
+      Calls to the dead service: 400 × 10% = 40 a second, each holding a thread for 30 s: 40 × 30 = 1,200 threads.
+  - id: c
+    prompt: |
+      A booking site takes 2,500 requests a second. 2% of them call a loyalty-points service that has stopped answering, and the site waits 60 seconds before it gives up on a call. How many of the site's threads end up waiting on the loyalty service? Exactly.
+    given: { rate: 2500, share: 2, timeout: 60 }
+    answer: 3000
+    mistakes:
+      - id: no-time
+        value: 50
+        why: |
+          50 calls a second start waiting, but each waits 60 seconds. Multiply by how long each one holds its thread.
+      - id: all-requests
+        value: 150000
+        why: |
+          Only 2% of requests call the loyalty service. The other 98% return their threads as usual.
+    explanation: |
+      Calls to the dead service: 2,500 × 2% = 50 a second, each holding a thread for 60 s: 50 × 60 = 3,000 threads.

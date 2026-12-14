@@ -91,6 +91,17 @@ COPY --chmod=644 scenery/concurrency/shop-api@.service /etc/systemd/system/
 COPY --chmod=644 scenery/concurrency/shop_api.py /usr/local/share/dslab/
 COPY --chmod=644 scenery/concurrency/concurrency.sh /usr/local/lib/dslab/
 RUN install -d -m 755 /etc/shop
+# csa.ds.failure, on the same program: the customers' apps (shoppers and
+# its unit), the faults a dependency suffers (shop-fault, named by the
+# machine it hits: stock-stutter, search-blip), shop-watch, shop-orders
+# (orders placed more than once), and the chain
+# labs' check helpers. shop_api.py's lookups (/stock/, /search/, /order/,
+# /health) are the dependency.
+COPY --chmod=755 scenery/concurrency/shoppers scenery/concurrency/shop-fault scenery/concurrency/shop-watch \
+     scenery/concurrency/shop-orders /usr/local/bin/
+COPY --chmod=644 scenery/concurrency/shoppers@.service /etc/systemd/system/
+COPY --chmod=644 scenery/concurrency/failure.sh /usr/local/lib/dslab/
+RUN for m in stock search; do for k in stutter blip; do ln -s shop-fault "/usr/local/bin/$m-$k"; done; done
 # csa.ds.caching: the shop's catalog API (cache-aside on Valkey) and its unit,
 # the app's traffic (app-load), shop-admin, the catalog's database and its
 # checks' helpers (db-watch is concurrency's, above). The app's list of paths is made here with

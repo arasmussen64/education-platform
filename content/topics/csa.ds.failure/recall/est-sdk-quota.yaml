@@ -1,0 +1,24 @@
+id: est-sdk-quota
+type: estimate
+rev: 1
+prompt: |
+  The AWS SDKs' newer retry quota (read on 14 December 2026, when it applied only with AWS_NEW_RETRIES_2026=true set) starts with 500 tokens, and each retry after a transient error costs 14. Every call is failing, so nothing is paid back. How many retries does the quota allow before the SDK stops retrying? Exactly.
+unit: "retries"
+answer: 35
+tolerance: { absolute: 0 }
+given: { bucket: 500, cost: 14 }
+working: floor(bucket / cost)
+mistakes:
+  - id: rounded-up
+    value: 36
+    working: ceil(bucket / cost)
+    why: |
+      500 ÷ 14 is 35.7, but a 36th retry would need 504 tokens. Round down: a retry needs its whole cost.
+  - id: throttling-cost
+    value: 100
+    working: bucket / 5
+    why: |
+      5 tokens is the cost of a retry after throttling. An error such as a 500 or a timeout costs 14.
+explanation: |
+  Each retry takes 14 tokens from 500: 35 retries use 490, and the 10 left can't pay for a 36th. After that the SDK returns errors directly, so a client in a long outage stops adding load.
+skills: [retries]

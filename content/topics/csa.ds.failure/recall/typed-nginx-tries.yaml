@@ -1,0 +1,18 @@
+id: typed-nginx-tries
+type: typed
+rev: 1
+prompt: |
+  Which nginx directive caps how many servers one request may be passed to? Type its name.
+kind: text
+answers:
+  - "proxy_next_upstream_tries"
+mistakes:
+  - id: max-fails
+    answers: ["max_fails"]
+    why: "max_fails is the breaker: how many failures take a server out for a while."
+  - id: next-upstream
+    answers: ["proxy_next_upstream"]
+    why: "That one says which failures send the request on to the next server; its _tries partner says how many times."
+explanation: |
+  **proxy_next_upstream_tries**: its default, 0, means no limit. Set to 1, nginx tries one server and returns its answer, leaving retries to one layer.
+skills: [retries]

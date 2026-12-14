@@ -1,0 +1,51 @@
+# The checks of "Watch a retry storm": the worked example's notes and the
+# chain's settings. No check makes a storm (the learner makes them); the
+# last stops the stock service for a moment (with_scenery_stopped, restored
+# in an EXIT trap) to ask each API machine's /ready. Files the learner
+# writes are read as the learner.
+checks:
+  - id: worst-tries
+    description: "~/example/notes.txt says, on a line \"worst N\", the most tries at the stock service one lookup from the apps can become with the chain as it came."
+    command: |
+      n=$(runuser -u learner -- cat /home/learner/example/notes.txt 2> /dev/null | awk 'tolower($1) == "worst" {print $2}' | tail -n 1)
+      [ -n "$n" ] || { echo "no line \"worst N\" in ~/example/notes.txt (or you can't read it)"; exit 0; }
+      [ "$n" = 36 ] && echo ok || echo "worst $n: each layer tries every try of the layer above it"
+    expect:
+      equals: ok
+  - id: storm-seen
+    description: "~/example/storm.txt holds shop-watch's lines from a stutter, with at least three seconds after it in which no lookup worked while over 1,000 tries a second reached the stock service."
+    command: |
+      runuser -u learner -- cat /home/learner/example/storm.txt 2> /dev/null \
+        | awk '$1 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ && $4 == 0 && $7 > 1000 {n++} END {print (n >= 3) ? "ok" : "fewer than three storm seconds in ~/example/storm.txt"}'
+    expect:
+      equals: ok
+  - id: retries-in-one-place
+    description: "The edge retries only connections that never reached an API machine, both API machines try the stock service once, and the apps now running have a retry budget, the one their file gives."
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      r=$(on edge awk '$1 == "retry-on" {$1 = ""; print}' /etc/haproxy/haproxy.cfg | xargs)
+      [ "$r" = conn-failure ] || { echo "the edge retries on: ${r:-the default}"; exit 0; }
+      for m in api1 api2; do
+        t=$(on $m nginx -T 2> /dev/null | awk '$1 == "proxy_next_upstream_tries" {gsub(";", "", $2); print $2}' | sort -u | xargs)
+        [ "$t" = 1 ] || { echo "$m tries the stock service ${t:-an unlimited number of} times"; exit 0; }
+      done
+      wait_until 20 test -s "$RUNS/office/shop/config"
+      want=$(on office awk -F= '$1 == "RETRY_BUDGET" {split($2, v, " "); print v[1]}' /etc/shop/shoppers.conf | tail -n 1)
+      have=$(running_conf RETRY_BUDGET)
+      [ "${want:-0}" != 0 ] || { echo "the apps' file gives no retry budget"; exit 0; }
+      [ "$have" = "$want" ] && echo ok || echo "the apps running now have a budget of ${have:-0}, not the file's $want: restart them"
+    expect:
+      equals: ok
+  - id: ready-shallow
+    description: "Each API machine's /ready answers 200 while the stock service is stopped."
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/failure.sh
+      wait_until 30 on office curl -s -f -m 1 -o /dev/null http://api1.shop.test:8080/ready
+      wait_until 30 on office curl -s -f -m 1 -o /dev/null http://api2.shop.test:8080/ready
+      ask() { for m in api1 api2; do echo "$m $(on office curl -s -o /dev/null -m 3 -w '%{http_code}' http://$m.shop.test:8080/ready)"; done; }
+      out=$(with_scenery_stopped shop-api@stock -- ask)
+      bad=$(echo "$out" | awk '$2 != 200 {print $1}' | xargs)
+      [ -z "$bad" ] && echo ok || echo "with the stock service stopped, /ready on $bad did not answer 200"
+    expect:
+      equals: ok

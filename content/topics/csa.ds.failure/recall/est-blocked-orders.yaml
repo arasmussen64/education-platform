@@ -1,0 +1,57 @@
+id: est-blocked-orders
+type: estimate
+rev: 1
+prompt: |
+  In two-phase commit, a prepared order holds the lock on a popular product's stock row. The coordinator crashes and is back 4 minutes later. Orders for that product arrive 3 a second, and each waits for the lock. How many are waiting when the coordinator returns? Exactly.
+unit: "orders"
+answer: 720
+tolerance: { absolute: 0 }
+given: { rate: 3, minutes: 4 }
+working: rate * minutes * 60
+mistakes:
+  - id: minutes-as-seconds
+    value: 12
+    working: rate * minutes
+    why: |
+      The rate is a second's worth; 4 minutes are 240 seconds.
+  - id: rate-only
+    value: 3
+    working: rate
+    why: |
+      3 arrive each second, and none can finish while the prepared order holds the lock.
+explanation: |
+  The prepared participant is in doubt: it can't commit or abort without the coordinator, so it keeps its lock. 3 a second × 240 s = 720 orders queue behind it. A saga would have committed the stock step and moved on.
+skills: [distributed-transactions]
+variants:
+  - id: b
+    prompt: |
+      In two-phase commit, a prepared booking holds the lock on a concert's seat-count row. The coordinator crashes and is back 2 minutes later. Bookings for that concert arrive 5 a second, and each waits for the lock. How many are waiting when the coordinator returns? Exactly.
+    given: { rate: 5, minutes: 2 }
+    answer: 600
+    mistakes:
+      - id: minutes-as-seconds
+        value: 10
+        why: |
+          The rate is a second's worth; 2 minutes are 120 seconds.
+      - id: rate-only
+        value: 5
+        why: |
+          5 arrive each second, and none can finish while the prepared booking holds the lock.
+    explanation: |
+      5 a second × 120 s = 600 bookings waiting.
+  - id: c
+    prompt: |
+      In two-phase commit, a prepared transfer holds the lock on a busy account's balance row. The coordinator crashes and is back 7 minutes later. Payments to that account arrive 2 a second, and each waits for the lock. How many are waiting when the coordinator returns? Exactly.
+    given: { rate: 2, minutes: 7 }
+    answer: 840
+    mistakes:
+      - id: minutes-as-seconds
+        value: 14
+        why: |
+          The rate is a second's worth; 7 minutes are 420 seconds.
+      - id: rate-only
+        value: 2
+        why: |
+          2 arrive each second, and none can finish while the prepared transfer holds the lock.
+    explanation: |
+      2 a second × 420 s = 840 payments waiting.

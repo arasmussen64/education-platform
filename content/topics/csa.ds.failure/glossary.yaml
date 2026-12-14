@@ -1,0 +1,52 @@
+- term: timeout
+  definition: How long a caller waits for an answer before it gives up. Every call to another machine needs one, or a slow answer holds the caller for ever.
+- term: deadline
+  definition: The moment by which a whole request must be finished, set once at the first layer, rather than a fresh wait at each layer.
+- term: deadline propagation
+  definition: Passing a request's remaining time down the chain with it, so each layer waits only as long as is left and deep layers stop work their caller has given up on.
+- term: retry
+  definition: Sending a request again after it failed or timed out, in the hope that the failure was brief.
+- term: exponential backoff
+  definition: Waiting longer before each retry, the wait doubling each time (and usually capped), so a struggling service gets fewer and fewer tries.
+- term: jitter
+  aliases: [full jitter]
+  definition: Randomness added to a wait so that many clients don't retry at the same moment. Full jitter waits a random time between zero and the backoff.
+- term: retry budget
+  aliases: [retry quota]
+  definition: A limit on retries as a share of requests (Google's 10%) or a pot of tokens that retries spend (the AWS SDKs'), so retries can't multiply the load in an outage.
+- term: retry amplification
+  definition: One request becoming many tries because several layers of a chain each retry; the tries multiply, so three tries at five layers is 243.
+- term: retry storm
+  definition: Retries arriving in such numbers that they keep a struggling service overloaded, so it can't recover even after the original problem has gone.
+- term: metastable failure
+  definition: A failure that keeps itself going after its trigger has gone, held up by a loop such as timeouts causing retries that cause more timeouts.
+- term: goodput
+  definition: The useful part of a service's work: answers that reach a caller still waiting. A service can be 100% busy with a goodput of zero.
+- term: cascading failure
+  definition: A failure that spreads from one part of a system to the next, usually because overload or waiting moves from a failed part onto its callers or neighbours.
+- term: circuit breaker
+  definition: A switch in front of a dependency that opens after too many failures, failing calls at once without trying, then lets a few trial calls through (half-open) to decide whether to close.
+- term: bulkhead
+  definition: A separate, limited pool of threads or connections for each dependency, so one that hangs can use up only its own share.
+- term: admission control
+  definition: Deciding at the door whether to accept a request, and refusing at once what can't be served in time, instead of letting it wait.
+- term: load shedding
+  definition: Refusing some requests on purpose when overloaded, quickly and least valuable first, so the rest are still served.
+- term: liveness check
+  aliases: [liveness probe]
+  definition: A health check that asks whether a process is stuck; failing it gets the process restarted. It should ask only the process itself.
+- term: readiness check
+  aliases: [readiness probe]
+  definition: A health check that asks whether an instance should get traffic now; failing it takes the instance out of rotation without restarting it.
+- term: startup check
+  aliases: [startup probe]
+  definition: A health check that holds the other checks back while a slow program starts, so a long start isn't mistaken for a hang.
+- term: two-phase commit
+  aliases: [2PC]
+  definition: A way to commit one change across several databases at once. A coordinator asks every participant to prepare, then tells them all to commit; prepared participants hold their locks until told.
+- term: in-doubt transaction
+  definition: In two-phase commit, a participant that has prepared but not heard the coordinator's decision. It can neither commit nor give up alone, so it waits, holding its locks.
+- term: saga
+  definition: A change across several services made as a series of steps, each committed on its own, with a compensating step to undo each one if a later step fails.
+- term: compensating transaction
+  definition: A step that undoes the effect of an earlier, already committed step of a saga, such as a refund for a payment.

@@ -1,0 +1,57 @@
+id: est-storm-load
+type: estimate
+rev: 1
+prompt: |
+  Customers start 100 orders a second, and the app tries each order up to 3 times. The stock service stops answering, so every try fails. How many tries a second reach the stock service? Exactly.
+unit: "tries a second"
+answer: 300
+tolerance: { absolute: 0 }
+given: { orders: 100, tries: 3 }
+working: orders * tries
+mistakes:
+  - id: retries-only
+    value: 200
+    working: orders * (tries - 1)
+    why: |
+      The first tries reach stock too. 3 tries an order, 100 orders a second.
+  - id: orders-only
+    value: 100
+    working: orders
+    why: |
+      Every order now fails each try and is sent again, up to 3 times in all.
+explanation: |
+  With every try failing, each order makes all 3 of its tries: 100 × 3 = 300 tries a second, three times the normal load, arriving just when the service is in trouble.
+skills: [retries]
+variants:
+  - id: b
+    prompt: |
+      Customers start 80 searches a second, and the app tries each search up to 4 times. The search service stops answering, so every try fails. How many tries a second reach the search service? Exactly.
+    given: { orders: 80, tries: 4 }
+    answer: 320
+    mistakes:
+      - id: retries-only
+        value: 240
+        why: |
+          The first tries reach search too. 4 tries a search, 80 searches a second.
+      - id: orders-only
+        value: 80
+        why: |
+          Every search now fails each try and is sent again, up to 4 times in all.
+    explanation: |
+      80 × 4 = 320 tries a second.
+  - id: c
+    prompt: |
+      Customers start 150 basket updates a second, and the app tries each one up to 3 times. The basket service stops answering, so every try fails. How many tries a second reach the basket service? Exactly.
+    given: { orders: 150, tries: 3 }
+    answer: 450
+    mistakes:
+      - id: retries-only
+        value: 300
+        why: |
+          The first tries reach the service too. 3 tries an update, 150 updates a second.
+      - id: orders-only
+        value: 150
+        why: |
+          Every update now fails each try and is sent again, up to 3 times in all.
+    explanation: |
+      150 × 3 = 450 tries a second.

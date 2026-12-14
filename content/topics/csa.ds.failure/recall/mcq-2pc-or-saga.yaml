@@ -1,0 +1,14 @@
+id: mcq-2pc-or-saga
+type: mcq
+rev: 1
+prompt: |
+  A travel site books a flight, a hotel and a car, each through a different company's API. If the car can't be booked, the flight and the hotel must not stay booked. What fits?
+choices:
+  - "A saga: book each in turn, and cancel the earlier ones if one fails"
+  - "Two-phase commit: ask the three companies to prepare, then commit"
+  - "One database transaction stretched across all three companies"
+  - "Retrying the car booking with no limit until the car company agrees"
+answer: 0
+explanation: |
+  Three companies' APIs will never prepare and hold locks for you, and no database transaction spans them, so it is a saga: each booking commits on its own, and a failure runs the compensations (cancel the hotel, cancel the flight). Retrying for ever leaves a customer with a flight and a hotel and no answer.
+skills: [distributed-transactions]

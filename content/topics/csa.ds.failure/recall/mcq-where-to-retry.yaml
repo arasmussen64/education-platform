@@ -1,0 +1,14 @@
+id: mcq-where-to-retry
+type: mcq
+rev: 1
+prompt: |
+  A chain has five layers between the app and the database. Where should a failed lookup be retried?
+choices:
+  - "At one layer, near the caller that knows it is safe, within a budget"
+  - "At every layer, each trying three times, so no failure is ever seen"
+  - "Only at the bottom layer, next to the database where it went wrong"
+  - "Nowhere at all, since any retry can be the start of a retry storm"
+answer: 0
+explanation: |
+  One layer, the one nearest the caller, which knows whether the request is safe to repeat, with a budget so retries add at most about 10% in an outage. Every layer retrying multiplies the tries (3 at five layers is 243). The bottom layer knows least about whether the request may be repeated. And no retries at all throws away the easy win on brief, random failures.
+skills: [retries]

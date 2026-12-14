@@ -14,10 +14,13 @@
 #                  shop_api:app in /usr/local/share/dslab)
 #   SHOP_*         passed to the program as they are (SHOP_MEAN_MS,
 #                  SHOP_DB_MS, SHOP_DSN: shop_api.py says what each does)
+#   ACCESS_LOG     on (the default) or off: off for a dependency that
+#                  thousands of retries reach a second (csa.ds.failure),
+#                  whose checks count requests elsewhere
 # One access-log line a request, on standard output, so in the journal
 # (which stamps the time): caller method path status milliseconds.
 set -eu
-WORKERS=1 THREADS=1 WORKER_CLASS=sync BACKLOG=2048 PORT=8000
+WORKERS=1 THREADS=1 WORKER_CLASS=sync BACKLOG=2048 PORT=8000 ACCESS_LOG=on
 APP=shop_api:app APP_DIR=/usr/local/share/dslab
 if [[ -r /etc/shop/api.conf ]]; then
   # shellcheck disable=SC1091 # the machine's own file
@@ -34,7 +37,11 @@ CONNS=2000
 if [[ $WORKER_CLASS != gevent ]] && [[ $WORKER_CLASS == gthread || $THREADS -gt 1 ]]; then
   CONNS=$THREADS
 fi
+LOG=(--access-logfile - --access-logformat "%(h)s %(m)s %(U)s %(s)s %(M)s")
+if [[ $ACCESS_LOG == off ]]; then
+  LOG=()
+fi
 exec /usr/bin/gunicorn --chdir "$APP_DIR" --bind "0.0.0.0:$PORT" \
   --workers "$WORKERS" --threads "$THREADS" --worker-class "$WORKER_CLASS" \
   --backlog "$BACKLOG" --worker-connections "$CONNS" --log-level warning \
-  --access-logfile - --access-logformat "%(h)s %(m)s %(U)s %(s)s %(M)s" "$APP"
+  "${LOG[@]}" "$APP"

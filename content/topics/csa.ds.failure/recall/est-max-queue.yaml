@@ -1,0 +1,57 @@
+id: est-max-queue
+type: estimate
+rev: 1
+prompt: |
+  A service has 4 workers, and each request takes a worker 25 ms. Its callers give up after 500 ms. At most how many waiting requests can it still answer before their callers give up? Exactly.
+unit: "requests"
+answer: 80
+tolerance: { absolute: 0 }
+given: { workers: 4, ms: 25, timeout: 500 }
+working: workers * timeout / ms
+mistakes:
+  - id: workers-only
+    value: 4
+    working: workers
+    why: |
+      4 are being served at any moment. In 500 ms each worker gets through many more.
+  - id: one-worker
+    value: 20
+    working: timeout / ms
+    why: |
+      One worker does 20 in 500 ms, and there are 4 of them.
+explanation: |
+  4 workers at 25 ms each do 4 × 1,000 ÷ 25 = 160 a second. In the 500 ms callers wait, that is 80. A queue longer than 80 holds only requests that will be answered too late: bound it there, and refuse the rest at once.
+skills: [load-shedding]
+variants:
+  - id: b
+    prompt: |
+      A service has 8 workers, and each request takes a worker 50 ms. Its callers give up after 1,000 ms. At most how many waiting requests can it still answer before their callers give up? Exactly.
+    given: { workers: 8, ms: 50, timeout: 1000 }
+    answer: 160
+    mistakes:
+      - id: workers-only
+        value: 8
+        why: |
+          8 are being served at any moment. In a second each worker gets through many more.
+      - id: one-worker
+        value: 20
+        why: |
+          One worker does 20 in 1,000 ms, and there are 8 of them.
+    explanation: |
+      8 workers at 50 ms do 160 a second: 160 in the 1,000 ms callers wait.
+  - id: c
+    prompt: |
+      A service has 2 workers, and each request takes a worker 10 ms. Its callers give up after 1,500 ms. At most how many waiting requests can it still answer before their callers give up? Exactly.
+    given: { workers: 2, ms: 10, timeout: 1500 }
+    answer: 300
+    mistakes:
+      - id: workers-only
+        value: 2
+        why: |
+          2 are being served at any moment. In 1.5 s each worker gets through many more.
+      - id: one-worker
+        value: 150
+        why: |
+          One worker does 150 in 1,500 ms, and there are 2 of them.
+    explanation: |
+      2 workers at 10 ms do 200 a second: 300 in the 1,500 ms callers wait.

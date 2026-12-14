@@ -1,0 +1,14 @@
+id: mcq-metastable
+type: mcq
+rev: 1
+prompt: |
+  The search service slowed down for 15 seconds and has been healthy for the 2 minutes since. Its CPU is at 100% and each lookup takes its normal 25 ms, yet no search succeeds. What keeps it down?
+choices:
+  - "A queue of tries whose callers gave up, kept full by retries"
+  - "It is still slow underneath, and only looks fast from inside it"
+  - "The health checks have taken every search machine out of use"
+  - "The apps' timeouts are too long, so each search is still waiting"
+answer: 0
+explanation: |
+  A metastable failure: the slow seconds filled its queue with tries, callers gave up on them and retried, and every new try now waits behind thousands of dead ones, longer than any caller waits. It works flat out answering nobody. The trigger is gone; the loop (timeouts, retries, a long queue) is what to break, by cutting the load. If health checks had taken it out, its CPU would be idle, not at 100%.
+skills: [retries]

@@ -1,0 +1,49 @@
+id: write-review-the-ticket-sale
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Review the ticket sale"
+prompt: |
+  A **paper lab**: no machines and no network, only a file you write and a checker that reads it. There is no `sudo` here, and you need none: everything happens in your home folder.
+
+  Encore sells tickets for big concerts: a sale opens at a set minute and every fan arrives at once. Before building, its team has sent the design of the buying path for review. `~/design.md` describes it in 12 numbered elements (`less ~/design.md`; `q` leaves). Review it for the failure-handling flaws this topic taught, in `~/review.rev` (`nano ~/review.rev`; it is empty).
+
+  Give **every element exactly one verdict**: a `finding` that names the flaw the element has, or `sound` if it has none. A flaw may turn up more than once, or not at all, and some elements are sound. For **every finding, add one `cure` line**: the change that answers that flaw. Three elements are marked *(sum)*: for each, add a `sum` line with the number the design's own figures give, in the unit the element asks for (`x` for a multiple, `retries` or `s`). The format, one line each:
+
+  ```
+  finding ELEMENT FLAW because REASON     the element has that flaw
+  sound ELEMENT because REASON            it has none of them
+  sum ELEMENT NUMBER UNIT                 the number the design asks for
+  cure ELEMENT CURE                       the change that answers the flaw
+  ```
+
+  An element is written as the design numbers it, `E1` to `E12`. A reason is at least six words of your own. A line that starts with `#` is a note to yourself. A flaw is one of eight words:
+
+  - `amplified-retries`: several layers each retry, so one request can become many tries at the bottom.
+  - `no-timeout`: a call that can wait for ever, holding whatever it holds.
+  - `timeout-order`: an inner call may wait longer than its caller does, so work goes on after the caller has given up.
+  - `no-jitter`: everyone retries after the same wait, so the retries arrive together.
+  - `unsafe-retry`: a request that may already have done its work is sent again, with nothing to stop it being done twice.
+  - `unbounded-queue`: requests wait in a queue with no limit, longer than anyone waits for the answer.
+  - `deep-check`: a health check asks something every instance shares, so one slow dependency takes them all out at once.
+  - `blocking-commit`: a commit across several systems where each waits, holding its locks, for one coordinator's word.
+
+  A cure is one of twelve words, and some are tempting and wrong:
+
+  - `retry-budget`: retries limited to a share of requests.
+  - `one-retry-layer`: retries in one place only, the layer nearest the caller.
+  - `backoff`: wait longer before each retry.
+  - `full-jitter`: wait a random time, from zero up to the backoff.
+  - `add-timeout`: give the call a timeout.
+  - `nest-timeouts`: make each layer's time fit inside its caller's.
+  - `idempotency-key`: a key of the request's own, so a repeat is done once.
+  - `admission-control`: refuse at once what can't be started in time.
+  - `autoscale`: add servers as the load grows.
+  - `circuit-breaker`: stop calling a dependency that keeps failing, for a while.
+  - `shallow-readiness`: a readiness check that asks only what the instance owns.
+  - `saga`: steps that each commit, with an undo for each.
+
+  `design-check --help` shows the format. `design-check reads ~/review.rev` checks each line's form, and `design-check complete ~/review.rev` checks that no element has two verdicts and that every sum and cure belongs to a finding: run them as you go. Only the lab's checks know the design's answers, and they say right or not yet, never which element or which of the word, the number or the cure. Leave `~/design.md` as it is.
+skills: [retries, timeouts, load-shedding, health-checks, distributed-transactions]

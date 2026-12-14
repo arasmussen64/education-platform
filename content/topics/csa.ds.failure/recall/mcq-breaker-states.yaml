@@ -1,0 +1,14 @@
+id: mcq-breaker-states
+type: mcq
+rev: 1
+prompt: |
+  A circuit breaker opened after a run of failures from the payments service, and its 30-second timer has just run out. What does it do now?
+choices:
+  - "Lets a few trial calls through: closes if they work, else reopens"
+  - "Closes fully and passes every call through as before, whatever happens"
+  - "Stays open until someone resets it by hand after checking payments"
+  - "Sends every call to a backup payments service until the first is back"
+answer: 0
+explanation: |
+  Half-open: a limited number of calls go through as a test. If they work the breaker closes; if any fails it opens again and restarts its timer (Azure's Circuit Breaker pattern). Closing fully would send the whole load at a service that may still be down; a breaker needs no hand reset; and a backup is a fallback, which is a different idea, and the degradation topic's.
+skills: [breakers-and-bulkheads]

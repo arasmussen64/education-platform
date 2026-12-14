@@ -1,0 +1,14 @@
+id: mcq-max-fails-zero
+type: mcq
+rev: 1
+prompt: |
+  Someone set `max_fails=0` on every nginx server line "to stop the 502s". What happens in the next stutter of the stock service?
+choices:
+  - "Every try still goes to the slow service, so its load never eases"
+  - "Orders all work, as nginx no longer gives up on the stock service"
+  - "nginx retries each 502 on the next server line until one works"
+  - "Nothing at all, because max_fails=0 is already nginx's default"
+answer: 0
+explanation: |
+  `max_fails=0` switches nginx's breaker off. The fast 502s were the breaker resting the stock service; without them every try waits on the slow service, its queue fills, and the lab's chain went into a storm that didn't end. The default is `max_fails=1`.
+skills: [breakers-and-bulkheads]

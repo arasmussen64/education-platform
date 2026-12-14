@@ -1,0 +1,57 @@
+id: est-stall-threads
+type: estimate
+rev: 1
+prompt: |
+  A service calls its reviews dependency 150 times a second. A call normally takes 50 ms; while reviews stalls, every call takes 2,500 ms. How many threads do the review calls hold during the stall? Exactly.
+unit: "threads"
+answer: 375
+tolerance: { absolute: 0 }
+given: { rate: 150, normal_ms: 50, stall_ms: 2500 }
+working: rate * stall_ms / 1000
+mistakes:
+  - id: normal-time
+    value: 7.5
+    working: rate * normal_ms / 1000
+    why: |
+      That is the normal number. During the stall each call holds its thread for 2.5 s, not 0.05.
+  - id: rate-only
+    value: 150
+    working: rate
+    why: |
+      150 calls start each second, but each stays 2.5 seconds: the threads pile up.
+explanation: |
+  In progress = rate × time: 150 × 2.5 s = 375 threads, against 7.5 normally. A shared pool smaller than that is emptied by one stalled dependency; a bulkhead caps reviews at its own share.
+skills: [breakers-and-bulkheads]
+variants:
+  - id: b
+    prompt: |
+      A service calls its pricing dependency 120 times a second. A call normally takes 50 ms; while pricing stalls, every call takes 3,000 ms. How many threads do the pricing calls hold during the stall? Exactly.
+    given: { rate: 120, normal_ms: 50, stall_ms: 3000 }
+    answer: 360
+    mistakes:
+      - id: normal-time
+        value: 6
+        why: |
+          That is the normal number. During the stall each call holds its thread for 3 s, not 0.05.
+      - id: rate-only
+        value: 120
+        why: |
+          120 calls start each second, but each stays 3 seconds: the threads pile up.
+    explanation: |
+      120 × 3 s = 360 threads.
+  - id: c
+    prompt: |
+      A service calls its address-lookup dependency 500 times a second. A call normally takes 20 ms; while the lookup stalls, every call takes 1,500 ms. How many threads do the lookup calls hold during the stall? Exactly.
+    given: { rate: 500, normal_ms: 20, stall_ms: 1500 }
+    answer: 750
+    mistakes:
+      - id: normal-time
+        value: 10
+        why: |
+          That is the normal number. During the stall each call holds its thread for 1.5 s, not 0.02.
+      - id: rate-only
+        value: 500
+        why: |
+          500 calls start each second, but each stays 1.5 seconds: the threads pile up.
+    explanation: |
+      500 × 1.5 s = 750 threads.

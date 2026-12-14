@@ -1,0 +1,14 @@
+id: mcq-envoy-breakers
+type: mcq
+rev: 1
+prompt: |
+  Envoy's per-cluster "circuit breakers" cap the connections, pending requests and retries to each upstream service. In this lesson's words, what are they?
+choices:
+  - "Bulkheads: each dependency gets its own bounded share"
+  - "Health checks that take a failing upstream out of use"
+  - "Retry budgets alone, with no limit on any connections"
+  - "Breakers that open, wait, then let trial calls through"
+answer: 0
+explanation: |
+  Limits on how many connections and requests one upstream may hold are bulkheads: a hung dependency can use only its share. Envoy's three-state breaker in this lesson's sense is its outlier detection, which ejects a failing host for a time. The retry cap is one of the limits, beside the connection and request limits.
+skills: [breakers-and-bulkheads]

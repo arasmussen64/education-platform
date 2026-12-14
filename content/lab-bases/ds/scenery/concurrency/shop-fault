@@ -1,0 +1,44 @@
+#!/bin/bash
+# shop-fault: the faults csa.ds.failure's labs make in a dependency the shop
+# calls (the stock or the search service: shop_api.py's lookups). A lab
+# links it under the names it uses, and the name says what to do and where:
+#   stock-stutter SECONDS [MS]   every lookup on the machine stock takes MS
+#                                longer (the lab's default) for SECONDS
+#   stock-blip SECONDS [PCT]     PCT% of its lookups fail at once with 503
+#                                for SECONDS
+# (search-stutter, search-blip on the machine search, and so on). The lab's
+# /etc/shop/faults.conf gives the defaults (STUTTER_MS=, BLIP_PCT=;
+# otherwise 300 and 5). Both end by themselves; a new one replaces the
+# last. Needs root, so: sudo stock-stutter 10.
+set -eu
+name=${0##*/}
+machine=${name%-*} kind=${name##*-}
+STUTTER_MS=300 BLIP_PCT=5
+if [[ -r /etc/shop/faults.conf ]]; then
+  # shellcheck disable=SC1091 # the lab's own file
+  . /etc/shop/faults.conf
+fi
+case $kind in
+  stutter) unit=ms default=$STUTTER_MS ;;
+  blip) unit=pct default=$BLIP_PCT ;;
+  *) echo "run me as MACHINE-stutter or MACHINE-blip" >&2; exit 2 ;;
+esac
+usage() { echo "usage: $name SECONDS [${unit^^}]" >&2; exit 2; }
+[[ $# -ge 1 && $1 =~ ^[0-9]+$ ]] || usage
+value=${2:-$default}
+[[ $value =~ ^[0-9]+$ ]] || usage
+[[ $(id -u) == 0 ]] || { echo "$name needs root: sudo $name $*" >&2; exit 1; }
+dir=/run/netlab/machines/$machine/shop
+[[ -d /run/netlab/machines/$machine ]] || { echo "there is no machine called $machine" >&2; exit 1; }
+mkdir -p "$dir"
+until=$(($(date +%s) + $1))
+# Written whole and checked, so the fault is the one asked for.
+rm -rf "${dir:?}/$kind"
+echo "$until $value" > "$dir/$kind.new"
+mv "$dir/$kind.new" "$dir/$kind"
+[[ $(cat "$dir/$kind") == "$until $value" ]] || { echo "could not write the $kind" >&2; exit 1; }
+if [[ $kind == stutter ]]; then
+  echo "$machine stutters: every lookup takes ${value} ms longer for $1 s, until $(date -d "@$until" +%T)"
+else
+  echo "$machine blips: ${value}% of lookups fail at once for $1 s, until $(date -d "@$until" +%T)"
+fi

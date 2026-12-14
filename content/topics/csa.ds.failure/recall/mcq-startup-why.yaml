@@ -1,0 +1,14 @@
+id: mcq-startup-why
+type: mcq
+rev: 1
+prompt: |
+  A program takes 4 minutes to start. Its liveness probe allows 30 seconds, so it is restarted again and again and never comes up. What is the fix?
+choices:
+  - "A startup probe allowing 4 minutes, with liveness kept strict"
+  - "A liveness probe allowing 4 minutes, so the start isn't cut short"
+  - "No liveness probe at all, since the program restarts if it hangs"
+  - "A readiness probe in place of liveness, which only removes it"
+answer: 0
+explanation: |
+  A startup probe holds liveness back until the start is over (failureThreshold × periodSeconds, at least 240 s here), and liveness keeps its quick detection of a hang afterwards. A 4-minute liveness probe would leave a hung program unrestarted for 4 minutes; no liveness probe means a hang is never fixed; readiness never restarts anything.
+skills: [health-checks]

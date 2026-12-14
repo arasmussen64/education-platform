@@ -1,0 +1,14 @@
+id: mcq-429-or-503
+type: mcq
+rev: 1
+prompt: |
+  One customer's script sends 50 requests a second, far over the 5 a second each customer may send. How should the API answer the extra requests?
+choices:
+  - "`429 Too Many Requests`, with a `Retry-After` header saying when"
+  - "`500 Internal Server Error`, since it can't take the extra load"
+  - "`404 Not Found`, so that the script stops asking for the pages"
+  - "`200 OK` with an error message in the body, so nothing fails"
+answer: 0
+explanation: |
+  `429` says the client is over its own limit, and `Retry-After` tells it when to come back; a well-written client slows down. `500` says the server is broken, `404` lies about what exists, and a `200` with an error inside hides the refusal from every tool that counts errors. `503` is for the server being overloaded as a whole.
+skills: [load-shedding]

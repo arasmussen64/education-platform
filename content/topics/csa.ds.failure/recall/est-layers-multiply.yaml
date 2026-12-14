@@ -1,0 +1,57 @@
+id: est-layers-multiply
+type: estimate
+rev: 1
+prompt: |
+  A phone app tries each request up to 2 times. Each try goes through a gateway that passes it on up to 5 times, to a service that queries the database up to 3 times. The database stops answering. At most, how many database queries can one tap become? Exactly.
+unit: "queries"
+answer: 30
+tolerance: { absolute: 0 }
+given: { app: 2, gateway: 5, service: 3 }
+working: app * gateway * service
+mistakes:
+  - id: added
+    value: 10
+    working: app + gateway + service
+    why: |
+      The layers don't take turns: each gateway try sets off all of the service's tries, and each app try all of the gateway's. Multiply.
+  - id: retries-only
+    value: 8
+    working: (app - 1) * (gateway - 1) * (service - 1)
+    why: |
+      These are tries in all, the first one included, so multiply them as they are.
+explanation: |
+  Each layer retries every try of the layer above: 2 × 5 × 3 = 30 queries for one tap. Retry amplification: the more layers retry, the faster it grows.
+skills: [retries]
+variants:
+  - id: b
+    prompt: |
+      A web page's script tries each request up to 5 times. Each try goes through a proxy that passes it on up to 2 times, to a service that calls the search index up to 2 times. The index stops answering. At most, how many index calls can one page load become? Exactly.
+    given: { app: 5, gateway: 2, service: 2 }
+    answer: 20
+    mistakes:
+      - id: added
+        value: 9
+        why: |
+          The layers don't take turns: each proxy try sets off all of the service's tries. Multiply.
+      - id: retries-only
+        value: 4
+        why: |
+          These are tries in all, the first one included, so multiply them as they are.
+    explanation: |
+      5 × 2 × 2 = 20 calls at the index for one page load.
+  - id: c
+    prompt: |
+      A shop's app tries each request up to 2 times. Each try goes through a gateway that passes it on up to 4 times, to a service that asks the payments provider up to 4 times. The provider stops answering. At most, how many calls can one tap on Pay become? Exactly.
+    given: { app: 2, gateway: 4, service: 4 }
+    answer: 32
+    mistakes:
+      - id: added
+        value: 10
+        why: |
+          The layers don't take turns: each gateway try sets off all of the service's tries. Multiply.
+      - id: retries-only
+        value: 9
+        why: |
+          These are tries in all, the first one included, so multiply them as they are.
+    explanation: |
+      2 × 4 × 4 = 32 calls at the provider for one tap.

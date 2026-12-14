@@ -1,0 +1,14 @@
+id: mcq-which-to-retry
+type: mcq
+rev: 1
+prompt: |
+  Which three failed requests may an app safely retry?
+choices:
+  - "A refused connection, a `GET` that timed out, and a `503` answer"
+  - "A refused connection, a `GET` that timed out, and a `404` answer"
+  - "A `POST /pay` that timed out, a refused connection, and a `503`"
+  - "A refused connection, a `400` answer, and a `503` answer as well"
+answer: 0
+explanation: |
+  Retry what may be temporary, and only requests that are safe to send twice. A refused connection never reached the server; a timed-out `GET` changes nothing; `503` means "overloaded now". A `404` and a `400` will be the same next time. A `POST /pay` that timed out may have taken the money: without an idempotency key, retrying it can pay twice.
+skills: [retries]

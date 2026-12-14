@@ -1,0 +1,57 @@
+id: est-success-with-retries
+type: estimate
+rev: 1
+prompt: |
+  4% of tries to a service fail, at random and independently. An app tries each request up to 2 times. What percentage of requests still fail? Within 0.01.
+unit: "%"
+answer: 0.16
+tolerance: { absolute: 0.01 }
+given: { fail: 4, tries: 2 }
+working: (fail / 100) ** tries * 100
+mistakes:
+  - id: divided
+    value: 2
+    working: fail / tries
+    why: |
+      A retry doesn't halve the failures: a request fails only if every try fails, so the chances multiply: 4% of 4%.
+  - id: unchanged
+    value: 4
+    working: fail
+    why: |
+      A retry is a fresh chance. A request fails only if both its tries fail.
+explanation: |
+  A request fails only if every try fails: 0.04 × 0.04 = 0.0016, that is 0.16%. One retry turns 4 failures in 100 into 16 in 10,000, which is why every SDK retries a little.
+skills: [retries]
+variants:
+  - id: b
+    prompt: |
+      10% of tries to a service fail, at random and independently. An app tries each request up to 2 times. What percentage of requests still fail? Within 0.01.
+    given: { fail: 10, tries: 2 }
+    answer: 1
+    mistakes:
+      - id: divided
+        value: 5
+        why: |
+          A retry doesn't halve the failures: a request fails only if every try fails, so the chances multiply: 10% of 10%.
+      - id: unchanged
+        value: 10
+        why: |
+          A retry is a fresh chance. A request fails only if both its tries fail.
+    explanation: |
+      0.1 × 0.1 = 0.01: 1% of requests still fail.
+  - id: c
+    prompt: |
+      20% of tries to a busy service fail, at random and independently. An app tries each request up to 3 times. What percentage of requests still fail? Within 0.01.
+    given: { fail: 20, tries: 3 }
+    answer: 0.8
+    mistakes:
+      - id: divided
+        value: 6.67
+        why: |
+          Retries don't divide the failures: a request fails only if every try fails, so the chances multiply: 20% × 20% × 20%.
+      - id: unchanged
+        value: 20
+        why: |
+          Each retry is a fresh chance. A request fails only if all three tries fail.
+    explanation: |
+      0.2 × 0.2 × 0.2 = 0.008: 0.8% of requests still fail.

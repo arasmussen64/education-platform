@@ -1,0 +1,19 @@
+id: typed-restart-probe
+type: typed
+rev: 1
+prompt: |
+  In Kubernetes, which kind of probe gets a container restarted when it fails? Type the kind.
+kind: text
+answers:
+  - "liveness"
+  - "liveness probe"
+mistakes:
+  - id: readiness
+    answers: ["readiness", "readiness probe"]
+    why: "A failing readiness probe takes the pod out of the Service's endpoints, without restarting it."
+  - id: startup
+    answers: ["startup", "startup probe"]
+    why: "A startup probe holds the others back while a program starts; it restarts only a start that takes too long."
+explanation: |
+  **Liveness**: it asks whether the process is stuck, and the answer to stuck is a restart. So it should ask only the process itself, never a shared dependency.
+skills: [health-checks]

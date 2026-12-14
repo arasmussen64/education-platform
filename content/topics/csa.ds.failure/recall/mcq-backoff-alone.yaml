@@ -1,0 +1,14 @@
+id: mcq-backoff-alone
+type: mcq
+rev: 1
+prompt: |
+  After a stutter of the stock service, the shop never recovers. The apps now back off before each retry (1 s, then 2, then 4) with full jitter, and still the shop never recovers. Why not?
+choices:
+  - "Customers keep arriving, and each request still makes all its tries"
+  - "Full jitter bunches the retries together at the end of each backoff wait"
+  - "The backoff's cap is too low, so the waits never grow long enough to help"
+  - "Backoff spreads out retries of `POST` requests only, not those of `GET`s"
+answer: 0
+explanation: |
+  Backoff spreads tries out in time; it doesn't remove any. New customers arrive whatever the old ones do, so a stutter that turns each request into three tries still triples the load, a little later. Only a budget, a breaker or shedding lowers the number of tries. Full jitter spreads tries out, it doesn't bunch them, and backoff applies to any retried request.
+skills: [retries]

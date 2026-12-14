@@ -1,0 +1,190 @@
+#!/usr/bin/python3
+"""shoppers: the shop's customers and their apps (csa.ds.failure's scenery).
+
+Scenery the learner never reads. It stands in for the shop's mobile apps,
+whose retry settings real apps carry in their SDKs: no proxy in Ubuntu's
+archive has a retry budget or jittered backoff.
+
+What the customers do is the lab's, in /etc/shop/traffic.conf:
+  RATE     new requests a second, started on a clock whether or not
+           answers come back (open load)
+  SHOP     the shop's front door (default shop.test), PORT (default 80)
+  PATH     what each request asks for, followed by its number (default
+           /stock/, so GET /stock/1, /stock/2 ...)
+  POSTS    the share of requests, in percent, that place an order instead
+           (POST /order/ID-N); default 0
+How the apps call the shop is the learner's, in /etc/shop/shoppers.conf:
+  TIMEOUT_MS      how long one try waits for an answer
+  MAX_ATTEMPTS    tries in all, the first one included
+  BACKOFF_MS      the wait before the first retry; it doubles each retry
+  BACKOFF_CAP_MS  the longest wait between tries (0: no cap)
+  JITTER          none (wait exactly) or full (a random wait from 0 to it)
+  RETRY_BUDGET    retries allowed, as a percentage of first tries (0: no
+                  limit): a token bucket that gains BUDGET/100 for each
+                  request started, holds at most ten seconds' worth, and
+                  pays 1 for each retry
+A try that can't connect, times out or gets a 5xx is retried; a 4xx is
+not, and neither is an order (a POST): it may have been placed.
+
+At start it writes what it runs with to /run/shop/config (KEY=VALUE), and
+every second it appends one line to /run/shop/stats:
+  EPOCH started retries ok failed
+where started counts requests begun in that second, retries the retries
+sent, and ok and failed the requests that finished then (ok: a 2xx). And
+for each request, when it ends, one line to /run/shop/outcomes:
+  START SECONDS OK
+(when it started, how long it took, 1 if it worked); past 4 MB the file
+becomes outcomes.1, replacing the last one.
+"""
+
+import asyncio
+import os
+import random
+import socket
+import time
+
+TRAFFIC = "/etc/shop/traffic.conf"
+APPS = "/etc/shop/shoppers.conf"
+TRAFFIC_KEYS = {"RATE": "100", "SHOP": "shop.test", "PORT": "80", "PATH": "/stock/", "POSTS": "0"}
+APP_KEYS = {
+    "TIMEOUT_MS": "2000",
+    "MAX_ATTEMPTS": "3",
+    "BACKOFF_MS": "0",
+    "BACKOFF_CAP_MS": "0",
+    "JITTER": "none",
+    "RETRY_BUDGET": "0",
+}
+
+
+def read(path, keys):
+    """KEY=VALUE lines of one file, only the keys it may set."""
+    found = dict(keys)
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return found
+    for line in lines:
+        line = line.split("#", 1)[0].strip()
+        if "=" in line:
+            key, value = (part.strip() for part in line.split("=", 1))
+            if key in keys:
+                found[key] = value
+    return found
+
+
+C = read(TRAFFIC, TRAFFIC_KEYS) | read(APPS, APP_KEYS)
+RATE = float(C["RATE"])
+PATH = C["PATH"]
+POSTS = float(C["POSTS"])
+TIMEOUT = float(C["TIMEOUT_MS"]) / 1000
+ATTEMPTS = max(1, int(C["MAX_ATTEMPTS"]))
+BASE = float(C["BACKOFF_MS"]) / 1000
+CAP = float(C["BACKOFF_CAP_MS"]) / 1000
+JITTER = C["JITTER"]
+BUDGET = float(C["RETRY_BUDGET"])
+# Orders are numbered RUN_ID-N, so a restart never reuses an order's number.
+RUN_ID = int(time.time())
+stats = {"started": 0, "retries": 0, "ok": 0, "failed": 0}
+tokens = 0.0
+
+
+def address():
+    """The shop's address, looked up once (the apps' resolver caches it)."""
+    while True:
+        try:
+            return socket.getaddrinfo(C["SHOP"], int(C["PORT"]), type=socket.SOCK_STREAM)[0][4]
+        except OSError:
+            time.sleep(1)
+
+
+HOST, PORT = address()[:2]
+
+
+async def one_try(request):
+    """One try: the answer's status, or 0 if it couldn't connect or timed out."""
+
+    async def go():
+        reader, writer = await asyncio.open_connection(HOST, PORT)
+        try:
+            writer.write(request)
+            await writer.drain()
+            line = await reader.readline()
+            await reader.read()
+            return int(line.split()[1])
+        finally:
+            writer.close()
+
+    try:
+        return await asyncio.wait_for(go(), TIMEOUT)
+    except Exception:
+        return 0
+
+
+def outcome(start, worked):
+    path = "/run/shop/outcomes"
+    with open(path, "a") as f:
+        f.write(f"{start:.3f} {time.time() - start:.3f} {int(worked)}\n")
+        big = f.tell() > 4_000_000
+    if big:
+        os.replace(path, path + ".1")
+
+
+async def one_request(n):
+    global tokens
+    began = time.time()
+    stats["started"] += 1
+    post = random.random() * 100 < POSTS
+    verb, path = ("POST", f"/order/{RUN_ID}-{n}") if post else ("GET", f"{PATH}{n}")
+    request = (
+        f"{verb} {path} HTTP/1.1\r\nHost: {C['SHOP']}\r\n"
+        "Content-Length: 0\r\nConnection: close\r\n\r\n"
+    ).encode()
+    if BUDGET > 0:
+        tokens = min(tokens + BUDGET / 100, max(1.0, RATE * BUDGET / 100 * 10))
+    for attempt in range(1, ATTEMPTS + 1):
+        status = await one_try(request)
+        if 200 <= status < 300:
+            stats["ok"] += 1
+            outcome(began, True)
+            return
+        if attempt == ATTEMPTS or post or 400 <= status < 500:
+            break
+        if BUDGET > 0:
+            if tokens < 1:
+                break
+            tokens -= 1
+        wait = BASE * 2 ** (attempt - 1)
+        if CAP > 0:
+            wait = min(wait, CAP)
+        if JITTER == "full":
+            wait = random.uniform(0, wait)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        stats["retries"] += 1
+    stats["failed"] += 1
+    outcome(began, False)
+
+
+async def report():
+    while True:
+        await asyncio.sleep(1 - time.time() % 1)
+        line = "{} {started} {retries} {ok} {failed}\n".format(int(time.time()), **stats)
+        for key in stats:
+            stats[key] = 0
+        with open("/run/shop/stats", "a") as f:
+            f.write(line)
+
+
+async def main():
+    os.makedirs("/run/shop", exist_ok=True)
+    with open("/run/shop/config", "w") as f:
+        f.write("".join(f"{key}={value}\n" for key, value in C.items()))
+    asyncio.create_task(report())
+    n, start = 0, time.monotonic()
+    while True:
+        n += 1
+        asyncio.create_task(one_request(n))
+        await asyncio.sleep(max(0, start + n / RATE - time.monotonic()))
+
+
+asyncio.run(main())

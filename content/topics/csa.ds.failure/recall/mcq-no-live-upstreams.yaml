@@ -1,0 +1,14 @@
+id: mcq-no-live-upstreams
+type: mcq
+rev: 1
+prompt: |
+  nginx's error log says `no live upstreams`, and its callers get `502` within a millisecond. The stock service is running and idle, and its own counts show no requests arriving. What is going on?
+choices:
+  - "nginx's breaker has marked stock failed and is not calling it now"
+  - "The stock service refuses every connection, because it has crashed"
+  - "nginx has run out of worker connections and turns everything away"
+  - "nginx's read timeout is too short, so every call to stock times out"
+answer: 0
+explanation: |
+  After `max_fails` failures within `fail_timeout`, nginx leaves a server out for `fail_timeout` (10 s by default); with every server of the group out it answers `502` at once and logs `no live upstreams`. Stock is up and idle, so it hasn't crashed, and a timeout would mean requests did reach it. Running out of worker connections logs a different message (`worker_connections are not enough`).
+skills: [breakers-and-bulkheads]

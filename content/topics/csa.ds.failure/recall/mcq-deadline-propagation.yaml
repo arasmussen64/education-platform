@@ -1,0 +1,14 @@
+id: mcq-deadline-propagation
+type: mcq
+rev: 1
+prompt: |
+  Why pass a request's remaining time down the chain with it (deadline propagation)?
+choices:
+  - "So deep layers stop work their caller has already given up on"
+  - "So every layer can safely use the same long timeout as the first"
+  - "So retries can be sent sooner when a layer is running out of time"
+  - "Because HTTP proxies refuse requests that carry a fixed timeout"
+answer: 0
+explanation: |
+  Each layer gets only what is left of the first layer's time, so a deep service never spends seconds on an answer nobody will read (the SRE book's example: 30 s at the top, 7 spent, 23 passed on). It is the opposite of one long timeout everywhere, it isn't about retrying sooner, and HTTP proxies such as nginx don't carry deadlines at all; gRPC does.
+skills: [timeouts]
