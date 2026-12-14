@@ -9,7 +9,10 @@
 # reach 0.9993 / (0.9999 x 0.9995) = 99.98999%, so 300 switches of s
 # seconds may cost at most 31,536,000 x (1 - 0.9998999 - 0.001^2) = 3,125 s
 # a year, 10.42 s each. It is the design's number, never printed.
-# Measured values are in exercise.yaml.
+# Measured values are in exercise.yaml. budget-is-this-system accepts a
+# budget's seconds from half a second under what it measured (5.4 to 5.6 s
+# for the reference's 6), so a lucky drill's 5 (seconds-wished-down.sh) is
+# refused every time; until 2026-12-14 it allowed a whole second under.
 checks:
   - id: balancer-runs-its-file
     description: "HAProxy on lb accepts its configuration file, runs what the file says now, and starts at every boot."
@@ -67,7 +70,7 @@ checks:
       . /usr/local/lib/dslab/availability.sh
       out=$(switch_test 15) || { echo "$out"; exit 0; }
       set -- $out
-      low=$(awk -v s="$1" 'BEGIN { if (s == "over") print 15; else printf "%.1f", (s > 1 ? s - 1 : 0) }')
+      low=$(awk -v s="$1" 'BEGIN { if (s == "over") print 15; else printf "%.1f", (s > 0.5 ? s - 0.5 : 0) }')
       av_ref design '{"parts": {"lb": 99.99, "app1": 99.9, "app2": 99.9, "store": 99.95}, "alternatives": [["app1", "app2"]], "switch": [{"pair": ["app1", "app2"], "per_year": 300, "seconds": ['"$low"', 120]}], "target": 99.93}' --quiet
     expect:
       equals: ok

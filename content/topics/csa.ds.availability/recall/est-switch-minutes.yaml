@@ -1,28 +1,28 @@
 id: est-switch-minutes
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A database pair switches to its standby 12 times a year. Each time it takes 30 seconds to notice the failure, 45 seconds to promote the standby and 15 seconds for clients to reconnect. How many minutes a year is nobody served because of switches? Exactly.
+  A database pair switches to its standby 12 times a year. Each time it takes 20 seconds to notice the failure, 40 seconds to promote the standby and 15 seconds for clients to reconnect. How many minutes a year is nobody served because of switches? Exactly.
 unit: "minutes"
-answer: 18
+answer: 15
 tolerance: { absolute: 0 }
-given: { switches: 12, detect: 30, promote: 45, reconnect: 15 }
+given: { switches: 12, detect: 20, promote: 40, reconnect: 15 }
 working: switches * (detect + promote + reconnect) / 60
 mistakes:
   - id: no-detection
-    value: 12
+    value: 11
     working: switches * (promote + reconnect) / 60
-    why: "That leaves out the 30 seconds before anyone notices. Detecting the failure is part of every switch."
+    why: "That leaves out the 20 seconds before anyone notices. Detecting the failure is part of every switch."
   - id: one-switch
-    value: 1.5
+    value: 1.25
     working: (detect + promote + reconnect) / 60
     why: "That is one switch. It happens 12 times a year."
   - id: seconds
-    value: 1080
+    value: 900
     working: switches * (detect + promote + reconnect)
     why: "That is the year's total in seconds. Divide by 60 for minutes."
 explanation: |
-  Each switch costs 30 + 45 + 15 = 90 seconds: detect, switch, reconnect. 12 switches a year make 12 × 90 seconds, which is **18 minutes**. For a redundant pair, the switch is usually the biggest term in the downtime.
+  Each switch costs 20 + 40 + 15 = 75 seconds: detect, switch, reconnect. 12 switches a year make 12 × 75 = 900 seconds, which is **15 minutes**. For a redundant pair, the switch is usually the biggest term in the downtime.
 skills: [failover-cost]
 variants:
   - id: b

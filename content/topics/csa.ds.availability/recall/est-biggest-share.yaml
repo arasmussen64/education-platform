@@ -1,12 +1,12 @@
 id: est-biggest-share
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  Five services are all needed: DNS 99.99%, a load balancer 99.95%, the app 99.9%, the database 99.9% and a payment provider 99.5%. Adding the gaps, what share of the expected downtime is the payment provider's? To within 1 percentage point.
+  Five services are all needed: DNS 99.99%, a load balancer 99.95%, the app 99.8%, the database 99.95% and a payment provider 99.7%. Adding the gaps, what share of the expected downtime is the payment provider's? To within 1 percentage point.
 unit: "%"
-answer: 65.8
+answer: 49.2
 tolerance: { absolute: 1 }
-given: { dns: 99.99, lb: 99.95, app: 99.9, db: 99.9, pay: 99.5 }
+given: { dns: 99.99, lb: 99.95, app: 99.8, db: 99.95, pay: 99.7 }
 working: (100 - pay) / ((100 - dns) + (100 - lb) + (100 - app) + (100 - db) + (100 - pay)) * 100
 mistakes:
   - id: equal-shares
@@ -14,11 +14,11 @@ mistakes:
     working: 100 / 5
     why: "That gives every part an equal share. A part's share of the downtime is its gap over the sum of the gaps."
   - id: its-own-gap
-    value: 0.5
+    value: 0.3
     working: 100 - pay
-    why: "That is the part's own gap, 0.5%. The question asks what share of the whole's downtime that is."
+    why: "That is the part's own gap, 0.3%. The question asks what share of the whole's downtime that is."
 explanation: |
-  The gaps add up to 0.76 points; this part's is 0.5. 0.5 ÷ 0.76 is **65.8%** of all the downtime. In a series, the part with the biggest share is the one to replace first: nothing else is worth touching until it is fixed.
+  The gaps add up to 0.01 + 0.05 + 0.2 + 0.05 + 0.3 = 0.61 points; this part's is 0.3. 0.3 ÷ 0.61 is **49.2%** of all the downtime. In a series, the part with the biggest share is the one to replace first: nothing else is worth touching until it is fixed.
 skills: [replace-first, series]
 variants:
   - id: b

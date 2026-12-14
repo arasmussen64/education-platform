@@ -1,28 +1,28 @@
 id: est-two-in-series
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A page needs both the web tier, up 99.95% of the time, and the database, up 99.9%; they fail independently. What is the page's availability? To within 0.01 percentage points.
+  A page needs both the web tier, up 99.95% of the time, and the database, up 99.8%; they fail independently. What is the page's availability? To within 0.01 percentage points.
 unit: "%"
-answer: 99.85
+answer: 99.75
 tolerance: { absolute: 0.01 }
-given: { web: 99.95, db: 99.9 }
+given: { web: 99.95, db: 99.8 }
 working: web * db / 100
 mistakes:
   - id: weakest
-    value: 99.9
+    value: 99.8
     working: min(web, db)
     why: "That is the weaker part on its own. Both are needed, so the page is down when either is: the whole is worse than its worst part."
   - id: average
-    value: 99.925
+    value: 99.875
     working: (web + db) / 2
     why: "That averages the two. Parts that are all needed multiply, and the whole is below both."
   - id: parallel
-    value: 99.99995
+    value: 99.9999
     working: 100 - (100 - web) * (100 - db) / 100
     why: "That is the sum for two parts that can stand in for each other (multiply the gaps). Here both are needed: multiply the availabilities."
 explanation: |
-  Both are needed, so the chance both are up is the product: 99.95% × 99.9% = **99.85%**. On a napkin, add the gaps: 0.15, so 100 − 0.15, which is right to within a hair because the gaps are small. Either way the whole is worse than its worst part.
+  Both are needed, so the chance both are up is the product: 99.95% × 99.8% = 99.7501, so **99.75%**. On a napkin, add the gaps: 0.25, so 100 − 0.25, which is right to within a hair because the gaps are small. Either way the whole is worse than its worst part.
 skills: [series]
 variants:
   - id: b
