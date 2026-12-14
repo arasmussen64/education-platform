@@ -1,0 +1,18 @@
+# Pagewell's borrowing: the budget for the design I chose.
+# Bought: db2 (220) and lic2 (260), 480 of the 500. Recommendations are a
+# soft dependency (the borrow goes ahead without them), so they stay out.
+part dns  99.99
+part lb   99.95
+part api  99.97
+part db   99.9
+part db2  99.9
+part lic  99.5
+part lic2 99.5
+# The drill: the first failed request at 5.0 s, the last at 13.4 s, so about
+# 8.5 seconds with nobody served, each of 6 switches a year.
+failover loans 99.99974 db db2 6 8.5
+parallel licence 99.9975 lic lic2
+series borrow 99.9073 dns lb api loans licence
+whole borrow
+downtime 487.4 year
+first lb

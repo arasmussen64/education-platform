@@ -1,0 +1,20 @@
+{"facts": [
+  {"id": "peak", "value": 100, "unit": "requests/s"},
+  {"id": "growth", "value": 40, "unit": "%", "also": [[1.4, "x"]]},
+  {"id": "limit", "value": 70, "unit": "%"},
+  {"id": "zones", "value": 3, "unit": "zone"},
+  {"id": "lost", "value": 1, "unit": "zone"},
+  {"id": "size", "value": 3, "unit": "KB/request"}
+ ],
+ "assume": [
+  {"id": "per_server", "kind": "measured", "unit": "requests/s/server", "min": 55, "max": 95, "typical": 76},
+  {"id": "latency", "kind": "measured", "unit": "ms", "min": 50, "max": 90, "typical": 57}
+ ],
+ "answers": [
+  {"what": "per-zone", "unit": "server/zone", "tolerance": {"percent": 1},
+   "working": "ceil(peak * (100 + growth) / 100 / (per_server * limit / 100) / (zones - lost))"},
+  {"what": "servers", "unit": "server", "tolerance": {"percent": 1},
+   "working": "ceil(peak * (100 + growth) / 100 / (per_server * limit / 100) / (zones - lost)) * zones"},
+  {"what": "in-flight", "unit": "requests", "tolerance": {"percent": 25},
+   "working": "peak * (100 + growth) / 100 * latency / 1000"}
+ ]}

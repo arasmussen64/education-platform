@@ -1,0 +1,14 @@
+# The kernel's part of time sync on a machine whose clock is an offset: it
+# applies the correction "chronyd -x" works out (clock-follow says how). It
+# lives and dies with chrony@%i, and never starts on a machine without a
+# clock of its own.
+[Unit]
+Description=The kernel's part of time sync on %i
+After=chrony@%i.service
+BindsTo=chrony@%i.service
+ConditionPathExists=/etc/netns/%i/faketimerc
+
+[Service]
+SyslogIdentifier=chrony@%i
+ExecStart=/usr/local/lib/netlab/clock-follow %i
+Restart=on-failure

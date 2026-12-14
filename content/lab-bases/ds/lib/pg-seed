@@ -1,0 +1,19 @@
+#!/bin/bash
+# pg-seed MACHINE: run by "netlab enable" for a machine whose topology says
+# "run MACHINE postgres". Gives it a database cluster of its own, a copy of
+# the one made when the image was built (an empty cluster, as on a server
+# where PostgreSQL was just installed), unless the lab has made one there
+# already; and names it after the machine (cluster_name, which shows in
+# "ps" and in a standby's view of its primary).
+set -euo pipefail
+m=$1
+data=/var/lib/netlab/machines/$m/var/lib/postgresql
+if [[ ! -d $data/16/main ]] || [[ -z $(ls -A "$data/16/main") ]]; then
+  mkdir -p "$data"
+  cp -a /usr/local/share/dslab/pg-template/. "$data/"
+fi
+conf=/etc/netns/$m/postgresql/16/main/conf.d/01-name.conf
+if [[ ! -e $conf ]]; then
+  printf "cluster_name = '%s'\n" "$m" > "$conf"
+  chown postgres:postgres "$conf"
+fi

@@ -1,0 +1,24 @@
+# chrony on one of the lab's machines: "systemctl status chrony@ams". Its
+# configuration is the machine's /etc/chrony/chrony.conf. A time server and
+# a machine's time sync are the same program; what differs is the file.
+# chronyd always runs with -x, written in chronyd-machine and never left to
+# the lab's file: -x makes it measure and serve without setting the kernel's
+# clock, which is the real clock of Docker's whole machine. On a machine
+# with a clock of its own (/etc/faketimerc) clock-follow@ applies the
+# correction chronyd works out; on any other machine it doesn't start
+# (its condition), and this unit is exactly the identity base's time server.
+[Unit]
+Description=chrony on %i
+After=netlab.service machine-clocks.service
+Requires=netlab.service
+PartOf=netlab.service
+Wants=clock-follow@%i.service
+
+[Service]
+SyslogIdentifier=%p@%i
+Type=simple
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/lib/netlab/chronyd-machine
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

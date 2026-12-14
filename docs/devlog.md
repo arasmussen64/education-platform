@@ -2,6 +2,34 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, the network base changed, and Module 5's two lab bases
+
+Steps P2 and P3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md).
+
+### P2: the network base (#438)
+
+The base designer's changes, applied as designed: `netlab link M IF down` keeps the machine's own routes aside and gives them back on `up` or `restore` (it used to lose them for good); `cut`, silent both ways, the word for a network partition; `netlab power M off|on`; a `name` word for every machine's hosts file; and `services.d/`, through which a base built on this one adds services with their own per-machine folders. The README says each.
+
+**Proven as the plan asks:** locally first, the three labs that unplug a cable while a routing protocol runs (BGP steering's build 239 s against its usual 243, Checkpoint 3's cloud link 653 against 645, three sites 307 against 279; all held). Then CI reran all 296 labs, the 159 on the network and identity bases among them, and every one held.
+
+### P3: `lab-base-ds` and `lab-base-paper` (#439)
+
+Built by one builder agent from the base designer's tried files, in its own copy of the repository.
+
+- **`lab-base-ds`** (1.34 GB): the archive's packages, the two pinned downloads checked by SHA-256 in the Dockerfile, a unit per service at its real paths, the first-boot copy, `ds-pg`, `dslib.sh`. Scenery is left for each owner topic's first writer, as the plan says.
+- **`lab-base-paper`** (268 MB): four checkers and no `sudo`. Each checker has a test file run on the designers' own cases (138 files): every right answer passes, every wrong one is refused by the checks the designers recorded.
+- **Tried in Docker by the builder:** both images built; a probe lab with one machine each of PostgreSQL, Valkey, etcd, NATS and flagd booted in 3 s and each answered; `netlab power` on an etcd member and the restart trial worked; a standby built two ways ended streaming; eight of `dslib.sh`'s helpers ran; in the paper image the learner couldn't use `sudo` or replace a checker.
+- **Departures from the plan, by the builder:** `sheet-check` matches a learner's assumption to the reference's slot by name, then by which slot's range holds the number (learners can't know the reference's names); `design-check` takes `#` comments in its words file; the checkers' long learner sentences are exempt from the line-length rule.
+- **Found, and written into the base's README:** a blank machine with a `run … postgres` line loops in "activating" until it is built; the `mended` helper takes about 20 seconds after a 20-second cut.
+
+**Not verified:** nothing on a GitHub runner yet (that is P5, the CI trial); PgBouncer's reload under load and two latency helpers; the clock kit copies and the five contracts the base designer ran were not run again on the built base; the arm64 digests.
+
+### Also
+
+- **A lab check that measures a disk's speed failed once on a busy runner.** On #437, `csa.hw.disks/fill-disk-cap`'s solution wrote 248 times a second against a floor of 255 (the cap is 300). Nothing in #437 touched that lab or how its solution runs; the shard was rerun and passed. Its floor sits close to what a busy runner's disk can do. If it fails again, the fix is a lower floor or a longer sample, not a rerun.
+
+**What's next.** P4, the clock kit moved into the network base with one `chrony@` for both bases, proven by the identity labs and twenty boots of the time debug; then P5, the CI trial of five heavy labs on GitHub's runners.
+
 ## 2026-12-13, a wrong fix names the check it must fail
 
 Step P1 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 7), built while the plan's pull request was in CI: [ADR-0018](decisions/0018-lab-checker-local-mode.md)'s fifth amendment, items 1 to 3.

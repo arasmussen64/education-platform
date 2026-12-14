@@ -1,0 +1,24 @@
+given bikes 12000 bikes
+given rate 120 reports/bike/h
+given keep 2 years
+given copies 3 x
+given trips 45000 trips/day
+given per_trip 40 requests/trip
+given response 50000 B/request
+given store_price 0.02 $/GB/month
+given msg_price 0.25 $/million/reports
+given egress_price 0.09 $/GB
+given hours 730 h/month
+assume size 200 bytes/report between the 150 and 300 the team reads
+assume peak 4 x halfway up the range the team gave
+calc a 400 reports/s = bikes * rate / 3600
+calc b 83.33 requests/s = trips * per_trip / 86400 * peak
+calc c 15,137 GB = a * size * keep * 31536000 * copies / 1000000000
+calc d 33.33 Mbit/s = b * response * 8 / 1000000
+calc msgs 1,051,200,000 reports/month = a * 3600 * hours
+calc e 811.9 $/month = c * store_price + msgs * msg_price / 1000000 + trips * per_trip * response * hours / 24 / 1000000000 * egress_price
+answer ingest-rate a
+answer api-peak b
+answer storage c
+answer peak-bandwidth d
+answer monthly-cost e

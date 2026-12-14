@@ -1,0 +1,20 @@
+# The tracker's capacity plan for next year's peak season.
+given    peak       100 requests/s        today's busiest hour, from the brief
+given    growth     40 %                  more by next peak season
+given    limit      70 %                  no server busier than this at the peak
+given    zones      3 zone
+given    lost       1 zone                the fleet must ride out losing any one zone
+measured per_server 76 requests/s/server  hey with 32 at once against a1 for 10 seconds
+measured latency    57 ms                 loadtest 100 10 through the balancer, mean_ms
+
+calc peak_next 140 requests/s = peak * (100 + growth) / 100
+calc usable 53.2 requests/s/server = per_server * limit / 100
+calc need 2.632 server = peak_next / usable
+calc left 2 zone = zones - lost
+calc per_zone 2 server/zone = ceil(need / left)
+given servers 6 server
+calc in_flight 7.98 requests = peak_next * latency / 1000
+
+answer per-zone  per_zone
+answer servers   servers
+answer in-flight in_flight

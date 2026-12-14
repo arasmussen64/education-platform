@@ -1,0 +1,27 @@
+# Valkey (a key-value store, the open-source continuation of Redis) on one of
+# the lab's machines: "systemctl status valkey@cache". Its configuration is
+# the machine's /etc/valkey/valkey.conf, its data the machine's
+# /var/lib/valkey, whatever the file says (a lab's own file that leaves out
+# "dir" would otherwise write in /, and fail); it logs to the journal.
+# Under eatmydata, which makes fsync return at once: the data is still
+# written, but a cluster's slot move no longer waits on four fsyncs a key
+# (on Docker Desktop a rebalance took nine minutes without it, seven seconds
+# with it). Nothing in the module teaches Valkey's own durability.
+[Unit]
+Description=Valkey on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+Type=notify
+NotifyAccess=all
+TimeoutStartSec=30
+ExecStartPre=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i install -d -o valkey -g valkey -m 755 /run/valkey
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i setpriv --reuid valkey --regid valkey --init-groups /usr/bin/eatmydata /usr/bin/valkey-server /etc/valkey/valkey.conf --daemonize no --supervised systemd --logfile "" --dir /var/lib/valkey
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

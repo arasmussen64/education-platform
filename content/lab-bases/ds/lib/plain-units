@@ -1,0 +1,31 @@
+#!/bin/bash
+# plain-units: run once, at image build, as the network base's script of the
+# same name does for its daemons. Every daemon this base adds runs on a
+# machine, as NAME@MACHINE; the packages' own units are replaced by ones
+# that never start it and say what to type instead (the network base's
+# not-here). For chrony it is more than a courtesy: its own unit would set
+# the clock, and a lab's clock is the real clock of Docker's whole machine.
+# postgresql@.service is the package's own template (postgresql@16-main),
+# which would start the lab machine's cluster: replaced too.
+set -euo pipefail
+write() { # unit-file daemon-word
+  rm -f "/etc/systemd/system/$1"
+  cat > "/etc/systemd/system/$1" << EOF2
+# Written by lab-base-ds's plain-units at image build (content/lab-bases/ds).
+[Unit]
+Description=Not on this lab machine: it runs on each machine, as NAME@MACHINE
+CollectMode=inactive-or-failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/netlab/not-here $2
+EOF2
+}
+write postgresql.service postgresql
+write postgresql@.service postgresql
+write valkey-server.service valkey-server
+write etcd.service etcd
+write nats-server.service nats-server
+write pgbouncer.service pgbouncer
+write chrony.service chrony
+write chronyd.service chrony
