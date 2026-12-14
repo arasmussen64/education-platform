@@ -2,8 +2,9 @@
 # learner's review, with the design's answers (the reference) handed to it
 # on standard input. It is practice, so no part is --quiet. only-the-gaps
 # compares the review with the copy the image keeps, line by line: a gap
-# may hold one word or number (the last, a reason), and nothing else may
-# change. No description holds a word a gap asks for.
+# may hold one word or number (a reason after the last "because", and E4's
+# whole line, which is a judgement in itself), and nothing else may change.
+# No description holds a word a gap asks for.
 checks:
   - id: tool-intact
     description: "design-check and its list of words are the ones the lab came with."
@@ -30,7 +31,7 @@ checks:
           sys.exit(print(f"the review has {len(mine)} lines and was given {len(given)}: fill the gaps, and add or take out no line"))
       for n, (g, m) in enumerate(zip(given, mine), 1):
           parts = [re.escape(p) for p in g.split("___")]
-          gap = r"\S.{0,300}" if g.endswith("because ___") else r"\S+"
+          gap = r"\S.{0,300}" if g.endswith("because ___") or g == "___" else r"\S+"
           if not re.fullmatch(gap.join(parts), m.rstrip()):
               sys.exit(print(f"line {n} differs from the review as given in more than its gap"))
       print("ok")

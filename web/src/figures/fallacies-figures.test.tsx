@@ -49,8 +49,8 @@ describe('ChattyCalls', () => {
 describe('EightOnThePath', () => {
   it("carries the lab's eight measurements", () => {
     const { container } = render(<EightOnThePath />)
-    const words = [...container.querySelectorAll('text')].map(
-      (text) => text.textContent ?? '',
+    const words = [...container.querySelectorAll('li')].map(
+      (note) => note.textContent ?? '',
     )
     for (const note of [
       '1. reliable: 1 call in 5 slowed by 1 s',
