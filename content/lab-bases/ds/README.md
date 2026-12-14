@@ -175,7 +175,7 @@ All seen on Docker Desktop on the owner's PC; **nothing on this base has run on 
 | `ds-pg standby` and a streaming standby | yes | `db2|streaming` at the first boot |
 | `ds-pg blank`, then `pg_basebackup` from the primary | yes | the blank machine's unit loops until built (above); after `pg_basebackup -R`, started and streaming |
 | `dslib.sh` helpers | yes, those marked above | as the table says |
-| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract; again from the network base (PR N2), the time debug booted twenty times | every clock within its check's limit at every boot (the pull request has the table) |
+| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract; again from the network base (PR N2, 2026-12-13): the time debug booted twenty times with its solution | all twenty: `running` in 2.8 to 4.5 s, ams and nyc synchronised and within 0.19 ms of the true time when `clocks-right` read them (its limit 50 ms), the honest servers within 0.1 ms; L8 not seen |
 | The five rebased Module 5 contracts (consistency, partitioning, consensus, messaging, time) | by the base designer (the base design, 9.3) | not run again here |
 | PgBouncer's reload under load | no | seen running and answering only, by the base designer |
 | `pct`, `netem_as_built` | no | written from latency's helpers |
