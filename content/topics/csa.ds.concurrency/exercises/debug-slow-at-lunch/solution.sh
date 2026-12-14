@@ -3,7 +3,8 @@
 # 1. The API works on 4 orders at once (THREADS=4), and an order is in
 #    progress for 200 ms (150 at the stock service, 50 writing): lunchtime
 #    needs 60 x 0.2 = 12 in progress on average, so orders queue at its door
-#    (on app ss -ltn: Recv-Q climbs). At most 70% busy: 12 / 0.7 = 17.1, so
+#    (on app ss -ltn: Recv-Q climbs, since each thread takes a connection
+#    only when it is free). At most 70% busy: 12 / 0.7 = 17.1, so
 #    18 threads or more; 20 here.
 # 2. Each order opens its connection straight to the database (port 5432)
 #    and holds it for the whole order, so once the API holds more orders the

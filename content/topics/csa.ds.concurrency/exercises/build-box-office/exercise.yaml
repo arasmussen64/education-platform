@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "The box office on sale day"
 prompt: |
   A theatre's box office goes on sale on Friday, and you are setting it up for the rush. The machines:
@@ -16,7 +16,7 @@ prompt: |
 
   Make all of this true:
 
-  1. **The on-sale peak is 50 sales a second.** Each sale opens a connection to the seat database when it starts, asks the payment service (100 ms), writes the sale with one query (120 ms), and closes its connection. Every sale is answered, and the mean answer at the peak is under 600 ms.
+  1. **The on-sale peak is 50 sales a second.** Each sale opens a connection to the seat database when it starts, asks the payment service (100 ms), writes the sale with one query (120 ms), and closes its connection. (The API's file gives those two times as `SHOP_WORK_MS` and `SHOP_DB_MS`: they are how long the payment service and the query really take, and stay as they are.) Every sale is answered, and the mean answer at the peak is under 600 ms.
   2. **The seat database's server has memory for 25 connections,** and is set to allow exactly that. Of those, 3 are the database's own reserve, 5 belong to the finance team's reporting tool (the role `finance`), and the rest are the most the API may ever hold. Finance can connect 5 times at once in the middle of the peak.
   3. **Nothing that holds sales in progress is more than 70% busy at the peak:** neither the API's threads nor the pool.
   4. **A burst waits, not fails:** 200 sales sent at the same moment are all answered within 5 seconds.

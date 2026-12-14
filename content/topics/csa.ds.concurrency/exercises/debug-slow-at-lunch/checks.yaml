@@ -65,7 +65,16 @@ checks:
       [ "$n" -ge 18 ] && echo "ok: 18 of 18 within 1.6 s" || echo "$n of 18 requests that each take a second were answered within 1.6 s"
     expect: { matches: "^ok" }
   - id: programs-intact
-    description: "The shop's programs, the load tool and the map are as they were"
+    description: "The shop's programs, the load tool and the map are as they were, and the running API still takes the stock service's 150 ms and the query's 50 ms"
     command: |
-      netlab intact > /dev/null 2>&1 && echo ok || echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"
+      . /usr/local/lib/dslab/concurrency.sh
+      netlab intact > /dev/null 2>&1 || { echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"; exit 0; }
+      # The two waits are in the file the learner edits, and they stand for
+      # how long the stock service and the query really take: an API told
+      # they take no time passes the load without a pooler. Read the
+      # running API's own environment, which the launcher filled from it.
+      api_ready 10.0.9.10:8000 || { echo "the shop's API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      tr '\0' '\n' < "/proc/$(systemctl show shop-api@app -p MainPID --value)/environ" \
+        | awk -F= '$1 == "SHOP_WORK_MS" {w = $2 + 0} $1 == "SHOP_DB_MS" {d = $2 + 0} END {exit !(w == 150 && d == 50)}' \
+        && echo ok || echo "the running API doesn't take the stock service's 150 ms and the query's 50 ms"
     expect: { equals: ok }

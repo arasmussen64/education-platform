@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "The shop that's slow at lunch"
 prompt: |
   The shop takes orders through its API. Every part of the system is described here, the broken and the working alike.
@@ -12,7 +12,7 @@ prompt: |
   - **`office`** (10.0.9.2) is the customers.
   - **`app`** (10.0.9.10) runs the shop's API, `shop-api@app` (Gunicorn, port 8000). Its settings are `/etc/shop/api.conf` (`on app nano /etc/shop/api.conf`), and it reads them only when it starts (`sudo systemctl restart shop-api@app`). Each order opens a connection to the database when it starts, asks the stock service (150 ms), writes the order with one query (50 ms), and closes its connection. Its log has a line for each order, ending in the milliseconds the API itself spent on it: `journalctl -u shop-api@app -n 5`.
   - **`app`** also runs a connection pooler, PgBouncer (`pgbouncer@app`), on its own address 127.0.0.1, port 6432. Its settings are `/etc/pgbouncer/pgbouncer.ini`, which it reads again on `sudo systemctl reload pgbouncer@app`. Its console: `on app psql -h 127.0.0.1 -p 6432 -U shop pgbouncer`, then `show pools;` and `show databases;` (`\q` leaves).
-  - **`db`** (10.0.1.20) is the database, PostgreSQL 16 (`postgres@db`, port 5432). Its settings are in `/etc/postgresql/16/main/conf.d/shop.conf` (a restart, `sudo systemctl restart postgres@db`, applies a new connection limit), and its log is `journalctl -u postgres@db`. `db-watch 10` prints, about once a second for 10 seconds, the queries it finished and the shop's connections open.
+  - **`db`** (10.0.1.20) is the database, PostgreSQL 16 (`postgres@db`, port 5432). Its settings are in `/etc/postgresql/16/main/conf.d/shop.conf` (a restart, `sudo systemctl restart postgres@db`, applies a new connection limit), and its log is `journalctl -u postgres@db`. `db-watch 10` prints, about once a second for 10 seconds, the queries it finished and the shop's connections open (PostgreSQL counts the commits of connections that stay open, such as a pooler's, only now and then, so for those the first column lags).
   - A **reporting tool** connects straight to the database as the role `reports`.
 
   At lunchtime 60 orders arrive a second. Since Monday:
@@ -26,7 +26,7 @@ prompt: |
 
   - **The database server has memory for 20 connections,** and must keep that limit. Of those, 3 are the database's own reserve, 5 belong to the reporting tool, which must still be able to connect at lunchtime, and the rest, 12, are the most the API may use.
   - **Nothing that holds orders in progress may be more than 70% busy at lunchtime.**
-  - **The shop's programs stay as they are.** The two settings files on `app` and the database's `shop.conf` are yours to change.
+  - **The shop's programs stay as they are.** The two settings files on `app` and the database's `shop.conf` are yours to change, except the API file's `SHOP_WORK_MS` and `SHOP_DB_MS`: they say how long the stock service and the query really take.
   - **Everything you fix lasts a restart of the lab.**
 
   Each check measures for itself, so the checks take about a minute.
