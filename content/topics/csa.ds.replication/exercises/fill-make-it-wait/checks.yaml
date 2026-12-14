@@ -1,12 +1,13 @@
-# The fill-in's end state, in two checks (under ADR-0018's fifth amendment
-# each named check also runs first and alone on a fresh solved lab). Each
-# stands alone: it waits for what it reads itself. The second cuts the line
+# The fill-in's end state, in one check (under ADR-0018's fifth amendment
+# each named check also runs first and alone on a fresh solved lab, so the
+# end states are folded into one; it says which part is missing). It
+# stands alone: it waits for what it reads itself. Last, it cuts the line
 # between db1 and db2, mends it in an EXIT trap, and waits until db2 has
-# caught up again, so it comes last.
+# caught up again.
 checks:
-  - id: orders-flow
-    description: "The order desk's orders are being confirmed again, and ~/fill/after.txt holds one of the desk's lines from after your change, with what a commit costs now"
-    timeout: 40
+  - id: waits-for-db2
+    description: "db2 follows db1 through the slot db1 keeps for it, every slot on db1 is in use, the order desk's orders are being confirmed again, ~/fill/after.txt holds one of the desk's lines from after your change, with what a commit costs now, and while db2 can't be reached db1 confirms no order"
+    timeout: 100
     command: |
       . /usr/local/lib/dslab/replication.sh
       desk_flows || { echo "the order desk is not having its orders confirmed"; exit 0; }
@@ -15,13 +16,6 @@ checks:
       # A commit that waits for db2 can't take less than the 300 ms round
       # trip (310 to 330 ms measured); one that doesn't takes 2 to 5.
       awk -v m="$ms" 'BEGIN {exit !(m >= 150)}' || { echo "~/fill/after.txt shows a commit of $ms ms, from before db1 waited for db2"; exit 0; }
-      echo ok
-    expect: { equals: ok }
-  - id: waits-for-db2
-    description: "db2 follows db1 through the slot db1 keeps for it, every slot on db1 is in use, and while db2 can't be reached db1 confirms no order"
-    timeout: 60
-    command: |
-      . /usr/local/lib/dslab/replication.sh
       wait_until 30 streaming db1 db2 || { echo "db2 is not following db1"; exit 0; }
       [ "$(pg db1 "select count(*) from pg_replication_slots where not active")" = 0 ] || { echo "db1 keeps a slot that nothing reads"; exit 0; }
       [ "$(pg db1 "select count(*) from pg_replication_slots where active")" -ge 1 ] || { echo "db2 doesn't follow db1 through a slot"; exit 0; }

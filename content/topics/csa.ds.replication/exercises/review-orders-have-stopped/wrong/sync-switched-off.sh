@@ -1,4 +1,4 @@
-# fails: never-unprotected
+# fails: orders-protected
 # db1 told to wait for no standby: orders flow again, confirmed before any
 # copy has them.
 on db1 tee /etc/postgresql/16/main/conf.d/20-copies.conf > /dev/null <<'EOF'

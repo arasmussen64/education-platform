@@ -41,7 +41,8 @@ const LINES: Line[] = [
       { ms: 300, text: 'db2’s “done” back at db1' },
       { ms: 302, text: 'customer told “confirmed”', strong: true },
     ],
-    verdict: 'Never confirmed while on one machine. Each order waits 300 ms more.',
+    verdict:
+      'Never confirmed while on one machine. Each order waits 300 ms more.',
   },
 ]
 

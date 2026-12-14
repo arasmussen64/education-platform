@@ -1,23 +1,18 @@
-# The worked example's end state, in two checks (under ADR-0018's fifth
+# The worked example's end state, in one check (under ADR-0018's fifth
 # amendment each named check also runs first and alone on a fresh solved
-# lab, so the end states are folded into two). The first reads the
-# learner's two files of the conflicts they made; the second reads both
-# leaders: the sales kept as rows, and the subscription that stopped.
+# lab, so the end states are folded into one; it says which part is
+# missing): the learner's files of the conflicts they made, then both
+# leaders' sales rows, and the subscription that stopped.
 checks:
   - id: conflicts-seen
-    description: "~/leaders/no-rule.txt holds the pen count east and west showed after a conflict with no rule (two counts that differ), and ~/leaders/lww.txt the count both showed after the same conflict under last-writer-wins (one count, twice)"
+    description: "~/leaders/no-rule.txt holds the pen count east and west showed after a conflict with no rule (two counts that differ), and ~/leaders/lww.txt the count both showed after the same conflict under last-writer-wins (one count, twice); east and west hold the same sales rows, two or more, and ~/leaders/rows.txt holds the pens left by each (the same number twice); and one of the leaders' subscriptions has stopped on a conflicting insert"
+    timeout: 70
     command: |
       f() { runuser -u learner -- cat "/home/learner/leaders/$1" 2> /dev/null | tr -d ' \r' | grep -v '^$' | tr '\n' ' '; }
       set -- $(f no-rule.txt)
       [ $# = 2 ] && [ "$1" != "$2" ] || { echo "~/leaders/no-rule.txt should hold east's pen count and then west's after the conflict with no rule, two numbers that differ; it holds: $*"; exit 0; }
       set -- $(f lww.txt)
       [ $# = 2 ] && [ "$1" = "$2" ] || { echo "~/leaders/lww.txt should hold east's pen count and then west's after the same conflict under last-writer-wins, the same number twice; it holds: $*"; exit 0; }
-      echo ok
-    expect: { equals: ok }
-  - id: leaders-seen
-    description: "east and west hold the same sales rows, two or more, and ~/leaders/rows.txt holds the pens left by each (the same number twice); and one of the leaders' subscriptions has stopped on a conflicting insert"
-    timeout: 40
-    command: |
       . /usr/local/lib/dslab/replication.sh
       wait_until 20 pg_ready east || { echo "east's database is not answering"; exit 0; }
       wait_until 20 pg_ready west || { echo "west's database is not answering"; exit 0; }

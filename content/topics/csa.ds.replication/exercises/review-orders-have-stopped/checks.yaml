@@ -1,12 +1,13 @@
-# The review lab's end state, in two checks (under ADR-0018's fifth
+# The review lab's end state, in one check (under ADR-0018's fifth
 # amendment each named check also runs first and alone on a fresh solved
-# lab). Each stands alone: it waits for what it reads itself. The second
+# lab, so the end states are folded into one; it says which part is
+# missing). It stands alone: it waits for what it reads itself. Last, it
 # cuts the line between db1 and db2, mends it in an EXIT trap, and waits
-# until db2 has caught up again, so it comes last.
+# until db2 has caught up again.
 checks:
-  - id: orders-flow
-    description: "The order desk's orders are being confirmed again, and the databases the shop relies on start at every boot; the desk, the line and db1's settings file are as they were"
-    timeout: 40
+  - id: orders-protected
+    description: "The order desk's orders are being confirmed again; the databases the shop relies on start at every boot; the desk, the line and db1's settings file are as they were; db2 follows db1; and while db2 can't be reached db1 confirms no order, the shop's order desk's included"
+    timeout: 100
     command: |
       . /usr/local/lib/dslab/replication.sh
       netlab intact > /dev/null || { netlab intact; exit 0; }
@@ -14,13 +15,6 @@ checks:
       for m in db1 db2; do
         running postgres@$m || { echo "a database the shop relies on would not be running after a reboot"; exit 0; }
       done
-      echo ok
-    expect: { equals: ok }
-  - id: never-unprotected
-    description: "db2 follows db1, and while db2 can't be reached db1 confirms no order, the shop's order desk's included"
-    timeout: 60
-    command: |
-      . /usr/local/lib/dslab/replication.sh
       wait_until 30 streaming db1 db2 || { echo "db2 is not following db1"; exit 0; }
       write_while_cut 4 db1:eth1
       rc=$?

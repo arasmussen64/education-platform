@@ -1,4 +1,4 @@
-# fails: counted
+# fails: done
 # The table read first and the receipts after, while orders flow: every
 # order confirmed in between counts as lost.
 netlab show

@@ -1,4 +1,4 @@
-# fails: leaders-seen
+# fails: conflicts-seen
 # The three files typed by hand from the notes, with no sales made as rows
 # and no conflicting insert.
 mkdir -p ~/leaders

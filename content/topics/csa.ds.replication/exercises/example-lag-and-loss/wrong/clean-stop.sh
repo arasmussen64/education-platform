@@ -1,4 +1,4 @@
-# fails: counted
+# fails: done
 # db1 stopped cleanly instead of its plug pulled: a clean stop sends every
 # change to the standby first, so nothing is lost and nothing was learned.
 netlab show

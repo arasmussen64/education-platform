@@ -1,12 +1,13 @@
-# The write lab's end state, in two checks (under ADR-0018's fifth
+# The write lab's end state, in one check (under ADR-0018's fifth
 # amendment each named check also runs first and alone on a fresh solved
-# lab). Each stands alone: it waits for the databases itself. The desk
+# lab, so the end states are folded into one; it says which part is
+# missing). It stands alone: it waits for the databases itself. The desk
 # keeps its own copy of the receipts (/var/lib/lab-checks/acked, root's),
-# which the checks count from.
+# which the check counts from.
 checks:
   - id: right-one
-    description: "Exactly one of db2 and db3 leads now, the one that holds every ticket the other holds; it takes the desk's tickets; and db1's database is kept off, so a reboot can't bring back a second leader"
-    timeout: 40
+    description: "Exactly one of db2 and db3 leads now, the one that holds every ticket the other holds; it takes the desk's tickets; db1's database is kept off, so a reboot can't bring back a second leader; and ~/lost.txt holds how many tickets the desk confirmed that the new leader doesn't have"
+    timeout: 80
     command: |
       . /usr/local/lib/dslab/replication.sh
       wait_until 20 pg_ready db2 || { echo "db2's database is not answering"; exit 0; }
@@ -27,13 +28,6 @@ checks:
       sold=0
       for i in $(seq 1 10); do [ "$(acks_in 1)" -ge 20 ] && { sold=1; break; }; done
       [ $sold = 1 ] || { echo "the desk is not selling tickets"; exit 0; }
-      echo ok
-    expect: { equals: ok }
-  - id: counted
-    description: "~/lost.txt holds how many tickets the desk confirmed that the new leader doesn't have"
-    timeout: 40
-    command: |
-      . /usr/local/lib/dslab/replication.sh
       got=$(number_in /home/learner/lost.txt)
       [ -n "$got" ] || { echo "there is no number in ~/lost.txt"; exit 0; }
       lead=""

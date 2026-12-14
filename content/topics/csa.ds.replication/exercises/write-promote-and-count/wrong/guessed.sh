@@ -1,4 +1,4 @@
-# fails: counted
+# fails: right-one
 # The loss estimated from the tickets a second and the far copy's delay
 # (50 x 0.04 = 2), not counted.
 sudo timeout 10 journalctl -u orders@app -f -n 0

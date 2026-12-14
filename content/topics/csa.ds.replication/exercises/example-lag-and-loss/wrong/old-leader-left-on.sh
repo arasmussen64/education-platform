@@ -1,4 +1,4 @@
-# fails: promoted
+# fails: done
 # Promoted, but db1's database left to start at boot: a reboot brings back
 # a second leader.
 netlab show

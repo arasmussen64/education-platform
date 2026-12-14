@@ -1,4 +1,4 @@
-# fails: orders-flow
+# fails: waits-for-db2
 # db1 told to wait for a standby called "standby": nothing connects under
 # that name, so every order waits.
 on db2 tee /etc/postgresql/16/main/conf.d/30-follow.conf > /dev/null <<'EOF'

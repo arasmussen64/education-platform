@@ -13,7 +13,7 @@ prompt: |
 steps:
   - label: "See the machines and the desk"
     lines: "1-2"
-    note: "`netlab show` lists `app`, `db1` and `db2`, and db1's second cable, `eth1` (10.0.2.1), the line to db2. The desk's journal: `orders: 100 placed, 100 acknowledged, 0 failed, 1 waiting, commit 2.4 ms (slowest 7.5)`. A commit takes 2.4 ms because db1 waits for nothing but its own disk."
+    note: "`netlab show` lists `app`, `db1` and `db2`, and db1's cable `eth0` (10.0.2.1), the line to db2. The desk's journal: `orders: 100 placed, 100 acknowledged, 0 failed, 1 waiting, commit 2.4 ms (slowest 7.5)`. A commit takes 2.4 ms because db1 waits for nothing but its own disk."
   - label: "The parts of a standby"
     lines: "3-6"
     note: "The four parts the build will ask you to make. `\\du` lists the roles: `replicator | Replication`, an account that may replicate and do nothing else. The end of db1's access file, `pg_hba.conf`, lets it in: `host replication replicator 10.0.2.0/30 scram-sha-256` (a replication connection, as `replicator`, from db2's side of the line, with a password checked). db2's `postgresql.auto.conf` ends with the lines `pg_basebackup -R` writes: `primary_conninfo = 'host=10.0.2.1 user=replicator password=...'` (where to follow, as whom) and `primary_slot_name = 'db2'`. And db1 keeps that slot: `db2 | t`, a promise to hold its log until db2 has it, in use (`t`)."
@@ -31,11 +31,11 @@ steps:
     note: "`pg_promote()` answers `t` within a second: db2 stops following and takes writes, and `pg_is_in_recovery()` now says `f`. The promotion does nothing to db1. Its database is still set to start at boot, so the next time db1's machine came up it would be a second leader taking orders of its own (split brain, the Consensus topic's subject). `systemctl disable postgres@db1` keeps it off: `Removed \"/etc/systemd/system/multi-user.target.wants/postgres@db1.service\"`."
   - label: "The desk finds the new leader"
     lines: "16-17"
-    note: "The desk's connection line lists both machines, `host=10.0.1.10,10.0.1.20 ... target_session_attrs=read-write`: try each in turn and use the one that takes writes. A few seconds after the promotion: `orders: 100 placed, 582 acknowledged, 17 failed, 1 waiting`, the queue clearing, then 100 a second again. Promoting moves no clients by itself; this one was written to look for the leader."
+    note: "The desk's connection line lists both machines, `host=10.0.1.10,10.0.1.20 ... target_session_attrs=read-write`: try each in turn and use the one that takes writes. A few seconds after the promotion: `orders: 100 placed, 589 acknowledged, 9 failed, 2 waiting`, the queue clearing, then about 100 a second again. Promoting moves no clients by itself; this one was written to look for the leader."
   - label: "Count, receipts first"
     lines: "18-21"
     note: "The receipts are read **first** and the table second: read the other way round while orders flow, every order confirmed in between would count as lost. `comm -23 A B` prints the lines only in A, the confirmed orders db2 doesn't have, and `wc -l` counts them: `14`, against the prediction of 15."
   - label: "Stored, never confirmed"
     lines: "22"
-    note: "`comm -13` prints the lines only in the table: orders db2 holds that no customer was told about. `0` here; when it isn't, each is an order whose customer saw an error, and who may order again (an idempotency key, from the HTTP topic, stops the double)."
+    note: "`comm -13` prints the lines only in the table: orders db2 holds that no customer was told about. One run gave `14`: orders that reached db2 while db1's answer to the customer was lost with db1. Each is an order whose customer saw an error, and who may order again (an idempotency key, from the HTTP topic, stops the double)."
 skills: [lag-and-loss, sync-or-async]

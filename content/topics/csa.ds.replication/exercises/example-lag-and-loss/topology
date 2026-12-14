@@ -5,15 +5,20 @@
 #
 #  app 10.0.1.5 --shop-- db1 10.0.1.10 (the leader)    db2 10.0.1.20 (its copy)
 #                        db1 10.0.2.1 ====line==== db2 10.0.2.2   150 ms each way
+#
+# The line is each database's first cable (eth0), made before the shop's
+# network: "netlab power db1 off" takes a machine's cables down in that
+# order, so the line goes dead first, as in a power cut, and nothing still
+# on its way to db2 slips through while the rest goes down.
 machine app
 machine db1
 machine db2
 
-lan shop app:eth0=10.0.1.5/24 db1:eth0=10.0.1.10/24 db2:eth0=10.0.1.20/24
-link db1:eth1=10.0.2.1/30 db2:eth1=10.0.2.2/30
+link db1:eth0=10.0.2.1/30 db2:eth0=10.0.2.2/30
+lan shop app:eth0=10.0.1.5/24 db1:eth1=10.0.1.10/24 db2:eth1=10.0.1.20/24
 
-netem db1 eth1 delay 150ms
-netem db2 eth1 delay 150ms
+netem db1 eth0 delay 150ms
+netem db2 eth0 delay 150ms
 
 name 10.0.1.5 app.shop.test
 name 10.0.1.10 db1.shop.test
