@@ -16,7 +16,13 @@ checks:
       . /usr/local/lib/netlab/checklib.sh
       near() { awk '{ exit !($1 < 0.05 && $1 > -0.05) }' /etc/netns/$1/faketimerc; }
       for m in ams nyc; do
-        wait_for 5 near $m || { echo "a server's clock is more than 50 ms from the true time ($(cat /etc/netns/ams/faketimerc /etc/netns/nyc/faketimerc | tr '\n' ' '))"; exit 0; }
+        wait_for 5 near $m || {
+          # P5 diagnosis: what the machine's clock, chronyd and clock-follow say.
+          d="offsets $(cat /etc/netns/ams/faketimerc /etc/netns/nyc/faketimerc | tr '\n' ' ')"
+          d+="| $m date-real $(( $(on $m date +%s) - $(date +%s) )) s"
+          d+=" | follow $(systemctl is-active clock-follow@$m) | tracking $(on $m chronyc -c tracking 2>&1 | cut -d, -f2-6,14)"
+          d+=" | log $(journalctl -u clock-follow@$m -u chrony@$m -o cat --no-pager 2>/dev/null | grep -v '^$' | tail -n 4 | tr '\n' ';')"
+          echo "a server's clock is more than 50 ms from the true time ($d)"; exit 0; }
       done
       echo "ok: offsets ams $(cat /etc/netns/ams/faketimerc) nyc $(cat /etc/netns/nyc/faketimerc) (limit 0.05 s)"
     expect: { matches: "^ok" }
@@ -75,7 +81,8 @@ checks:
     command: |
       q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2>&1; }
       for m in ams nyc; do
-        [ "$(q $m -c 'show pglogical.conflict_resolution')" = last_update_wins ] || { echo "a server no longer settles conflicts the shop's way"; exit 0; }
+        r=$(q $m -c 'show pglogical.conflict_resolution')
+        [ "$r" = last_update_wins ] || { echo "a server no longer settles conflicts the shop's way ($m said: $(echo "$r" | head -c 120); wire $(systemctl is-active shop-db-wire) pg $(systemctl is-active postgres@$m); $(journalctl -u shop-db-wire -o cat --no-pager | tail -n 3 | tr '\n' ';' | head -c 300))"; exit 0; }
         [ "$(q $m -c 'select status from pglogical.show_subscription_status()')" = replicating ] || { echo "a server is not replicating from the other"; exit 0; }
       done
       echo ok
