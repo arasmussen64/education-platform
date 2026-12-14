@@ -35,7 +35,7 @@ steps:
   - label: "Count, receipts first"
     lines: "18-21"
     note: "The receipts are read **first** and the table second: read the other way round while orders flow, every order confirmed in between would count as lost. `comm -23 A B` prints the lines only in A, the confirmed orders db2 doesn't have, and `wc -l` counts them: `14`, against the prediction of 15."
-  - label: "Stored, never confirmed"
+  - label: "Only in the table"
     lines: "22"
-    note: "`comm -13` prints the lines only in the table: orders db2 holds that no customer was told about. One run gave `14`: orders that reached db2 while db1's answer to the customer was lost with db1. Each is an order whose customer saw an error, and who may order again (an idempotency key, from the HTTP topic, stops the double)."
+    note: "`comm -13` prints the lines only in the table: orders db2 holds that no receipt shows. One run gave `13`, and every one was numbered above all the receipts: orders the desk placed on db2, and had confirmed, in the moment between reading the receipts (line 18) and reading the table (line 19). They are why the receipts are read first: read the table first, and orders like these would sit in the receipts and not in your copy of the table, and count as lost. An order stored but never confirmed would be numbered among the lost ones (db1 sent it on, and its answer to the customer died with db1); here there were none, and when there is one, its customer saw an error and may order again (an idempotency key, from the HTTP topic, stops the double)."
 skills: [lag-and-loss, sync-or-async]

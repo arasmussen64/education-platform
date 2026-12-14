@@ -54,10 +54,21 @@ checks:
       rc=$?
       mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
       [ $rc = 0 ] || { echo "with the reports copy out of reach, orders stop being confirmed"; exit 0; }
-      write_while_cut 4 db1:eth1
+      # With db2 cut off, a new session as the shop's role must wait, and so
+      # must the desk's own connections, which signed in long before: their
+      # receipts are counted while the line is still cut (a waiting desk
+      # gets none; one that skips the wait about 200).
+      trap 'restore_links db1:eth1' EXIT
+      netlab link db1 eth1 cut > /dev/null
+      sleep 0.5
+      write_marker 4 > /dev/null
       rc=$?
+      desk=$(acks_in 2)
+      restore_links db1:eth1
+      trap - EXIT
       mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
       [ $rc != 0 ] || { echo "with db2 out of reach, db1 still confirmed one of the shop's orders"; exit 0; }
+      [ "$desk" -lt 20 ] || { echo "with db2 out of reach, db1 still confirmed $desk of the order desk's orders in 2 seconds"; exit 0; }
       [ $rc = 124 ] || { echo "an order through db1 failed, rather than waiting for db2"; exit 0; }
       echo ok
     expect: { equals: ok }

@@ -61,7 +61,26 @@ objectives:
 #   majority (n/2 + 1)" and it uses last-write-wins. The designer read each
 #   as text on 2026-12-12 (docs/plans/cloud-module-5/csa.ds.replication.md,
 #   section 5); re-read 2026-12-14: Cloud SQL's two lines above and
-#   wal_sender_timeout.
+#   wal_sender_timeout. The cold review re-read every line of the lesson's
+#   cloud table as text on 2026-12-14, and each still holds: RDS Multi-AZ
+#   ("a synchronous standby replica in a different Availability Zone") and
+#   read replicas ("copies them asynchronously"); Azure's high-availability
+#   page (updated 2026-11-30: "synchronously commits data to both the
+#   primary and standby servers"; it now adds a WAL replica server that
+#   keeps commits durable while the standby is away) and its read-replica
+#   page (updated 2026-07-16: "updated asynchronously"); DynamoDB global
+#   tables (MREC, the default, "uses last-writer-wins conflict resolution";
+#   in MRSC "a write might fail with ReplicatedWriteConflictException");
+#   Cosmos DB (page updated 2026-04-27: "Last Write Wins is the default
+#   conflict resolution policy and uses timestamp _ts", a custom policy
+#   for the API for NoSQL); Aurora's blog (2017-08-14: six copies across
+#   three AZs, a write acknowledged by "four of the six", reads lost only
+#   when four copies are); Cloud SQL's high availability and read replicas
+#   ("asynchronously replicated"). And the GitLab story against its
+#   postmortem: spam load, WAL removed and no archiving, pg_basebackup
+#   silent, the wipe on the primary, about 300 GB, the 6-hour LVM
+#   snapshot, 17:20 to 00:00 UTC, 5,000 projects, 5,000 comments, 700
+#   accounts, about 18 hours down.
 # - The story: GitLab's "Postmortem of database outage of January 31"
 #   (published 10 February 2017), read as text on 2026-12-14.
 # Measured in this topic's labs (lab-base-ds: PostgreSQL 16.16, Ubuntu

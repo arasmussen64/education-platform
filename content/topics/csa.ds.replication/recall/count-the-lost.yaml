@@ -29,5 +29,5 @@ command: |
 expected_output: |
   3
 explanation: |
-  The lines only in `acked.txt` are 107, 109 and 110: three confirmed orders the new leader doesn't have, the orders lost. 111 is only in `have.txt`: stored but never confirmed (the customer saw an error). It isn't a loss, but a customer who tries again would order twice. `comm -13` would print it.
+  The lines only in `acked.txt` are 107, 109 and 110: three confirmed orders the new leader doesn't have, the orders lost. 111 is only in `have.txt`, and `comm -13` would print it: an order the new leader holds that no receipt shows. Either it was confirmed after the receipts were read (which is why they are read first), or it was stored but its confirmation died with the old leader, and its customer saw an error and may order again. Neither is a loss.
 skills: [lag-and-loss]
