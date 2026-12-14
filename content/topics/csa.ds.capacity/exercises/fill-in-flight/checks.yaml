@@ -1,0 +1,52 @@
+# Each check stands alone (ADR-0018, fifth amendment). The sheet is the
+# learner's own measurements, so the facts check keeps wide ranges (a
+# latency and a count any honest run of this fleet at 120 a second gives,
+# even on a busy machine), and run-happened ties the sheet to a real run:
+# the servers' own logs (the shop API's access log in the journal, which the
+# learner's settings can't switch off) and inflight's own journal line.
+# A run of 120 a second (Poisson arrivals) puts 80 to 160 in every whole
+# second but about one in three thousand, and a 5-second run has 3 or 4
+# whole seconds; a run of 60 or 200 a second has none in that range.
+checks:
+  - id: sheet-reads
+    description: "~/inflight.est reads: every gap is filled, and every line is one of the sheet's kinds (and the checker is as delivered)"
+    timeout: 15
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "the checker, sheet-check, is not as delivered"; exit 0; }
+      runuser -u learner -- /usr/local/bin/sheet-check reads /home/learner/inflight.est
+    expect: { equals: ok }
+  - id: sums-follow
+    description: "The worked-out count in flight is what its sum gives, in the units its line says"
+    timeout: 15
+    command: |
+      runuser -u learner -- /usr/local/bin/sheet-check sums /home/learner/inflight.est
+    expect: { equals: ok }
+  - id: measured-here
+    description: "The rate is the one sent, and the two measured numbers are ones a run of 120 a second on this fleet gives"
+    timeout: 15
+    command: |
+      echo '{"facts":[{"id":"rate","value":120,"unit":"requests/s"}],"assume":[{"id":"latency","kind":"measured","unit":"ms","min":45,"max":250,"typical":60},{"id":"seen","kind":"measured","unit":"requests","min":4,"max":30,"typical":7}],"answers":[]}' | runuser -u learner -- /usr/local/bin/sheet-check facts /home/learner/inflight.est -
+    expect: { equals: ok }
+  - id: law-holds
+    description: "The count in flight worked out from the rate and the time agrees with the count the balancer held, within 20%"
+    timeout: 15
+    command: |
+      runuser -u learner -- /usr/local/bin/sheet-check agree /home/learner/inflight.est in_flight seen 20
+    expect: { equals: ok }
+  - id: run-happened
+    description: "Both numbers come from a real run: the servers answered about 120 orders a second through the balancer for at least 3 seconds in a row, inflight sampled the balancer while a load ran, and seen is the average it printed"
+    timeout: 20
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      best=$(journalctl -u 'shop-api@*' -o short-unix --no-pager \
+        | awk '$4 ~ /^10\.1\.[123]\.1$/ && $6 == "/order" {split($1, t, "."); n[t[1]]++}
+               END {for (s in n) if (n[s] >= 80 && n[s] <= 160) print s}' \
+        | sort -n | awk '{if ($1 == p + 1) run++; else run = 1; p = $1; if (run > best) best = run} END {print best + 0}')
+      [ "$best" -ge 3 ] || { echo "the servers' logs show no run of about 120 orders a second through the balancer for 3 seconds in a row"; exit 0; }
+      avgs=$(journalctl -t inflight -o cat --no-pager | awk '$1 == "average" && $2 >= 2 {print $2}')
+      [ -n "$avgs" ] || { echo "inflight hasn't sampled the balancer while a load ran"; exit 0; }
+      seen=$(awk '$1 == "measured" && $2 == "seen" {gsub(",", "", $3); print $3}' /home/learner/inflight.est)
+      echo "$avgs" | awk -v s="$seen" 's != "" && $1 > 0 && (s - $1) / $1 <= 0.05 && ($1 - s) / $1 <= 0.05 {ok = 1} END {exit !ok}' \
+        && echo ok || echo "seen is not an average that inflight printed"
+    expect: { equals: ok }

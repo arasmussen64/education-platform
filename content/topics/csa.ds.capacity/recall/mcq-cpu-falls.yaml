@@ -1,0 +1,14 @@
+id: mcq-cpu-falls
+type: mcq
+rev: 1
+prompt: |
+  A web tier's requests mostly wait on a database. The database gets ten times slower, and the same number of requests arrive each second. What happens on the web servers?
+choices:
+  - "Threads in use rise about tenfold, while CPU use falls"
+  - "Threads in use and CPU use both rise about tenfold"
+  - "Threads in use and CPU use both fall, as work slows"
+  - "Threads in use stay level, while CPU use rises sharply"
+answer: 0
+explanation: |
+  In flight = rate × time: the same rate for ten times as long holds about ten times as many requests, each holding a thread. But a waiting thread costs no CPU, and the servers finish fewer requests' worth of real work while they wait, so CPU falls. Slack's web tier did exactly this on 4 January 2021, and its CPU-based autoscaling first removed servers.
+skills: [littles-law]

@@ -1,0 +1,57 @@
+id: est-growth-months
+type: estimate
+rev: 1
+prompt: |
+  A service's peak is 250 requests a second today and grows 6% a month, each month on top of the last. Servers ordered today arrive in 4 months. What will the peak be when they arrive, in requests a second? Within 1%.
+unit: "requests/s"
+answer: 315.62
+tolerance: { percent: 1 }
+given: { now: 250, growth: 6, months: 4 }
+working: now * (1 + growth / 100) ** months
+mistakes:
+  - id: no-compounding
+    value: 310
+    working: now * (1 + growth * months / 100)
+    why: |
+      That adds 6% of today's peak each month. Each month's 6% is of the month before's peak, which has already grown, so growth compounds.
+  - id: one-month
+    value: 265
+    working: now * (1 + growth / 100)
+    why: |
+      That's one month's growth. The servers arrive in 4 months, and the peak keeps growing until they do.
+explanation: |
+  Each month multiplies the peak by 1.06: 250 × 1.06 × 1.06 × 1.06 × 1.06 = 250 × 1.262 = 315.6 a second. Plan for the peak when the capacity arrives, not for today's.
+skills: [plan-for-growth]
+variants:
+  - id: b
+    prompt: |
+      An app's peak is 500 requests a second today and grows 5% a month, each month on top of the last. New servers take 6 months to arrive. What will the peak be when they arrive, in requests a second? Within 1%.
+    given: { now: 500, growth: 5, months: 6 }
+    answer: 670.05
+    mistakes:
+      - id: no-compounding
+        value: 650
+        why: |
+          That adds 5% of today's peak each month. Each month's 5% is of a peak that has already grown, so growth compounds.
+      - id: one-month
+        value: 525
+        why: |
+          That's one month's growth. The servers arrive in 6 months, and the peak keeps growing until they do.
+    explanation: |
+      Each month multiplies the peak by 1.05: 500 × 1.05⁶ = 500 × 1.340 = 670.0 a second.
+  - id: c
+    prompt: |
+      A new game's peak is 40 requests a second today and grows 10% a month, each month on top of the last. More servers arrive in 4 months. What will the peak be when they arrive, in requests a second? Within 1%.
+    given: { now: 40, growth: 10, months: 4 }
+    answer: 58.56
+    mistakes:
+      - id: no-compounding
+        value: 56
+        why: |
+          That adds 10% of today's peak each month. Each month's 10% is of a peak that has already grown, so growth compounds.
+      - id: one-month
+        value: 44
+        why: |
+          That's one month's growth. The servers arrive in 4 months, and the peak keeps growing until they do.
+    explanation: |
+      Each month multiplies the peak by 1.1: 40 × 1.1⁴ = 40 × 1.4641 = 58.6 a second.

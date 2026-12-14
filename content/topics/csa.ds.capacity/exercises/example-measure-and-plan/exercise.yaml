@@ -1,0 +1,43 @@
+id: example-measure-and-plan
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Measure a server, plan the fleet, lose a zone"
+prompt: |
+  **Before your first fleet lab.** This topic's labs share one fleet, the shop's API in three zones:
+
+  - **`office`** (10.0.9.2) is the customers.
+  - **`lb`** (10.0.9.10, `shop.test`, port 80) is the balancer, HAProxy (`haproxy@lb`, Module 3). Its settings are `/etc/haproxy/haproxy.cfg` inside the machine, read again on `sudo systemctl reload haproxy@lb`. Its table of servers comes from its stats socket: `on lb sh -c 'echo "show stat" | socat stdio /run/haproxy/admin.sock' | cut -d, -f1,2,18` prints each server's name and state (`UP` or `DOWN`; the third column).
+  - **Nine API servers,** `a1` to `a3` in zone `a` (10.1.1.11 to .13), `b1` to `b3` in zone `b` (10.1.2.x) and `c1` to `c3` in zone `c` (10.1.3.x), each zone a network of its own behind `lb`. Each runs the shop's API as `shop-api@MACHINE` on port 8000: Gunicorn with one worker of four threads, whose `/order` waits about 50 ms. As delivered, `a1`, `b1` and `c1` run and are in the balancer; the other six are installed and switched off.
+
+  The tools: `netlab show` lists the machines; `on MACHINE COMMAND` runs a command on one of them. **`hey`** keeps a set number of requests going straight at one server (`-c 4`: four at once, a new one each time one is answered) for a time (`-z 2s`) and prints the answers a second and the average time: a closed load test. **`loadtest RATE SECONDS`** sends RATE requests a second at random moments through the balancer, whatever comes back, and prints how many were answered and their mean time: an open load test. **`inflight SECONDS`** asks the balancer four times a second how many requests it holds and prints the average. `sudo netlab link lb eth1 cut` loses zone `a` (nothing crosses between the balancer and that zone; `eth2` is zone `b`, `eth3` zone `c`), and `restore` brings it back.
+
+  The walkthrough measures one server's capacity, checks Little's law at the balancer, loses a zone from the fleet as delivered, writes a plan for a peak of 120 orders a second that rides out a lost zone, runs that plan and loses the zone again. Type each line yourself and read what it prints before you type the next; your numbers will differ from the notes' by a little.
+steps:
+  - label: "The fleet as delivered"
+    lines: "1-2"
+    note: "`netlab show` lists the eleven machines. The balancer's table shows `a1`, `b1` and `c1` as `UP`: three servers, one in each zone."
+  - label: "One at a time"
+    lines: "3"
+    note: "`hey -c 1` straight at `a1` (its own address, not the balancer's): about 19 answers a second at about 53 ms each. With one request in flight, three of the server's four threads sit idle: this measures how long one request takes, not what the server can do."
+  - label: "More at once, until it stops rising"
+    lines: "4-6"
+    note: "With 4 at once, about 70 a second at about 56 ms; with 16, about 74 at 207 ms; with 32, about 79 at 391 ms. The answers a second climb and then stop: that plateau, about 75, is `a1`'s capacity, as four threads ÷ 0.053 s says. Past it, more at once only lengthens each wait. Little's law in the closed test: 79 a second × 0.391 s is 30.9, about the 32 hey kept going."
+  - label: "Little's law at the balancer"
+    lines: "7"
+    note: "`inflight 4 &` samples the balancer in the background while `loadtest 120 5` sends 120 a second through it. In one run the mean was 51 ms and the balancer held 6.6 on average: rate × time, 120 × 0.051 = 6.1, within 7% of what the balancer counted. Press Enter if the prompt hides behind inflight's output."
+  - label: "Lose zone a from the fleet as delivered"
+    lines: "8-11"
+    note: "`cut` loses zone `a`. Within a few seconds the balancer marks `a1` `DOWN` (it asks each server's `/livez` every second, and two failures in a row take it out). Now `b1` and `c1` carry all 120 a second, 60 each against a capacity of about 75: about 80% busy, high up the curve, and the mean rises to about 100 ms or more (it was about 50 with every zone up). `restore` brings zone `a` back."
+  - label: "The plan"
+    lines: "12-27"
+    note: "`cat > FILE <<'SHEET' ... SHEET` writes the lines between the two SHEETs into the file; in your own work you'd type them with `nano`. The peak is 120 a second, each server may be 70% busy, and any one of three zones may be lost. Usable capacity: 76 × 70% = 53.2 a second. The peak needs 120 ÷ 53.2 = 2.26 servers' worth. With a zone lost the two zones left carry it all, 1.13 each, rounded up per zone to 2: `ceil(need / left)`, written exactly as 2. Six servers in all. Write the capacity you measured in the `measured` line; at any capacity from 45 to 85 the answer is still 2 a zone. `sheet-check sums` says `ok`."
+  - label: "Run the plan"
+    lines: "28-35"
+    note: "`enable --now` starts `a2`, `b2` and `c2` and makes them start again after a restart. Three `server` lines go at the end of the balancer's file, the `backend api` block (in your own work, `on lb nano /etc/haproxy/haproxy.cfg`), and a reload makes HAProxy read it. A few seconds later the table shows six servers `UP`."
+  - label: "Lose zone a again"
+    lines: "36-38"
+    note: "The same cut, the same 120 a second: now four servers carry it, 30 each, about 40% busy, and the mean stays near 50 ms. The two extra servers did nothing until a zone was lost, which is their job. Always `restore` a zone after a test."

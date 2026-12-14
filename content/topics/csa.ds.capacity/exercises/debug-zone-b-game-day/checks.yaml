@@ -1,0 +1,99 @@
+# Each check stands alone (ADR-0018, fifth amendment): it waits for what it
+# needs itself, since it may be the first command after a boot. The plan's
+# checks run the base's sheet-check (its SHA-256 checked first) with the
+# brief's facts and answers handed in on standard input, never as a file in
+# the lab; facts and answers say one fixed sentence (--quiet), while reads
+# and sums speak plainly. The load checks send the peak, 140 orders a second
+# for 5 seconds, through the balancer (loadtest, Poisson arrivals from the
+# office), and judge by the servers' own logs: none failed, the servers
+# answered them, and the busiest server took no more than 70% of what one
+# can do (thresholds, and the gaps they sit in, are in exercise.yaml). The
+# mean time is shown, never judged: on a busy machine it moves with the CPU.
+# No description names a line, a server or a fault.
+checks:
+  - id: plan-reads
+    description: "~/plan.est reads: every line is one of the sheet's kinds, in its shape (and the brief and the checker are as delivered)"
+    timeout: 15
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "the checker, sheet-check, is not as delivered"; exit 0; }
+      tool_intact /home/learner/brief.md 501d387ef119505a86c80f7d0933043cbf857bd355ed581fc4ad83c4e448c318 || { echo "~/brief.md is not as delivered"; exit 0; }
+      runuser -u learner -- cat /home/learner/brief.md > /dev/null 2>&1 || { echo "~/brief.md can't be read"; exit 0; }
+      runuser -u learner -- /usr/local/bin/sheet-check reads /home/learner/plan.est
+    expect: { equals: ok }
+  - id: plan-sums
+    description: "Every worked-out number on the plan is what its sum gives, in the units its line says"
+    timeout: 15
+    command: |
+      runuser -u learner -- /usr/local/bin/sheet-check sums /home/learner/plan.est
+    expect: { equals: ok }
+  - id: plan-answers
+    description: "Every given on the plan is a number the brief states and every measured number one this system gives, and the plan answers both of the brief's questions from them"
+    timeout: 20
+    command: |
+      for part in facts answer; do
+        r=$(echo '{"facts":[{"id":"peak","value":140,"unit":"requests/s"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"}],"assume":[{"id":"per_server","kind":"measured","unit":"requests/s/server","min":45,"max":95,"typical":76}],"answers":[{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(peak / (per_server * limit / 100) / (zones - lost))"},{"what":"servers","unit":"server","tolerance":{"percent":1},"working":"ceil(peak / (per_server * limit / 100) / (zones - lost)) * zones"}]}' | runuser -u learner -- /usr/local/bin/sheet-check $part /home/learner/plan.est - --quiet)
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: capacity-measured
+    description: "One server's capacity was measured on this system: an API server's own log shows it answering, over its best 3 seconds in a row, at least 45 orders a second sent straight from the office"
+    timeout: 20
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      rate=$(office_best_rate)
+      [ "$rate" -ge 45 ] && echo ok || echo "no server's log shows it load-tested to its limit straight from the office yet"
+    expect: { equals: ok }
+  - id: fleet-matches-plan
+    description: "The fleet is what the policy needs: in each zone, the servers that run and start again after a restart, the balancer's file and the running balancer all name the same servers, and every one of them is UP"
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      # How many a zone the policy needs at the capacity the plan measured
+      # (two a zone for any capacity over 50 a second, three from 45 to 50,
+      # which a heavily loaded machine can measure); two if the plan has none.
+      cap=$(awk '$1 == "measured" && $4 ~ /^[a-z]+\/s\/server$/ {gsub(",", "", $3); print $3; exit}' /home/learner/plan.est 2> /dev/null)
+      need=$(awk -v c="${cap:-0}" 'BEGIN {if (c < 45 || c > 95) c = 76; x = 140 / (c * 0.7) / 2; n = int(x); if (n < x) n++; print n}')
+      up=$(wait_all_up); run=$(running_servers); saved=$(saved_servers); live=$(in_balancer)
+      if [ "$(per_zone "$run")" != "$need $need $need" ]; then echo "the servers running in each zone are not what the policy needs"
+      elif [ "$saved" != "$run" ]; then echo "the balancer's file doesn't list exactly the servers that run"
+      elif [ "$live" != "$saved" ]; then echo "the running balancer doesn't send to exactly the servers its file lists"
+      elif [ "$up" != "$live" ]; then echo "not every server in the balancer is UP"
+      else echo ok; fi
+    expect: { equals: ok }
+  - id: servers-alike
+    description: "Every server is set up as a1 is (a1's settings, the shop's program and its unit as delivered), and each running server runs with the settings its file gives"
+    timeout: 20
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      netlab intact > /dev/null 2>&1 || { echo "a1's settings, the shop's program or the network are not as delivered"; exit 0; }
+      ls -d /etc/systemd/system/shop-api@*.d /etc/systemd/system/shop-api@.service.d > /dev/null 2>&1 && { echo "a server's unit has been changed"; exit 0; }
+      # The settings, not the comments: a learner may write a note in a file.
+      model=$(grep -v '^[[:space:]]*#' /etc/netns/a1/shop/api.conf | sed 's/[[:space:]]*$//' | grep .)
+      for m in $FLEET; do [ "$(grep -v '^[[:space:]]*#' /etc/netns/$m/shop/api.conf 2> /dev/null | sed 's/[[:space:]]*$//' | grep .)" = "$model" ] || { echo "not every server is set up as a1 is"; exit 0; }; done
+      bad=$(servers_as_set_up $(running_servers))
+      [ -z "$bad" ] && echo ok || echo "a running server doesn't run with the settings its file gives"
+    expect: { equals: ok }
+  - id: peak-held
+    description: "The peak (140 orders a second for 5 seconds, from the office through the balancer) is carried with every zone up: every order answered by the servers, and no server more than 70% busy"
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      wait_all_up > /dev/null
+      wait_until 30 on office curl -s -f -m 1 -o /dev/null http://10.0.9.10/livez || { echo "the shop doesn't answer at 10.0.9.10"; exit 0; }
+      r=$(carried 140 5)
+      case $r in ok*) echo "$r" ;; *) echo "at the peak, $r" ;; esac
+    expect: { matches: "^ok" }
+  - id: zone-b-lost-held
+    description: "With zone b lost (cut off from the balancer, as on the game day), the peak is still carried: every order answered by the servers, and no server more than 70% busy"
+    timeout: 75
+    command: |
+      . /usr/local/lib/dslab/capacity.sh
+      up=$(wait_all_up)
+      [ -n "$up" ] || { echo "no server is UP in the balancer"; exit 0; }
+      trap 'zone_mend b "$up" > /dev/null' EXIT
+      zone_cut b || { echo "with zone b cut off, the balancer still had a server of zone b UP after 15 seconds"; exit 0; }
+      r=$(carried 140 5)
+      case $r in ok*) echo "$r (zone b lost)" ;; *) echo "with zone b lost, at the peak, $r" ;; esac
+    expect: { matches: "^ok" }

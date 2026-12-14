@@ -1,0 +1,142 @@
+<Intro>
+
+<Puzzle question="The shop's API servers answer 200 requests a second, each in 50 ms, and between them can hold 64 at once. One morning the payments service they call slows, and every request takes 400 ms. The same 200 a second arrive; the CPUs are quieter than ever. What happens?">
+
+The servers run out of room. Requests in flight = arrivals a second × the time each takes: 200 × 0.05 s is 10 in flight on a normal day, and 200 × 0.4 s is 80, more than the 64 the servers can hold. The rest queue up, and the slowest give up or are turned away, while the CPUs idle, because waiting costs no CPU. That rule is Little's law, and this lesson uses it to size fleets.
+
+</Puzzle>
+
+This is the last topic of Module 5, and it joins the module's sums into one number: how many servers to run. Estimation gave a peak rate; latency, a time for each request; concurrency, what a worker can do and how busy is too busy; availability, how many parts must survive a failure. Here they become a server count, written on a sheet and then run and broken in a lab. Checkpoint 5, after this topic, starts with exactly such a sheet.
+
+The labs' fleet is the shop's API from the concurrency topic, Gunicorn running a small program of ours whose `/order` waits about 50 ms (a stand-in for a call to another service), now on nine machines in three zones behind one HAProxy balancer (Module 3). Two load tools come with it: `hey`, from the concurrency labs, and `loadtest`, the lab's own.
+
+## Part 1: what is in flight
+
+**In flight.** A request that has arrived at a box and not yet left it is **in flight**: started and not finished, whether it is being worked on or waiting its turn. Count them at any moment and you get a number that rises and falls. Its average follows one rule, **Little's law**: the average number in flight equals the rate they arrive times the average time each spends inside, written L = λ × W (λ, the Greek letter lambda, is the arrival rate). John Little proved it in 1961, and it holds whatever the arrivals look like (evenly spaced or in bunches), whatever order they're served in, and however the times vary, as long as what goes in comes out. A café that gets 10 customers an hour, each staying half an hour, has 10 × 0.5 = 5 customers inside on average.
+
+Watch the units. A rate in requests a second times a time in seconds gives requests. Times usually come in milliseconds, so divide by 1,000: 40 requests a second that each take 250 ms are 40 × 0.25 = 10 in flight.
+
+<Check item="est-in-flight" />
+
+**Any box.** The law holds for anything requests go into and come out of: one server, the threads inside it, a connection pool, the balancer, the whole site, a queue. The concurrency topic used it in plain words to size a pool of workers ("in progress at once = arrival rate × time"); this is its name. On a pool alone it says how busy the pool is: in flight ÷ the pool's size. A server with 8 threads that gets 30 requests a second of 100 ms each has 30 × 0.1 = 3 threads busy on average, 3 ÷ 8 = 37.5% of them.
+
+<Check item="est-busy-by-littles-law" />
+
+**The other way round.** If you can count what is inside but nobody times it, the law gives the time: W = L ÷ λ. A queue that holds 20 messages on average while 40 a second flow through it keeps each one for 20 ÷ 40 = 0.5 seconds. A growing count at a steady rate means a growing time, and that is often the first sign of trouble.
+
+**Measured.** The labs' balancer can show the law at work. The lab's `inflight` tool asks HAProxy four times a second how many requests it is holding (its own count, `CurrConns`), while `loadtest` sends requests through it at random moments and reports their mean time. In one run on the lab's three servers (14 December 2026), rate × mean time and the balancer's own count agreed within 7%:
+
+| Rate sent | Mean time (loadtest) | Rate × time | Balancer's average count (inflight) |
+| --- | --- | --- | --- |
+| 60 a second | 52.1 ms | 3.1 | 2.9 |
+| 120 a second | 51.1 ms | 6.1 | 6.6 |
+| 160 a second | 60.4 ms | 9.7 | 9.3 |
+
+The law also explains what a closed load tool does. `hey -c 16` keeps exactly 16 requests going: it sends a new one each time one is answered. In a run with 32 at once, it got 78.7 answers a second at an average of 0.391 seconds each: 78.7 × 0.391 = 30.8, close to the 32 it kept going.
+
+<Check item="predict-hey-in-flight" />
+
+**When the time goes up, the count goes up.** Little's law has a sharp edge. If the rate stays the same and each request takes ten times as long, ten times as many are in flight, and everything sized for the old count fills: threads, connections, memory. Meanwhile the CPUs get quieter, because a request that waits for another service needs no CPU while it waits. That is the opening puzzle, and it is what happened to Slack.
+
+<Story title="Slack's first working day of 2021" source="https://slack.engineering/slacks-outage-on-january-4th-2021/" sourceTitle="Slack's Outage on January 4th 2021" license="linked, not copied">
+
+On 4 January 2021, the first working day of the year for many, Slack's messages started failing in the early morning, Pacific time, and then Slack became unavailable. Underneath, one of AWS's Transit Gateways, the network hubs between Slack's networks, was overloaded: traffic went from the quietest time of Slack's year to one of its biggest days overnight. Packets were lost, and calls from Slack's web servers to the services behind them took much longer. At the 7 am mini-peak the web tier saturated.
+
+Slack scales its web servers on two signals: CPU, and how many of their worker threads are in use. The threads were spending longer waiting, so CPU fell, and the autoscaler first removed servers. Very quickly it swung the other way and tried to add 1,200 servers between 7:01 and 7:15 am. The service that sets new servers up hit the Linux limit on open files and an AWS quota, so most of the new servers were not fully set up and were not serving. Slack was degraded but up again by about 9:15 am; the network was back to normal by 10:40 am, after AWS raised the gateways' capacity by hand.
+
+</Story>
+
+Two lessons for this topic. A slower dependency at the same rate means more in flight, and CPU goes the wrong way: down. And capacity created during an incident depends on systems the incident may be hurting too; Part 2 comes back to that.
+
+## Part 2: what one server can do, and how many to run
+
+**Capacity is measured.** A server's **capacity** is the most requests a second it can answer. It isn't on a data sheet, and last year's number is for last year's program. It is found with a **load test**: sending the server traffic on purpose and watching. The way to find capacity is to keep more and more requests going at once, until the answers a second stop rising. Here is one of the lab's servers (four threads, `/order` waiting about 50 ms), tested from the office with `hey` for 5 seconds at each step (14 December 2026):
+
+| At once (`hey -c`) | Answers a second | Mean time |
+| --- | --- | --- |
+| 1 | 18.7 | 53 ms |
+| 4 | 69.8 | 56 ms |
+| 16 | 73.8 | 207 ms |
+| 32 | 78.7 | 391 ms |
+
+The rate climbs, then stops: that plateau, about 75 a second, is its capacity. Four threads that each take about 53 ms can answer at most 4 ÷ 0.053 = 75 a second, which says the same. Past the plateau, more at once only makes each request wait longer: Little's law again, since a fixed rate with more in flight means more time each. And look at the first row. One request at a time never puts more than one in flight, so three of the four threads sit idle: it measures how long one request takes (the concurrency topic's service time), not what the server can do.
+
+<Check item="mcq-one-at-a-time" />
+
+**Two kinds of load test.** `hey -c 16` is a **closed load test**: it keeps a fixed number going and sends the next only when one is answered, so when the server slows down, the test slows down with it. That makes it safe for finding the plateau, and blind to what customers would see, because real customers don't wait for each other. `loadtest 120 5` is an **open load test**: it sends on a clock, 120 a second at random moments, whether or not earlier ones have been answered, as customers do. Past capacity an open test shows the queue growing and the times climbing without end. Use a closed test to find capacity, and an open one to check a plan.
+
+**A limit, from the curve.** You don't plan to run a server at its capacity. The concurrency topic's curve says why: with random arrivals, a server's mean time grows to 2 times its service time at 50% busy, 5 times at 80% and 10 times at 90%. So a plan picks a **utilization limit**, how busy a server may be at the peak; 70% is a common choice, and Module 3's load balancing estimates used it. What a plan may count on from each server is its **usable capacity**: measured capacity × the limit. The lab's server, measured at 75 a second, gives 75 × 70% = 52.5. Then the servers a peak needs are the peak ÷ usable capacity, **rounded up**, because nobody runs 3.81 servers: a peak of 200 a second needs 200 ÷ 52.5 = 3.81, so 4. Rounding down to 3 would put each at 200 ÷ 3 = 67 a second, 89% busy, high up the curve.
+
+One honest caveat: the lab's servers mostly wait, as most web servers do, so their capacity is set by their threads. A server that computes is held up by its cores instead, and the same test finds that limit too.
+
+<Check item="est-servers-at-limit" />
+
+**N+1 and N+2.** The load balancing topic (Module 3) sized pools of servers so that any one can fail: **N+1**, the N the peak needs and one spare. A fleet also has planned outages, such as a deploy that takes one server out at a time. Google's SRE book makes the case for **N+2**, enough for a planned and an unplanned outage at once: a backend that can handle about 100 queries a second and a peak of about 3,470 need 35 tasks, so the book's team ran 37, because during a deploy one task is out and a machine may fail at the same moment.
+
+**A zone.** Servers don't fail one at a time only. An availability zone, a data centre or a group of them with its own power and network (the availability topic), can go all at once, taking every server in it. To survive losing one of Z zones, the Z − 1 left must carry the whole peak, so each zone holds 1 ÷ (Z − 1) of it, and the fleet holds Z ÷ (Z − 1) of what the peak needs: 150% for three zones, 200% for two. AWS's own builders run their stateless fleets this way: "when we use three Availability Zones, we overprovision by 50 percent", so each zone runs at 66% of what it was load-tested for.
+
+Two rules come with it. Every zone runs the same number of servers, or losing the biggest zone takes more than its share. And round up **per zone**, not for the whole fleet. Take a peak of 400 a second and servers measured at 100 a second, 70 usable: 400 ÷ 70 = 5.71 servers' worth. With one of three zones lost, two zones carry it, 2.86 each, so 3 a zone and 9 in all. "N+1 by servers" would give 6 + 1 = 7, spread as 3, 2 and 2; losing the zone with 3 leaves 4 servers, 280 a second usable, for a peak of 400.
+
+<Figure name="zone-headroom" alt="Two pictures of nine servers, three in each of zones a, b and c, carrying 400 requests a second. With every zone up, each server takes 44 a second and is 44% busy, well short of a dashed line at 70%. With zone a lost, its three servers serve nothing, and the six in zones b and c take 67 a second each, 67% busy, just under the line." caption="Provision so the zones left carry the peak: three zones, 150% of the need, the same in each." />
+
+<Check item="est-zone-fleet" />
+
+**The plan on a sheet.** The estimation topic's sheet holds a capacity plan too, with three more words. A `measured` line is a number you measured on the system, with how. `ceil( )` rounds a count of things up, and only a count: servers, or servers a zone. `max( )` and `min( )` choose between numbers of one kind, such as a floor of servers a zone. The 400-a-second plan:
+
+```text
+given    peak       400 requests/s
+given    limit      70 %
+given    zones      3 zone
+given    lost       1 zone                 any one zone may be lost
+measured per_server 100 requests/s/server  hey, 32 at once, straight at one server
+calc usable    70 requests/s/server  = per_server * limit / 100
+calc need      5.714 server          = peak / usable
+calc left      2 zone                = zones - lost
+calc per_zone  3 server/zone         = ceil(need / left)
+calc servers   9 server              = per_zone * zones
+```
+
+`sheet-check sums` checks each sum and its units, as before; `ceil(need / left)` with `need` in servers and `left` in zones comes out in servers a zone.
+
+**Static stability.** Why not run just what the peak needs and let the cloud start more servers when a zone fails? Because a zone fails in seconds and new servers take minutes, and because the machinery that starts them may share the failure: the cloud's control plane, your own setup scripts, the images they copy, your quotas. Slack's new servers stalled on an open-files limit and a quota in the middle of its incident. AWS's builders call a system that keeps working through a failure without making any change **static stability**, and get it by having "all capacity that will be needed in the event of an impairment" already running. Capacity for failures runs before the failure.
+
+## Part 3: growth and autoscaling
+
+**Beyond the lead time.** **Capacity planning** is deciding how much to run and buy, and when. Capacity can't be had instantly: the **lead time**, from deciding to add some to having it serve, is weeks or months for hardware and minutes for cloud servers (and longer when a quota must be raised first). Google's SRE book lists what a plan needs: a forecast of **organic growth** (demand growing by itself as more people use the product) that "extends beyond the lead time required for acquiring capacity"; **inorganic growth** (jumps from events such as a launch or a sale) added on top; and "regular load testing", because a fleet's capacity changes with every release. Growth compounds: 8% more a month for 3 months is 1.08 × 1.08 × 1.08 = 1.26 times today, 26% more, not 24%.
+
+**Autoscaling.** **Autoscaling** adds and removes servers by a rule that watches a metric. It scales *out* and *in* (more or fewer servers), not *up* (a bigger server). A common rule is **target tracking**: hold a metric near a target, the way a thermostat holds a temperature, adding servers when the metric is above it and removing them when below. Each cloud has one, with its own words and numbers, all read on their pages on 14 December 2026:
+
+| Cloud | The autoscaler | Waits and periods |
+| --- | --- | --- |
+| AWS | EC2 Auto Scaling groups, with target tracking policies such as average CPU or `ALBRequestCountPerTarget` (requests per server at the load balancer) | EC2 metrics come every 5 minutes, or every minute with detailed monitoring. An **instance warm-up** leaves a new instance's numbers out of the group's for a set time after it starts; it "is not enabled or configured by default", and AWS suggests starting with 300 seconds. A **cooldown**, a wait after one scaling action before the next, applies to simple scaling policies, 300 seconds by default; target tracking doesn't wait for it. |
+| Azure | Virtual Machine Scale Sets with Azure Monitor autoscale: rules such as "average CPU over 85% for the past 10 minutes" | Each rule looks back over a window of samples (taken once a minute in Microsoft's example) and has its own cooldown, set per rule (5 minutes in Microsoft's example); no default is stated. The autoscale job runs every 30 to 60 seconds. |
+| Google Cloud | A managed instance group's autoscaler, with a target such as 60% or 75% CPU | The **initialization period** (formerly "cool down period"), 60 seconds by default, leaves new VMs out of decisions to scale out. The **stabilization period**, 10 minutes by default, applies to scaling in: it keeps enough for the highest load of the last 10 minutes. |
+
+**The delay.** From the moment the load crosses the target to the moment new servers serve, three waits add up: detection (the samples a rule needs above its target), boot, and warm-up. A rule that wants 3 one-minute samples above target, servers that take 2 minutes to boot and 3 more to warm up: 3 + 2 + 3 = 8 minutes before help arrives. These are made-up numbers for one fleet, not a cloud's defaults; real ones are often 5 to 10 minutes in all.
+
+**Why 90% is too late.** While those minutes pass, the old fleet carries all the load. Say the load climbs steadily by 5% of the trigger level each minute, and help is 7 minutes away. With a 90% target, the load is 90% of the fleet when the rule fires and 90 × (1 + 5 × 7 ÷ 100) = 121.5% just before help arrives: over capacity for minutes. Turned round, the highest safe target is 100 ÷ (1 + 5 × 7 ÷ 100) = 74%. That is why AWS's example target is 50% and Google's are 60% and 75%, and why the curve's 70% limit and autoscaling agree. (Microsoft's example rule scales out only after 10 minutes over 85%: fine for a slow climb, late for a steep one.) (A load that climbs faster, or compounds, needs a lower target still.)
+
+<Figure name="autoscale-lag" alt="A chart to try. Sliders set how fast the load climbs, the target and the delay. The load line climbs steadily and crosses the target at minute 4; the capacity line stays flat at 100% until the delay has passed, then steps up to 150%. At a 90% target, a climb of 5% a minute and a 7-minute delay, the load passes 100% before the step and the overload is shaded; near a 74% target it doesn't." caption="Move the target and the delay, and watch the shaded overload: busiest before help arrives, 121.5% at a 90% target." />
+
+<Check item="est-ninety-too-late" />
+
+**The wrong signal.** CPU is the easiest metric to scale on, and the wrong one for servers whose requests mostly wait. Waiting costs no CPU, so when a dependency slows, the threads fill and CPU falls: Slack's autoscaler removed servers at the start of its incident for exactly that reason. For work that waits, scale on what the servers wait for: requests per server (AWS's `ALBRequestCountPerTarget`), threads or connections in use, or requests in flight, which Little's law ties to both rate and time. Google's autoscaler reads CPU "as measured by the hypervisor" (Module 2's layer that runs the virtual machines), and it sees the same thing: a waiting server looks idle.
+
+<Check item="mcq-scale-on-what" />
+
+**Where each tool fits.** Fixed headroom, running before anything breaks, is for failures: a server, a deploy, a zone. Autoscaling is for the daily curve and for growth, the slow changes it has minutes to follow. Load shedding and degraded modes (the failure and degradation topics) are for the rest: the load nobody planned for, refused or served less well on purpose rather than all requests failing together.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- **Little's law:** in flight = arrival rate × time inside, for any box, whatever the arrivals look like. When the time goes up ten times at the same rate, so does the count in flight, and every pool sized for the old count fills.
+- **Capacity is measured,** not read off a data sheet: add load until the answers a second stop rising. One at a time measures the service time, not the capacity. A closed test finds capacity; an open test checks a plan.
+- **Usable capacity = measured × the utilization limit** (70% is common; the curve says why). Servers = peak ÷ usable, rounded up.
+- **To lose one of Z zones, provision Z ÷ (Z − 1) of the need:** 150% for three zones, 200% for two, the same count in every zone, rounded up per zone. N+2 covers a deploy and a failure at once.
+- **Static stability:** the capacity to survive a failure must already be running. Autoscaling takes minutes; a failure takes seconds.
+- **Autoscaling's delay** is detection plus boot plus warm-up, often 5 to 10 minutes, so a target near 90% leaves no room for the load that arrives meanwhile. Scale work that waits on what the servers wait for (requests per server, threads in use), not only on CPU.
+
+</Recap>

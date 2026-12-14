@@ -1,0 +1,57 @@
+id: est-slow-backend
+type: estimate
+rev: 1
+prompt: |
+  A web tier handles 6,000 requests a second, each taking 40 ms. A service it calls slows down, and every request now takes 400 ms; the same 6,000 arrive each second. How many requests are in flight in the web tier now, on average? Exactly.
+unit: "requests"
+answer: 2400
+tolerance: { absolute: 0 }
+given: { rate: 6000, old: 40, slow: 400 }
+working: rate * slow / 1000
+mistakes:
+  - id: old-time
+    value: 240
+    working: rate * old / 1000
+    why: |
+      That's the count before the slowdown. In flight is rate × the time each request takes now.
+  - id: only-the-extra
+    value: 2160
+    working: rate * (slow - old) / 1000
+    why: |
+      That's how many more there are than before. The question asks how many are in flight in all.
+explanation: |
+  In flight = 6,000 a second × 0.4 s = 2400, ten times the 240 of a normal day. The rate didn't change; the time did, and the count in flight grew with it. Every thread, connection and pool sized for 240 is now full, while the CPUs idle, because waiting costs no CPU.
+skills: [littles-law]
+variants:
+  - id: b
+    prompt: |
+      A checkout API handles 2,500 requests a second, each taking 20 ms. Its payment provider slows down, and every request now takes 300 ms; the same 2,500 arrive each second. How many requests are in flight in the API now, on average? Exactly.
+    given: { rate: 2500, old: 20, slow: 300 }
+    answer: 750
+    mistakes:
+      - id: old-time
+        value: 50
+        why: |
+          That's the count before the slowdown. In flight is rate × the time each request takes now.
+      - id: only-the-extra
+        value: 700
+        why: |
+          That's how many more there are than before. The question asks how many are in flight in all.
+    explanation: |
+      In flight = 2,500 a second × 0.3 s = 750, fifteen times the 50 of a normal day.
+  - id: c
+    prompt: |
+      A search front end handles 800 requests a second, each taking 50 ms. Its index servers slow down, and every request now takes 600 ms; the same 800 arrive each second. How many requests are in flight in the front end now, on average? Exactly.
+    given: { rate: 800, old: 50, slow: 600 }
+    answer: 480
+    mistakes:
+      - id: old-time
+        value: 40
+        why: |
+          That's the count before the slowdown. In flight is rate × the time each request takes now.
+      - id: only-the-extra
+        value: 440
+        why: |
+          That's how many more there are than before. The question asks how many are in flight in all.
+    explanation: |
+      In flight = 800 a second × 0.6 s = 480, twelve times the 40 of a normal day.

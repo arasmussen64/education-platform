@@ -1,0 +1,57 @@
+id: est-scale-out-delay
+type: estimate
+rev: 1
+prompt: |
+  An autoscaling rule adds servers once the average CPU has been over its target for 3 samples in a row, taken every 1 minute. A new server then takes 4 minutes to boot, and warms up for 2 more minutes before it takes its share of requests. These are this team's numbers, not any cloud's defaults. How many minutes pass from the load first crossing the target to the new server serving? Exactly.
+unit: "minutes"
+answer: 9
+tolerance: { absolute: 0 }
+given: { periods: 3, period: 1, boot: 4, warm: 2 }
+working: periods * period + boot + warm
+mistakes:
+  - id: no-detection
+    value: 6
+    working: boot + warm
+    why: |
+      The rule must first see the load over its target for 3 samples before it adds anything: detection takes time too.
+  - id: one-sample
+    value: 7
+    working: period + boot + warm
+    why: |
+      The rule waits for 3 samples in a row over the target, not one.
+explanation: |
+  Detection 3 × 1 minute, then 4 to boot and 2 to warm up: 3 + 4 + 2 = 9 minutes in which the load keeps climbing and the old servers carry all of it.
+skills: [autoscaling]
+variants:
+  - id: b
+    prompt: |
+      An autoscaling rule adds servers once the average CPU has been over its target for 2 samples in a row, one sample every 5 minutes. A new server takes 3 minutes to boot and warms up for 2 more before it serves. These are this team's numbers, not any cloud's defaults. How many minutes pass from the load first crossing the target to the new server serving? Exactly.
+    given: { periods: 2, period: 5, boot: 3, warm: 2 }
+    answer: 15
+    mistakes:
+      - id: no-detection
+        value: 5
+        why: |
+          The rule must first see the load over its target for 2 samples, 5 minutes apart: detection takes time too.
+      - id: one-sample
+        value: 10
+        why: |
+          The rule waits for 2 samples in a row over the target, not one.
+    explanation: |
+      Detection 2 × 5 minutes, then 3 to boot and 2 to warm up: 10 + 3 + 2 = 15 minutes. Samples every 5 minutes make detection the slowest part.
+  - id: c
+    prompt: |
+      An autoscaling rule adds containers once the requests per container have been over target for 5 samples in a row, taken every 1 minute. A new container takes 4 minutes to start and warms up for 1 more before it serves. These are this team's numbers, not any cloud's defaults. How many minutes pass from the load first crossing the target to the new container serving? Exactly.
+    given: { periods: 5, period: 1, boot: 4, warm: 1 }
+    answer: 10
+    mistakes:
+      - id: no-detection
+        value: 5
+        why: |
+          The rule must first see the load over its target for 5 samples before it adds anything: detection takes time too.
+      - id: one-sample
+        value: 6
+        why: |
+          The rule waits for 5 samples in a row over the target, not one.
+    explanation: |
+      Detection 5 × 1 minute, then 4 to start and 1 to warm up: 5 + 4 + 1 = 10 minutes.

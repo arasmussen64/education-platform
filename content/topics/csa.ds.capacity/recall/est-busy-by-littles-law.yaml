@@ -1,0 +1,57 @@
+id: est-busy-by-littles-law
+type: estimate
+rev: 1
+prompt: |
+  A server has 4 threads, and each thread handles one request at a time. 60 requests arrive a second, and each takes 50 ms. On average, what percent of the threads are busy? Exactly.
+unit: "%"
+answer: 75
+tolerance: { absolute: 0 }
+given: { rate: 60, ms: 50, threads: 4 }
+working: rate * ms / 1000 / threads * 100
+mistakes:
+  - id: one-thread
+    value: 300
+    working: rate * ms / 1000 * 100
+    why: |
+      That's 3 requests in flight as if the server had one thread. Share them out over the 4 threads it has.
+  - id: count-not-percent
+    value: 3
+    working: rate * ms / 1000
+    why: |
+      3 is how many threads are in use on average. The question asks what share of the 4 that is, as a percent.
+explanation: |
+  In flight = 60 a second × 0.05 s = 3 requests, so 3 threads are busy on average. 3 of 4 is 75%.
+skills: [littles-law]
+variants:
+  - id: b
+    prompt: |
+      A worker pool has 6 workers, each doing one job at a time. 90 jobs arrive a second, and each takes 40 ms. On average, what percent of the workers are busy? Exactly.
+    given: { rate: 90, ms: 40, threads: 6 }
+    answer: 60
+    mistakes:
+      - id: one-thread
+        value: 360
+        why: |
+          That's 3.6 jobs in flight as if the pool had one worker. Share them out over its 6.
+      - id: count-not-percent
+        value: 3.6
+        why: |
+          3.6 is how many workers are in use on average. The question asks what share of the 6 that is, as a percent.
+    explanation: |
+      In flight = 90 a second × 0.04 s = 3.6 jobs. 3.6 of 6 workers is 60%.
+  - id: c
+    prompt: |
+      A database pool holds 6 connections, each used by one query at a time. 24 queries arrive a second, and each holds its connection for 125 ms. On average, what percent of the connections are in use? Exactly.
+    given: { rate: 24, ms: 125, threads: 6 }
+    answer: 50
+    mistakes:
+      - id: one-thread
+        value: 300
+        why: |
+          That's 3 queries in flight as if the pool had one connection. Share them out over its 6.
+      - id: count-not-percent
+        value: 3
+        why: |
+          3 is how many connections are in use on average. The question asks what share of the 6 that is, as a percent.
+    explanation: |
+      In flight = 24 a second × 0.125 s = 3 queries. 3 of 6 connections is 50%.

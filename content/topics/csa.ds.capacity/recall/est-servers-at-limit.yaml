@@ -1,0 +1,57 @@
+id: est-servers-at-limit
+type: estimate
+rev: 1
+prompt: |
+  At the peak, 900 requests arrive a second. A load test found each server can answer at most 120 a second, and no server may be more than 70% busy. What is the fewest servers to run? (Nothing fails here; only the limit counts.) Exactly.
+unit: "servers"
+answer: 11
+tolerance: { absolute: 0 }
+given: { rate: 900, measured: 120, limit: 70 }
+working: ceil(rate / (measured * limit / 100))
+mistakes:
+  - id: flat-out
+    value: 8
+    working: ceil(rate / measured)
+    why: |
+      8 servers carry 900 a second only if each runs about 94% busy, where waits are many times the service time. Divide by what a server may do at the limit.
+  - id: rounded-down
+    value: 10
+    working: floor(rate / (measured * limit / 100))
+    why: |
+      10 servers would each be 75% busy, over the limit. A count of servers rounds up.
+explanation: |
+  Usable capacity = 120 × 70% = 84 a second. 900 ÷ 84 = 10.7, and you can't run 0.7 of a server, so 11. Each is then about 68% busy.
+skills: [measured-capacity]
+variants:
+  - id: b
+    prompt: |
+      At the peak, 2,000 requests arrive a second. A load test found each server can answer at most 350 a second, and no server may be more than 60% busy. What is the fewest servers to run? (Nothing fails here; only the limit counts.) Exactly.
+    given: { rate: 2000, measured: 350, limit: 60 }
+    answer: 10
+    mistakes:
+      - id: flat-out
+        value: 6
+        why: |
+          6 servers carry 2,000 a second only if each runs about 95% busy. Divide by what a server may do at the limit.
+      - id: rounded-down
+        value: 9
+        why: |
+          9 servers would each be about 63% busy, over the limit. A count of servers rounds up.
+    explanation: |
+      Usable capacity = 350 × 60% = 210 a second. 2,000 ÷ 210 = 9.5, so 10.
+  - id: c
+    prompt: |
+      At the peak, 500 requests arrive a second. A load test found each server can answer at most 40 a second, and no server may be more than 75% busy. What is the fewest servers to run? (Nothing fails here; only the limit counts.) Exactly.
+    given: { rate: 500, measured: 40, limit: 75 }
+    answer: 17
+    mistakes:
+      - id: flat-out
+        value: 13
+        why: |
+          13 servers carry 500 a second only if each runs about 96% busy. Divide by what a server may do at the limit.
+      - id: rounded-down
+        value: 16
+        why: |
+          16 servers would each be about 78% busy, over the limit. A count of servers rounds up.
+    explanation: |
+      Usable capacity = 40 × 75% = 30 a second. 500 ÷ 30 = 16.7, so 17.
