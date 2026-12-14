@@ -1,0 +1,16 @@
+# The shop's product page and the ten small services it waits for, on one
+# of the lab's machines (csa.ds.latency's scenery): "systemctl status
+# shop-page@api1". Parts on ports 9001 to 9010, the page on 8090.
+[Unit]
+Description=The shop's product page and its ten parts on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-page
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

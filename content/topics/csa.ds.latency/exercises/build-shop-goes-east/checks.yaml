@@ -1,0 +1,116 @@
+# Each check stands alone: it waits for the shop's own parts itself
+# (scenery_ready), since a wrong fix's named check runs first after boot
+# (ADR-0018, fifth amendment). The two measuring checks each measure
+# afresh. tokyo-pair-then-frankfurt stops scenery (both Tokyo servers) and
+# starts it again in an EXIT trap, so it comes last.
+checks:
+  - id: edge-runs-its-file
+    description: "The edge's nginx runs now and starts at every boot"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      running nginx@edge && echo ok || echo "nginx@edge is $(systemctl is-active nginx@edge) now, and $(systemctl is-enabled nginx@edge) for the next boot"
+    expect: { equals: ok }
+  - id: median-in-budget
+    description: "Half of 100 product pages asked for from the office on warm connections arrive within 170 ms, each with the right product"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      measure 100 170
+      p50=$(pct 50 "$work/times"); asked=$(cat "$work/asked"); right=$(cat "$work/right")
+      if [ "$right" != "$asked" ]; then echo "$right of $asked pages held the right product"
+      elif [ "$p50" -le 170 ]; then echo "ok: half within $p50 ms (limit 170), of $asked"
+      else echo "half the pages took $p50 ms or more (of $asked; the limit is 170 ms)"; fi
+      rm -rf "$work"
+    expect: { matches: "^ok" }
+  - id: tail-in-budget
+    description: "99 in 100 of 200 product pages asked for from the office on warm connections arrive within 250 ms"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      measure 200 170
+      p99=$(pct 99 "$work/times"); asked=$(cat "$work/asked")
+      if [ "$(cat "$work/early")" = yes ]; then echo "half of $asked pages already took $(pct 50 "$work/times") ms or more, so the slowest 1 in 100 do too"
+      elif [ "$p99" -le 250 ]; then echo "ok: 99 in 100 within $p99 ms (limit 250), of $asked"
+      else echo "the slowest 1 in 100 pages took $p99 ms or more (of $asked; the limit is 250 ms)"; fi
+      rm -rf "$work"
+    expect: { matches: "^ok" }
+  - id: edge-keeps-the-rules
+    description: "Nothing passes between the edge and the API servers outside TLS on port 8443, the edge checks each server's certificate against the name api.shop.test, and a price changed in the store shows on the next request"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      # Every one of the edge's cables to the API servers at once, while six
+      # requests cross: enough to reach every server in rotation.
+      cap=$(mktemp /tmp/chk-plain.XXXXXX)
+      on edge timeout 15 tcpdump -U -i any -nn -w "$cap" 'tcp and (net 10.0.1.0/24 or net 10.0.2.0/24 or net 10.0.3.0/24) and not port 8443' > /dev/null 2>&1 &
+      dump=$!
+      sleep 1
+      for i in 1 2 3 4 5 6; do on office curl -s -m 10 -o /dev/null "$SITE/product/$i"; done
+      sleep 0.3; kill "$dump" 2> /dev/null; wait
+      plain=$(tcpdump -nn -r "$cap" 2> /dev/null | wc -l)
+      rm -f "$cap"
+      [ "$plain" = 0 ] || { echo "$plain packets passed between the edge and the API servers outside TLS on port 8443"; exit 0; }
+      conf=$(on edge nginx -T 2> /dev/null)
+      echo "$conf" | grep -Eq '^[[:space:]]*proxy_ssl_verify[[:space:]]+on;' \
+        && echo "$conf" | grep -Eq '^[[:space:]]*proxy_ssl_name[[:space:]]+api\.shop\.test;' \
+        || { echo "the edge does not check the API servers' certificates against the name api.shop.test"; exit 0; }
+      # Fresh every time: a product nobody has asked for, its price changed.
+      id=$(fresh 1)
+      first=$(on office curl -s -m 10 "$SITE/product/$id-1")
+      on primary valkey-cli set "price:$id-1" 2 > /dev/null
+      wait_until 20 bash -c "[ \"\$(ip netns exec replica valkey-cli get price:$id-1)\" = 2 ]"
+      second=$(on office curl -s -m 10 "$SITE/product/$id-1")
+      forget "$id" 1
+      case "$first|$second" in
+        *'"price": "1"'*'|'*'"price": "2"'*) echo ok ;;
+        *) echo "a price changed in the store, and the next request for the product did not show it" ;;
+      esac
+    expect: { equals: ok }
+  - id: sheet-consistent
+    description: "~/budget.txt is the budget sheet for a product page served from Tokyo as you built it: its hops, round trips, crossings, work, total and verdict agree with what the lab measures, against a target of 170 ms"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      f=/home/learner/budget.txt
+      [ -s "$f" ] || { echo "~/budget.txt is empty"; exit 0; }
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      /usr/local/lib/dslab/budget-check "$f" /usr/local/lib/dslab/budget.truth ". /usr/local/lib/dslab/latency.sh; median_now 40 170"
+    expect: { equals: consistent }
+  - id: scenery-intact
+    description: "Every link has the delay the world gave it, the stores are as the shop built them, and the shop's programs and map are as they were"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      changed=$(netem_as_built)
+      [ -z "$changed" ] || { echo "a link's delay is not as it was: $changed"; exit 0; }
+      netlab intact > /dev/null 2>&1 || { echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"; exit 0; }
+      role() { vk "$1" info replication | tr -d '\r' | grep -E '^(role|master_host):' | tr '\n' ' '; }
+      wait_until 20 vk primary ping || { echo "the primary store does not answer"; exit 0; }
+      got="replica: $(role replica)primary: $(role primary)"
+      [ "$got" = "replica: role:slave master_host:10.0.5.30 primary: role:master " ] && echo ok || echo "the stores are not as the shop built them: $got"
+    expect: { equals: ok }
+  - id: tokyo-pair-then-frankfurt
+    description: "The two Tokyo servers share the requests and no other server answers while they are up; with both stopped, Frankfurt's server answers, each request within 10 seconds"
+    timeout: 90
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      who=$(served_by 12 | sort -u | tr '\n' ' ')
+      [ "$who" = "api1 api2 " ] || { echo "with every server up, 12 requests were answered by: ${who:-nobody}"; exit 0; }
+      # Both Tokyo servers stop, and start again in the EXIT trap, whatever
+      # happens; the check waits until both listen again.
+      trap 'systemctl start product-api@api1 product-api@api2; wait_until 30 api_listening api1; wait_until 30 api_listening api2' EXIT
+      systemctl stop product-api@api1 product-api@api2
+      got=0
+      for i in 1 2 3; do
+        out=$(on office curl -s -m 10 -D - "$SITE/product/$((i + 20))" | tr -d '\r')
+        echo "$out" | grep -qi '^x-served-by: apieu$' && echo "$out" | grep -q "\"name\": \"product-$((i + 20))\"" && got=$((got + 1))
+      done
+      [ "$got" = 3 ] && echo "ok: Tokyo shared 12, and Frankfurt answered 3 of 3 alone" || echo "with both Tokyo servers stopped, $got of 3 requests were answered from Frankfurt within 10 seconds"
+    expect: { matches: "^ok" }

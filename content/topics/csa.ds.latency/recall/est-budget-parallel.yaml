@@ -1,0 +1,57 @@
+id: est-budget-parallel
+type: estimate
+rev: 1
+prompt: |
+  An API asks three services at the same moment; they take 40 ms, 90 ms and 25 ms. When all three have answered, it makes one more call, of 30 ms. How long does the request take, in milliseconds? Exactly.
+unit: "ms"
+answer: 120
+tolerance: { absolute: 0 }
+given: { a: 40, b: 90, c: 25, d: 30 }
+working: max(a, b, c) + d
+mistakes:
+  - id: all-added
+    value: 185
+    working: a + b + c + d
+    why: |
+      That adds the three as if they ran one after another. Asked at the same moment, they take as long as the slowest.
+  - id: slowest-alone
+    value: 90
+    working: max(a, b, c)
+    why: |
+      The three take as long as the slowest, but the call after them waits until then and adds its own 30 ms.
+explanation: |
+  Calls in parallel take the slowest: 90 ms. The call after them is in series, so it adds: 90 + 30 = 120 ms. On a budget sheet, a parallel group is one line, its slowest member.
+skills: [latency-budget]
+variants:
+  - id: b
+    prompt: |
+      An API asks three services at the same moment; they take 15 ms, 22 ms and 140 ms. When all three have answered, it makes one more call, of 12 ms. How long does the request take, in milliseconds? Exactly.
+    given: { a: 15, b: 22, c: 140, d: 12 }
+    answer: 152
+    mistakes:
+      - id: all-added
+        value: 189
+        why: |
+          That adds the three as if they ran one after another. Asked at the same moment, they take as long as the slowest.
+      - id: slowest-alone
+        value: 140
+        why: |
+          The three take as long as the slowest, but the call after them waits until then and adds its own 12 ms.
+    explanation: |
+      Calls in parallel take the slowest: 140 ms. The call after them is in series, so it adds: 140 + 12 = 152 ms. On a budget sheet, a parallel group is one line, its slowest member.
+  - id: c
+    prompt: |
+      An API asks three services at the same moment; they take 60 ms, 35 ms and 48 ms. When all three have answered, it makes one more call, of 75 ms. How long does the request take, in milliseconds? Exactly.
+    given: { a: 60, b: 35, c: 48, d: 75 }
+    answer: 135
+    mistakes:
+      - id: all-added
+        value: 218
+        why: |
+          That adds the three as if they ran one after another. Asked at the same moment, they take as long as the slowest.
+      - id: slowest-alone
+        value: 60
+        why: |
+          The three take as long as the slowest, but the call after them waits until then and adds its own 75 ms.
+    explanation: |
+      Calls in parallel take the slowest: 60 ms. The call after them is in series, so it adds: 60 + 75 = 135 ms. On a budget sheet, a parallel group is one line, its slowest member.

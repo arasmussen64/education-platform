@@ -1,0 +1,19 @@
+id: typed-curl-write-out
+type: typed
+rev: 1
+prompt: |
+  Type the `curl` option that prints, after a transfer, timings you choose such as `%{time_connect}`.
+kind: command
+answers:
+  - "-w"
+  - "--write-out"
+mistakes:
+  - id: verbose
+    answers: ["-v", "--verbose"]
+    why: "That shows the conversation, headers and handshakes, but no times."
+  - id: dump-header
+    answers: ["-D", "-D -"]
+    why: "That writes the answer's headers out, which holds Server-Timing, but not curl's own times."
+explanation: |
+  `-w` (`--write-out`) takes a format: `-w 'connect %{time_connect} tls %{time_appconnect} first-byte %{time_starttransfer}\n'` prints when TCP's handshake was done, when TLS's was, and when the first byte of the answer came, each counted from the start.
+skills: [round-trips]

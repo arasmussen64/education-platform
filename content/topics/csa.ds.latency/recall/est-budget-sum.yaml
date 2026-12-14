@@ -1,0 +1,57 @@
+id: est-budget-sum
+type: estimate
+rev: 1
+prompt: |
+  A request crosses: a phone to the edge, 30 ms there and back, once; the edge to the API, 70 ms there and back, on a new TLS 1.3 connection each time; the API to its database, 4 ms there and back, for 6 queries one after another. The API works for 12 ms. What is the total, in milliseconds? Exactly.
+unit: "ms"
+answer: 276
+tolerance: { absolute: 0 }
+given: { client: 30, edge_api: 70, queries: 6, db: 4, work: 12 }
+working: client + 3 * edge_api + queries * db + work
+mistakes:
+  - id: once-each
+    value: 116
+    working: client + edge_api + db + work
+    why: |
+      That crosses every hop once. A new TLS 1.3 connection crosses three times, and 6 queries in a row cross 6 times.
+  - id: no-handshakes
+    value: 136
+    working: client + edge_api + queries * db + work
+    why: |
+      The queries are counted, but the edge's new connection to the API pays two handshakes before the request: two more crossings of 70 ms.
+explanation: |
+  30 × 1 + 70 × 3 + 4 × 6 + 12 = 276 ms. Each hop is its round trip times how often it is crossed, and the work is added once. The biggest line is the edge's 210 ms, and keeping its connections open would take 140 ms off.
+skills: [latency-budget]
+variants:
+  - id: b
+    prompt: |
+      A request crosses: a laptop to the edge, 15 ms there and back, once; the edge to the API, 40 ms there and back, on a new TLS 1.3 connection each time; the API to its database, 1 ms there and back, for 10 queries one after another. The API works for 20 ms. What is the total, in milliseconds? Exactly.
+    given: { client: 15, edge_api: 40, queries: 10, db: 1, work: 20 }
+    answer: 165
+    mistakes:
+      - id: once-each
+        value: 76
+        why: |
+          That crosses every hop once. A new TLS 1.3 connection crosses three times, and 10 queries in a row cross 10 times.
+      - id: no-handshakes
+        value: 85
+        why: |
+          The queries are counted, but the edge's new connection to the API pays two handshakes before the request: two more crossings of 40 ms.
+    explanation: |
+      15 × 1 + 40 × 3 + 1 × 10 + 20 = 165 ms. Each hop is its round trip times how often it is crossed, and the work is added once. The biggest line is the edge's 120 ms, and keeping its connections open would take 80 ms off.
+  - id: c
+    prompt: |
+      A request crosses: a shop's till to the edge, 45 ms there and back, once; the edge to the API, 110 ms there and back, on a new TLS 1.3 connection each time; the API to its database, 2 ms there and back, for 3 queries one after another. The API works for 8 ms. What is the total, in milliseconds? Exactly.
+    given: { client: 45, edge_api: 110, queries: 3, db: 2, work: 8 }
+    answer: 389
+    mistakes:
+      - id: once-each
+        value: 165
+        why: |
+          That crosses every hop once. A new TLS 1.3 connection crosses three times, and 3 queries in a row cross 3 times.
+      - id: no-handshakes
+        value: 169
+        why: |
+          The queries are counted, but the edge's new connection to the API pays two handshakes before the request: two more crossings of 110 ms.
+    explanation: |
+      45 × 1 + 110 × 3 + 2 × 3 + 8 = 389 ms. Each hop is its round trip times how often it is crossed, and the work is added once. The biggest line is the edge's 330 ms, and keeping its connections open would take 220 ms off.

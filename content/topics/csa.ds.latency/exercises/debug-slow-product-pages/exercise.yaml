@@ -1,0 +1,30 @@
+id: debug-slow-product-pages
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Product pages that hang"
+prompt: |
+  The shop's customers are in Europe, and its product pages have become slow. Every part of the system is described here, the broken and the working alike.
+
+  - **`office`** is the customers: their browsers, 10 ms from the edge each way.
+  - **`edge`** is near them. Its nginx answers `https://www.shop.test` and passes every request to the API servers across the Atlantic, over TLS on port 8443, checking each server's certificate against the name `api.shop.test`. Its site file is `/etc/nginx/sites-enabled/default` (`on edge sudo nano ...`, then `on edge nginx -t` and `sudo systemctl reload nginx@edge`). It logs every request with its times: `on edge tail /var/log/nginx/access.log` (`took=` is the whole request at the edge, `upstream=` the server that answered, `connect=` how long connecting to it took, `answer=` the rest).
+  - **`api1`, `api2` and `api3`** are the shop's API servers, 40 ms from the edge each way. Each runs `product-api@MACHINE`, which reads a product from the store its `/etc/shop/api.conf` names (`store = HOST`), three reads one after another, then works for 5 ms. It reads that file only when it starts: `sudo systemctl restart product-api@api1` after a change. Each answer's headers say who answered (`X-Served-By`) and where its time went (`Server-Timing`: `store;dur=` for the three reads, `work;dur=`): `on office curl -s -o /dev/null -D - https://www.shop.test/product/7`.
+  - **The stores** are Valkey servers on the API servers' own network: `cache.shop.test` (in their rack; it holds no products), `replica.shop.test` (the next zone; Valkey keeps it a copy of the primary) and `primary.shop.test` (on another continent, where the shop's products are written).
+
+  The promise: with a warm connection, half of the product pages a customer asks for arrive within **200 ms**, and 99 in 100 within **350 ms**, measured at the office. Today `on office hey -n 200 -c 4 https://www.shop.test/product/7` (200 requests on 4 connections; it takes about 40 seconds) shows a median over 700 ms, and its slowest requests over a second. Run it twice and read the second report: the first pays for its connections' handshakes.
+
+  There are **three faults**. Fixing one changes what you see, so measure again after each.
+
+  The rules of the fix:
+
+  - **The delays and losses on the links are the world as it is.** Don't change them (`tc` is off limits).
+  - **At least two API servers keep serving customers.**
+  - **Everything between the edge and the API servers stays encrypted,** on port 8443.
+  - **Every answer is read from a store when it is asked for:** nothing is kept at the edge.
+  - **The shop's programs and its stores stay as they are.** The edge's nginx files and each API server's `/etc/shop/api.conf` are yours to change.
+
+  When `hey`'s second run keeps the promise, run the checks. Each check measures for itself, so the checks take about a minute.
+skills: [latency-budget, read-percentiles, round-trips]

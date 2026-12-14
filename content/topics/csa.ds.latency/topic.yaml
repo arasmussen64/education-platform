@@ -1,15 +1,252 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.latency
 kind: topic
-status: planned
+status: draft
 title: Latency
-summary: Budget latency end to end.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "Where the milliseconds in a request go: the ladder from memory to the far side of the world in powers of ten, distance as a floor and round trips counted; reading a load tool's median, 99th percentile and slowest, and why the mean misleads; why a page that waits for many parts is slow far more often than any part; and a latency budget written before anything is built, measured against a real chain, and the hop that breaks it fixed."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
+# 2 to 5, 8, 9 and 11) and the designer's brief (csa.ds.latency.md). The
+# plan's prerequisite is csa.ds.estimation (powers of ten, unit conversions,
+# rounding before multiplying). Through it and Checkpoint 3 the topic
+# builds on csa.hw.disks (the ladder's first rungs, ns, µs, ms),
+# csa.hw.cores-memory (percentile, nearest rank), csa.net.transport
+# (round-trip time, the handshake, TCP keepalive), csa.net.congestion
+# (netem, curl -w, CDN), csa.net.http-tls (TLS 1.3's one round trip, 1.2's
+# two), csa.net.http-semantics (nginx as a reverse proxy) and
+# csa.net.load-balancing (out of rotation). Module 4 is not assumed.
+# This topic owns, for the module (the plan's 3.4): latency (alias response
+# time), round trip, tail latency, p50, p99, fan-out, latency budget, hop,
+# throughput, hedged request, edge, and pipelining. Not SLO (availability's,
+# said here in a sentence), not warm-up (said in plain words), not
+# percentile (retrieved from csa.hw.cores-memory). Its worked example
+# carries the module's "Before your first Module 5 lab" note.
+prerequisites: [csa.ds.estimation]
+# Worked out: the lesson about 28 minutes (about 3,600 words with its
+# tables and the puzzle, at 130 a minute), the copied essay 6 (770
+# words), 23 practice quick questions at 1.5 each 35, then the worked
+# example 40, the write 25, the fill-in 20, the build 60, the debug 45 and
+# the explain 20: about 280, and the story and the puzzle a few more.
+estimated_minutes: 285
 rev: 1
 objectives:
-- Budget latency end to end.
-- Know the orders of magnitude, from a cache hit to another continent.
+  - "Place an operation on the latency ladder to the nearest power of ten (memory 100 ns, a data centre 0.5 ms, another zone 1 to 2 ms, a neighbouring region about 10 ms, an ocean about 80 ms, the far side of the world 150 to 250 ms), and say which part is physics and which is engineering."
+  - "Turn a distance into a floor (200 km of fibre a millisecond) and a count of round trips into a time: three for a new HTTPS connection, one on a kept connection, one for each query made in a row."
+  - "Read a load tool's report (mean, median, 95th and 99th percentiles, slowest), find a percentile by nearest rank, tell a cold run from a warm one, and write a latency target as a percentile, a threshold, a place and a window."
+  - "Predict the tail of a fan-out with 1 − (1 − p)ⁿ, say what each part must achieve for the whole to keep its target, and name the ways out."
+  - "Write a latency budget for a request, measure a real chain against it, find the hop that breaks it, and choose the fix: move closer, cross fewer times, keep connections open, go parallel, and what each costs."
+# Facts the lesson and the items rely on, each read on 2026-12-13 unless a
+# line says otherwise:
+# - Azure's medians between regions (P50 round trips, 30 days ending
+#   2026-07-30; "latency is directional"): East US to East US 2 8 ms (9
+#   back); UK South to West Europe 11; West Europe to North Europe 17; East
+#   US to West US 69 (67 back); East US to UK South 78; East US to West
+#   Europe 83 (85 back); West US to West Europe 145 (146 back); West US to
+#   Japan East 108; East US to Japan East 162; West Europe to Southeast Asia
+#   169; East US to Southeast Asia 224; UK South to Australia East 261:
+#   learn.microsoft.com/en-us/azure/networking/azure-network-latency
+# - Azure: "Microsoft strives to achieve an inter-zone communication with
+#   round-trip latency of less than approximately 2 milliseconds"; zones
+#   "usually are within 100 kilometers of each other" (updated 2026-12-08):
+#   learn.microsoft.com/en-us/azure/reliability/availability-zones-overview
+# - AWS: Availability Zones "up to 60 miles (about 100 km)" apart, "close
+#   enough to use synchronous replication with single-digit millisecond
+#   latency": docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html
+# - Google Cloud: "Zones have high-bandwidth, low-latency network
+#   connections to other zones in the same region", and no figure on the
+#   page (updated 2026-12-11): docs.cloud.google.com/compute/docs/regions-zones
+# - Route 53 latency-based routing serves requests "from the AWS Region
+#   with the lowest latency", and "A request routed to the Oregon Region
+#   this week might go to the Singapore Region next week":
+#   docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html
+# - Traffic Manager's Performance method: "The closest endpoint isn't
+#   necessarily closest by geographic distance", an "Internet Latency
+#   Table": learn.microsoft.com/en-us/azure/traffic-manager/traffic-manager-routing-methods
+# - Nielsen's three limits, 0.1 s, 1.0 s and 10 s (1993):
+#   nngroup.com/articles/response-times-3-important-limits/
+# - Azure Cosmos DB: "Guaranteed reads and writes served in less than 10
+#   milliseconds at the 99th percentile":
+#   learn.microsoft.com/en-us/azure/cosmos-db/distribute-data-globally
+# - nginx: keepalive in an upstream block; "Since 1.29.7, keepalive
+#   connections are enabled by default"; proxy_http_version "Before 1.29.7,
+#   version 1.0 was used by default"; the Connection header cleared;
+#   "backup", "down"; max_fails 1 and fail_timeout 10 seconds by default:
+#   nginx.org/en/docs/http/ngx_http_upstream_module.html and
+#   ngx_http_proxy_module.html. The labs' nginx is Ubuntu 24.04's 1.24.0.
+# - Light in fibre "around 200,000,000 meters per second", refractive index
+#   about 1.5; New York to London 5,585 km, 56 ms there and back in fibre
+#   (High Performance Browser Networking, chapter 1, CC BY-NC-ND 4.0):
+#   hpbn.co/primer-on-latency-and-bandwidth/
+# - Dean and Barroso, "The Tail at Scale" (CACM, February 2013): 100
+#   servers each with a one-second 99th percentile, "63% of user requests
+#   will take more than one second"; hedged requests took the 99.9th
+#   percentile "from 1,800ms to 74ms while sending just 2% more requests"
+#   (the PDF on barroso.org, read as text)
+# - Jeff Dean's LADIS 2009 slides: "round trip within same datacenter
+#   500,000 ns", "send packet CA->Netherlands->CA 150,000,000 ns"; thirty
+#   thumbnails 560 ms one after another, 18 ms in parallel (the designer's
+#   reading of the PDF, 2026-12-12; not re-read today)
+# - GitHub's post-incident analysis of 21 October 2018: East Coast
+#   applications "unable to cope with the additional latency introduced by
+#   a cross-country round trip for the majority of their database calls":
+#   github.blog/news-insights/company-news/oct21-post-incident-analysis/
+# - TLS 1.3's handshake takes one round trip where earlier versions took
+#   two (Cloudflare, "RFC 8446 aka TLS 1.3", 2018; RFC 8446 names the
+#   handshake 1-RTT)
+# - The story: Jesse Howarth, "Why Discord is switching from Go to Rust",
+#   4 February 2020, read at discord.com on 2026-12-13 (no licence stated).
+# Tried in this topic's labs (lab-base-ds: nginx 1.24.0, Valkey 7.2.14,
+# hey 0.1.4, curl 8.5 on Ubuntu 24.04), 2026-12-13: every number the
+# worked example's notes, the predict items and the lesson's lab figures
+# quote, captured from the labs as built (see each lab's notes).
+resources:
+  - title: "Tail Latency Might Matter More Than You Think (Marc Brooker): why the slow 1 in 100 decides more than it seems, for calls in parallel and in a chain"
+    url: https://brooker.co.za/blog/2021/04/19/latency.html
+    type: reading
+    use: embed
+    license: "CC BY 4.0"
+    text:
+      file: readings/tail-latency.html
+      by: "Marc Brooker"
+      license_url: "https://creativecommons.org/licenses/by/4.0/"
+      retrieved: "2026-12-13"
+      words: 770
+      changes: "The post's text and its first picture (a call graph), as on the page. Its two charts of simulated latencies are drawn on the page by script and aren't in the copy, so the two sentences that end \"This is what it looks like:\" and \"two different worlds\" are followed by no chart. The blog's menus, the list of similar posts and the footer are left out."
+  - title: "The Tail at Scale (Dean and Barroso, CACM 2013): the first three pages, on why fan-out makes rare delays common, and hedged requests"
+    url: https://www.barroso.org/publications/TheTailAtScale.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "© 2013 ACM; linked, not copied"
+  - title: "Azure network round-trip latency statistics (Microsoft Learn): the medians between Azure's regions; find your own two"
+    url: https://learn.microsoft.com/en-us/azure/networking/azure-network-latency
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (as earlier topics recorded Microsoft's documentation); linked, not copied"
+  - title: "Primer on Latency and Bandwidth (High Performance Browser Networking, Ilya Grigorik): the four delays, light in fibre, and the last mile"
+    url: https://hpbn.co/primer-on-latency-and-bandwidth/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0; linked, not copied"
+  - title: "Monitoring Distributed Systems (Google's SRE book, chapter 6): read \"Worrying About Your Tail\" for why averages mislead and histograms help"
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0; linked, not copied"
+  - title: "Module ngx_http_upstream_module (nginx): keepalive, backup and down"
+    url: https://nginx.org/en/docs/http/ngx_http_upstream_module.html#keepalive
+    type: reading
+    use: link
+    optional: true
+    license: "© F5, Inc. (the page); linked, not copied"
+  - title: "Why Discord is switching from Go to Rust (Discord's blog, 2020): the lesson's story, a service whose averages were fine"
+    url: https://discord.com/blog/why-discord-is-switching-from-go-to-rust
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+practice:
+  - example-measure-the-shop
+  - mcq-which-rung
+  - est-fibre-round-trip
+  - typed-fibre-speed
+  - est-memory-second-scale
+  - mcq-what-people-notice
+  - est-handshake-first-byte
+  - curl-three-times
+  - est-chatty-queries
+  - est-serial-reads-seconds
+  - est-reuse-saving
+  - mcq-nginx-upstream
+  - typed-nginx-backup
+  - est-mean-hides-tail
+  - hey-three-lines
+  - est-rank-p99
+  - mcq-cold-run
+  - mcq-percentiles-dont-average
+  - mcq-write-the-target
+  - write-pctl
+  - est-fanout-ten
+  - est-fanout-hundred
+  - est-part-allowance
+  - mcq-why-page-is-slower
+  - est-budget-parallel
+  - est-budget-sum
+  - mcq-first-fix
+  - fill-budget-sheet
+prove:
+  build: build-shop-goes-east
+  debug: debug-slow-product-pages
+  explain:
+    prompt: |
+      A colleague shows you a dashboard that says "average response time 45 ms", and says the product page is fine. Customers on another continent say it hangs. Explain to them, in your own words: where the time in one request goes, and how you would count it before measuring anything; why the average can look healthy while people wait, and which numbers you would ask for instead; why a page built from many services is slow more often than any one of them; and what you would change first, and what that change costs. Use at least one number you know by heart.
+    rubric:
+      - id: crossings
+        required: true
+        description: "Latency is mostly crossings: each hop's round trip (set by distance: the far side of the world is 150 ms or more, the next zone 1 to 2) times how often a request crosses it (handshakes, calls one after another), plus the work; written as a sum or a budget sheet before measuring."
+      - id: percentiles
+        required: true
+        description: "The mean hides a slow few; ask for the median, the 99th percentile and the slowest, measured where the user is, on warm connections; a target names a percentile, a threshold, a place and a window."
+      - id: fan-out
+        required: true
+        description: "A page waits for its slowest part, so a rare delay in each part is common in the page: 1 − (1 − p)ⁿ, or about n times p while that is small."
+      - id: first-fix
+        required: true
+        description: "One of: keep connections open, cross fewer times (batch, pipeline, call in parallel), read from a copy nearby, end the user's connection at an edge near them; with what it costs (a copy can be behind, a kept connection holds memory, parallel calls bring the fan-out's tail)."
+      - id: a-number
+        required: false
+        description: "A figure from the ladder, 200 km of fibre a millisecond, three round trips for a new HTTPS connection, or a tenth of a second for what a person notices."
+    model_answer: |
+      Most of a request's time isn't work, it's waiting to cross between machines, and you can count that before measuring anything. Each hop costs its round trip, which distance sets (light in fibre covers about 200 km a millisecond, so the far side of the world is 150 ms or more there and back, the next zone 1 to 2 ms), times how often the request crosses it. A new HTTPS connection crosses three times before the first byte, a kept one once, and ten database queries one after another cross ten times. I'd write a budget sheet: each hop's round trip times its crossings, plus the work, added up and compared with the target.
+
+      The average looks healthy because a few very slow requests hardly move it: if 98 in 100 take 10 ms and 2 take 500, the mean is 20 ms, a time nobody waited. I'd ask for the median, the 99th percentile and the slowest, measured from where the customers are, on connections that are already warm, and over a stated window. A target that means something reads like "99% of product pages within 300 ms, measured at the edge, over 30 days".
+
+      A page built from many services waits for the slowest of them. If each of ten is slow 2 times in 100, the page is quick only when all ten are, 0.98 to the power 10, so about 18 pages in 100 are slow. Rare in each part becomes common in the whole.
+
+      For the customers far away, I'd first look at how often their request crosses the ocean. If the servers near them open a new connection to the far API for every request, keeping those connections open saves two round trips each time. Then I'd move the reads closer, with a replica in their region. The costs: a replica can be a little behind the primary, so a read may miss the newest write; kept connections hold memory on both ends; and if I split one call into parallel ones, the page now has a fan-out's tail to watch.
+review_pool:
+  - est-memory-second-scale
+  - mcq-which-rung
+  - mcq-ladder-biggest-step
+  - mcq-cloud-zone-words
+  - mcq-latency-routing
+  - est-handshake-first-byte
+  - est-chatty-queries
+  - typed-fibre-speed
+  - est-move-adds
+  - typed-curl-write-out
+  - est-rank-p99
+  - hey-three-lines
+  - est-slower-than-p99
+  - est-p99-of-two-servers
+  - sort-nearest-rank
+  - mcq-mean-or-p99
+  - mcq-polite-load-tool
+  - typed-p99
+  - est-fanout-hundred
+  - est-part-allowance
+  - est-visit-meets-tail
+  - mcq-hedge
+  - est-budget-sum
+  - est-max-queries
+  - est-budget-left
+  - edge-log-who-was-slow
+  - mcq-sum-of-p99s
+  - mcq-what-the-fix-costs
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - write-pctl
+  - fill-budget-sheet
+skills:
+  - id: orders-of-magnitude
+    description: "The ladder from memory (100 ns) to the far side of the world (150 to 250 ms) by powers of ten: a data centre, another zone, a neighbouring region, an ocean, another continent; what a person notices (0.1 s, 1 s); what each cloud says about its own distances, and its services that send a user to the nearest region by latency."
+  - id: round-trips
+    description: "Distance to milliseconds (200 km of fibre a millisecond, there and back); counting crossings: TCP's handshake, TLS 1.3's (1.2's two), the request; a kept connection, and nginx 1.24's three lines for one; calls one after another against one batch or pipelining; reading curl -w's three times and an edge's log."
+  - id: read-percentiles
+    description: "Mean, median (p50), 95th and 99th percentiles and the slowest from a load tool's report; nearest rank; why the mean misleads on a two-humped spread; cold against warm; a polite load tool and what it misses; why percentiles don't average; writing a target with a percentile, a threshold, a place and a window."
+  - id: fan-out-tail
+    description: "1 − (1 − p)ⁿ and its shortcut n × p; a visit of many requests as the same sum; what each part must achieve for the whole to keep a target; the ways out by name: ask fewer parts, a deadline, a hedged request."
+  - id: latency-budget
+    description: "The sheet: hops, round trip × crossings, work, total, verdict; serial parts add and parallel parts take the slowest; measuring a real chain against the sheet; finding the hop that breaks it (Server-Timing, the edge's log, per-server tails); choosing among moving closer, crossing fewer times, keeping connections and going parallel, and what each costs."

@@ -1,0 +1,44 @@
+id: est-budget-left
+type: estimate
+rev: 1
+prompt: |
+  A product page's target is 300 ms. Its crossings: 25 ms there and back once to the edge, 90 ms once from the edge to the API on a kept connection, and 3 reads one after another from a store 3 ms there and back. How many milliseconds are left for the servers' own work? Exactly.
+unit: "ms"
+answer: 176
+tolerance: { absolute: 0 }
+given: { target: 300, client: 25, edge_api: 90, reads: 3, store: 3 }
+working: target - (client + edge_api + reads * store)
+mistakes:
+  - id: reads-once
+    value: 182
+    working: target - (client + edge_api + store)
+    why: |
+      That counts the store once. 3 reads one after another cross 3 times.
+explanation: |
+  The crossings: 25 + 90 + 3 × 3 = 124 ms. 300 − 124 = 176 ms is what the work may use, and a budget written first says so before anything is built.
+skills: [latency-budget]
+variants:
+  - id: b
+    prompt: |
+      A product page's target is 200 ms. Its crossings: 35 ms there and back once to the edge, 60 ms once from the edge to the API on a kept connection, and 5 reads one after another from a store 4 ms there and back. How many milliseconds are left for the servers' own work? Exactly.
+    given: { target: 200, client: 35, edge_api: 60, reads: 5, store: 4 }
+    answer: 85
+    mistakes:
+      - id: reads-once
+        value: 101
+        why: |
+          That counts the store once. 5 reads one after another cross 5 times.
+    explanation: |
+      The crossings: 35 + 60 + 5 × 4 = 115 ms. 200 − 115 = 85 ms is what the work may use, and a budget written first says so before anything is built.
+  - id: c
+    prompt: |
+      A product page's target is 500 ms. Its crossings: 120 ms there and back once to the edge, 150 ms once from the edge to the API on a kept connection, and 2 reads one after another from a store 10 ms there and back. How many milliseconds are left for the servers' own work? Exactly.
+    given: { target: 500, client: 120, edge_api: 150, reads: 2, store: 10 }
+    answer: 210
+    mistakes:
+      - id: reads-once
+        value: 220
+        why: |
+          That counts the store once. 2 reads one after another cross 2 times.
+    explanation: |
+      The crossings: 120 + 150 + 2 × 10 = 290 ms. 500 − 290 = 210 ms is what the work may use, and a budget written first says so before anything is built.

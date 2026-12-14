@@ -1,0 +1,19 @@
+# The shop's edge: it answers customers at https://www.shop.test and passes
+# every request to the shop's API in the other region, over TLS.
+upstream shop_api {
+    server api1.shop.test:8443;
+}
+
+server {
+    listen 443 ssl;
+    server_name www.shop.test;
+    ssl_certificate     /usr/local/share/shop/tls/www.crt;
+    ssl_certificate_key /usr/local/share/shop/tls/www.key;
+
+    location / {
+        proxy_pass https://shop_api;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_ssl_verify on;
+        proxy_ssl_name api.shop.test;
+    }
+}

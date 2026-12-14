@@ -1,0 +1,25 @@
+id: fill-budget-sheet
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Fill in a budget sheet"
+prompt: |
+  Another shop, another map. Its customers are in `office`; its edge, `edge`, passes every request to its API on `api1`, over TLS; the API reads each product from the store `replica` (three reads one after another) and works for 5 ms. The shop promises a product page within **250 ms**. This lab asks whether its design can keep that promise, on paper first: you measure each hop and fill in the budget sheet. **Change nothing in the shop:** the edge's files are sealed, and the lab is about the shop as it stands.
+
+  The sheet is `~/budget.txt` (`nano ~/budget.txt`). It has five kinds of line:
+
+  - `target MS`: the promise, in milliseconds (given: 250).
+  - `hop NAME rtt MS trips N`: one crossing between two machines. `rtt` is its round trip, `trips` how many times one request crosses it there and back.
+  - `work NAME MS`: time a machine spends working (given: the API's 5).
+  - `total MS`: the sum of every hop's `rtt × trips`, plus the work.
+  - `verdict keeps` or `verdict breaks`: whether the total is within the target.
+
+  Replace each `___` with a number, or with `keeps` or `breaks`. Count from the moment the customer's request reaches an edge they are already connected to: their own connection's handshakes are left out, as for a customer who has the shop open already.
+
+  Measure; don't take numbers from another lab. `on office ping -c 4 -i 0.2 www.shop.test` gives the first hop's round trip (read the smallest; the first ping of each is slower). The other two hops are from the edge to `api1.shop.test` and from `api1` to `replica.shop.test`. For how many times a hop is crossed, look at what the shop does: `on office curl -s -o /dev/null -D - https://www.shop.test/product/7` shows the API's `Server-Timing` (the three reads, and the work), and `on edge tail -n 2 /var/log/nginx/access.log` shows how long the edge spent connecting to the API for each request (`connect=`).
+
+  The checks ping each hop again and measure the chain, and compare.
+skills: [latency-budget, round-trips]

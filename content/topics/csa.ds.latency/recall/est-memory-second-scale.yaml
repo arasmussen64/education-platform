@@ -1,0 +1,57 @@
+id: est-memory-second-scale
+type: estimate
+rev: 1
+prompt: |
+  Suppose one read from memory, 100 ns, took one second instead. At that scale, how many days would one round trip to another continent, 160 ms, take? A day is 86,400 seconds. Within 5%.
+unit: "days"
+answer: 18.52
+tolerance: { percent: 5 }
+given: { rtt_ms: 160, mem_ns: 100, day: 86400 }
+working: rtt_ms * 1000000 / mem_ns / day
+mistakes:
+  - id: hours
+    value: 444.4
+    working: rtt_ms * 1000000 / mem_ns / 3600
+    why: |
+      That is the time in hours: divide by 3,600 gives hours. Divide by 86,400 for days.
+  - id: thousand
+    value: 0.0185
+    working: rtt_ms * 1000 / mem_ns / day
+    why: |
+      A millisecond is a million nanoseconds, not a thousand: 160 ms is 160,000,000 ns.
+explanation: |
+  160 ms is 160,000,000 ns, which is 1,600,000 times a memory read. At one second a read, that is 1,600,000 seconds, and ÷ 86,400 that is about 18.52 days. The ladder from memory to another continent is a climb of six powers of ten.
+skills: [orders-of-magnitude]
+variants:
+  - id: b
+    prompt: |
+      Suppose one read from memory, 100 ns, took one second instead. At that scale, how many days would one round trip across the Atlantic, 80 ms, take? A day is 86,400 seconds. Within 5%.
+    given: { rtt_ms: 80, mem_ns: 100, day: 86400 }
+    answer: 9.26
+    mistakes:
+      - id: hours
+        value: 222.2
+        why: |
+          That is the time in hours: divide by 3,600 gives hours. Divide by 86,400 for days.
+      - id: thousand
+        value: 0.0093
+        why: |
+          A millisecond is a million nanoseconds, not a thousand: 80 ms is 80,000,000 ns.
+    explanation: |
+      80 ms is 80,000,000 ns, which is 800,000 times a memory read. At one second a read, that is 800,000 seconds, and ÷ 86,400 that is about 9.26 days. The ladder from memory to across an ocean is a climb of six powers of ten.
+  - id: c
+    prompt: |
+      Suppose one read from memory, 100 ns, took one second instead. At that scale, how many days would one round trip to a neighbouring city, 20 ms, take? A day is 86,400 seconds. Within 5%.
+    given: { rtt_ms: 20, mem_ns: 100, day: 86400 }
+    answer: 2.31
+    mistakes:
+      - id: hours
+        value: 55.6
+        why: |
+          That is the time in hours: divide by 3,600 gives hours. Divide by 86,400 for days.
+      - id: thousand
+        value: 0.0023
+        why: |
+          A millisecond is a million nanoseconds, not a thousand: 20 ms is 20,000,000 ns.
+    explanation: |
+      20 ms is 20,000,000 ns, which is 200,000 times a memory read. At one second a read, that is 200,000 seconds, and ÷ 86,400 that is about 2.31 days. The ladder from memory to a neighbouring city is a climb of six powers of ten.

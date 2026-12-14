@@ -1,0 +1,48 @@
+# The files the script is tried on are made at check time, with values that
+# make each slip show: counts that aren't multiples of 100 (and one of a
+# single line), no two values the same (so a rank one out always shows),
+# from one digit to five (so a sort that reads them as text misorders
+# them), and the lines shuffled. The truth is worked out here with sort -n
+# and awk, never with the learner's script.
+checks:
+  - id: percentiles-right
+    description: "~/bin/pctl P FILE prints the Pth percentile by nearest rank, for files of 1, 37, 100, 250 and 1,000 numbers in any order and for P of 50, 90, 95, 99 and 100"
+    command: |
+      s=/home/learner/bin/pctl
+      [ -x "$s" ] || { echo "~/bin/pctl is not there, or can't be run (chmod +x)"; exit 0; }
+      d=$(mktemp -d /tmp/chk-pctl.XXXXXX); trap 'rm -rf "$d"' EXIT
+      chmod 755 "$d"
+      bad=0
+      for n in 100 250 37 1000 1; do
+        { echo 7; shuf -i 10-29999 -n $((n - 1)); } | shuf > "$d/t$n.txt"
+        chmod 644 "$d/t$n.txt"
+        for p in 50 90 95 99 100; do
+          want=$(sort -n "$d/t$n.txt" | awk -v n="$n" -v p="$p" 'BEGIN {r = int((n * p + 99) / 100)} NR == r {print}')
+          got=$(timeout 5 runuser -u learner -- "$s" "$p" "$d/t$n.txt" 2> /dev/null)
+          [ "$got" = "$want" ] || bad=$((bad + 1))
+        done
+      done
+      [ "$bad" = 0 ] && echo "ok: 25 of 25 percentiles right" || echo "$bad of 25 percentiles were not the nearest-rank value"
+    expect: { matches: "^ok" }
+  - id: answers-right
+    description: "~/answers.txt holds six numbers, one a line: the 50th, 95th and 99th percentiles of ~/data/part.txt, then of ~/data/page.txt"
+    command: |
+      a=/home/learner/answers.txt
+      [ -f "$a" ] || { echo "there is no ~/answers.txt"; exit 0; }
+      want=$(for f in part page; do
+        n=$(wc -l < /home/learner/data/$f.txt)
+        for p in 50 95 99; do sort -n /home/learner/data/$f.txt | awk -v n="$n" -v p="$p" 'BEGIN {r = int((n * p + 99) / 100)} NR == r {print}'; done
+      done)
+      got=$(grep -v '^[[:space:]]*$' "$a" | tr -d ' \t\r')
+      [ "$got" = "$want" ] && echo ok || echo "~/answers.txt does not hold the six percentiles, in order"
+    expect: { equals: ok }
+  - id: quiet-and-clean
+    description: "~/bin/pctl prints only the number, and ShellCheck finds nothing to complain about, with none of its warnings switched off"
+    command: |
+      s=/home/learner/bin/pctl
+      [ -f "$s" ] || { echo "~/bin/pctl is not there"; exit 0; }
+      if grep -Eqi '#[[:space:]]*shellcheck[[:space:]].*disable' "$s"; then echo "a shellcheck disable line switches warnings off"; exit 0; fi
+      shellcheck --norc "$s" > /dev/null 2>&1 || { echo "ShellCheck has something to say: run shellcheck ~/bin/pctl"; exit 0; }
+      lines=$(timeout 5 runuser -u learner -- "$s" 50 /home/learner/data/part.txt 2>&1 | wc -l)
+      [ "$lines" = 1 ] && echo ok || echo "pctl printed $lines lines for one percentile"
+    expect: { equals: ok }

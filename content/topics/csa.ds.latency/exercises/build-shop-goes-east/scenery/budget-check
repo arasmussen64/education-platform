@@ -1,0 +1,188 @@
+#!/usr/bin/python3
+"""budget-check SHEET TRUTH MEASURED|COMMAND: proves a latency budget sheet against the live lab.
+
+A check's tool (csa.ds.latency's scenery; root's, mode 700: the learner can't
+run it). The sheet is the learner's file, plain lines, # starting a comment:
+
+    target 200                  # the promise, in ms
+    hop office-edge rtt 20 trips 1
+    hop edge-api    rtt 80 trips 1
+    hop api-store   rtt 2  trips 3
+    work api 5
+    total 111
+    verdict keeps               # or: breaks
+
+The truth file is the lab's (root's, sealed). One line for each hop the
+sheet must have, saying how this program measures it now, and the lab's
+fixed facts:
+
+    target 200
+    hop office-edge ping office 10.0.9.1 trips 1
+    hop api-store ping api1 @store trips 3      # @store: the host in api1's api.conf
+    work api 5
+
+MEASURED is the median, in ms, that the check has measured through the real
+chain; or a shell COMMAND that measures it and prints it, run only when rule 7
+is reached (a sheet refused by an earlier rule costs no measurement).
+
+Rules, in order; the first one broken is printed and nothing after it, so the
+answer says that something is wrong without listing everything that is:
+
+ 1. Every line is one of the five kinds, with numbers where numbers go.
+ 2. Exactly the truth's hops, once each, and no others (a sheet can't pass by
+    listing every hop it can think of).
+ 3. Each hop's rtt is within 15% or 1 ms (whichever is more) of the smallest
+    of 5 pings between those machines now.
+ 4. Each hop's trips is the truth's.
+ 5. work is within 2 ms of the truth's.
+ 6. total equals the sum of rtt x trips over the hops, plus work, as the sheet
+    itself states them (to the millisecond).
+ 7. total is within 40% of the median the check measured through the chain
+    (a backstop: the sheet's own lines are checked above; a chain that
+    crosses an ocean twice more than the sheet says is 60% off or more).
+ 8. target is the truth's, and verdict is "keeps" exactly when total <= target.
+
+Prints "consistent" when all hold. Ends with status 0 either way; status 2
+means the lab is at fault (a wrong truth file or command).
+"""
+
+import re
+import subprocess
+import sys
+
+
+def fail(message: str) -> None:
+    print(message)
+    sys.exit(0)
+
+
+def lines_of(path: str) -> list[list[str]]:
+    rows = []
+    for raw in open(path, encoding="utf-8", errors="replace"):
+        words = raw.split("#")[0].split()
+        if words:
+            rows.append(words)
+    return rows
+
+
+def number(text: str) -> float | None:
+    return float(text) if re.fullmatch(r"\d+(\.\d+)?", text) else None
+
+
+def ping_ms(machine: str, target: str) -> float:
+    """The smallest of 5 round trips: the path's own time, without a busy moment's extra."""
+    out = subprocess.run(
+        ["ip", "netns", "exec", machine, "ping", "-n", "-c", "5", "-i", "0.2", "-W", "2", "-q", target],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    ).stdout
+    found = re.search(r"= ([\d.]+)/", out)
+    if not found:
+        fail(f"the check could not ping {target} from {machine}")
+    return float(found.group(1))
+
+
+def store_of(machine: str) -> str:
+    for words in lines_of(f"/etc/netns/{machine}/shop/api.conf"):
+        if words[0] == "store" and len(words) == 3:
+            return words[2]
+    return "unknown"
+
+
+def read_truth(path: str) -> tuple[dict[str, tuple[str, str, int]], dict[str, float]]:
+    hops: dict[str, tuple[str, str, int]] = {}
+    facts: dict[str, float] = {}
+    try:
+        for words in lines_of(path):
+            if words[0] == "hop":
+                target = store_of(words[3]) if words[4] == "@store" else words[4]
+                hops[words[1]] = (words[3], target, int(words[6]))
+            elif words[0] == "work":
+                facts["work"] = float(words[2])
+            else:
+                facts[words[0]] = float(words[1])
+    except (OSError, IndexError, ValueError):
+        print("the lab's truth file can't be read, which is not your doing")
+        sys.exit(2)
+    return hops, facts
+
+
+def main() -> None:
+    if len(sys.argv) != 4:
+        print("usage: budget-check SHEET TRUTH MEASURED_MS|COMMAND")
+        sys.exit(2)
+    sheet_path, truth_path, how = sys.argv[1], sys.argv[2], sys.argv[3]
+    truth_hops, truth = read_truth(truth_path)
+
+    try:
+        rows = lines_of(sheet_path)
+    except OSError:
+        fail("there is no budget sheet")
+    hops: dict[str, tuple[float, float]] = {}
+    sheet: dict[str, float] = {}
+    verdict = None
+    for words in rows:
+        kind = words[0]
+        if kind == "hop" and len(words) == 6 and words[2] == "rtt" and words[4] == "trips":
+            rtt, trips = number(words[3]), number(words[5])
+            if rtt is None or trips is None or trips != int(trips):
+                fail(f"a hop line's numbers can't be read: {' '.join(words)}")
+            if words[1] in hops:
+                fail(f"the sheet has the hop {words[1]} twice")
+            hops[words[1]] = (rtt, trips)
+        elif kind == "work" and len(words) == 3 and number(words[2]) is not None:
+            if "work" in sheet:
+                fail("the sheet has two work lines")
+            sheet["work"] = float(words[2])
+        elif kind in ("target", "total") and len(words) == 2 and number(words[1]) is not None:
+            if kind in sheet:
+                fail(f"the sheet has two {kind} lines")
+            sheet[kind] = float(words[1])
+        elif kind == "verdict" and len(words) == 2 and words[1] in ("keeps", "breaks"):
+            verdict = words[1]
+        else:
+            fail(f"a line the check can't read: {' '.join(words)}")
+    for needed in ("target", "total", "work"):
+        if needed not in sheet:
+            fail(f"the sheet has no {needed} line")
+    if verdict is None:
+        fail("the sheet has no verdict line")
+
+    if set(hops) != set(truth_hops):
+        fail("the sheet's hops aren't the request's hops: one is missing, or one is there that the request doesn't take")
+    wrong_rtt = wrong_trips = 0
+    for name, (machine, target, trips) in truth_hops.items():
+        now = ping_ms(machine, target)
+        if abs(hops[name][0] - now) > max(1.0, now * 0.15):
+            wrong_rtt += 1
+        if hops[name][1] != trips:
+            wrong_trips += 1
+    if wrong_rtt:
+        fail(f"{wrong_rtt} of the sheet's round-trip times isn't what the check measures on that hop now")
+    if wrong_trips:
+        fail(f"{wrong_trips} of the sheet's hops is crossed a different number of times than the sheet says")
+    if abs(sheet["work"] - truth["work"]) > 2:
+        fail("the work time on the sheet isn't what the API reports")
+    summed = sum(rtt * trips for rtt, trips in hops.values()) + sheet["work"]
+    if abs(summed - sheet["total"]) > 1:
+        fail("the sheet's total isn't the sum of its own lines")
+    measured = number(how)
+    if measured is None:
+        said = subprocess.run(["bash", "-c", how], capture_output=True, text=True, timeout=50, check=False).stdout.strip()
+        measured = number(said)
+        if measured is None:
+            print(f"the lab's measurement printed {said!r}, which is not your doing")
+            sys.exit(2)
+    if abs(sheet["total"] - measured) > measured * 0.40:
+        fail(f"the sheet's total is {sheet['total']:.0f} ms and the median the check just measured is {measured:.0f} ms")
+    if sheet["target"] != truth["target"]:
+        fail("the sheet's target isn't the one in the brief")
+    if (verdict == "keeps") != (sheet["total"] <= sheet["target"]):
+        fail("the verdict doesn't follow from the sheet's own total and target")
+    print("consistent")
+
+
+if __name__ == "__main__":
+    main()

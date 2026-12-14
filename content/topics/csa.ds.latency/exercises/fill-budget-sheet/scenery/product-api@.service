@@ -1,0 +1,17 @@
+# The shop's product API on one of the lab's machines (csa.ds.latency's
+# scenery): "systemctl status product-api@api1". Its one setting is the
+# machine's /etc/shop/api.conf, read at start.
+[Unit]
+Description=The shop's product API on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/product-api
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

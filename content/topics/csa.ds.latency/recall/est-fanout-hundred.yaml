@@ -1,0 +1,57 @@
+id: est-fanout-hundred
+type: estimate
+rev: 1
+prompt: |
+  A search asks 100 servers at once and waits for every answer. Each server is slow 1% of the time, independently. What percentage of searches are slow? Within 0.5.
+unit: "%"
+answer: 63.40
+tolerance: { absolute: 0.5 }
+given: { n: 100, slow: 1 }
+working: (1 - (1 - slow / 100) ** n) * 100
+mistakes:
+  - id: one-part
+    value: 1
+    working: "slow"
+    why: |
+      That is one server's share. The search waits for all 100, so it is slow when any one is.
+  - id: n-times-p
+    value: 100
+    working: n * slow
+    why: |
+      The shortcut 100 × 1% only works while the result is small; here it is far too high. Work it out from the chance that all 100 are quick.
+explanation: |
+  All 100 quick together: (1 − 0.01) to the power 100, about 0.366. So 63.40% of searches are slow. With 100 servers each slow 1 in 100, Dean and Barroso's "The Tail at Scale" (2013) found 63%: a rare delay in each part is the common case in the whole.
+skills: [fan-out-tail]
+variants:
+  - id: b
+    prompt: |
+      A search asks 50 servers at once and waits for every answer. Each server is slow 1% of the time, independently. What percentage of searches are slow? Within 0.5.
+    given: { n: 50, slow: 1 }
+    answer: 39.50
+    mistakes:
+      - id: one-part
+        value: 1
+        why: |
+          That is one server's share. The search waits for all 50, so it is slow when any one is.
+      - id: n-times-p
+        value: 50
+        why: |
+          The shortcut 50 × 1% only works while the result is small; here it is far too high. Work it out from the chance that all 50 are quick.
+    explanation: |
+      All 50 quick together: (1 − 0.01) to the power 50, about 0.605. So 39.50% of searches are slow. With 100 servers each slow 1 in 100, Dean and Barroso's "The Tail at Scale" (2013) found 63%: a rare delay in each part is the common case in the whole.
+  - id: c
+    prompt: |
+      A search asks 20 servers at once and waits for every answer. Each server is slow 3% of the time, independently. What percentage of searches are slow? Within 0.5.
+    given: { n: 20, slow: 3 }
+    answer: 45.62
+    mistakes:
+      - id: one-part
+        value: 3
+        why: |
+          That is one server's share. The search waits for all 20, so it is slow when any one is.
+      - id: n-times-p
+        value: 60
+        why: |
+          The shortcut 20 × 3% only works while the result is small; here it is far too high. Work it out from the chance that all 20 are quick.
+    explanation: |
+      All 20 quick together: (1 − 0.03) to the power 20, about 0.544. So 45.62% of searches are slow. With 100 servers each slow 1 in 100, Dean and Barroso's "The Tail at Scale" (2013) found 63%: a rare delay in each part is the common case in the whole.

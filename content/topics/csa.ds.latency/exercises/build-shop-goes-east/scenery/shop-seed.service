@@ -1,0 +1,16 @@
+# Fills the primary store with the shop's 500 products at every boot (the
+# lab's stores keep nothing on disk), and the replica copies them by itself
+# (csa.ds.latency's scenery).
+[Unit]
+Description=The shop's product data
+After=netlab.service valkey@primary.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/dslab/shop-seed
+
+[Install]
+WantedBy=multi-user.target

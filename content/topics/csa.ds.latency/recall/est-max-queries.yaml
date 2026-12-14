@@ -1,0 +1,44 @@
+id: est-max-queries
+type: estimate
+rev: 1
+prompt: |
+  A request's budget leaves 60 ms for database crossings, and the database is 8 ms there and back. How many queries one after another fit in the budget? Exactly.
+unit: "queries"
+answer: 7
+tolerance: { absolute: 0 }
+given: { left: 60, rtt: 8 }
+working: floor(left / rtt)
+mistakes:
+  - id: rounded-up
+    value: 8
+    working: ceil(left / rtt)
+    why: |
+      Rounding up adds a query that runs past the budget. Only whole queries that fit count, so round down.
+explanation: |
+  60 ÷ 8 = 7.5, and only whole queries count: 7. One more would cross the budget. Past that, the queries must be fewer (one query for many rows) or sent together.
+skills: [latency-budget]
+variants:
+  - id: b
+    prompt: |
+      A request's budget leaves 100 ms for database crossings, and the database is 12 ms there and back. How many queries one after another fit in the budget? Exactly.
+    given: { left: 100, rtt: 12 }
+    answer: 8
+    mistakes:
+      - id: rounded-up
+        value: 9
+        why: |
+          Rounding up adds a query that runs past the budget. Only whole queries that fit count, so round down.
+    explanation: |
+      100 ÷ 12 = 8.3, and only whole queries count: 8. One more would cross the budget. Past that, the queries must be fewer (one query for many rows) or sent together.
+  - id: c
+    prompt: |
+      A request's budget leaves 45 ms for database crossings, and the database is 2 ms there and back. How many queries one after another fit in the budget? Exactly.
+    given: { left: 45, rtt: 2 }
+    answer: 22
+    mistakes:
+      - id: rounded-up
+        value: 23
+        why: |
+          Rounding up adds a query that runs past the budget. Only whole queries that fit count, so round down.
+    explanation: |
+      45 ÷ 2 = 22.5, and only whole queries count: 22. One more would cross the budget. Past that, the queries must be fewer (one query for many rows) or sent together.

@@ -1,0 +1,57 @@
+id: est-fibre-round-trip
+type: estimate
+rev: 1
+prompt: |
+  Two data centres are joined by 1,400 km of fibre (Frankfurt to Madrid, say). What is the least time a round trip between them can take, in milliseconds? Exactly.
+unit: "ms"
+answer: 14
+tolerance: { absolute: 0 }
+given: { km: 1400 }
+working: 2 * km / 200
+mistakes:
+  - id: one-way
+    value: 7
+    working: km / 200
+    why: |
+      That is one way. A round trip crosses the 1,400 km twice: 14 ms.
+  - id: vacuum
+    value: 9.33
+    working: 2 * km / 300
+    why: |
+      That uses light's speed in a vacuum, 300 km a millisecond. In glass it is about two thirds of that: 200 km a millisecond.
+explanation: |
+  Light in glass fibre covers about 200 km each millisecond. There and back is 2 × 1,400 = 2,800 km, and 2,800 ÷ 200 = 14 ms. That is the floor: real paths run longer than the map, and every router adds a little, so a measured round trip is higher. Nothing below it can be bought.
+skills: [round-trips]
+variants:
+  - id: b
+    prompt: |
+      Two data centres are joined by 3,000 km of fibre across a continent. What is the least time a round trip between them can take, in milliseconds? Exactly.
+    given: { km: 3000 }
+    answer: 30
+    mistakes:
+      - id: one-way
+        value: 15
+        why: |
+          That is one way. A round trip crosses the 3,000 km twice: 30 ms.
+      - id: vacuum
+        value: 20.00
+        why: |
+          That uses light's speed in a vacuum, 300 km a millisecond. In glass it is about two thirds of that: 200 km a millisecond.
+    explanation: |
+      Light in glass fibre covers about 200 km each millisecond. There and back is 2 × 3,000 = 6,000 km, and 6,000 ÷ 200 = 30 ms. That is the floor: real paths run longer than the map, and every router adds a little, so a measured round trip is higher. Nothing below it can be bought.
+  - id: c
+    prompt: |
+      Two data centres are joined by 9,000 km of fibre under an ocean. What is the least time a round trip between them can take, in milliseconds? Exactly.
+    given: { km: 9000 }
+    answer: 90
+    mistakes:
+      - id: one-way
+        value: 45
+        why: |
+          That is one way. A round trip crosses the 9,000 km twice: 90 ms.
+      - id: vacuum
+        value: 60.00
+        why: |
+          That uses light's speed in a vacuum, 300 km a millisecond. In glass it is about two thirds of that: 200 km a millisecond.
+    explanation: |
+      Light in glass fibre covers about 200 km each millisecond. There and back is 2 × 9,000 = 18,000 km, and 18,000 ÷ 200 = 90 ms. That is the floor: real paths run longer than the map, and every router adds a little, so a measured round trip is higher. Nothing below it can be bought.

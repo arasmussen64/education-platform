@@ -1,0 +1,28 @@
+# The sheet is proved against the live lab: budget-check pings each hop now
+# and compares the total with a median this check measures through the
+# chain (latency.sh's measure). The chain itself must be as it was built.
+checks:
+  - id: sheet-consistent
+    description: "~/budget.txt is the budget sheet for a product page as the shop stands: its round trips, crossings, total and verdict agree with what the lab measures"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      f=/home/learner/budget.txt
+      [ -f "$f" ] || { echo "there is no ~/budget.txt"; exit 0; }
+      grep -q '___' "$f" && { echo "~/budget.txt still has a gap (___)"; exit 0; }
+      scenery_ready || { echo "the shop's API server did not start"; exit 0; }
+      edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
+      /usr/local/lib/dslab/budget-check "$f" /usr/local/lib/dslab/budget.truth ". /usr/local/lib/dslab/latency.sh; median_now 40 250"
+    expect: { equals: consistent }
+  - id: chain-untouched
+    description: "The shop is as it stands: its edge's files, its programs, its stores and every link's delay"
+    command: |
+      . /usr/local/lib/dslab/latency.sh
+      netlab intact > /dev/null 2>&1 || { echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"; exit 0; }
+      changed=$(netem_as_built)
+      [ -z "$changed" ] || { echo "a link's delay is not as it was: $changed"; exit 0; }
+      # The edge runs the file it has (a reload of an edited file would show
+      # in intact; this catches a running nginx changed some other way).
+      on edge nginx -T 2> /dev/null | grep -Eq '^[[:space:]]*keepalive[[:space:]]+[0-9]' && { echo "the edge's running settings are not its file's"; exit 0; }
+      echo ok
+    expect: { equals: ok }

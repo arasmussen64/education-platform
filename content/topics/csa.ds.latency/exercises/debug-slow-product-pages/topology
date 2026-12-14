@@ -1,0 +1,51 @@
+# The shop, spread over the world. Every delay is distance (tc netem) and is
+# scenery: the learner can't make an ocean narrower.
+#
+#  office --(20 ms there and back: the internet)-- edge   nginx, near the customers
+#                                                   |  \
+#                     (80 ms there and back each: an ocean)
+#                                                   |    \
+#                                                 api1 api2 api3   the shop's API, in the other region
+#                                                   |      |
+#                          ------------ stores (the API's own network) ------------
+#                          cache        replica             primary
+#                          same rack    another zone        another continent
+#                          (no delay)   (2 ms round trip)   (150 ms round trip)
+machine office
+machine edge
+machine api1
+machine api2
+machine api3
+machine cache
+machine replica
+machine primary
+
+link office:eth0=10.0.9.2/30 edge:eth0=10.0.9.1/30
+link edge:eth1=10.0.1.1/30 api1:eth0=10.0.1.2/30
+link edge:eth2=10.0.2.1/30 api2:eth0=10.0.2.2/30
+link edge:eth3=10.0.3.1/30 api3:eth0=10.0.3.2/30
+lan stores api1:eth1=10.0.5.11/24 api2:eth1=10.0.5.12/24 api3:eth1=10.0.5.13/24 cache:eth0=10.0.5.5/24 replica:eth0=10.0.5.20/24 primary:eth0=10.0.5.30/24
+
+netem office eth0 delay 10ms
+netem edge eth0 delay 10ms
+netem edge eth1 delay 40ms
+netem api1 eth0 delay 40ms
+netem edge eth2 delay 40ms
+netem api2 eth0 delay 40ms
+netem edge eth3 delay 40ms
+netem api3 eth0 delay 40ms loss 20%
+netem replica eth0 delay 2ms
+netem primary eth0 delay 150ms
+
+name 10.0.9.1 www.shop.test
+name 10.0.1.2 api1.shop.test
+name 10.0.2.2 api2.shop.test
+name 10.0.3.2 api3.shop.test
+name 10.0.5.5 cache.shop.test
+name 10.0.5.20 replica.shop.test
+name 10.0.5.30 primary.shop.test
+
+run edge nginx
+run cache valkey
+run replica valkey
+run primary valkey
