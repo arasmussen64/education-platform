@@ -205,7 +205,16 @@ def find_labs(content: Path = CONTENT) -> list[tuple[str, str]]:
     return found
 
 
-SPIKE_LABS: set[str] = {"csa.ds.fallacies"}
+SPIKE_LABS: set[str] = {
+    "csa.ds.fallacies/debug-it-worked-in-the-office",
+    "csa.ds.fallacies/example-the-warehouse-link",
+    "csa.net.routing/build-three-sites",
+    "csa.net.routing/debug-friday-change",
+    "csa.m3.checkpoint/debug-the-outage",
+    "csa.net.transport/debug-slow-replication",
+    "csa.ds.latency/build-shop-goes-east",
+    "csa.ds.latency/debug-slow-product-pages",
+}
 
 SPIKE_PROBE = r'''#!/bin/bash
 # Spike probe: which AppArmor profiles a runner enforces on the lab bases' programs.
@@ -247,12 +256,26 @@ echo "== tcpdump /usr/bin, /tmp/chk-cap.XXXXXX (no suffix)"; cap /usr/bin/tcpdum
 echo "== tcpdump /usr/bin, /root/x.pcap"; cap /usr/bin/tcpdump /root/x.pcap
 echo "== tcpdump /usr/bin, /home/learner/x.pcap"; cap /usr/bin/tcpdump /home/learner/x.pcap
 echo "== tcpdump hard link, /tmp/chk-cap.XXXXXX"; cap /tmp/hl-tcpdump "$(mktemp -u /tmp/chk-cap.XXXXXX)"
+capnoz() { # PROG: as latency's old check: no -Z root, a root-owned mktemp file
+  local prog=$1 f bg
+  f=$(mktemp /tmp/chk-plain.XXXXXX)
+  on b timeout 5 "$prog" -U -i any -nn -w "$f" tcp > /tmp/err 2>&1 &
+  bg=$!; sleep 1.5; traffic; sleep 0.5; pkill -f "$prog -U -i any -nn -w $f"; wait $bg
+  echo "   stderr: $(tr '\n' '|' < /tmp/err)"
+  echo "   file: $(ls -l "$f" 2>&1) packets: $(/tmp/hl-tcpdump -nn -r "$f" 2>/dev/null | wc -l)"
+}
+echo "== tcpdump /usr/bin, no -Z root, -i any, root-owned mktemp file (latency's old check)"; capnoz /usr/bin/tcpdump
+echo "== tcpdump hard link, no -Z root, -i any, root-owned mktemp file"; capnoz /tmp/hl-tcpdump
 echo "== tcpdump plain 'tcpdump' via PATH to stdout (-l)"
 on b timeout 4 tcpdump -l -nn -i vb tcp > /tmp/out 2> /tmp/err & bg=$!; sleep 1.5; traffic; wait $bg
 echo "   lines: $(wc -l < /tmp/out) stderr: $(tr '\n' '|' < /tmp/err)"
-echo "== checklib capture (as on main)"
+echo "== checklib (this branch): capture, pcap_count, and a capture that can't run"
 . /usr/local/lib/netlab/checklib.sh
-echo "   lines: $(capture b vb tcp 4 -- traffic | wc -l)"
+echo "   NETLAB_TCPDUMP=$NETLAB_TCPDUMP ($(ls -li "$NETLAB_TCPDUMP" /usr/bin/tcpdump 2>&1 | awk '{print $1}' | tr '\n' ' '))"
+out=$(capture b vb tcp 4 -- traffic); echo "   capture exit $? lines $(echo -n "$out" | grep -c .)"
+f=$(pcap b vb tcp 4 -- traffic); echo "   pcap exit $? pcap_count $(pcap_count "$f") port-80 $(pcap_count "$f" 'port 80') port-81 $(pcap_count "$f" 'port 81')"; rm -f "$f"
+out=$(NETLAB_TCPDUMP=/bin/false capture b vb tcp 3 -- traffic); echo "   capture with a tcpdump that can't run: exit $? lines $(echo -n "$out" | grep -c .)"
+out=$(capture b nosuchif tcp 3 -- traffic); echo "   capture on a missing interface: exit $? lines $(echo -n "$out" | grep -c .)"
 echo "== tshark capture"
 on b timeout 5 tshark -i vb -w /tmp/ts.pcapng -f tcp > /tmp/err 2>&1 & bg=$!; sleep 2
 echo "   labels: tshark $(label "$(pgrep -x tshark | tail -n1)") dumpcap $(label "$(pgrep -x dumpcap | tail -n1)")"
