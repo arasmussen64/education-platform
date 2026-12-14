@@ -1,0 +1,14 @@
+id: mcq-why-not-fall-one
+type: mcq
+rev: 1
+prompt: |
+  Why not take the active server out after one failed health check, with checks every 100 ms, to make every switch fast?
+choices:
+  - "One slow answer would then switch, and a flaky server would flap"
+  - "HAProxy refuses a fall of 1 and stops with a configuration error"
+  - "Checks that often would overload the server and slow its pages"
+  - "The standby can't start fast enough to take traffic that quickly"
+answer: 0
+explanation: |
+  With `fall 1`, a single slow or failed answer is a switch, and a server that fails one check now and then flaps in and out of service every few seconds (seen on this topic's pair). Every switch has its own cost, and for a database a switch risks data. HAProxy accepts `fall 1`; a tiny `/livez` check ten times a second is no load; and a standby that is already running takes traffic at once. Needing two or three failures in a row is what stops one bad moment from causing a switch.
+skills: [failover-cost]

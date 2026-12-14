@@ -1,0 +1,55 @@
+id: est-single-or-zones
+type: estimate
+rev: 1
+# AWS's EC2 SLA (aws.amazon.com/compute/sla/), Google's Compute Engine SLA
+# (cloud.google.com/compute/sla) and Microsoft's SLA for Online Services
+# (Virtual Machines, the document of 1 December 2026), each read as the
+# page's own text on 2026-12-13 (topic.yaml lists the facts).
+prompt: |
+  AWS's EC2 SLA (read 13 December 2026) credits a single instance below 99.5% a month, and instances spread over two or more zones below 99.99%. In a 30-day month, how many more minutes of downtime does the single-instance promise allow than the two-zone one? Within 1%.
+unit: "minutes"
+answer: 211.68
+tolerance: { percent: 1 }
+given: { single: 99.5, zones: 99.99 }
+working: (100 - single) / 100 * 30 * 24 * 60 - (100 - zones) / 100 * 30 * 24 * 60
+mistakes:
+  - id: single-only
+    value: 216
+    working: (100 - single) / 100 * 30 * 24 * 60
+    why: "That is the single instance's whole allowance. The question asks how many more minutes it allows than the redundant promise: take that one's off."
+  - id: ratio
+    value: 50
+    working: (100 - single) / (100 - zones)
+    why: "That is how many times bigger one gap is than the other. The question asks for the difference in minutes."
+explanation: |
+  Each promise as minutes in a 30-day month (43,200 minutes): the single one allows (100 − 99.5) ÷ 100 × 43,200 = 216 minutes, the redundant one 4.32. The difference is **211.68 minutes**. The high number is only for the redundant shape, and the provider's definition says what redundant must mean.
+skills: [read-an-sla, downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      Google's Compute Engine SLA (read 13 December 2026) credits a single instance below 99.9% a month, and instances in two or more zones of a region below 99.99%. In a 30-day month, how many more minutes of downtime does the single-instance promise allow than the multi-zone one? Within 1%.
+    given: { single: 99.9, zones: 99.99 }
+    answer: 38.88
+    mistakes:
+      - id: single-only
+        value: 43.2
+        why: "That is the single instance's whole allowance. The question asks how many more minutes it allows than the redundant promise: take that one's off."
+      - id: ratio
+        value: 10
+        why: "That is how many times bigger one gap is than the other. The question asks for the difference in minutes."
+    explanation: |
+      Each promise as minutes in a 30-day month (43,200 minutes): the single one allows (100 − 99.9) ÷ 100 × 43,200 = 43.2 minutes, the redundant one 4.32. The difference is **38.88 minutes**. The high number is only for the redundant shape, and the provider's definition says what redundant must mean.
+  - id: c
+    prompt: |
+      Microsoft's SLA for Azure VMs (read 13 December 2026) credits a single VM on Standard SSD disks below 99.5% a month, and two or more VMs in an availability set below 99.95%. In a 30-day month, how many more minutes of downtime does the single-VM promise allow than the availability set's? Within 1%.
+    given: { single: 99.5, zones: 99.95 }
+    answer: 194.4
+    mistakes:
+      - id: single-only
+        value: 216
+        why: "That is the single instance's whole allowance. The question asks how many more minutes it allows than the redundant promise: take that one's off."
+      - id: ratio
+        value: 10
+        why: "That is how many times bigger one gap is than the other. The question asks for the difference in minutes."
+    explanation: |
+      Each promise as minutes in a 30-day month (43,200 minutes): the single one allows (100 − 99.5) ÷ 100 × 43,200 = 216 minutes, the redundant one 21.6. The difference is **194.4 minutes**. The high number is only for the redundant shape, and the provider's definition says what redundant must mean.

@@ -1,16 +1,287 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.availability
 kind: topic
-status: planned
+status: ready
 title: Availability math
-summary: Compute the availability of components in series, in parallel and with failover.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "How available a service really is, worked out on a napkin and proved on a real pair of servers: nines and the downtime they allow; what an SLA promises and pays, against an SLO and what you measure; parts in series and in parallel, and what a pair shares; what a failover costs in seconds, from a balancer's health-check settings; and which part to replace first, written as an availability budget a checker proves."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
+# 2, 3 and 5) and its designer's brief (csa.ds.availability.md).
+# The plan's prerequisite is csa.ds.estimation, which owns the four time
+# numbers this topic uses (minutes in a day, 43,200 in a 30-day month,
+# 730 hours in a bill's month, seconds in a year). Through Checkpoint 3
+# the topic builds on csa.net.load-balancing (HAProxy from an empty file,
+# health checks, inter, fall, rise, timeout check, reload) and Module 1
+# (systemctl, journalctl, signals, awk and grep over a log).
+prerequisites: [csa.ds.estimation]
+estimated_minutes: 295
 rev: 1
 objectives:
-- Compute the availability of components in series, in parallel and with failover.
-- Turn an SLA into allowed downtime, and say what an SLA promises and pays.
-- Give the composite SLA of five dependent services and say which to replace first.
+  - "Turn an availability into allowed downtime and back, for a day, a 30-day month and a year, in your head for the common nines, and work out a measured availability from minutes of outage or from counted requests."
+  - "Tell an SLA (a contract that pays a service credit) from an SLO (a team's own target) from measured availability, read what an SLA counts as downtime, and say how the three clouds' promises for one VM, VMs across zones, a load balancer, object storage, a managed database and DNS differ."
+  - "Work out the availability of parts in series, the composite of five dependent services, and what each part must reach for the whole to meet a target."
+  - "Work out the availability of parts in parallel, say what that sum assumes, and correct it when what the copies share (a zone, a balancer, a deploy) is in series with them."
+  - "Put the failover into the number: switches a year times the seconds each leaves nobody served, predicted from a balancer's health-check settings and measured on a real pair, and say why a hung server costs more than a dead one."
+  - "Say which part to replace first and prove it with numbers, and write the whole argument as an availability budget a checker proves."
+# Facts the lesson and the items rely on, each read as the page's own text
+# (downloaded and stripped of markup) on 2026-12-13 unless a line says
+# otherwise:
+# - AWS EC2 SLA (aws.amazon.com/compute/sla/, "Last Updated: May 25,
+#   2022"): Region-Level 99.99% for instances "deployed concurrently
+#   across two or more AZs"; Instance-Level 99.5%; credits 10%, 30%, 100%
+#   below 99.0 and 95.0; no charge for a single instance "Unavailable for
+#   more than six minutes of a clockhour"; unavailable when "all of your
+#   running instances deployed in two or more AZs ... concurrently have no
+#   external connectivity"; claims by the end of the second billing cycle.
+# - AWS ELB SLA (aws.amazon.com/elasticloadbalancing/sla/, "November 25,
+#   2026"): 99.99% Multi-AZ, 99.9% Single Load Balancer; credits 10, 30,
+#   100%; unavailable when the balancer "has at least one Healthy Target,
+#   has no external connectivity and all attempts to connect ... are
+#   unsuccessful"; "Service Credits will not entitle you to any refund".
+# - Amazon S3 SLA (aws.amazon.com/s3/sla/, "November 28, 2023"): 99.9% for
+#   Standard (99.0% for Intelligent-Tiering, Standard-IA, One Zone-IA,
+#   Glacier Instant Retrieval); credits 10, 25, 100%; Error Rate is
+#   "InternalError" or "ServiceUnavailable" over requests "during the
+#   applicable 5-minute interval"; an interval without requests counts 0%.
+# - Amazon RDS SLA (aws.amazon.com/rds/sla/, "January 22, 2024"): 99.95%
+#   Multi-AZ, 99.5% Single-DB; credits 10, 25, 100%; unavailable when "all
+#   connection requests ... fail during a 1 minute interval".
+# - Route 53 SLA (aws.amazon.com/route53/sla/, "April 16, 2025"): 100%;
+#   10% below 100, 25% below 99.99, 100% below 99.95; a minute counts when
+#   "all four virtual name servers ... fail to respond to all DNS queries".
+# - Microsoft, "Service Level Agreements (SLA) for Online Services",
+#   December 1, 2026 (the .docx from microsoft.com/licensing/docs/view/
+#   Service-Level-Agreements-SLA-for-Online-Services): Virtual Machines
+#   99.99% across two or more availability zones, 99.95% in an availability
+#   set ("This SLA does not apply to Availability Sets leveraging Azure
+#   shared disks"), a single VM 99.9% (Premium SSD, Premium SSD v2, Ultra),
+#   99.5% (Standard SSD), 95% (Standard HDD), "the lowest SLA of all the
+#   disks on the Virtual Machine will apply"; credits 10, 25, 100%. Load
+#   Balancer 99.99% (credits 10, 25%), "No SLA is provided for Basic Load
+#   Balancer", counted while serving "two or more Healthy Virtual
+#   Machines". Storage hot tier 99.9% (99.99% for reads from RA-GRS and
+#   RA-GZRS), an error rate per hour, slow transactions (2 seconds for most
+#   single operations) count as failed. SQL Database 99.995% zone
+#   redundant, 99.99% otherwise, a minute counts "if all continuous
+#   attempts ... to establish a connection ... within the minute fail".
+#   Azure DNS 100% (10% below 100, 25% below 99.99, 100% below 99.5).
+# - Google Compute Engine SLA (cloud.google.com/compute/sla, last modified
+#   October 14, 2026): Premium tier 99.99% instances in multiple zones and
+#   load balancing, 99.9% a single instance (99.95% memory-optimised),
+#   Standard tier 99.9%; Stockholm rows at 99.95%; "intermittent Downtime
+#   for a period of less than one minute will not count"; notify support
+#   "within 60 days" (the designer read thirty days on 2026-12-12).
+# - Google Cloud Storage SLA (cloud.google.com/storage/sla, October 14,
+#   2026): Standard 99.95% multi-region or dual-region, 99.9% regional;
+#   "100%, minus the average of Error Rates measured over each five minute
+#   period"; errors are "HTTP Status in the 500 range"; credits at most 50%;
+#   30 days to claim.
+# - Google Cloud SQL SLA (cloud.google.com/sql/sla, last modified October
+#   3, 2025): 99.99% Enterprise Plus with HA (or a read pool of at least 2
+#   nodes), 99.95% Enterprise with HA; "Shared-core Instances, single-zone
+#   Instances, and read pools with 1 node are excluded"; Enterprise
+#   credits stop at 50%; thirty days to claim.
+# - Google Cloud DNS SLA (cloud.google.com/dns/sla, January 9, 2020): 100%;
+#   downtime counted in periods of "60 consecutive seconds"; credits at
+#   most 50%; thirty days to claim.
+# - The story: AWS, "Summary of the Amazon S3 Service Disruption in the
+#   Northern Virginia (US-EAST-1) Region" (aws.amazon.com/message/41926/):
+#   9:37AM PST command, index and placement subsystems restarted, GET, LIST
+#   and DELETE from 12:26PM, fully by 1:18PM, PUT by 1:54PM; the Service
+#   Health Dashboard not updated until 11:37AM because its admin console
+#   depended on S3. 257 minutes and "six months of the allowance" (99.9% of
+#   February is 40.3 minutes) are this topic's arithmetic, not AWS's words.
+# - Google Cloud, "Building blocks of reliability in Google Cloud" (last
+#   reviewed 2026-09-23, CC BY 4.0 by its footer): two 99.9% resources
+#   "theoretical" 99.9999%; targets 99.9% one zone, 99.99% multi-zone,
+#   99.999% multi-region; three 99.9% tiers about 99.7%.
+# - AWS's "Availability" page (Reliability Pillar) still answers, marked
+#   "for historical reference only and will be deprecated in the future".
+#   Microsoft's reliability-targets page (updated 2026-08-21) states no
+#   licence, and its repository is private. The SRE book's chapter 3 is CC
+#   BY-NC-ND 4.0 (its footer) and gives 52.56 minutes a year for 99.99%.
+# - Measured in this topic's pair labs: see the lab folders' comments (the
+#   lesson's table of switches).
+resources:
+  - title: "Building blocks of reliability in Google Cloud: Aggregate infrastructure availability (Google Cloud): series, redundancy and stack depth, with a provider's own numbers"
+    url: https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks
+    type: reading
+    use: embed
+    license: "CC BY 4.0 (the page's footer, read 2026-12-13)"
+    text:
+      file: readings/aggregate-availability.html
+      by: "Google Cloud (Cloud Architecture Center)"
+      license_url: "https://creativecommons.org/licenses/by/4.0/"
+      retrieved: "2026-12-13"
+      words: 1138
+      changes: "Only the section 'Aggregate infrastructure availability' (Google Cloud SLAs, Resource redundancy, Stack depth, Summary of design considerations); the guide's other sections, the page's menus, contents list and feedback buttons are left out. The stack diagram loads from Google's site. The series formula is shown as the page's source text (between $$ marks), which the page draws as a formula."
+  - title: "Availability (AWS Well-Architected, Reliability Pillar): the nines table with kinds of application, hard and soft dependencies, MTBF. AWS marks this whitepaper as kept for historical reference"
+    url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Architecture strategies for defining reliability targets (Azure Well-Architected): SLA against SLO, and a composite target worked for a real design"
+    url: https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics
+    type: reading
+    use: link
+    optional: true
+    license: "Microsoft Learn; no licence stated on the page and its repository is private (2026-12-13); linked, not copied"
+  - title: "Embracing Risk (Site Reliability Engineering, chapter 3, Google): why 100% is the wrong target, and time-based against request-based availability"
+    url: https://sre.google/sre-book/embracing-risk/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0 (the page's footer); no derivatives, so linked, not copied"
+  - title: "Measuring availability (AWS, Availability and Beyond): measuring from the client's side, and why a sum over APIs can hide a failing one"
+    url: https://docs.aws.amazon.com/whitepapers/latest/availability-and-beyond-improving-resilience/measuring-availability.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region (AWS, 2017): the lesson's story, in AWS's own words"
+    url: https://aws.amazon.com/message/41926/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Amazon EC2 Service Level Agreement (AWS): the region-level and instance-level promises, and what counts as unavailable"
+    url: https://aws.amazon.com/compute/sla/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services (a legal agreement); linked, not copied"
+  - title: "Compute Engine Service Level Agreement (Google Cloud): instances in several zones, a single instance and load balancing, by network tier"
+    url: https://cloud.google.com/compute/sla
+    type: reading
+    use: link
+    optional: true
+    license: "Google Cloud's terms (a legal agreement); linked, not copied"
+skills:
+  - id: downtime-from-nines
+    description: "Availability as up time over total time; nines; allowed downtime in a day, a 30-day month and a year, and the reverse; measured availability from minutes of outage and from counted requests; a downtime budget spent and left"
+  - id: read-an-sla
+    description: "SLA, SLO and measured availability; what an SLA counts as downtime (all requests failing for a whole minute, or an error rate over five minutes or an hour); service credits and their limits; the three clouds' numbers for core services, and how single-instance and multi-zone promises differ"
+  - id: series
+    description: "Hard dependencies multiply; adding the gaps as the napkin method; five services; a chain of many; a share of the downtime for each part; soft dependencies leave the sum"
+  - id: redundancy
+    description: "Any one is enough: multiply the gaps; independence and what breaks it (a shared zone, balancer, deploy); the switch in series with the pair; two of three; a cloud's zones as failure domains"
+  - id: failover-cost
+    description: "MTBF and the mean time to recover; switches a year times seconds a switch; detection from health-check settings; a hung server against a dead one; active-passive against active-active; measuring a switch with a probe and reading its log"
+  - id: replace-first
+    description: "The part whose failures cost the whole the most; what a better part or a second copy gains; the cost of each minute gained; an availability budget that a checker proves"
+# The ladder in the brief's order (7.11). Eight of these are asked inside
+# the lesson with <Check>. The budget fill-in comes before the worked
+# example on purpose: the budget format is met on paper first, and the pair
+# lab then adds the failover line.
+practice:
+  - est-minutes-in-a-month
+  - est-hours-in-a-year
+  - est-probe-availability
+  - mcq-clock-or-count
+  - mcq-sla-slo-measured
+  - mcq-what-counts-as-down
+  - mcq-single-or-zones-aws
+  - typed-service-credit
+  - est-single-or-zones
+  - est-two-in-series
+  - est-five-services
+  - est-chain
+  - typed-napkin-series
+  - mcq-hard-or-soft
+  - est-two-in-parallel
+  - mcq-what-the-pair-shares
+  - est-pair-behind-balancer
+  - est-same-zone
+  - typed-spof
+  - fill-ticket-shop-budget
+  - example-measure-a-switch
+  - est-switch-minutes
+  - est-hung-active-minutes
+  - est-pair-with-switch
+  - mcq-hung-or-dead
+  - typed-backup-keyword
+  - predict-probe-log
+  - est-biggest-share
+  - est-after-replacing
+  - mcq-first-with-a-pair
+  - mcq-budget-line
+  - write-budget-to-target
+# Two or more come-back questions a skill (the brief's section 9), mostly
+# answers the learner produces; every estimate comes back with one of its
+# three sets of numbers.
+review_pool:
+  - est-minutes-in-a-month
+  - est-hours-in-a-year
+  - est-measured-month
+  - est-budget-left
+  - typed-nines-per-nine
+  - mcq-what-counts-as-down
+  - est-single-or-zones
+  - est-credit
+  - mcq-no-sla-single-zone
+  - mcq-storage-error-rate
+  - mcq-azure-disk-decides
+  - mcq-credit-is-not-insurance
+  - est-five-services
+  - est-chain
+  - est-series-downtime
+  - est-share-each
+  - est-pair-behind-balancer
+  - est-same-zone
+  - est-three-zones
+  - est-two-of-three
+  - mcq-switch-in-series
+  - mcq-independent-enough
+  - est-switch-minutes
+  - est-hung-active-minutes
+  - est-mtbf
+  - est-half-outage
+  - predict-probe-log
+  - mcq-why-not-fall-one
+  - mcq-untested-standby
+  - est-biggest-share
+  - est-after-replacing
+  - est-times-more
+  - est-cost-per-minute
+  - mcq-three-ways
+# Labs short enough for a hands-on refresher in a review (ADR-0009, amended
+# 2026-11-16): the fill-in is ten minutes of the format and the series
+# sum; the write is the doing skill whole (choose, write, prove). The pair
+# labs are not review labs: each costs a boot and three measured switches.
+review_labs:
+  - fill-ticket-shop-budget
+  - write-budget-to-target
+prove:
+  build: build-booking-switch
+  debug: debug-four-nines-on-paper
+  explain:
+    prompt: |
+      A product owner shows you a design: one load balancer, two app servers, a managed database with a standby, a payment provider, all in one cloud region. Each line of the sheet says 99.9% or better, and the owner wants to promise customers 99.95%. Explain, in your own words: how you would work out what the design can really be expected to do, and what you would need to know that the sheet doesn't say; why two servers are not simply "twice as safe", and what a switch between them costs; the difference between the providers' SLAs, a target of your own, and what you measure; and what you would change first, and why that and not something else. Say one way the three clouds' promises differ.
+    rubric:
+      - id: series-multiplies
+        required: true
+        description: "Parts that are all needed multiply (or, on a napkin, their gaps add), so the whole is worse than its worst part: several 99.9% parts in series can't make 99.95%."
+      - id: parallel-and-its-assumptions
+        required: true
+        description: "Copies that stand in for each other multiply their gaps only if they fail independently and switching is free; whatever they share (the zone, the balancer, a deploy, the database) is a single point of failure in series with them."
+      - id: the-switch-costs
+        required: true
+        description: "A failover leaves nobody served while the failure is detected and the switch is made and clients reconnect; switches a year times seconds a switch comes off the number; detection depends on the health-check settings, and checks that are too quick cause needless switches; an untested standby may not work."
+      - id: sla-is-not-a-forecast
+        required: true
+        description: "An SLA is a contract that pays a service credit on one service's bill, with downtime defined narrowly (whole minutes with every request failing, or an error rate over five minutes or an hour), not a prediction; an SLO is one's own target; measured availability is what happened, by the clock or by the count."
+      - id: what-first
+        required: true
+        description: "Change first the part with the biggest share of the downtime (the one whose perfection would lift the whole most), not the lowest number inside a redundant group; by making the dependency soft, buying a better part, or adding a second copy, with the cost of each minute gained."
+      - id: clouds-differ
+        required: false
+        description: "For example (the SLAs as read on 13 December 2026): one VM is credited below 99.5% on AWS and 99.9% on Google, and on Azure 99.9% only with premium disks; Azure Storage counts slow requests as failed and averages by the hour, where S3 and Cloud Storage count server errors per five minutes; Cloud SQL has no SLA for an instance in one zone, and RDS gives a single instance 99.5%."
+    model_answer: |
+      I'd start by drawing the design as a chain and asking, for each part, whether a request fails without it. The balancer, the database and the payment provider are each needed: they are in series, so their availabilities multiply, which on a napkin means adding their gaps. Three parts at 99.9% are already 0.3% down, about 99.7%, so a promise of 99.95% can't be met by a sheet where every line says 99.9%: the whole is always worse than its worst part. The sheet also doesn't say how each number was measured (by the minute or by the count, over what period), what the parts share, how the database's standby takes over and how long that takes, or how many times a year it happens.
+
+      Two app servers aren't twice as safe. If either can carry the load and they fail independently, the pair is down only when both are, so their gaps multiply: two 99.9% servers are 99.9999% on paper. But that assumes three things. First, that they fail independently: here they're in one region, probably share a deploy and certainly share the balancer and the database, and each of those is a single point of failure in series with the pair, so the pair can never be better than them. Second, that switching is free. It isn't: each time the active server or database fails, someone has to notice (health checks failing a few times in a row), switch, and the clients have to reconnect. If a switch takes 90 seconds and happens six times a year, that's nine minutes a year, far more than the half minute a year the two servers are both down. The health-check settings decide most of that: a server that hangs is only taken out after the checks' interval plus timeout, times the number of failures in a row the balancer waits for, and setting it to switch at one failed check makes a server that hiccups flap. Third, that the standby works: a standby database nobody has switched to is only a pair on paper, so I'd want a drill.
+
+      The providers' SLAs are contracts, not forecasts. Each says what it counts as down, often only whole minutes in which every request failed, or an error rate averaged over five minutes or an hour, and below its number it pays a service credit, a share of that one service's next bill, if you claim it. It doesn't cover your lost sales. An SLO is the target the team sets itself, and measured availability is what actually happened. I'd use the SLAs as the starting numbers because nothing better is published, set our own SLO, and measure from the users' side.
+
+      What I'd change first is whatever has the biggest share of the downtime: the part that would lift the whole most if it never failed. Usually that's a single part in series, like the one balancer or the payment provider, not one of the two app servers, even though theirs might be the lowest number on the sheet, because the pair covers for each of them. I'd try the cheapest fix first: make the payment provider a soft dependency (take the order and charge a moment later), then a better provider or a second one, and compare each by its price per minute of downtime it removes.
+
+      The clouds differ in the details: a single VM is credited below 99.5% on AWS but 99.9% on Google, and on Azure only if every disk is premium; Cloud SQL has no SLA at all for an instance in one zone; Azure's storage counts slow requests as failures and averages by the hour, where S3 counts server errors per five minutes.

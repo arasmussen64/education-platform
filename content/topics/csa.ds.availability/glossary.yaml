@@ -1,0 +1,60 @@
+# The terms this topic teaches (ADR-0026). Where another topic's lesson
+# first uses one, the app shows its definition and links back here.
+# SLA stays csa.sec.vulnerabilities' term (its definition widened in this
+# topic's pull request) and MTTR its "mean time to remediate"; this topic
+# defines the phrase "mean time to recover" with no MTTR alias (the
+# Module 5 plan, sections 3.4 and 3.5).
+- term: availability
+  definition: The share of time a service is up and doing its job, up time over total time, or by the count, requests answered over requests sent. Quote it with its period.
+- term: nines
+  definition: "Shorthand for an availability by its count of nines: 99.9% is three nines, 99.99% four. Each extra nine divides the allowed downtime by ten."
+- term: downtime budget
+  definition: The downtime an availability target allows over a period, such as 43.2 minutes a 30-day month for 99.9%, and what is left of it after this period's outages.
+- term: SLO
+  aliases: [service level objective]
+  definition: Service level objective, the availability (or speed) a team sets itself as a target, measured its own way. Nobody is paid when it is missed; it decides what the team works on.
+- term: service credit
+  definition: What a cloud provider owes when it misses its SLA, if you claim it in time, a share (10% to 100%) of that one service's bill, taken off a later bill, never money back.
+- term: region
+  definition: A cloud's separate group of data centres in one area, such as Northern Virginia or Frankfurt, with its own copy of the cloud's services.
+- term: availability zone
+  aliases: [zone]
+  definition: One of the separate buildings, or groups of buildings, inside a cloud region, with its own power, cooling and network, so one zone's failure leaves the others running.
+- term: hard dependency
+  definition: A part without which a request fails, such as the payment service for a checkout. Hard dependencies are in series, so their availabilities multiply.
+- term: soft dependency
+  definition: A part the page or request can do without, such as a recommendations panel. It leaves the availability sum, so making a dependency soft is a cheap gain.
+- term: in series
+  definition: Parts that are all needed for the service to work. Multiply their availabilities, or on a napkin add their gaps, and the whole is worse than its worst part.
+- term: in parallel
+  definition: Copies of which any one is enough. Multiply their gaps, which assumes they fail independently and that switching between them costs nothing.
+- term: composite availability
+  aliases: [composite SLA]
+  definition: The availability of a whole service worked out from its parts' numbers, multiplying parts in series and the gaps of copies in parallel.
+- term: redundancy
+  definition: More than one copy of a part, so that the service survives losing one. It counts only the copies you can lose while the rest still carry the load.
+- term: failover
+  definition: Moving the work from a failed copy to a working one. Detecting the failure, switching and clients reconnecting leave nobody served for a while each time.
+- term: active-passive
+  definition: A pair where one copy does the work and a standby takes over when it fails, at the cost of a switch each time.
+- term: active-active
+  definition: A pair or group where every copy does work at once, so losing one leaves the others carrying all of it, with no switch to wait for.
+- term: standby
+  definition: The copy in an active-passive pair that waits to take over. One that has never been switched to may not work on the day.
+- term: independent failures
+  definition: Failures where one copy failing makes another no more likely to fail. The parallel sum assumes them; copies in one rack, zone or deploy don't have them.
+- term: correlated failure
+  aliases: [common-mode failure]
+  definition: One event taking out several copies at once, such as a zone outage, a bad deploy or a shared bug, which the parallel sum leaves out.
+- term: single point of failure
+  aliases: [SPOF]
+  definition: A part whose failure alone stops the whole service, however much else is doubled, such as a balancer or database both copies need. It sits in series with them.
+- term: failure domain
+  definition: The set of things one event can take out together, such as a rack, a zone, a region or everything one deploy touches.
+- term: MTBF
+  aliases: [mean time between failures]
+  definition: Mean time between failures, the average time a part runs between one failure and the next. Availability is MTBF over MTBF plus the mean time to recover.
+- term: mean time to recover
+  definition: The average time from a failure to the part working again. A standby shortens it from the hours of a repair to the seconds of a switch.
+- term: availability budget
+  definition: A design's availability written as lines, one for each part and group, with each group's worked-out number and the downtime left, which a checker can prove.

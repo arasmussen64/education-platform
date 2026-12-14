@@ -1,0 +1,14 @@
+id: mcq-what-counts-as-down
+type: mcq
+rev: 1
+prompt: |
+  A managed database's SLA counts a minute as down only when every connection attempt fails for the whole minute, and pays a credit below 99.95% a month. In one 30-day month it had forty outages of 45 seconds each. What does the provider owe?
+choices:
+  - "Nothing: not one whole minute failed in full"
+  - "A 10% credit, since 30 minutes is under 99.95%"
+  - "Thirty minutes' worth of that month's bill"
+  - "A full credit, for failing again and again"
+answer: 0
+explanation: |
+  Nothing. Forty outages of 45 seconds add up to 30 minutes, which would be below 99.95% (21.6 minutes a month), but the SLA counts only whole minutes in which everything failed, and none of these lasted a minute. That is how the clouds' SLAs for compute, load balancers, databases and DNS are written. An SLA never pays by the minute either: it pays a step of the month's bill. And no SLA pays more for repeated short failures: it counts what its definition counts and nothing else.
+skills: [read-an-sla]

@@ -1,0 +1,61 @@
+id: est-minutes-in-a-month
+type: estimate
+rev: 1
+prompt: |
+  A cloud provider promises 99.95% availability each month. How many minutes of downtime does that allow in a 30-day month? Within 2%.
+unit: "minutes"
+answer: 21.6
+tolerance: { percent: 2 }
+given: { sla: 99.95, days: 30 }
+working: (100 - sla) / 100 * days * 24 * 60
+mistakes:
+  - id: a-year
+    value: 262.8
+    working: (100 - sla) / 100 * 365 * 24 * 60
+    why: "That is a whole 365-day year's allowance. A 30-day month has 30 × 24 × 60 minutes, not 525,600."
+  - id: hours
+    value: 0.36
+    working: (100 - sla) / 100 * days * 24
+    why: "That is the allowance in hours (days × 24). The question asks for minutes: multiply by 60 more."
+  - id: no-percent
+    value: 2160
+    working: (100 - sla) * days * 24 * 60
+    why: "That takes the gap as a fraction rather than a percentage. 99.95% leaves a gap of 0.05%, which is 0.0005 of the time: divide by 100."
+explanation: |
+  The gap is 100 − 99.95 = 0.05%, which is 0.0005 of the time. A 30-day month has 30 × 24 × 60 = 43,200 minutes, so the allowance is 0.0005 × 43,200 = **21.6 minutes**. The habit worth keeping: 99.9% a 30-day month is 43.2 minutes, and each extra nine divides the downtime by ten (99.99% is 4.32 minutes, 99.95% halfway between in gaps, 21.6).
+skills: [downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      A team's own target for its order service is 99.9% a month. How many minutes of downtime does that allow in a 30-day month? Within 2%.
+    given: { sla: 99.9, days: 30 }
+    answer: 43.2
+    mistakes:
+      - id: a-year
+        value: 525.6
+        why: "That is a whole 365-day year's allowance. A 30-day month has 30 × 24 × 60 minutes, not 525,600."
+      - id: hours
+        value: 0.72
+        why: "That is the allowance in hours (days × 24). The question asks for minutes: multiply by 60 more."
+      - id: no-percent
+        value: 4320
+        why: "That takes the gap as a fraction rather than a percentage. 99.9% leaves a gap of 0.1%, which is 0.001 of the time: divide by 100."
+    explanation: |
+      The gap is 100 − 99.9 = 0.1%, which is 0.001 of the time. A 30-day month has 30 × 24 × 60 = 43,200 minutes, so the allowance is 0.001 × 43,200 = **43.2 minutes**. The habit worth keeping: 99.9% a 30-day month is 43.2 minutes, and each extra nine divides the downtime by ten (99.99% is 4.32 minutes, 99.95% halfway between in gaps, 21.6).
+  - id: c
+    prompt: |
+      A hosting contract promises 99.99% availability each month. How many minutes of downtime does that allow in a 31-day month, such as January? Within 2%.
+    given: { sla: 99.99, days: 31 }
+    answer: 4.464
+    mistakes:
+      - id: a-year
+        value: 52.56
+        why: "That is a whole 365-day year's allowance. A 31-day month has 31 × 24 × 60 minutes, not 525,600."
+      - id: hours
+        value: 0.0744
+        why: "That is the allowance in hours (days × 24). The question asks for minutes: multiply by 60 more."
+      - id: no-percent
+        value: 446.4
+        why: "That takes the gap as a fraction rather than a percentage. 99.99% leaves a gap of 0.01%, which is 0.0001 of the time: divide by 100."
+    explanation: |
+      The gap is 100 − 99.99 = 0.01%, which is 0.0001 of the time. A 31-day month has 31 × 24 × 60 = 44,640 minutes, so the allowance is 0.0001 × 44,640 = **4.464 minutes**. The habit worth keeping: 99.9% a 30-day month is 43.2 minutes, and each extra nine divides the downtime by ten (99.99% is 4.32 minutes, 99.95% halfway between in gaps, 21.6).

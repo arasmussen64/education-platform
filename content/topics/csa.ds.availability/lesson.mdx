@@ -1,0 +1,186 @@
+<Intro>
+
+<Puzzle question="To take an order, an online shop needs five services, all working. Four are up at least 99.9% of the time and one 99.5%. Is the shop up 99.5% of the time, more, or less? And how many hours a month may it be down?">
+
+Less. The services mostly fail at different times, so their downtimes add up. With promises of 99.99%, 99.95%, 99.9%, 99.9% and 99.5%, the gaps are 0.01 + 0.05 + 0.1 + 0.1 + 0.5 = 0.76%, so the shop is up about 99.24% of the time: around five and a half hours down in a 30-day month, while every provider keeps its promise.
+
+</Puzzle>
+
+Every cloud page and every architecture review quotes availability: "99.99%", "four nines", "highly available". This topic is the arithmetic behind those numbers, and the habit of asking what each one means. By the end you can turn a percentage into minutes of downtime and back, say what a provider's promise is worth, work out how available a chain of services is and how much a second copy helps, put a price in seconds on switching to that copy, and say which part to fix first, with the numbers to prove it.
+
+None of this needs programming, only multiplication and subtraction. A calculator is fine; the point is knowing which numbers to multiply.
+
+The labs come in two kinds. The **pair labs** are a small network you know from Load balancing: an `office` machine where the users are, a balancer `lb` running HAProxy, and two app servers, `app1` and `app2`. A probe on the office, `avprobe`, asks the shop ten times a second and logs every answer, so you can see from the users' side exactly how long a failure leaves them unserved. The app servers run a small program of ours that stands in for a real shop. The **budget labs** are paper: you write a design's availability as a few lines of text, and a checker, `av-check`, proves the arithmetic.
+
+## Part 1: Nines, and what a promise is worth
+
+**Availability is a fraction of time.** **Availability** is the share of time a service is up and doing its job: up time divided by total time. Picture a shop's opening hours. A shop that is shut one day in a hundred is open 99% of the time. Architects shorten the percentages to **nines**: 99.9% is "three nines", 99.99% "four nines".
+
+The other side of the fraction is what matters in practice: the downtime it allows. Allowed downtime is the gap (100% minus the availability) times the period. Two conventions for "a month" exist, and Estimation taught both: a **30-day month of 43,200 minutes** is the one this topic uses for downtime, as most availability tables do; a **month of 730 hours** is the one the clouds' price calculators use for bills. They differ by 1.4%, so either gives the right idea, and every item here says which it means. A year is 365 days, 525,600 minutes. (The clouds' SLAs themselves count a calendar or billing month, so a 31-day month allows a little more.)
+
+| Availability | A day | A 30-day month | A year |
+| --- | --- | --- | --- |
+| 99% | 14.4 min | 7.2 h | 3.65 days |
+| 99.5% | 7.2 min | 3.6 h | 1.83 days |
+| 99.9% | 1.44 min | 43.2 min | 8.76 h |
+| 99.95% | 43.2 s | 21.6 min | 4.38 h |
+| 99.99% | 8.64 s | 4.32 min | 52.56 min |
+| 99.999% | 0.86 s | 25.9 s | 5.26 min |
+
+Learn two things from the table and work out the rest: **99.9% is 43 minutes a month** (and under 9 hours a year), and **each extra nine divides the downtime by ten**. So 99.99% is 4.3 minutes a month, and 99.999% about 26 seconds. That last row is why five nines is so rare: 26 seconds a month is less than one restart of most programs.
+
+What an availability allows over a period is its **downtime budget**: a target of 99.9% for a 30-day month gives you 43.2 minutes to spend. A team that has had 31 minutes of outages this month has 12.2 minutes left, and might hold back a risky change until the month turns over.
+
+<Check item="est-minutes-in-a-month" />
+
+**Two ways to measure it.** By the clock: minutes down divided by minutes in the period. By the count: requests answered divided by requests sent, which is how a probe measures, and how most SLAs for storage do. The two can disagree completely, and this topic's lab shows it. When one of two servers that share the traffic hangs, every second request fails until the balancer notices. In the lab that took 11 or 12 seconds, and the probe counted 57 to 60 failures of 300 requests. By the clock the service was never down: something always answered. By the count, nearly a fifth of that half minute's requests failed, and those users saw an error. So an availability number means nothing until you know two things: is it by the clock or by the count, and over what period?
+
+<Check item="est-probe-availability" />
+
+**SLA, SLO, and what you measured.** Three numbers people mix up.
+
+- **Measured availability** is what happened, by the clock or by the count.
+- A **service level objective**, an **SLO**, is the target a team sets itself: "the checkout is up 99.95% of every 30 days, measured by the count at the balancer". Nobody pays if it is missed; it decides what the team works on. It is usually stricter than anything the team promises others.
+- A **service-level agreement**, an SLA, is a contract. You met the word in Vulnerabilities, where it meant the time a policy allows to fix a flaw; here it is the older, commercial sense: a provider's written promise of a level of service, with what it pays when it misses. Below the stated percentage, the provider owes a **service credit**: a discount on that service's next bill, never money back. AWS's pages say it plainly: credits "will not entitle you to any refund or other payment". The credit is a share of that one service's bill, in steps: 10% for a small miss, then 25% or 30% (AWS), 25% (Azure and Google), and 50% or 100% for a large one. And you usually have to claim it yourself, by a deadline: by the end of the second billing cycle after the incident on AWS, within 30 days on most of Google's SLAs and 60 days on Compute Engine's (all read on 13 December 2026).
+
+The picture: an SLA is a late-delivery refund policy, not a delivery time. A provider can miss it, and a 10% credit on one service's bill doesn't pay for your lost afternoon of sales. So an SLA percentage is where you *start* the arithmetic, because it's the only number the provider publishes, and never a forecast of what will happen.
+
+Two more words you'll meet later, in Module 15: an SLI (service level indicator) is the measurement an SLO is checked against, and an error budget is the downtime an SLO leaves, the downtime budget under another name. And one from disaster recovery, Module 22: the RTO is how long a recovery is *promised* to take; the seconds a failover took when you measured it are what you know.
+
+**What counts as "down" (where the clouds differ).** Two words first. A cloud **region** is a separate group of data centres in one area (Northern Virginia, Frankfurt), with its own copy of the cloud's services. An **availability zone**, or zone, is one of the separate buildings (or groups of buildings) inside a region, with its own power, cooling and network, close enough to the others for fast links. The clouds sell zones precisely so that one building's failure doesn't take your service down, and their best promises are for services spread across them.
+
+Here are the promises for six kinds of service, as the three clouds' SLA pages stated them on 13 December 2026 (each is the percentage below which the first credit is owed):
+
+| Service | AWS | Azure | Google Cloud |
+| --- | --- | --- | --- |
+| One VM | EC2: 99.5% | 99.9% with premium disks; 99.5% with Standard SSD; 95% with Standard HDD | Compute Engine: 99.9% |
+| VMs across two or more zones | EC2: 99.99% | 99.99% (99.95% for an availability set in one zone) | 99.99% |
+| Load balancer | 99.99% across two or more zones; 99.9% in one | Standard Load Balancer: 99.99% (none for Basic) | 99.99% |
+| Object storage | S3 Standard: 99.9% | Storage, hot tier: 99.9% | Cloud Storage Standard: 99.95% multi-region, 99.9% one region |
+| Managed database | RDS: 99.95% Multi-AZ; 99.5% one instance | SQL Database: 99.995% zone-redundant; 99.99% otherwise | Cloud SQL: 99.99% or 99.95% with high availability; none for one zone |
+| DNS | Route 53: 100% | Azure DNS: 100% | Cloud DNS: 100% |
+
+Behind the table are three different ideas of what "down" means, and each has a consequence.
+
+- **Whole minutes in which everything failed.** Compute, load balancers, databases and DNS on all three clouds count a minute only if *all* connection attempts failed for the whole minute (RDS: "all connection requests ... fail during a 1 minute interval"; Compute Engine: "intermittent Downtime for a period of less than one minute will not count"). An outage of 50 seconds costs the provider nothing, and so does a minute in which one request in ten got through. The lab's 11-second failover would never count once.
+- **An error rate, averaged.** Storage is measured by the share of requests that failed: per five minutes on S3 and Cloud Storage, per hour on Azure Storage, then averaged over the month. AWS and Google count server errors; Azure also counts a request as failed when it takes too long (more than two seconds for most single operations).
+- **Only for the redundant shape.** The high numbers are for the redundant deployment only, and the SLA says what redundant must mean. EC2's 99.99% needs instances in two or more zones and counts a minute only when *all* of them have no connectivity at once; one instance gets 99.5%. Azure's single VM gets 99.9% only if every disk is a premium one ("the lowest SLA of all the disks on the Virtual Machine will apply"), and its 99.95% for an availability set "does not apply to Availability Sets leveraging Azure shared disks". Azure's load balancer counts only while it has two or more healthy VMs behind it. Cloud SQL has no SLA at all for an instance in one zone.
+
+<Check item="mcq-what-counts-as-down" />
+
+## Part 2: Series, parallel, and what each assumes
+
+**In series: every part is needed, so multiply.** A **hard dependency** is a part without which the request fails: the checkout can't take an order without the payment service. Parts that are all needed are **in series**, like a string of old fairy lights where one dead bulb darkens the whole string. If the web tier is up 99.95% of the time and the database 99.9%, and they fail independently of each other, the chance that both are up at a given moment is the product: 0.9995 × 0.999 = 0.9985, so 99.85%.
+
+Two results to keep. **The whole is always worse than its worst part**: multiplying by numbers below 1 only ever makes things smaller. And the **napkin method is to add the gaps**: 0.05% + 0.1% = 0.15% down, so 99.85% up. Adding is right to within a hair whenever the gaps are small. The hair is the time both parts are down at once, which adding counts twice, and it errs on the safe side: the sum slightly overstates the downtime.
+
+The puzzle's shop, both ways. Its five services (DNS 99.99%, the balancer 99.95%, the app 99.9%, the database 99.9%, the payment provider 99.5%) multiply to 99.2415%, and the gaps add to 0.76%, so 99.24%. The availability of the whole, worked out from its parts this way, is its **composite availability** (people say composite SLA when the parts' numbers are SLAs). A downtime of 0.7585% is 328 minutes in a 30-day month: five and a half hours, though every provider kept its promise. A chain of twenty services at 99.9% each, the kind a request can pass through in a system of many small services, is 0.999 to the power 20 = 98.02%: about 14 hours a month. Services in a row spend nines fast.
+
+A **soft dependency** is one the page can do without: if the "people also bought" panel is down, the product page still shows, just without it. A soft dependency leaves the sum entirely. Making a hard dependency soft (take the order now, charge the card a minute later) is often the cheapest nine there is; Graceful degradation, later in this module, is about doing that well.
+
+<Check item="est-two-in-series" />
+
+<Story title="Amazon S3 in Northern Virginia, 2017" source="https://aws.amazon.com/message/41926/" sourceTitle="Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region" license="linked, not copied">
+
+On 28 February 2017, an S3 engineer in AWS's Northern Virginia region was chasing a slow billing system. Following a playbook, they typed a command to remove a few servers, and one input was wrong: far more went. Among them were the servers behind two of S3's inner parts: the index, which knows where every object is and is needed for every read, list, write and delete, and the placement part, which finds room for new objects. Both had to restart completely, which hadn't been done in the larger regions for years. Reads came back by 1:18 PM, writes at 1:54 PM, about 257 minutes after the 9:37 AM command. Everything in the region that needed S3 failed with it: new EC2 launches, some EBS volumes, Lambda, the S3 console, even AWS's own status page, whose admin console depended on S3. In this topic's terms, S3's SLA credits below 99.9%, about 40 minutes in February, so one morning used six months of that allowance; and everything with a hard dependency on S3 was in series behind it. AWS made the tool refuse to remove too much, split the index into smaller cells, and moved the status console across regions.
+
+</Story>
+
+**In parallel: any one is enough, so multiply the gaps.** **Redundancy** is having more than one copy of a part, so that the service survives losing one. Two servers, either of which can do all the work, are **in parallel**: the pair is down only when both are down at once. If each is up 99% of the time, each is down 1% of the time, and both are down 0.01 × 0.01 = 0.0001 of the time, so the pair is up 99.99%. Two nines from each copy make four nines together. The picture is a car's spare wheel. Three assumptions hide in that sum, and each is often false.
+
+- **The copies fail independently.** **Independent failures** are ones where one copy failing makes the other no more likely to fail: two disks dying of old age, say. It's false for two servers in one rack, one zone, one deploy job, or running one program with one bug: one event takes both. That is a **correlated failure** (also called a common-mode failure). Whatever both copies share is a **single point of failure**, a part whose failure alone stops the service however much else is doubled, and it sits in series with the pair. Two 99.9% servers in a zone that is up 99.5% of the time make 0.995 × 0.999999 = 99.4999%, not 99.9999%: the zone decides. A **failure domain** is the set of things one event can take out: a rack, a building, a zone, a region, everything one deploy touches. Copies only count as independent if they are in different failure domains for every event you care about. That's why the clouds sell zones. Google's own guide, the reading below, says the same and caps the claim: two 99.9% resources are "theoretically" 99.9999%, but expect no more than the location's design target, 99.9% in one zone, 99.99% across zones, 99.999% across regions.
+- **Something chooses between them, and it is in series.** The balancer in front of the pair has its own availability. A 99.99% balancer in front of two 99.9% servers gives 0.9999 × 0.999999 = 99.9899%. A pair is never better than whatever chooses between its halves.
+- **Switching is free and instant.** It never is: Part 3.
+
+<Check item="est-two-in-parallel" />
+
+<Check item="mcq-what-the-pair-shares" />
+
+**Needing more than one.** Redundancy only counts the copies you can lose. If three servers each carry half the peak load, two of them must be up, not one. The chance that at least two of three are up is the chance that exactly two are up (three ways to pick the one that's down) plus the chance all three are: 3a²(1 − a) + a³. At 99% each, that is 99.9702%: about a hundred times more downtime than "any one of three" (99.9999%), because now only one failure is allowed, not two. Load balancing called this N+1: what matters is how many copies can go while the rest still carry the load.
+
+## Part 3: Failover, and what to fix first
+
+**Availability from failures and repairs.** Another way to see availability: how often something fails, and how long it takes to put right. The **MTBF**, mean time between failures, is the average time a part runs between failures. The **mean time to recover** is the average time from a failure to the part working again. (Vulnerabilities used the letters MTTR for "mean time to remediate"; in availability the same letters mean mean time to recover, so say which you mean.) Availability is then MTBF ÷ (MTBF + time to recover): a server that fails once every 720 hours (30 days) and takes 2 hours to recover is up 720 ÷ 722 = 99.72% of the time. Two levers follow: fail less often, or recover faster. For most systems the second is far cheaper, and it is what a standby buys you: not fewer failures, but a recovery of seconds instead of hours.
+
+**A failover has a price: switches times seconds.** A **failover** is moving the work from a failed copy to a working one. In an **active-passive** pair, one server does the work and a **standby** waits, taking over when the first fails. In an **active-active** pair, both work at once, and losing one leaves the other carrying everything. Each takeover in an active-passive pair leaves nobody served for a while, made of three pieces:
+
+1. the time to **detect** the failure (health checks failing, a heartbeat missed);
+2. the time to **switch** (promote a standby database, move an address, mark a server down);
+3. the time for clients to **reconnect** (a connection pool notices, a DNS answer's TTL runs out: clients keep using the old address until it does).
+
+Over a year that's switches × seconds, and it comes straight off the pair's availability:
+
+pair = 1 − (both down at once) − (switches a year × seconds a switch ÷ 31,536,000)
+
+where 31,536,000 is the seconds in a 365-day year. Six switches of 90 seconds cost 540 seconds, 9 minutes a year: more than the whole yearly budget of five nines (5.26 minutes), and seventeen times the "both down at once" term for two 99.9% servers (0.000001 of a year, half a minute). **For a redundant pair, the switch is usually the number.** The sum assumes the copies fail independently, that the standby works when it's needed (a standby nobody has ever switched to is a parallel sum on paper only), and that the two small terms can be added, which is close enough while both are small. A database's failover can also lose the last writes, which is Replication's subject; this topic's pair holds no data, so the only cost is time.
+
+**Where the seconds come from, on a real balancer.** You set up HAProxy's health checks in Load balancing: it checks each server every `inter`, waits up to `timeout check` for each answer (`inter` itself if that isn't set), and takes a server out after `fall` failures in a row. So a server that **hangs**, accepting the connection and never answering, is out after up to `fall × (inter + timeout)`, because each check waits out its whole timeout. A server that is **dead**, refusing connections, is out after about `fall × inter`, because each refusal comes back at once.
+
+One new word, on a `server` line: `backup`. HAProxy sends a backup server traffic only while no ordinary server in its group is up, which makes an active-passive pair. Here is what this topic's lab measured, with `app1` active and `app2` as its backup, the probe asking ten times a second for 30 seconds, three runs of each on 13 December 2026:
+
+| Failure of `app1` | Health-check settings | Longest time nobody was served | Requests failed, of 300 |
+| --- | --- | --- | --- |
+| hung | `inter 2s fall 3` | 10.1 to 11.7 s | 101 to 117 |
+| hung | `inter 1s fall 2`, `timeout check 1s` | 3.5 to 3.7 s | 35 to 37 |
+| dead (stopped) | `inter 2s fall 3` | 5.5 to 5.9 s | 55 to 59 |
+
+The sums predicted 12 seconds at most for the first row, 3 × (2 + 2), and 4 for the second, 2 × (1 + 1); the measured values sit a little under, because the hang lands at a random moment between two checks. At one switch a day (say, every deploy), the slow settings' worst, 12 seconds, is 73 minutes a year, and the fast settings' 4 seconds is 24.
+
+Why not check every tenth of a second with `fall 1`, and switch in a fraction of a second? Because then one slow answer causes a switch. In the lab, a server that failed one check in four was taken out three times in 12 seconds with `fall 1`, and never with `fall 2`: it flapped, the problem Load balancing's hysteresis cures. And for a database, every needless switch risks data. Fast detection is a trade, not a free win.
+
+Two more results from the same lab show that the shape of the failure matters as much as the settings. With **both servers in rotation** (active-active) and `app1` hung, the probe never saw an outage by the clock, but every second request failed for those 11 or 12 seconds: 57 to 60 of 300. And with `app1` **dead** and one more setting, `option redispatch`, which lets HAProxy send a request again to another server when its connection to the first is refused, the probe saw **no failures at all**, in each of three runs: HAProxy quietly retried every refused request on `app2`. (Without it, HAProxy retries a refused connection on the same server, three times a second apart by default, `retries 3`, before it answers 503; a person trying with `curl` sees the 503 arrive after about three seconds.) The same redundancy cost over a hundred failed requests, about sixty, or none, depending on how the failure looked and how the switch was built. When to retry and when retries make things worse is Handling failure's subject, later in this module.
+
+<Check item="est-switch-minutes" />
+
+**Which part to replace first.** In a series, each part's gap is its share of the downtime. In the puzzle's shop, the payment provider's gap is 0.5 of the 0.76 total, about two thirds of all the downtime, so nothing else is worth touching first. Replacing it with a 99.95% provider lifts the shop from 99.24% to 99.69%. Upgrading DNS from 99.99% to 99.999% would give back a fiftieth as much.
+
+There are three ways to improve a part, in the order to try them: make it a soft dependency, so its failures stop failing the whole; buy a better one; or add a second copy and pay for the switch. Then the money: divide the price by the minutes of downtime it removes, and compare. A better payment provider at 400 a month more that removes about 194 minutes a month costs about 2 for each minute.
+
+The general test, which this topic's checker applies: **the part to replace first is the one that would lift the whole service the most if it never failed again.** In a plain series that is the part with the lowest number. With a redundant pair in the tree it often isn't: two 99.5% app servers that stand in for each other are 99.9975% together, so a single 99.95% balancer in front of them costs the whole far more, though its own number is higher.
+
+<Check item="est-biggest-share" />
+
+**The availability budget.** An **availability budget** is the napkin, kept: a short file with one line for each part and each group, the availability you worked out for each group, and the downtime that leaves. Anyone can read it and check it, and when a part changes you change one line. This topic's budget labs use this format, one fact a line:
+
+| Line | Means |
+| --- | --- |
+| `part NAME PERCENT` | one part and its availability, from the design |
+| `series NAME PERCENT A B ...` | a group that needs every one of A, B, ...; PERCENT is what you worked out |
+| `parallel NAME PERCENT A B ...` | a group where any one is enough, failing independently, switching for free |
+| `failover NAME PERCENT A B N SECONDS` | A serves and B stands by: N switches a year, each leaving nobody served for SECONDS |
+| `whole NAME` | the group that is the whole service |
+| `downtime MINUTES month` (or `year`) | what the whole's availability allows in a 30-day month, or a 365-day year |
+| `first NAME` | the part to replace first |
+
+A line may only use names defined above it, and a part may stand in one group only. That second rule is the shared-dependency lesson written as grammar: what two groups both need goes in series with them, once. A word starting `#` begins a comment. Here is the puzzle's shop as a budget:
+
+```text
+# The shop from the puzzle: five services, every one needed for an order.
+part dns 99.99
+part lb 99.95
+part app 99.9
+part db 99.9
+part pay 99.5
+series shop 99.2415 dns lb app db pay
+whole shop
+downtime 327.7 month
+first pay
+```
+
+`av-check reads budget.av` says whether every line is in the format, `av-check sums budget.av` whether each group's percentage and the downtime follow from the lines (for this file it says `ok`), and `av-check first budget.av` whether the part named first is the right one. The labs' own checks also compare the budget with the design it describes. Write percentages with four decimals where they have them, so the checker can tell your sums from a rounded guess.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- **Nines:** 99.9% is 43 minutes in a 30-day month and under 9 hours a year; each extra nine divides the downtime by ten (99.99%: 4.3 minutes a month, 52.6 a year; 99.999%: 26 seconds a month, 5.3 minutes a year). Before you quote a number, say whether it is by the clock or by the count, and over what period.
+- **SLA, SLO, measured:** an SLA is a contract that pays a service credit, a share of that one service's next bill, if you claim it; an SLO is your own target; measured availability is what happened. An SLA defines "down" narrowly (whole minutes with every request failing, or an error rate averaged over five minutes or an hour) and its high numbers are for the redundant shape only. It is a price list for failure, not a forecast.
+- **In series, multiply** the availabilities; on a napkin, add the gaps. The whole is worse than its worst part: five services at 99.99, 99.95, 99.9, 99.9 and 99.5 make 99.24%. A soft dependency leaves the sum.
+- **In parallel, multiply the gaps:** two 99% copies make 99.99%, *if* they fail independently and something switches between them for free. Whatever they share (a zone, a balancer, a deploy, a bug) is a single point of failure in series with the pair. Redundancy counts only the copies you can lose.
+- **A failover is not free:** switches a year × seconds a switch comes off the pair's number, and it's usually bigger than the "both down at once" term. The seconds are detection, the switch and clients reconnecting; HAProxy detects a hung server after up to `fall × (inter + timeout)` and a dead one after about `fall × inter`. Too quick to switch, and a server that hiccups flaps. A standby nobody has tested is a parallel sum on paper only.
+- **Replace first** the part whose perfection would lift the whole the most: in a series, the biggest gap; a part inside a redundant group rarely is. Try making it soft, then a better part, then a second copy, and divide the price by the minutes it gives back.
+- **An availability budget** is the napkin kept as lines a checker can prove.
+
+</Recap>

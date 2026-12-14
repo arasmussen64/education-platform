@@ -1,0 +1,220 @@
+<h2>Aggregate infrastructure availability</h2>
+<p>This section describes how to calculate the aggregate availability of an
+infrastructure stack in Google Cloud. It describes the factors that
+influence aggregate availability and provides example calculations.</p>
+<p>To run your applications in Google Cloud, you use infrastructure resources
+like VMs and databases. These infrastructure resources, together, constitute
+your application's infrastructure <em>stack</em>. The following diagram shows an
+example of an infrastructure stack in Google Cloud and the availability
+SLA for each resource in the stack:</p>
+<p><img alt="Dual-zone deployment." src="https://docs.cloud.google.com/static/architecture/images/infra-reliability-guide/dual-zones-with-slas.svg"/></p>
+<p>This example dual-zone infrastructure stack in a single region includes the
+following Google Cloud resources:</p>
+<ul>
+<li>A regional external Application Load Balancer receives and responds to requests from external
+users.</li>
+<li>A web-tier regional managed instance group (MIG) serves as the backend for
+the regional external Application Load Balancer. The MIG contains two Compute Engine
+VMs in different zones, and each VM hosts a web server instance.</li>
+<li>A regional internal passthrough Network Load Balancer handles traffic between the web servers
+and the application servers.</li>
+<li>An application-tier regional MIG serves as the backend for the internal load
+balancer. This MIG contains two Compute Engine VMs in different
+zones, and each VM hosts an application server instance.</li>
+<li>A Cloud SQL Enterprise edition instance that's configured for high
+availability (HA) provides the database tier. The primary database instance
+and the standby database instance run in separate zones with synchronous
+replication and automatic failover.</li>
+</ul>
+<p>The aggregate availability that you can expect from an infrastructure stack like
+the preceding example depends on the following factors:</p>
+<ul>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks#google-cloud-slas">Google Cloud SLAs</a> </li>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks#resource-redundancy">Resource redundancy</a> </li>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks#stack-depth">Stack depth</a> </li>
+</ul>
+<h3>Google Cloud SLAs</h3>
+<p>The uptime SLAs of the Google Cloud services that you use in your
+infrastructure stack influence the minimum aggregate availability that you can
+expect from the stack.</p>
+<p>The following tables compare monthly uptime SLAs and estimated maximum downtime
+(in a 30-day month) for example compute and database services:</p>
+<table>
+<thead>
+<tr>
+<th><strong>Compute services</strong></th>
+<th><strong>Monthly uptime SLA</strong></th>
+<th><strong>Estimated maximum downtime in a 30-day month</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compute Engine VM</td>
+<td><a href="https://cloud.google.com/compute/sla">99.9%</a></td>
+<td>43.2 minutes</td>
+</tr>
+<tr>
+<td>Google Kubernetes Engine (GKE) Autopilot pods in multiple zones</td>
+<td><a href="https://cloud.google.com/kubernetes-engine/sla">99.9%</a></td>
+<td>43.2 minutes</td>
+</tr>
+<tr>
+<td>Cloud Run service</td>
+<td><a href="https://cloud.google.com/run/sla">99.95%</a></td>
+<td>21.6 minutes</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th><strong>Database services</strong></th>
+<th><strong>Monthly uptime SLA</strong></th>
+<th><strong>Estimated maximum downtime in a 30-day month</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud SQL for PostgreSQL instance (Enterprise edition, HA configuration)</td>
+<td><a href="https://cloud.google.com/sql/sla">99.95%</a></td>
+<td>21.6 minutes</td>
+</tr>
+<tr>
+<td>AlloyDB for PostgreSQL instance (HA configuration)</td>
+<td><a href="https://cloud.google.com/alloydb/sla">99.99%</a></td>
+<td>4.32 minutes</td>
+</tr>
+<tr>
+<td>Spanner multi-region instance</td>
+<td><a href="https://cloud.google.com/spanner/sla">99.999%</a></td>
+<td>26 seconds</td>
+</tr>
+</tbody>
+</table>
+<p>For the SLAs of other Google Cloud services, see
+<a href="https://cloud.google.com/terms/sla">Google Cloud Service Level Agreements</a>.</p>
+<p>As the preceding tables show, the Google Cloud services that you choose
+for each tier of your infrastructure stack directly affect the overall uptime
+that you can expect from the stack. To increase the expected availability of a
+workload that's deployed on a Google Cloud resource, you can provision
+redundant instances of the resource, as described in the next section.</p>
+<h3>Resource redundancy</h3>
+<p>Resource redundancy means provisioning two or more identical instances of a
+resource and deploying the same workload on all the resources in the group. For
+example, to host the web tier of an application, you might provision a MIG
+containing multiple, identical Compute Engine VMs.</p>
+<p>If you distribute a group of resources redundantly across multiple failure
+domains—for example, two Google Cloud zones—the resource availability that
+you can expect from that group is higher than the uptime SLA of each resource in
+the group. This higher availability is because the probability that <em>every</em>
+resource in the group fails at the same time is lower than the probability that
+resources in a single failure domain have a coordinated failure.</p>
+<p>For example, if the availability SLA for a resource is 99.9%, the probability
+that the resource fails is 0.1% (100% minus 99.9%). If you distribute a workload
+across two instances of this resource that are provisioned in separate failure
+domains, then the probability that both resources fail at the same time is
+0.0001% (0.1% x 0.1%). This failure probability translates to a <em>theoretical</em>
+availability of 99.9999% for the group of two resources. However, the actual
+availability that you can expect is limited to the target availability of the
+deployment location: 99.9% if the resources are in a single Google Cloud
+zone, 99.99% for a multi-zone deployment, and 99.999% if the redundant resources
+are distributed across multiple regions.</p>
+<strong>Note:</strong>
+For more information about region-specific considerations, see
+<a href="https://docs.cloud.google.com/docs/geography-and-regions#regions_and_zones">Geography and regions</a>.
+<h3>Stack depth</h3>
+<p>The depth of an infrastructure stack is the number of distinct tiers (or
+layers) in the stack. Each tier in an infrastructure stack contains resources
+that provide a distinct function for the application. For example, the middle
+tier in a three-tier stack might use Compute Engine VMs or a
+GKE cluster to host application servers. Each tier in an
+infrastructure stack typically has a tight interdependence with its adjacent
+tiers. Because of this interdependence, when any tier of the stack is
+unavailable, the entire stack becomes unavailable.</p>
+<p>You can calculate the expected aggregate availability of an N-tier
+infrastructure stack by using the following formula:</p>
+$$
+tier1\_availability * tier2\_availability * tierN\_availability
+$$
+<p>For example, if every tier in a three-tier stack is designed to provide 99.9%
+availability, then the aggregate availability of the stack is approximately
+99.7% (0.999 x 0.999 x 0.999). As a result, the aggregate availability of a
+multi-tier stack is lower than the availability of the least-available tier.</p>
+<p>As the number of interdependent tiers in a stack increases, the aggregate
+availability of the stack decreases, as shown in the following table. Each
+example stack in the table has a different number of tiers, and every tier
+provides 99.9% availability.</p>
+<table>
+<thead>
+<tr>
+<th><strong>Tier</strong></th>
+<th><strong>Stack A (two tiers)</strong></th>
+<th><strong>Stack B (three tiers)</strong></th>
+<th><strong>Stack C (four tiers)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>99.9%</td>
+<td>99.9%</td>
+<td>99.9%</td>
+</tr>
+<tr>
+<td>Application tier</td>
+<td>99.9%</td>
+<td>99.9%</td>
+<td>99.9%</td>
+</tr>
+<tr>
+<td>Middle tier</td>
+<td>–</td>
+<td>99.9%</td>
+<td>99.9%</td>
+</tr>
+<tr>
+<td>Data tier</td>
+<td>–</td>
+<td>–</td>
+<td>99.9%</td>
+</tr>
+<tr>
+<td><strong>Aggregate availability of the stack</strong></td>
+<td><strong>99.8%</strong></td>
+<td><strong>99.7%</strong></td>
+<td><strong>99.6%</strong></td>
+</tr>
+<tr>
+<td><strong>Estimated maximum downtime of the stack in a 30-day
+month</strong></td>
+<td><strong>86 minutes</strong></td>
+<td><strong>130 minutes</strong></td>
+<td><strong>173 minutes</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>Summary of design considerations</h3>
+<p>When you design your applications, consider the aggregate availability of the
+Google Cloud infrastructure stack.</p>
+<ul>
+<li>The availability of each Google Cloud resource in your
+infrastructure stack influences the aggregate availability of the stack.
+When you choose Google Cloud services to build your infrastructure
+stack, consider the availability SLA of the services.</li>
+<li>To improve the availability of the function (for example, compute or
+database) that's provided by a resource, you can provision redundant
+instances of the resource. When you design an architecture with redundant
+resources, besides the availability benefits, you must also consider the
+potential effects on operational complexity, latency, and cost.</li>
+<li>The number of tiers in an infrastructure stack (that is, the depth of
+the stack) has an inverse relationship with the aggregate availability of
+the stack. Consider this relationship when you design or modify your stack.</li>
+</ul>
+<p>For more example calculations of aggregate availability, see the following
+sections:</p>
+<ul>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/design#single-zone-aa-calc">Example calculation: Single-zone deployment</a> </li>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/design#dual-zone-aa-calc">Example calculation: Multi-zone deployment</a> </li>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/design#multi-region-regional-lb-aa-calc">Example calculation: Multi-region deployment with regional load balancing</a> </li>
+<li><a href="https://docs.cloud.google.com/architecture/infra-reliability-guide/design#multi-region-global-lb-aa-calc">Example calculation: Multi-region deployment with global load balancing</a> </li>
+</ul>

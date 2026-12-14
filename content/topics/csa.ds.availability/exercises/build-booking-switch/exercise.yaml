@@ -1,0 +1,38 @@
+id: build-booking-switch
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The clinic's booking switch"
+prompt: |
+  A clinic's booking service runs on the pair you know from the walkthrough: the office (10.0.9.2), the balancer `lb` (HAProxy, `haproxy@lb`, 10.0.9.1 for the office), and two booking servers, `app1` (10.0.1.11) and `app2` (10.0.1.12), each running `shop-app@app1` and `shop-app@app2` on port 8080, with `/livez` as their health check. `~/design.md` is the design sheet: each part's number, what a booking needs, how often the service switches servers, and the contract. Read it first.
+
+  All your work is lb's `/etc/haproxy/haproxy.cfg` and your budget, `~/budget.av` (empty). Make all of this true:
+
+  1. The service meets the contract on the design sheet, by your own budget, with the switch as it really behaves.
+  2. `app2` takes no bookings while `app1` is healthy, and takes them all when `app1` isn't.
+  3. One failed health check never causes a switch.
+  4. HAProxy runs its file as it is now, at every boot.
+  5. `~/budget.av` describes the service as you leave it, in the walkthrough's format. For the switch, write the longest it can take with your settings, not the quickest you saw.
+
+  Commands you'll need, all met in the walkthrough: `on lb nano /etc/haproxy/haproxy.cfg`, `on lb haproxy -c -f /etc/haproxy/haproxy.cfg`, `sudo systemctl reload haproxy@lb`, `echo "show stat" | on lb socat stdio /run/haproxy/admin.sock | cut -d, -f1,2,18`, the probe (`on office avprobe http://10.0.9.1/ 20`), hanging and waking a server (`sudo systemctl kill -s SIGSTOP shop-app@app1`, then `SIGCONT`), `nano ~/budget.av`, and `av-check reads ~/budget.av`, `av-check sums ~/budget.av` and `av-check first ~/budget.av`, which you may run as often as you like (`av-check --help` prints the format). A calculator is fine.
+
+  Three of the checks disturb `app1`: two hang it for a few seconds and one makes it fail one health check in four for a few seconds. Each puts it back.
+skills: [failover-cost, replace-first, series, downtime-from-nines]
+# The checks hang app1 and measure how long HAProxy takes to mark it DOWN,
+# counted from the last health check app1 answered (the slowest case the
+# settings allow, so the value doesn't depend on when the hang fell).
+# Measured on the owner's PC (Docker Desktop 29.10.1), 2026-12-13:
+# the reference's settings (inter 1s fall 2, timeout check 1s; bound 4 s)
+# 3.9, 4.0, 4.0, 4.0, 3.9, 4.0 s, and again 4.0, 3.8, 4.1, 3.8, 3.9 s; the
+# seeded ones (inter 2s fall 3, no timeout check; bound 12 s) 12.0, 12.0,
+# 12.0, 11.9, 12.0, 11.9 s, and again 12.1, 12.0, 12.0, 12.0, 12.0 s. Each
+# set ran while another lab's contract ran beside it (the debug's; then
+# this topic's own round of contracts). The value is the
+# settings' bound to a tenth, not the luck of when the hang fell.
+# switch-soon-enough's line, 8.5 s, is the design's (checks.yaml), in the
+# middle of that gap. budget-switch-is-real accepts a budget's seconds from
+# one under what it measured: 3.0 s for the reference, 11 s for the seeded
+# settings, so "1 second" (lucky-number.sh) is refused either way.

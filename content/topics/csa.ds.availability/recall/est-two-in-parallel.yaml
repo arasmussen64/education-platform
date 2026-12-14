@@ -1,0 +1,61 @@
+id: est-two-in-parallel
+type: estimate
+rev: 1
+prompt: |
+  Two servers, each up 99% of the time, fail independently; either one can do all the work, and switching between them is free. What is the pair's availability? To within 0.001 percentage points.
+unit: "%"
+answer: 99.99
+tolerance: { absolute: 0.001 }
+given: { first: 99, second: 99 }
+working: 100 - (100 - first) * (100 - second) / 100
+mistakes:
+  - id: series
+    value: 98.01
+    working: first * second / 100
+    why: "That multiplies the availabilities, the sum for parts that are both needed. Here either one is enough: multiply the gaps."
+  - id: no-gain
+    value: 99
+    working: max(first, second)
+    why: "That says the second copy adds nothing. The pair is down only when both are down at once, which is much rarer."
+  - id: added-gaps
+    value: 98
+    working: 100 - (100 - first) - (100 - second)
+    why: "That adds the gaps, which is the napkin sum for parts in series. Stand-ins multiply their gaps."
+explanation: |
+  The pair is down only when both are down at once: 0.01 × 0.01 = 0.0001 of the time. So it is up **99.99%**. That sum assumes the failures are independent and the switch is free and never fails; whatever the two share is in series with them.
+skills: [redundancy]
+variants:
+  - id: b
+    prompt: |
+      Two cheap VPN links, each up 95% of the time, fail independently; either one can carry all the traffic, and switching is free. What is the pair's availability? To within 0.001 percentage points.
+    given: { first: 95, second: 95 }
+    answer: 99.75
+    mistakes:
+      - id: series
+        value: 90.25
+        why: "That multiplies the availabilities, the sum for parts that are both needed. Here either one is enough: multiply the gaps."
+      - id: no-gain
+        value: 95
+        why: "That says the second copy adds nothing. The pair is down only when both are down at once, which is much rarer."
+      - id: added-gaps
+        value: 90
+        why: "That adds the gaps, which is the napkin sum for parts in series. Stand-ins multiply their gaps."
+    explanation: |
+      The pair is down only when both are down at once: 0.05 × 0.05 = 0.0025 of the time. So it is up **99.75%**. That sum assumes the failures are independent and the switch is free and never fails; whatever the two share is in series with them.
+  - id: c
+    prompt: |
+      A web server up 99.9% of the time has a stand-in up 99%; they fail independently, either can do all the work, and switching is free. What is the pair's availability? To within 0.001 percentage points.
+    given: { first: 99.9, second: 99 }
+    answer: 99.999
+    mistakes:
+      - id: series
+        value: 98.901
+        why: "That multiplies the availabilities, the sum for parts that are both needed. Here either one is enough: multiply the gaps."
+      - id: no-gain
+        value: 99.9
+        why: "That says the second copy adds nothing. The pair is down only when both are down at once, which is much rarer."
+      - id: added-gaps
+        value: 98.9
+        why: "That adds the gaps, which is the napkin sum for parts in series. Stand-ins multiply their gaps."
+    explanation: |
+      The pair is down only when both are down at once: 0.001 × 0.01 = 0.00001 of the time. So it is up **99.999%**. That sum assumes the failures are independent and the switch is free and never fails; whatever the two share is in series with them.

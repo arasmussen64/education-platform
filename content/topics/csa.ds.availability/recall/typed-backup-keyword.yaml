@@ -1,0 +1,18 @@
+id: typed-backup-keyword
+type: typed
+rev: 1
+prompt: |
+  In HAProxy, which word at the end of a `server` line makes that server a standby, sent traffic only when no other server in its backend is up?
+kind: text
+answers:
+  - backup
+mistakes:
+  - id: standby
+    answers: [standby]
+    why: "HAProxy has no such word on a server line. The word means the same thing in plain English, but is another one."
+  - id: disabled
+    answers: [disabled]
+    why: "That takes the server out of service altogether: it gets no traffic even when the others are down."
+explanation: |
+  **`backup`**: `server app2 10.0.1.12:8080 check backup`. HAProxy sends it requests only when no other server in the backend is up, which makes the pair active-passive. Keep `check` on it too, or nobody notices that the standby itself is down.
+skills: [failover-cost]

@@ -1,0 +1,35 @@
+id: fill-ticket-shop-budget
+stage: fill_in
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "The ticket shop's budget"
+prompt: |
+  **A budget lab.** This topic's budget labs are a small machine with no network: your home folder, a design sheet to read, a budget to write with `nano`, and **`av-check`**, the lab's checker, which reads an availability budget and says `ok` or one sentence. There is no `sudo` here, and none is needed. `av-check --help` prints the format.
+
+  **The format.** One fact a line, words separated by spaces; `#` starts a comment; a line may only use names that lines above it define, and a name stands in one group only.
+
+  | Line | Shape | Meaning |
+  | --- | --- | --- |
+  | `part` | `part NAME PERCENT` | one part and its availability, from the design sheet |
+  | `series` | `series NAME PERCENT A B ...` | a group that needs every one of A, B ...; PERCENT is what you work out |
+  | `parallel` | `parallel NAME PERCENT A B ...` | a group where any one is enough: they fail independently and switching costs nothing |
+  | `whole` | `whole NAME` | the group that is the whole service (once) |
+  | `downtime` | `downtime MINUTES month` | what the whole's availability allows in a 30-day month (`year`: in a 365-day year) |
+  | `first` | `first NAME` | the part to replace first (once) |
+
+  Write a percentage with four decimals where it has them (99.9401).
+
+  **The lab.** A ticket shop, as it is: `~/design.md` (`less ~/design.md`) gives its five parts, each needed for every sale. `~/budget.av` is its budget with **three gaps**, each marked `___`:
+
+  1. the shop's availability, on the `series` line;
+  2. the minutes of downtime that allows in a 30-day month (43,200 minutes);
+  3. the part to replace first: the one whose failures cost the shop the most.
+
+  Fill each gap with `nano ~/budget.av` and change nothing else. A calculator is fine. Until every `___` is gone the budget doesn't read: `av-check reads ~/budget.av` names the first line that still has one. Then `av-check sums ~/budget.av` checks your two numbers against the lines above them, and `av-check first ~/budget.av` your choice. Leave `~/design.md` as it is. Then run the checks.
+hints:
+  - "Every part is needed, so the shop is up only when all five are: multiply the five availabilities as fractions (99.99% is 0.9999), then write the result as a percentage with four decimals. Adding the five gaps gives you a number to check it against."
+  - "The downtime is the shop's gap, 100% minus its availability, as a fraction of the 43,200 minutes in a 30-day month."
+  - "In a series, each part's gap is its share of the downtime. Which part's gap is the biggest?"
+skills: [series, downtime-from-nines, replace-first]

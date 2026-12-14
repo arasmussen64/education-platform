@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+"""avprobe: ask a URL at a steady rate and count what came back.
+
+  avprobe [-r PER_SECOND] [-t TIMEOUT] [-o LOG] URL SECONDS
+
+Sends PER_SECOND requests a second (default 10) for SECONDS, each on a new
+connection, each given TIMEOUT seconds (default 1) to answer with a 200.
+Writes one line a request to LOG (default ./probe.log):
+
+  SECONDS.mmm  STATUS  MILLISECONDS      (STATUS 000: no answer in time)
+
+and prints the count at the end, with the longest outage: the longest run of
+requests in a row that failed, from the first of them to the request after
+the last. Run it on the machine the users are on:
+"on office avprobe http://10.0.9.1/ 30".
+"""
+
+# The summary line stays whole, so a search finds it.
+# ruff: noqa: E501
+import argparse
+import http.client
+import threading
+import time
+from urllib.parse import urlparse
+
+p = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
+p.add_argument("-r", type=float, default=10)
+p.add_argument("-t", type=float, default=1.0)
+p.add_argument("-o", default="probe.log")
+p.add_argument("url")
+p.add_argument("seconds", type=float)
+a = p.parse_args()
+u = urlparse(a.url)
+results = []
+lock = threading.Lock()
+start = time.monotonic()
+
+
+def one(sent):
+    status = "000"
+    try:
+        c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=a.t)
+        c.request("GET", u.path or "/", headers={"User-Agent": "avprobe"})
+        r = c.getresponse()
+        r.read()
+        status = str(r.status)
+        c.close()
+    except OSError:
+        pass
+    took = time.monotonic() - sent
+    if took > a.t:
+        status = "000"
+    with lock:
+        results.append((sent - start, status, took))
+
+
+threads = []
+n = int(a.seconds * a.r)
+for i in range(n):
+    due = start + i / a.r
+    delay = due - time.monotonic()
+    if delay > 0:
+        time.sleep(delay)
+    t = threading.Thread(target=one, args=(time.monotonic(),))
+    t.start()
+    threads.append(t)
+for t in threads:
+    t.join()
+results.sort()
+with open(a.o, "w") as f:
+    for at, status, took in results:
+        f.write(f"{at:8.3f}  {status}  {took * 1000:.0f}\n")
+ok = sum(1 for _, s, _ in results if s == "200")
+bad = len(results) - ok
+longest = 0.0
+run_start = None
+for at, status, _ in results:
+    if status != "200":
+        if run_start is None:
+            run_start = at
+        longest = max(longest, at + 1 / a.r - run_start)
+    else:
+        run_start = None
+print(
+    f"sent {len(results)}  ok {ok}  failed {bad}  longest outage {longest:.1f} s  log {a.o}"
+)

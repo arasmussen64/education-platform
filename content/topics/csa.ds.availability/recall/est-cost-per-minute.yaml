@@ -1,0 +1,52 @@
+id: est-cost-per-minute
+type: estimate
+rev: 1
+prompt: |
+  A better payment provider costs $400 a month more and lifts that part from 99.5% to 99.95%. It is in series with everything else. How many dollars does each minute of downtime it removes cost, in a 30-day month? Within 5%.
+unit: "US dollars"
+answer: 2.06
+tolerance: { percent: 5 }
+amounts: made-up
+given: { price: 400, now: 99.5, better: 99.95 }
+working: price / ((better - now) / 100 * 30 * 24 * 60)
+mistakes:
+  - id: per-point
+    value: 888.89
+    working: price / (better - now)
+    why: "That is dollars for each percentage point. Turn the points into minutes of a 30-day month first: × 43,200 ÷ 100."
+  - id: per-minute-left
+    value: 18.52
+    working: price / ((100 - better) / 100 * 30 * 24 * 60)
+    why: "That divides by the downtime still left after the change. Divide by the minutes it removes."
+explanation: |
+  The change closes 99.95 − 99.5 points of a 30-day month's 43,200 minutes: 194.4 minutes. $400 ÷ 194.4 is **$2.06** a minute. Compare changes by that price: the cheapest minute gained comes first.
+skills: [replace-first]
+variants:
+  - id: b
+    prompt: |
+      A premium load balancer costs $150 a month more and lifts that part from 99.9% to 99.99%. It is in series with everything else. How many dollars does each minute of downtime it removes cost, in a 30-day month? Within 5%.
+    given: { price: 150, now: 99.9, better: 99.99 }
+    answer: 3.86
+    mistakes:
+      - id: per-point
+        value: 1666.67
+        why: "That is dollars for each percentage point. Turn the points into minutes of a 30-day month first: × 43,200 ÷ 100."
+      - id: per-minute-left
+        value: 34.72
+        why: "That divides by the downtime still left after the change. Divide by the minutes it removes."
+    explanation: |
+      The change closes 99.99 − 99.9 points of a 30-day month's 43,200 minutes: 38.88 minutes. $150 ÷ 38.88 is **$3.86** a minute. Compare changes by that price: the cheapest minute gained comes first.
+  - id: c
+    prompt: |
+      A managed queue costs $900 a month more than the self-run one and lifts that part from 99.0% to 99.9%. It is in series with everything else. How many dollars does each minute of downtime it removes cost, in a 30-day month? Within 5%.
+    given: { price: 900, now: 99.0, better: 99.9 }
+    answer: 2.31
+    mistakes:
+      - id: per-point
+        value: 1000
+        why: "That is dollars for each percentage point. Turn the points into minutes of a 30-day month first: × 43,200 ÷ 100."
+      - id: per-minute-left
+        value: 20.83
+        why: "That divides by the downtime still left after the change. Divide by the minutes it removes."
+    explanation: |
+      The change closes 99.9 − 99.0 points of a 30-day month's 43,200 minutes: 388.8 minutes. $900 ÷ 388.8 is **$2.31** a minute. Compare changes by that price: the cheapest minute gained comes first.

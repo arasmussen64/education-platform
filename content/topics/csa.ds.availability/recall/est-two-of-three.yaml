@@ -1,0 +1,51 @@
+id: est-two-of-three
+type: estimate
+rev: 1
+prompt: |
+  Three servers, each up 99% of the time and independent, share the load; two must be up to carry it. What is the availability of the service? To within 0.001 percentage points.
+unit: "%"
+answer: 99.9702
+tolerance: { absolute: 0.001 }
+given: { each: 99 }
+working: (3 * (each / 100) ** 2 * (1 - each / 100) + (each / 100) ** 3) * 100
+mistakes:
+  - id: any-one
+    value: 99.9999
+    working: (1 - (1 - each / 100) ** 3) * 100
+    why: "That is the chance at least one of three is up. Two must be up to carry the load, which is much less likely."
+  - id: all-three
+    value: 97.0299
+    working: (each / 100) ** 3 * 100
+    why: "That is the chance all three are up. Two are enough: add the three ways that exactly one is down."
+explanation: |
+  At least two of three up: exactly two up (three ways to pick the one that is down) plus all three up, 3a²(1 − a) + a³ with a = 99%, which is **99.9702%**. Redundancy counts only the copies you can lose: needing two of three is far weaker than needing one of three.
+skills: [redundancy]
+variants:
+  - id: b
+    prompt: |
+      Three database replicas, each up 95% of the time and independent, serve reads; two must be up to carry the reads. What is the availability of the reads? To within 0.001 percentage points.
+    given: { each: 95 }
+    answer: 99.275
+    mistakes:
+      - id: any-one
+        value: 99.9875
+        why: "That is the chance at least one of three is up. Two must be up to carry the load, which is much less likely."
+      - id: all-three
+        value: 85.7375
+        why: "That is the chance all three are up. Two are enough: add the three ways that exactly one is down."
+    explanation: |
+      At least two of three up: exactly two up (three ways to pick the one that is down) plus all three up, 3a²(1 − a) + a³ with a = 95%, which is **99.275%**. Redundancy counts only the copies you can lose: needing two of three is far weaker than needing one of three.
+  - id: c
+    prompt: |
+      Three web servers, each up 99.5% of the time and independent, share the traffic; two must be up to carry it. What is the availability of the site? To within 0.001 percentage points.
+    given: { each: 99.5 }
+    answer: 99.9925
+    mistakes:
+      - id: any-one
+        value: 99.999988
+        why: "That is the chance at least one of three is up. Two must be up to carry the load, which is much less likely."
+      - id: all-three
+        value: 98.5075
+        why: "That is the chance all three are up. Two are enough: add the three ways that exactly one is down."
+    explanation: |
+      At least two of three up: exactly two up (three ways to pick the one that is down) plus all three up, 3a²(1 − a) + a³ with a = 99.5%, which is **99.9925%**. Redundancy counts only the copies you can lose: needing two of three is far weaker than needing one of three.
