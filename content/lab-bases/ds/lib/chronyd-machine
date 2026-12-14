@@ -1,0 +1,11 @@
+#!/bin/bash
+# chronyd on one of the lab's machines, started inside it by chrony@MACHINE.
+# Always with -x: chronyd measures and serves, and never sets the kernel's
+# clock, which is the real clock of Docker's whole machine. On a machine with
+# a clock of its own (lab-enter has preloaded libfaketime) it also stamps
+# packets with that clock (daemon-timestamps.so) and reads the clock afresh
+# each time, so a correction shows at once.
+if [[ -n ${LD_PRELOAD:-} ]]; then
+  export LD_PRELOAD="/usr/local/lib/netlab/daemon-timestamps.so $LD_PRELOAD" FAKETIME_NO_CACHE=1
+fi
+exec /usr/sbin/chronyd -x -d -f /etc/chrony/chrony.conf

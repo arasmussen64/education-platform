@@ -1,0 +1,26 @@
+# PostgreSQL 16 on one of the lab's machines: "systemctl status postgres@db1".
+# Its configuration is the machine's /etc/postgresql/16/main, its data the
+# machine's /var/lib/postgresql/16/main. Type=notify: PostgreSQL says when it
+# accepts connections, so a boot (and labcheck's wait for it) ends only then.
+[Unit]
+Description=PostgreSQL 16 on %i
+After=netlab.service machine-clocks.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+Type=notify
+NotifyAccess=all
+TimeoutStartSec=90
+ExecStartPre=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i install -d -o postgres -g postgres -m 2775 /run/postgresql
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i setpriv --reuid postgres --regid postgres --init-groups /usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main -c config_file=/etc/postgresql/16/main/postgresql.conf
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

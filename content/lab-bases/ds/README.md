@@ -1,0 +1,207 @@
+# The distributed-systems lab base
+
+Every Module 5 lab of the Cloud Solutions Architect track that runs software (latency, concurrency, consistency, replication, consensus, time, partitioning, caching, messaging, failure, degradation, capacity, and the software half of availability and fallacies) starts `FROM lab-base-ds`. This folder is that image. It starts `FROM lab-base-net` itself, so a Module 5 lab's machines are the network base's machines, and everything in [the network base's README](../net/README.md) holds here: read that first. `tools/labcheck.py` builds `lab-base-net`, then `lab-base-ds`, then the lab ([ADR-0018](../../../docs/decisions/0018-lab-checker-local-mode.md), fourth amendment). The module's paper labs, whose proof is a file the learner writes, use [`lab-base-paper`](../paper/README.md) instead; a lab never needs both.
+
+The plan behind it is [docs/plans/cloud-module-5/MODULE-5-BRIEF.md](../../../docs/plans/cloud-module-5/MODULE-5-BRIEF.md), section 4.2, which amends the base design beside it, [`lab-base-ds.md`](../../../docs/plans/cloud-module-5/lab-base-ds.md) (where they differ, the plan wins). Where a line below says "tried", it ran in Docker on the owner's PC on 2026-12-13 (Docker Desktop 29.10.1, 8 CPUs, 15.5 GiB); the last sections say what was tried and what was not.
+
+## What's in the image
+
+| Layer | What | Notes |
+| --- | --- | --- |
+| 0 | `FROM lab-base-net` | The network base, unchanged: 659 MB as Docker Desktop reports it. |
+| (stage) | `gcc` builds `faketime-noshm.so` and `daemon-timestamps.so` | A stage of its own, thrown away: the compiler never reaches the image. `c/` says what each does. |
+| 1 | Ubuntu 24.04's packages (below); every package's own service switched off; the package's PostgreSQL cluster moved aside as the template each database machine copies | One `apt` transaction. |
+| 2 | The two programs from outside the archive, each pinned by version and SHA-256 (below) | `ca-certificates` and `unzip` come and go in the same `RUN`, so the lab machine's trust store stays the network base's (no public roots; a lab appends its own root to `/etc/ssl/certs/ca-certificates.crt`). |
+| 3 | The base's own files: `services.d/ds.sh`, the units, the clock kit, `ds-firstboot`, `dslib.sh`, `ds-pg`, `plain-units` | Kilobytes. |
+
+**The packages,** as `dpkg-query` reads them in the built image; each licence is the package's own `/usr/share/doc/PACKAGE/copyright` (read in the base designer's image on 2026-12-13; PgBouncer's and psycopg2's read by eye):
+
+| Package | Version | Licence | Installed | For |
+| --- | --- | --- | --- | --- |
+| `postgresql-16`, `postgresql-client-16` (`psql`, `pgbench`, `pg_basebackup`) | 16.16-0ubuntu0.24.04.1 | PostgreSQL | 44.5 MB + 4.3 MB | consistency, replication, time, partitioning, caching, failure, concurrency |
+| `libllvm17t64` | 1:17.0.6-9ubuntu1 | Apache-2.0 with LLVM exceptions, parts MIT (read in this image) | 120.8 MB | nothing: a hard dependency of `postgresql-16`, kept (removing it leaves an unsupported package state) |
+| `postgresql-16-pglogical` | 2.4.4-1ubuntu0.1 | PostgreSQL | 1.1 MB | time (two clocks, two writers) |
+| `pgbouncer` | 1.22.0-1build4 | ISC (its permission notice; the file has no `License:` line) | 0.5 MB | concurrency |
+| `python3-psycopg2` | 2.9.9-1build1 | LGPL-3+ with the OpenSSL exception | 0.5 MB | scenery that talks to PostgreSQL |
+| `valkey-server`, `valkey-tools` | 7.2.14+dfsg1-0ubuntu0.1 | BSD-3-clause | 0.2 MB + 6.8 MB | latency, consensus, partitioning, caching |
+| `eatmydata` | 131-1ubuntu1 | GPL-3+ | 0.02 MB | Valkey's unit (below) |
+| `etcd-server`, `etcd-client` | 3.4.30-1ubuntu0.24.04.3 | Apache-2.0 | 24.7 MB + 17.3 MB | consensus |
+| `nats-server` | 2.10.7-1ubuntu0.3 | Apache-2.0 | 12.9 MB | messaging |
+| `gunicorn`, `python3-gunicorn` | 20.1.0-6ubuntu0.1 | MIT | 0.3 MB | the shop API (concurrency, failure, capacity) |
+| `python3-gevent` | 24.2.1-0.1ubuntu2 | MIT | 3.4 MB | concurrency |
+| `python3-redis` | 4.3.4-3 | Expat (MIT) | 1.1 MB | caching's scenery |
+| `hey` | 0.1.4-2ubuntu0.24.04.3 | Apache-2.0 | 6.9 MB | latency, concurrency, caching, capacity |
+| `httperf` | 0.9.0-9build3 | GPL-2+ with an OpenSSL exception | 0.1 MB | concurrency, caching, capacity |
+| `chrony` | 4.5-1ubuntu4.2 | GPL-2 | 0.6 MB | time (and the identity base's time servers) |
+| `faketime`, `libfaketime` | 0.9.10-2.1 | GPL-2 | 0.2 MB | time: a machine with a clock of its own |
+
+Left out, each with its reason in the base design (section 2.1): `apache2-utils`, `wrk`, `strace`, `jq`, RabbitMQ, ZooKeeper, Patroni, keepalived, Cassandra, Garage, Envoy. `vegeta`, `oha`, `k6` and `fortio` are not in the archive.
+
+## Pins
+
+Module 4's rule (ADR-0018's fourth amendment): the newest release at least two weeks old on the day the base is built, fetched over HTTPS by exact version and checked against a SHA-256 written in the `Dockerfile`, which stops the build if it differs. Read from GitHub's release API on 2026-12-13, where each asset carries its `digest`; the flagd archive was also downloaded and hashed by the base designer, and matched.
+
+| Program | Version (released) | Licence | URL | SHA-256 | Size |
+| --- | --- | --- | --- | --- | --- |
+| the `nats` command-line tool | v0.5.2 (2026-11-18; none newer) | Apache-2.0 | `https://github.com/nats-io/natscli/releases/download/v0.5.2/nats-0.5.2-linux-amd64.zip` | `9dddf92072bba154c11a08165718fb6ee42af1f25ce4f1bb284d2fc141abcff2` | 10.3 MB download, 27.8 MB in `/usr/local/bin/nats` |
+| flagd | flagd/v0.19.0 (2026-11-17; `flagd/v0.15.8` the same day is an older line) | Apache-2.0 | `https://github.com/open-feature/flagd/releases/download/flagd/v0.19.0/flagd_0.19.0_Linux_x86_64.tar.gz` | `63a8a6c7adcb026b76e11f76fdd5c2b9bae74a4df30cbee81c82dac02061df8c` | 49.0 MB download, 120.8 MB in `/usr/local/bin/flagd` |
+
+The base is built for amd64, as every other base is. The arm64 assets' digests, recorded for the day a base is built on arm64 and never downloaded: `nats-0.5.2-linux-arm64.zip` `7ecb342d66e67eb236d634cd8e9741ab69c53063dc0020e7e4cde05669533404`, `flagd_0.19.0_Linux_arm64.tar.gz` `cdb0afdcd3f8fe0dc37861bc6a14509933af7c33ab859c26ee670c7fd76e7e88`. The flagd archive holds `./flagd_linux_x86_64`, not `flagd`, and its files belong to uid 1001, which is `learner` in the image, so the `Dockerfile` gives both binaries to root.
+
+**flagd is in the base, not degradation's own layer** (the plan, 4.2, question 2): one download per learner and shard, and disk is not the scarce thing. Move the pins only on purpose: change the version and the checksum in the `Dockerfile` and here (`tools/tests/test_module5_bases.py` holds the two together), and read one full Labs run.
+
+## The services, and how a lab uses each
+
+A lab's topology says which machine runs what, one `run` line each; `netlab enable` (in the lab's `Dockerfile`) copies the package's files into that machine's own `/etc` around the lab's own (the lab's win) and enables `NAME@MACHINE`. The words are this base's `services.d/ds.sh`, read by the network base's `netlab` and `lab-enter` (its service registry): a machine's settings are at the program's **real path** inside it, its data its own `/var/lib/<program>`, its log `journalctl -u NAME@M`.
+
+| Topology line | Unit | Its files, inside the machine | Counts as started when | Notes |
+| --- | --- | --- | --- | --- |
+| `run db1 postgres` | `postgres@db1` | `/etc/postgresql/16/main/` (with `conf.d/`), `/var/lib/postgresql/16/main` | PostgreSQL says it accepts connections (`Type=notify`) | A cluster of its own, copied from the template at `netlab enable`, named after the machine (`cluster_name`, shown in `ps` and a standby's `pg_stat_wal_receiver`). A fast shutdown on stop (`SIGINT`). |
+| `run pool pgbouncer` | `pgbouncer@pool` | `/etc/pgbouncer/pgbouncer.ini` | at once | `systemctl reload` is a HUP: it reads the file again (a pool size, say). A lab's ini sets `unix_socket_dir =` empty and no `logfile` or `pidfile`, so it logs to the journal. |
+| `run kv valkey` | `valkey@kv` | `/etc/valkey/valkey.conf`, `/var/lib/valkey` | Valkey says it is ready (`Type=notify`) | The data folder is given on the command line whatever the file says, and the log goes to the journal. Under `eatmydata`: a cluster rebalance took 9 minutes without it and 7 s with it, and no Module 5 lab teaches Valkey's own durability. |
+| `run e1 etcd` | `etcd@e1` | `/etc/etcd/etcd.conf.yml`, `/var/lib/etcd` | at once | A member that can't find a quorum never says ready, and a boot must not wait for one. Run under `runuser`, so its lines carry `etcd@e1[pid]` and read as etcd 3.4's own text (`embed: heartbeat = 100ms`), which checks read. `ETCDCTL_API=3` everywhere. |
+| `run mq nats` | `nats@mq` | `/etc/nats/nats.conf`, `/var/lib/nats` (the file's `store_dir`) | it listens, on whatever port its file gives (up to 10 s) | `nats_on M ...` in `dslib.sh` runs the `nats` tool on a machine. |
+| `run flags flagd` | `flagd@flags` | `/etc/flagd/flags.json` | at once | flagd notices when the file changes. `HOME=/root` is set: without it flagd stops at once. |
+| `run ams chrony` | `chrony@ams` (and `clock-follow@ams`) | `/etc/chrony/chrony.conf`, `/var/lib/chrony` | at once | The network base's word. A time server and a machine's time sync are one program; what differs is the file. Always `chronyd -x`, written in `chronyd-machine`, never in a lab's file. See "Clocks". |
+
+**Rules for a lab's files:** a lab's own file for a program replaces the package's whole file, so it says everything it relies on (`bind 0.0.0.0` and `protected-mode no` for a Valkey that other machines reach; the unit gives only `--dir` and the log). A lab that wants the learner to start a service themselves leaves the `run` line out and gives the machine its file; `lab-enter` still gives every machine its own state folders. The packages' own units (`postgresql`, `postgresql@`, `valkey-server`, `etcd`, `nats-server`, `pgbouncer`, `chrony`, `chronyd`) never start their daemon on the lab machine and say what to type instead (`plain-units`, as on the network base); for chrony it is more than a courtesy, since its own unit would set the real clock.
+
+### PostgreSQL: the template and `ds-pg`
+
+At image build the package's own cluster becomes `/usr/local/share/dslab/pg-template`, and the lab machine's `/var/lib/postgresql` is left empty, so a machine that doesn't run PostgreSQL gets an empty folder, not a 39 MB copy. Every database machine's template holds `conf.d/00-lab.conf` (`listen_addresses = '*'`, `recovery_init_sync_method = syncfs`, `ssl = off`) and `pg_hba.conf` trusting `postgres` on the machine's own socket, so `on db1 psql -U postgres` works: whoever is on a machine is its administrator already (the plan, 4.2, question 7: kept; Module 5 teaches no database TLS or authentication, and a lab that wants either sets it). Everything else is the lab's: its `conf.d/` files and its `pg_hba.conf` lines.
+
+`ds-pg`, for a lab's `Dockerfile`, after `netlab enable`:
+
+```bash
+ds-pg sql db1 [DATABASE] < /tmp/seed.sql   # SQL in db1's cluster at build: roles, a database, rows
+ds-pg standby db2 db1                      # db2's data becomes a copy of db1's, with standby.signal
+ds-pg blank db3                            # an empty data folder: a standby to build from nothing
+```
+
+`ds-pg sql` starts PostgreSQL by itself on the machine's own data and configuration, on a socket only it uses (an image build has no network), and stops it again. A standby's own `primary_conninfo` is the lab's (a `conf.d/` file). A machine made blank has no cluster to start: leave its `run` line out until the learner has built it (`pg_basebackup`, then `systemctl enable --now postgres@db3`), or its unit restarts every 2 s and shows `activating` (tried; the boot still ended `running`).
+
+### The first boot
+
+Docker's overlay filesystem can't rename a folder that is in the image (`Invalid cross-device link`), and PostgreSQL renames one to drop a replication slot, etcd and Valkey to swap a snapshot. So `ds-firstboot.service`, before `netlab.service`, copies every machine's state tree once at the container's first boot, and marks it done in `/var/lib/netlab/firstboot-done`; the restart trial skips it (tried: `inactive` after `docker restart`, the database, the etcd key and Valkey as before).
+
+### Clocks
+
+A machine with a clock of its own has `machines/M/faketimerc` and `machines/M/clock/hwclock` (sealed scenery), and `run M chrony` with a `chrony.conf` naming its servers. `machine-clocks.service` sets each such clock from its hardware clock at every boot; `chronyd-machine` adds `daemon-timestamps.so` there (chronyd then stamps packets with the machine's clock, not the kernel's); `clock-follow@M` applies the correction `chronyd -x` works out. On any other machine `clock-follow@` is skipped by its condition and `chrony@` runs exactly the identity base's time server command. Honest time servers never run on libfaketime (the time brief's L8). Python that sleeps must not run on a machine with its own clock (the identity base's finding).
+
+**The kit is a copy, for now.** The plan (4.1, PR N2) moves the clock kit into the network base, with one `chrony@` for both bases. Until that merges, this base carries byte-identical copies of the identity base's `faketime-noshm.c`, `machine-clock` and `machine-clocks.service` (its path apart), and `tools/tests/test_module5_bases.py` keeps them identical. When N2 merges, both bases drop theirs and that test goes.
+
+## Check helpers: `dslib.sh`
+
+A check starts with `. /usr/local/lib/dslab/dslib.sh`, which loads the network base's `checklib.sh` first (`on`, `wait_for`, `json`, `intact` and the rest). Each helper asks the real system; none changes what the learner made. What is here is what two or more topics need; a topic's own helpers go in `/usr/local/lib/dslab/<topic>.sh` beside it, and move here when a second topic needs them.
+
+| Helper | Does | Tried |
+| --- | --- | --- |
+| `wait_until TRIES CMD...` | tries every half second, TRIES times | yes |
+| `newid [PREFIX]` | a value no run has used, in hex (never starts with `-`) | yes |
+| `cursor`, `journal_since CURSOR UNIT...` | journal lines after a mark (`--since` counts the same second twice) | yes |
+| `requests_by_second UNIT CURSOR` | requests a second from an access log (`caller method path status ms`), by the journal's own timestamps | yes, on 25 lines from a stand-in unit (the shop API is not in the base yet) |
+| `running UNIT` | active now **and** enabled | yes |
+| `with_scenery_stopped UNIT -- CMD` | stops a scenery service, runs CMD, starts it again in an `EXIT` trap and waits until it is active | yes: the service is back once the check's shell exits (not before: the trap is the shell's) |
+| `tool_intact PATH SHA256` | a file is the one the lab shipped, by Python's `hashlib` (not a `sha256sum` a learner could replace) | yes |
+| `pg M [-d DB] SQL`, `pg_ready M` | one bare answer as `postgres` on the machine's own socket | yes |
+| `mended PRIMARY STANDBY...` | after a cut is restored, waits up to 20 s until every standby has flushed the primary's position | yes: after cuts of 2, 5 and 10 s it returned in 1.3, 1.9 and 3.6 s; after a cut of about 20 s it took 20.4 s, at its limit (TCP backs off while the path is dead), so a check keeps its cuts to seconds |
+| `vk M ARGS...` | `valkey-cli` on M, 3 s at most | yes |
+| `etcd_state M`, `etcd_leaders M...`, `etcd_healthy M...` | a member about itself; who leads; all healthy | yes (one member) |
+| `nats_on M ARGS...` | the `nats` tool on M | yes |
+| `pct P FILE`, `netem_as_built` | nearest-rank percentile; every delay and loss as the topology built it | not run here |
+| `clock_offset M`, `chrony_synced M` | a machine's clock offset; chronyd synchronised | by the base designer, in the smoke lab |
+
+## Rules for checks and labs on the base
+
+The plan's section 3.3 holds; these are the parts that touch the base.
+
+- **Every check stands alone.** It may be the first command after boot, so it waits for what it needs itself (`wait_until`), and gives up after at most 20 s, saying what it saw. No check waits out a failure.
+- **A partition is `netlab link M IF cut`** (both ways, undone by `restore`); a pulled cable `down`/`up` (now safe: the machine's routes come back); a machine that dies `netlab power M off|on`. A check that uses one comes last, restores in an `EXIT` trap and has its own `timeout:`. A check that cuts twice waits for `mended` between the cuts.
+- **A check may stop a scenery service** through `with_scenery_stopped`: last among the checks that need it, restored in an `EXIT` trap, with its own `timeout:`. It never touches what the learner made.
+- **Count at scenery the learner doesn't configure** (a broker's own counters, a database's statistics, a journal of a unit the learner doesn't set up), never at a log the learner's configuration can switch off. A cache's copies survive a restart, so a check never reuses a key.
+- **Scenery answers in one piece and sets `TCP_NODELAY`:** a two-piece answer cost a third crossing (latency's fact 27).
+- **Seed databases with `ds-pg`** after `netlab enable`; never start a daemon in a `Dockerfile` some other way.
+- **A lab's own measuring tool is root's, mode 700 and sealed**; a seed script removes itself after first boot. The learner has `sudo` here, so checks read what the system did, never a file the learner writes.
+- **The restart trial is a hard kill** on every base (`docker restart` sends SIGTERM, which systemd ignores, then SIGKILL); every unit here survives it.
+- **Each database machine adds about 40 MB** to a lab's image (its cluster).
+
+The decisions the plan took on the base design's questions (section 4.2): flagd in the base; scenery in the base by the rule below; checks that stop scenery accepted (ADR-0018's fifth amendment, item 5); `ssl = off` and `local all postgres trust` kept; LLVM kept; etcd 3.4.30 from the archive, not a pinned 3.5 (each lesson says which behaviours are 3.4's: no pre-vote by default, its log format); the access log `%(h)s %(m)s %(U)s %(s)s %(M)s` (caller first), counted with `requests_by_second`; NATS, not RabbitMQ.
+
+A lab's folder and `Dockerfile`:
+
+```dockerfile
+FROM lab-base-ds
+COPY topology /etc/netlab/topology          # with "run db1 postgres" and "name 10.0.1.11 db1.shop.test"
+COPY machines/ /etc/netns/                  # each machine's own /etc files: machines/db1/postgresql/16/main/conf.d/role.conf
+COPY seed.sql /tmp/seed.sql
+RUN netlab enable \
+ && printf 'host shop shop 10.0.0.0/8 trust\n' >> /etc/netns/db1/postgresql/16/main/pg_hba.conf \
+ && ds-pg sql db1 < /tmp/seed.sql \
+ && ds-pg standby db2 db1 \
+ && netlab seal /etc/netlab/topology /etc/netns/db1/postgresql/16/main/conf.d/role.conf
+```
+
+Host names end in `.test` (`shop.test`, `db1.shop.test`); a `name ADDRESS NAME...` line puts a name in every machine's own `hosts`.
+
+## Scenery
+
+A scenery program, one the learner runs against but never writes, lives in the base when two or more topics use it, or when one topic's several labs would otherwise each copy it. Each goes in `scenery/<owner>/` with its unit, sealed by the labs that use it, and none of them is the learner's to read. **None is here yet:** each is written into the base by its owner topic's first writer, from the prototype named (the plan, 4.2, question 5), with its test or a line here.
+
+| Program | Owner (prototype) | Also used by |
+| --- | --- | --- |
+| the `shop-api` launcher and unit, `loadtest`, `inflight`, `db-watch` | concurrency, from the base designer's `files/ds/` (capacity's `shop_api.py` as the default program) | failure, capacity, caching |
+| `orders` and `orders@` (the order desk: counted writes) | replication (`prototypes/base/orders`) | consensus, messaging |
+| `catalog`, `app-load`, `shop-admin` | caching (`prototypes/shop/`) | failure, degradation |
+| `shoppers`, `stock` and their units, `stock-stutter` | failure (`prototypes/storm/bin/`) | latency |
+| `dep-svc`, `shop-web` and units | degradation (`prototypes/shop/`) | |
+| `shop-worker`, `shop-bank`, `ledger` and units | messaging (`prototypes/base/`) | |
+| `shop-page`, `budget-check`, `latcheck`'s `measure` | latency (`prototypes/chain/`) | concurrency, caching, failure, capacity |
+| `avprobe`, `shop-app` | availability (`prototypes/pair/`) | |
+| `stock-svc` | fallacies (the identity base's `stock-api` is taken) | |
+
+Partitioning's `shop-baskets` stays in its labs (sealed per lab; its seed removes itself).
+
+## Kernel and runner needs
+
+All seen on Docker Desktop on the owner's PC; **nothing on this base has run on a GitHub runner.** The plan's CI spike (P5) settles each: load tests four at once on four CPUs (`httperf --hog` spins a core), `sch_netem`, libfaketime with `daemon-timestamps.so` and `clock-follow` under chronyd, `eatmydata` under `lab-enter`, `@ih` matching in nftables, elections timed against a round trip, and disk (this base beside the identity base is about 2.7 GB of a runner's 14).
+
+**No lab uses this base yet, so CI doesn't build it.** `labcheck` builds a base only when it builds a lab whose `Dockerfile` names it (`build_image`, then `build_base` up the chain), and the Labs job runs `labcheck test --all`, which builds each lab's own chain. A change under `content/lab-bases/` still starts the Labs job (its `paths:`), so this folder's pull request reruns every lab on the other bases, but builds neither of Module 5's.
+
+## What was tried, and what was not
+
+| What | Tried | Result |
+| --- | --- | --- |
+| Building the image | yes, 2026-12-13, on the network base of #438 | 1.34 GB; the packages' layer about a minute cold, the pins about 15 s, the base's files about a second |
+| A lab with one machine each of PostgreSQL, Valkey, etcd, NATS (JetStream) and flagd, a router and an office | yes | booted to `running` in 3 s, every unit `active`; PostgreSQL answered the seeded rows on its socket and from the office by its `.test` name, `cluster_name` its machine's; Valkey `PONG` from the office, version 7.2.14, data in `/var/lib/valkey`; etcd one leader, healthy, a key written on the member read from the office; `nats server check connection` and `check jetstream` OK; flagd resolved a flag (`{"value":true,"reason":"STATIC",...}`) |
+| `netlab power` on an etcd member | yes | off: unit stopped, member `down`, route kept aside; on: healthy, the key still there, route back, `netlab verify` said `verified` |
+| The restart trial | yes | `docker restart` 3.7 s; booted `running`; `ds-firstboot` skipped; data intact |
+| `ds-pg standby` and a streaming standby | yes | `db2|streaming` at the first boot |
+| `ds-pg blank`, then `pg_basebackup` from the primary | yes | the blank machine's unit loops until built (above); after `pg_basebackup -R`, started and streaming |
+| `dslib.sh` helpers | yes, those marked above | as the table says |
+| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract | not run again here |
+| The five rebased Module 5 contracts (consistency, partitioning, consensus, messaging, time) | by the base designer (the base design, 9.3) | not run again here |
+| PgBouncer's reload under load | no | seen running and answering only, by the base designer |
+| `pct`, `netem_as_built` | no | written from latency's helpers |
+| `db-watch`, `inflight`, `loadtest` on this base | no | not in the base yet (scenery, above) |
+| `name` on a machine whose lab gives its own `hosts` | no | left alone by design |
+| The arm64 pins | no | digests recorded, never downloaded |
+| Any GitHub runner | no | the plan's CI spike (P5) |
+
+Before any topic depends on a helper in the "no" rows, that topic's first writer runs it in a probe lab and adds a test or a line here (the plan, 4.2).
+
+## Files here
+
+| File | What |
+| --- | --- |
+| `Dockerfile` | The stage and three layers. |
+| `services.d/ds.sh` | The service registry: each service's `/etc` folder, its state folders, and `seed_postgres`. |
+| `units/` | One unit per service, `ds-firstboot.service`, and the clock kit's units. |
+| `lib/dslib.sh` | The check helpers. |
+| `lib/firstboot`, `lib/pg-seed`, `lib/plain-units` | The first-boot copy; a database machine's cluster at `netlab enable`; the packages' own units replaced at build. |
+| `lib/machine-clock`, `lib/chronyd-machine`, `lib/clock-follow`, `c/` | The clock kit (copies of the identity base's, until the network base holds it). |
+| `bin/ds-pg` | Databases prepared at image build. |
+| `README.md` | This file. |
+
+## Size and time
+
+On the owner's PC, 2026-12-13: the image is 1.34 GB as Docker reports it, 681 MB over the network base (packages 353 MB, the two pins 152 MB, the base's own files under 1 MB). A probe lab with seven machines booted in 3 s; the base designer's 14-machine smoke lab held 181 MiB after its checks.

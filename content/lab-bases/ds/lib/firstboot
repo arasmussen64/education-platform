@@ -1,0 +1,14 @@
+#!/bin/bash
+# Run by ds-firstboot.service at a container's first boot (its unit says
+# why): every machine's state tree is copied, and the copy put in its place,
+# so each folder in it belongs to the container's own layer.
+set -euo pipefail
+for d in /var/lib/netlab/machines/*/; do
+  d=${d%/}
+  [[ -d $d ]] || continue
+  case $d in *.own) continue ;; esac
+  cp -a "$d" "$d.own"
+  rm -rf "$d"
+  mv "$d.own" "$d"
+done
+touch /var/lib/netlab/firstboot-done

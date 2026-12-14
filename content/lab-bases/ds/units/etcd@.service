@@ -1,0 +1,25 @@
+# etcd on one of the lab's machines: "systemctl status etcd@e1". Its
+# configuration is the machine's /etc/etcd/etcd.conf.yml, its data the
+# machine's /var/lib/etcd. Type=simple, not the package's notify: a member
+# that can't find a quorum never says "ready", and a boot must not wait for it.
+# runuser, not setpriv as the other units use: runuser stays as etcd's
+# parent, and etcd 3.4 picks its log format by its parent. Started straight
+# from systemd (parent 1) it writes to the journal itself, as plain "etcd"
+# and without its package names; under runuser it writes text on standard
+# output, so its lines carry the unit's name and machine (etcd@e1[812]:) and
+# read as etcd's own text ("embed: election = 1500ms"), which checks read.
+[Unit]
+Description=etcd on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i runuser -u etcd -- /usr/bin/etcd --config-file /etc/etcd/etcd.conf.yml
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

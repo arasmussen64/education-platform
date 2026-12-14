@@ -1,0 +1,20 @@
+# At a lab container's first boot, before any machine starts: each
+# machine's state folders that came with the image (a database seeded at
+# build) are copied once into the container's own layer. Docker's overlay
+# filesystem can't rename a folder that is in the image ("Invalid
+# cross-device link"), and PostgreSQL renames one to drop a replication
+# slot, etcd and Valkey to swap a snapshot. Later boots skip it.
+[Unit]
+Description=Each machine's state folders, made the container's own (first boot only)
+DefaultDependencies=no
+After=local-fs.target
+Before=netlab.service
+ConditionPathExists=!/var/lib/netlab/firstboot-done
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/dslab/firstboot
+
+[Install]
+WantedBy=multi-user.target

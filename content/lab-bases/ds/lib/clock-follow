@@ -1,0 +1,31 @@
+#!/bin/bash
+# clock-follow MACHINE
+# The kernel's half of time sync, for a machine whose clock is an offset
+# (libfaketime, /etc/netns/M/faketimerc). chronyd runs there with -x, so it
+# measures how wrong the machine's clock is and keeps the correction in a
+# register instead of handing it to the kernel (the kernel's clock is the
+# real one of Docker's whole machine). This loop does the handing over: when
+# chronyd is synchronised and holds a correction, it moves the machine's
+# clock by it and tells chronyd the correction was applied (chronyc doffset).
+# With chronyd stopped, or with no source it trusts, the clock is left alone
+# and stays as wrong as it was. Runs on the real clock.
+set -u
+m=$1
+rc=/etc/netns/$m/faketimerc
+export NETLAB_REAL_CLOCK=1
+enter() { ip netns exec "$m" /usr/local/lib/netlab/lab-enter "$m" "$@"; }
+while sleep 1; do
+  line=$(enter chronyc -c tracking 2>/dev/null) || continue
+  IFS=, read -r _ _ stratum _ corr _ _ _ _ _ _ _ _ leap <<<"$line"
+  [[ $leap == Normal && $stratum != 0 ]] || continue
+  # Only a correction worth making: more than 100 microseconds.
+  awk -v c="$corr" 'BEGIN { exit !(c > 0.0001 || c < -0.0001) }' || continue
+  old=$(tr -d ' \t\r\n' <"$rc"); old=${old:-0}
+  new=$(awk -v o="$old" -v c="$corr" 'BEGIN { printf "%+.6f", o + c }')
+  printf '%s\n' "$new" >"$rc"
+  # chronyd is told the correction was made, and to forget the samples it
+  # took on the old clock (they would pull its estimate back).
+  enter chronyc doffset "$corr" >/dev/null
+  enter chronyc reset sources >/dev/null
+  echo "System clock of $m stepped by $corr seconds"
+done
