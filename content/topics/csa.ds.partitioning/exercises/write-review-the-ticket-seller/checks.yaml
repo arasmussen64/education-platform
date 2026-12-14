@@ -9,6 +9,10 @@
 # (Python's hashlib, which a learner can't shadow); the last, that the
 # design is as it was given and the learner can read it (checks run as
 # root, the learner doesn't).
+# E2's cures (cold review, 2026-12-14): a key that only grows is cured by a
+# compound key (gate, then time), by spreading its writes, or by a different
+# key that scatters it, as the lesson's "scatter a growing key" teaches (a
+# reversed id, a random UUID), so new-key is right too.
 checks:
   - id: tool-intact
     description: "design-check, its list of flaws and its list of cures are the ones the lab came with."
@@ -31,7 +35,7 @@ checks:
       r=$(design-check complete /home/learner/review.fal)
       [ "$r" = ok ] || { echo "$r"; exit 0; }
       design-check covered /home/learner/review.fal - <<'REF'
-      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding", "new-key"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
       REF
     expect:
       equals: ok
@@ -39,7 +43,7 @@ checks:
     description: "Every element with a flaw is a finding that names it."
     command: |
       design-check found /home/learner/review.fal - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding", "new-key"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
       REF
     expect:
       equals: ok
@@ -47,7 +51,7 @@ checks:
     description: "No element the design gets right is accused."
     command: |
       design-check sound /home/learner/review.fal - <<'REF'
-      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding", "new-key"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
       REF
     expect:
       equals: ok
@@ -55,7 +59,7 @@ checks:
     description: "Each number the design asks for is in the review, in the unit it asks for, within 2%."
     command: |
       design-check sums /home/learner/review.fal - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding", "new-key"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
       REF
     expect:
       equals: ok
@@ -63,7 +67,7 @@ checks:
     description: "Every finding has one cure, and it answers that flaw."
     command: |
       design-check cures /home/learner/review.fal - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding", "new-key"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
       REF
     expect:
       equals: ok

@@ -1,16 +1,16 @@
 id: mcq-hash-low-cardinality
 type: mcq
-rev: 1
+rev: 2
 prompt: |
-  A table of customers is partitioned with `PARTITION BY HASH (country)` into four partitions. Six customers in ten live in `GB`. How are the customers spread?
+  A help desk's tickets are partitioned with `PARTITION BY HASH (priority)` into eight partitions. A ticket's priority is low, normal, high or urgent, and seven tickets in ten are normal. How are the tickets spread?
 choices:
-  - "One partition holds at least 60% of them, the one `GB` hashes to"
-  - "About a quarter in each, since a hash spreads any key evenly"
+  - "One partition holds at least 70% of them, and four or more hold none"
+  - "About an eighth in each, since a hash spreads any key evenly"
   - "Not at all: PostgreSQL refuses to hash a column with few values"
-  - "By ranges of country name, since PostgreSQL can't hash text"
+  - "By ranges of priority, since PostgreSQL can't hash text"
 answer: 0
 explanation: |
-  A hash sends every row with the same key value to the same partition: that is what lets a query by country find its rows. So all of `GB`'s rows, six in ten, go to one partition, and any other country whose hash leaves the same remainder joins them. In this topic's fill-in, `GB` and `IE` shared a partition: 14,000 of 20,000 customers, while another partition stayed empty.
+  A hash sends every row with the same key value to the same partition: that is what lets a query by priority find its rows. So all the normal tickets, seven in ten, go to one partition, and four values can fill four of the eight partitions at most, so at least four stay empty. Two priorities whose hashes leave the same remainder share a partition too: in this topic's fill-in, `HASH (country)` put `GB` and `IE` together, 14,000 of 20,000 customers, and left another partition empty.
 
   A hash spreads many *values* evenly; it can't split one value. PostgreSQL hashes text, and any number of values, without complaint, which is why the mistake is easy to make.
 skills: [choose-the-strategy]
