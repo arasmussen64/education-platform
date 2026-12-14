@@ -1,28 +1,28 @@
 id: est-two-in-parallel
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  Two servers, each up 99% of the time, fail independently; either one can do all the work, and switching between them is free. What is the pair's availability? To within 0.001 percentage points.
+  Two servers, each up 98% of the time, fail independently; either one can do all the work, and switching between them is free. What is the pair's availability? To within 0.001 percentage points.
 unit: "%"
-answer: 99.99
+answer: 99.96
 tolerance: { absolute: 0.001 }
-given: { first: 99, second: 99 }
+given: { first: 98, second: 98 }
 working: 100 - (100 - first) * (100 - second) / 100
 mistakes:
   - id: series
-    value: 98.01
+    value: 96.04
     working: first * second / 100
     why: "That multiplies the availabilities, the sum for parts that are both needed. Here either one is enough: multiply the gaps."
   - id: no-gain
-    value: 99
+    value: 98
     working: max(first, second)
     why: "That says the second copy adds nothing. The pair is down only when both are down at once, which is much rarer."
   - id: added-gaps
-    value: 98
+    value: 96
     working: 100 - (100 - first) - (100 - second)
     why: "That adds the gaps, which is the napkin sum for parts in series. Stand-ins multiply their gaps."
 explanation: |
-  The pair is down only when both are down at once: 0.01 × 0.01 = 0.0001 of the time. So it is up **99.99%**. That sum assumes the failures are independent and the switch is free and never fails; whatever the two share is in series with them.
+  The pair is down only when both are down at once: 0.02 × 0.02 = 0.0004 of the time. So it is up **99.96%**. That sum assumes the failures are independent and the switch is free and never fails; whatever the two share is in series with them.
 skills: [redundancy]
 variants:
   - id: b

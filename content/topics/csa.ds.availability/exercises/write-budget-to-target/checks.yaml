@@ -47,11 +47,12 @@ checks:
     expect:
       equals: ok
   - id: sheet-and-log-unchanged
-    description: "~/design.md and ~/drill/probe.log are the ones the lab shipped."
+    description: "~/design.md and ~/drill/probe.log are the ones the lab shipped, and you can read them."
     command: |
       for p in "design.md d507d19f0dcaac87ffe42df04be3530367936a587ee691e226be01e24d4e23c8" "drill/probe.log 29445ddb12e35ff7c0ca988fbc11fe9094823876ce40f624944557c76d5e568c"; do
         set -- $p
         python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "/home/learner/$1" "$2" 2> /dev/null || { echo "~/$1 isn't the one the lab shipped"; exit 0; }
+        runuser -u learner -- cat "/home/learner/$1" > /dev/null 2>&1 || { echo "~/$1 can't be read by you, the learner"; exit 0; }
       done
       echo unchanged
     expect:

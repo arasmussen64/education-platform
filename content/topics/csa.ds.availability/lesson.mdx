@@ -27,7 +27,7 @@ The other side of the fraction is what matters in practice: the downtime it allo
 | 99.99% | 8.64 s | 4.32 min | 52.56 min |
 | 99.999% | 0.86 s | 25.9 s | 5.26 min |
 
-Learn two things from the table and work out the rest: **99.9% is 43 minutes a month** (and under 9 hours a year), and **each extra nine divides the downtime by ten**. So 99.99% is 4.3 minutes a month, and 99.999% about 26 seconds. That last row is why five nines is so rare: 26 seconds a month is less than one restart of most programs.
+Learn two things from the table and work out the rest: **99.9% is 43 minutes a month** (and under 9 hours a year), and **each extra nine divides the downtime by ten**. So 99.99% is 4.3 minutes a month, and 99.999% about 26 seconds. That last row is why five nines is so rare: 26 seconds a month is about one slow restart of one server, and then nothing else goes wrong all month.
 
 What an availability allows over a period is its **downtime budget**: a target of 99.9% for a 30-day month gives you 43.2 minutes to spend. A team that has had 31 minutes of outages this month has 12.2 minutes left, and might hold back a risky change until the month turns over.
 
@@ -45,8 +45,6 @@ What an availability allows over a period is its **downtime budget**: a target o
 
 The picture: an SLA is a late-delivery refund policy, not a delivery time. A provider can miss it, and a 10% credit on one service's bill doesn't pay for your lost afternoon of sales. So an SLA percentage is where you *start* the arithmetic, because it's the only number the provider publishes, and never a forecast of what will happen.
 
-Two more words you'll meet later, in Module 15: an SLI (service level indicator) is the measurement an SLO is checked against, and an error budget is the downtime an SLO leaves, the downtime budget under another name. And one from disaster recovery, Module 22: the RTO is how long a recovery is *promised* to take; the seconds a failover took when you measured it are what you know.
-
 **What counts as "down" (where the clouds differ).** Two words first. A cloud **region** is a separate group of data centres in one area (Northern Virginia, Frankfurt), with its own copy of the cloud's services. An **availability zone**, or zone, is one of the separate buildings (or groups of buildings) inside a region, with its own power, cooling and network, close enough to the others for fast links. The clouds sell zones precisely so that one building's failure doesn't take your service down, and their best promises are for services spread across them.
 
 Here are the promises for six kinds of service, as the three clouds' SLA pages stated them on 13 December 2026 (each is the percentage below which the first credit is owed):
@@ -60,6 +58,8 @@ Here are the promises for six kinds of service, as the three clouds' SLA pages s
 | Managed database | RDS: 99.95% Multi-AZ; 99.5% one instance | SQL Database: 99.995% zone-redundant; 99.99% otherwise | Cloud SQL: 99.99% or 99.95% with high availability; none for one zone |
 | DNS | Route 53: 100% | Azure DNS: 100% | Cloud DNS: 100% |
 
+(An Azure availability set spreads a group of VMs over separate racks, each with its own power and network switch, inside one data centre: a smaller shield than separate zones, so a smaller promise.)
+
 Behind the table are three different ideas of what "down" means, and each has a consequence.
 
 - **Whole minutes in which everything failed.** Compute, load balancers, databases and DNS on all three clouds count a minute only if *all* connection attempts failed for the whole minute (RDS: "all connection requests ... fail during a 1 minute interval"; Compute Engine: "intermittent Downtime for a period of less than one minute will not count"). An outage of 50 seconds costs the provider nothing, and so does a minute in which one request in ten got through. The lab's 11-second failover would never count once.
@@ -70,7 +70,7 @@ Behind the table are three different ideas of what "down" means, and each has a 
 
 ## Part 2: Series, parallel, and what each assumes
 
-**In series: every part is needed, so multiply.** A **hard dependency** is a part without which the request fails: the checkout can't take an order without the payment service. Parts that are all needed are **in series**, like a string of old fairy lights where one dead bulb darkens the whole string. If the web tier is up 99.95% of the time and the database 99.9%, and they fail independently of each other, the chance that both are up at a given moment is the product: 0.9995 × 0.999 = 0.9985, so 99.85%.
+**In series: every part is needed, so multiply.** A **hard dependency** is a part without which the request fails: the checkout can't take an order without the payment service. Parts that are all needed are **in series**, like a string of old fairy lights where one dead bulb darkens the whole string. If the web tier is up 99.95% of the time and the database 99.9%, and they fail independently of each other, the chance that both are up at a given moment is the product. To multiply percentages, write each as a fraction first (divide by 100: 99.95% is 0.9995), multiply, and turn the answer back (times 100): 0.9995 × 0.999 = 0.9985, so 99.85%.
 
 Two results to keep. **The whole is always worse than its worst part**: multiplying by numbers below 1 only ever makes things smaller. And the **napkin method is to add the gaps**: 0.05% + 0.1% = 0.15% down, so 99.85% up. Adding is right to within a hair whenever the gaps are small. The hair is the time both parts are down at once, which adding counts twice, and it errs on the safe side: the sum slightly overstates the downtime.
 
@@ -82,7 +82,7 @@ A **soft dependency** is one the page can do without: if the "people also bought
 
 <Story title="Amazon S3 in Northern Virginia, 2017" source="https://aws.amazon.com/message/41926/" sourceTitle="Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region" license="linked, not copied">
 
-On 28 February 2017, an S3 engineer in AWS's Northern Virginia region was chasing a slow billing system. Following a playbook, they typed a command to remove a few servers, and one input was wrong: far more went. Among them were the servers behind two of S3's inner parts: the index, which knows where every object is and is needed for every read, list, write and delete, and the placement part, which finds room for new objects. Both had to restart completely, which hadn't been done in the larger regions for years. Reads came back by 1:18 PM, writes at 1:54 PM, about 257 minutes after the 9:37 AM command. Everything in the region that needed S3 failed with it: new EC2 launches, some EBS volumes, Lambda, the S3 console, even AWS's own status page, whose admin console depended on S3. In this topic's terms, S3's SLA credits below 99.9%, about 40 minutes in February, so one morning used six months of that allowance; and everything with a hard dependency on S3 was in series behind it. AWS made the tool refuse to remove too much, split the index into smaller cells, and moved the status console across regions.
+On 28 February 2017, an S3 engineer in AWS's Northern Virginia region was chasing a slow billing system. Following a playbook, they typed a command to remove a few servers, and one input was wrong: far more went, including the servers behind two of S3's inner parts: the index, which knows where every object is and is needed for every read, list, write and delete, and the placement part, which finds room for new objects. Both had to restart completely, untried in the larger regions for years. Reads came back by 1:18 PM, writes at 1:54 PM, about 257 minutes after the 9:37 AM command. Everything in the region that needed S3 failed with it: new EC2 launches, some EBS volumes, Lambda, the S3 console. For two hours AWS couldn't even update its status page: its admin console needed S3. In this topic's terms, S3's SLA credits below 99.9%, about 40 minutes in February, so one morning used six months of that allowance; and everything with a hard dependency on S3 was in series behind it. AWS made the tool refuse to remove too much, split the index into smaller cells, and moved the status console across regions.
 
 </Story>
 
@@ -96,7 +96,7 @@ On 28 February 2017, an S3 engineer in AWS's Northern Virginia region was chasin
 
 <Check item="mcq-what-the-pair-shares" />
 
-**Needing more than one.** Redundancy only counts the copies you can lose. If three servers each carry half the peak load, two of them must be up, not one. The chance that at least two of three are up is the chance that exactly two are up (three ways to pick the one that's down) plus the chance all three are: 3a²(1 − a) + a³. At 99% each, that is 99.9702%: about a hundred times more downtime than "any one of three" (99.9999%), because now only one failure is allowed, not two. Load balancing called this N+1: what matters is how many copies can go while the rest still carry the load.
+**Needing more than one.** Redundancy only counts the copies you can lose. If three servers each carry half the peak load, two of them must be up, not one. The chance that at least two of three are up is the chance that exactly two are up (three ways to pick the one that's down) plus the chance all three are: 3a²(1 − a) + a³. At 99% each, that is 99.9702%: about three hundred times more downtime than "any one of three" (99.9999%, a gap of 0.0001 against 0.0298), because now only one failure is allowed, not two. Load balancing called this N+1: what matters is how many copies can go while the rest still carry the load.
 
 ## Part 3: Failover, and what to fix first
 
@@ -128,7 +128,9 @@ The sums predicted 12 seconds at most for the first row, 3 × (2 + 2), and 4 for
 
 Why not check every tenth of a second with `fall 1`, and switch in a fraction of a second? Because then one slow answer causes a switch. In the lab, a server that failed one check in four was taken out three times in 12 seconds with `fall 1`, and never with `fall 2`: it flapped, the problem Load balancing's hysteresis cures. And for a database, every needless switch risks data. Fast detection is a trade, not a free win.
 
-Two more results from the same lab show that the shape of the failure matters as much as the settings. With **both servers in rotation** (active-active) and `app1` hung, the probe never saw an outage by the clock, but every second request failed for those 11 or 12 seconds: 57 to 60 of 300. And with `app1` **dead** and one more setting, `option redispatch`, which lets HAProxy send a request again to another server when its connection to the first is refused, the probe saw **no failures at all**, in each of three runs: HAProxy quietly retried every refused request on `app2`. (Without it, HAProxy retries a refused connection on the same server, three times a second apart by default, `retries 3`, before it answers 503; a person trying with `curl` sees the 503 arrive after about three seconds.) The same redundancy cost over a hundred failed requests, about sixty, or none, depending on how the failure looked and how the switch was built. When to retry and when retries make things worse is Handling failure's subject, later in this module.
+Two more results from the same lab show that the shape of the failure matters as much as the settings. With **both servers in rotation** (active-active) and `app1` hung, the probe never saw an outage by the clock, but every second request failed for those 11 or 12 seconds: 57 to 60 of 300.
+
+And with `app1` **dead** and one more setting, `option redispatch`, which lets HAProxy send a request again to another server when its connection to the first is refused, the probe saw **no failures at all**, in each of three runs: HAProxy quietly retried every refused request on `app2`. (Without it, HAProxy retries a refused connection on the same server, three times a second apart by default, `retries 3`, before it answers 503; a person trying with `curl` sees the 503 arrive after about three seconds.) The same redundancy cost over a hundred failed requests, about sixty, or none, depending on how the failure looked and how the switch was built. When to retry and when retries make things worse is Handling failure's subject, later in this module.
 
 <Check item="est-switch-minutes" />
 
