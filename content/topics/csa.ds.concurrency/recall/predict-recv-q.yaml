@@ -1,0 +1,24 @@
+id: predict-recv-q
+type: predict_shell
+rev: 1
+prompt: |
+  The worked example's lab: one worker that can do about 17 requests a second, and 30 a second arriving for 5 seconds. `ss-1.txt` and `ss-2.txt` are `ss -ltn` on the API's port 2 and 4 seconds into that load; `ss-3.txt` is the same a few seconds after it stopped. The command prints each file's name and the second column of its listening line. What is printed?
+files:
+  ss-1.txt: |
+    State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+    LISTEN 30     2048         0.0.0.0:8000      0.0.0.0:*
+  ss-2.txt: |
+    State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+    LISTEN 55     2048         0.0.0.0:8000      0.0.0.0:*
+  ss-3.txt: |
+    State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+    LISTEN 0      2048         0.0.0.0:8000      0.0.0.0:*
+command: |-
+  awk '$1 == "LISTEN" {print FILENAME, $2}' ss-1.txt ss-2.txt ss-3.txt
+expected_output: |
+  ss-1.txt 30
+  ss-2.txt 55
+  ss-3.txt 0
+explanation: |
+  On a listening socket, `Recv-Q` is the **listen queue**: connections whose handshake is done, which no worker has picked up yet. Each client thinks it is connected, and nobody is serving it. With 30 arriving and about 17 served a second, the queue grows by about 12 a second, 30 then 55, until the load stops and the worker drains it to 0. `Send-Q`, 2048 here, is the most the queue may hold.
+skills: [find-the-queue]

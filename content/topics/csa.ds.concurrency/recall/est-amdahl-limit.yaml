@@ -1,0 +1,57 @@
+id: est-amdahl-limit
+type: estimate
+rev: 1
+prompt: |
+  80% of a job's one-worker time can be split between workers; the rest can't. What is the largest speedup any number of workers can give? Exactly.
+unit: "times"
+answer: 5
+tolerance: { absolute: 0 }
+given: { par: 80 }
+working: 100 / (100 - par)
+mistakes:
+  - id: share-as-speedup
+    value: 80
+    working: par
+    why: |
+      That's the share that can be split, not a speedup. The speedup is how many times faster the whole job gets.
+  - id: serial-share
+    value: 20
+    working: 100 - par
+    why: |
+      That's the share that can't be split, as a percent. The limit is how many times that share goes into the whole: 100 ÷ 20.
+explanation: |
+  With endless workers the split part takes no time at all, and the 20% that can't be split is all that's left. The job then takes a fifth of its time: 100 ÷ (100 − 80) = 5 times faster, and never more.
+skills: [amdahl]
+variants:
+  - id: b
+    prompt: |
+      96% of a job's one-worker time can be split between workers; the rest can't. What is the largest speedup any number of workers can give? Exactly.
+    given: { par: 96 }
+    answer: 25
+    mistakes:
+      - id: share-as-speedup
+        value: 96
+        why: |
+          That's the share that can be split, not a speedup. The speedup is how many times faster the whole job gets.
+      - id: serial-share
+        value: 4
+        why: |
+          That's the share that can't be split, as a percent. The limit is how many times that share goes into the whole: 100 ÷ 4.
+    explanation: |
+      With endless workers the split part takes no time at all, and the 4% that can't be split is all that's left: 100 ÷ (100 − 96) = 25 times faster, and never more.
+  - id: c
+    prompt: |
+      60% of a job's one-worker time can be split between workers; the rest can't. What is the largest speedup any number of workers can give? Exactly.
+    given: { par: 60 }
+    answer: 2.5
+    mistakes:
+      - id: share-as-speedup
+        value: 60
+        why: |
+          That's the share that can be split, not a speedup. The speedup is how many times faster the whole job gets.
+      - id: serial-share
+        value: 40
+        why: |
+          That's the share that can't be split, as a percent. The limit is how many times that share goes into the whole: 100 ÷ 40.
+    explanation: |
+      With endless workers the split part takes no time at all, and the 40% that can't be split is all that's left: 100 ÷ (100 − 60) = 2.5 times faster, and never more.

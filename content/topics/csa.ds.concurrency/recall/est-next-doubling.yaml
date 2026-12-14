@@ -1,0 +1,44 @@
+id: est-next-doubling
+type: estimate
+rev: 1
+prompt: |
+  A job is 90% parallel and runs on 8 cores. By what percent does its run time fall if it moves to 16 cores? Within 1.
+unit: "%"
+answer: 26.47
+tolerance: { absolute: 1 }
+given: { par: 90, cores: 8 }
+working: (1 - ((100 - par) + par / (cores * 2)) / ((100 - par) + par / cores)) * 100
+mistakes:
+  - id: halved
+    value: 50
+    working: "50"
+    why: |
+      Twice the cores halves only the parallel part; the 10% that can't run in parallel takes as long as before.
+explanation: |
+  Out of each 100 seconds on one core: on 8 cores, 10 + 90 ÷ 8 = 21.25; on 16, 10 + 90 ÷ 16 = 15.625. The fall is 5.625 ÷ 21.25 = 26.5%: twice the cores, about a quarter off. Each doubling buys less.
+skills: [amdahl]
+variants:
+  - id: b
+    prompt: |
+      A job is 80% parallel and runs on 4 cores. By what percent does its run time fall if it moves to 8 cores? Within 1.
+    given: { par: 80, cores: 4 }
+    answer: 25
+    mistakes:
+      - id: halved
+        value: 50
+        why: |
+          Twice the cores halves only the parallel part; the 20% that can't run in parallel takes as long as before.
+    explanation: |
+      Out of each 100 seconds on one core: on 4 cores, 20 + 80 ÷ 4 = 40; on 8, 20 + 80 ÷ 8 = 30. The fall is 10 ÷ 40 = 25%.
+  - id: c
+    prompt: |
+      A job is 95% parallel and runs on 16 cores. By what percent does its run time fall if it moves to 32 cores? Within 1.
+    given: { par: 95, cores: 16 }
+    answer: 27.14
+    mistakes:
+      - id: halved
+        value: 50
+        why: |
+          Twice the cores halves only the parallel part; the 5% that can't run in parallel takes as long as before.
+    explanation: |
+      Out of each 100 seconds on one core: on 16 cores, 5 + 95 ÷ 16 = 10.94; on 32, 5 + 95 ÷ 32 = 7.97. The fall is 2.97 ÷ 10.94 = 27.1%.

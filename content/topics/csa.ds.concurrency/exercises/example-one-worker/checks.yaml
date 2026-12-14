@@ -1,0 +1,34 @@
+# Each check stands alone (ADR-0018, fifth amendment). The sheet is the
+# learner's own: their numbers, so only loose ranges are checked (a
+# service time of 40 to 65 ms; each mean anywhere a real run could give).
+checks:
+  - id: sheet-written
+    description: "~/example/curve.est reads, its sums follow, its service time is one this API's worker could measure, and its limit follows from it"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "sheet-check isn't the one the lab shipped"; exit 0; }
+      f=/home/learner/example/curve.est
+      for part in reads sums; do
+        r=$(runuser -u learner -- /usr/local/bin/sheet-check $part "$f")
+        [ "$r" = ok ] || { echo "sheet-check $part: $r"; exit 0; }
+      done
+      ref='{"facts": [{"id": "target", "value": 150, "unit": "ms/request"}, {"id": "rate_low", "value": 10, "unit": "requests/s"}, {"id": "rate_high", "value": 14, "unit": "requests/s"}],
+            "assume": [{"id": "service", "unit": "ms/request", "min": 40, "max": 65, "typical": 52, "kind": "measured"},
+                       {"id": "mean_low", "unit": "ms/request", "min": 40, "max": 600, "typical": 100, "kind": "measured"},
+                       {"id": "mean_high", "unit": "ms/request", "min": 60, "max": 3000, "typical": 230, "kind": "measured"}],
+            "answers": [{"what": "limit", "unit": "requests/s", "working": "(1 - service / target) / service * 1000", "tolerance": {"percent": 3}}]}'
+      for part in facts answer; do
+        r=$(echo "$ref" | runuser -u learner -- /usr/local/bin/sheet-check $part "$f" -)
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: two-workers
+    description: "The API runs two workers: two requests that each take a second, sent together, are both answered within 1.6 seconds"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      api_ready 10.0.9.10:8000 || { echo "the shop's API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      wait_drained api 8000 || { echo "after 20 seconds $(listen_queue api 8000) connections still wait at the door of api's port 8000"; exit 0; }
+      n=$(at_once 10.0.9.10:8000 2)
+      [ "$n" = 2 ] && echo ok || echo "$n of 2 requests that each take a second, sent together, were answered within 1.6 s"
+    expect: { equals: ok }

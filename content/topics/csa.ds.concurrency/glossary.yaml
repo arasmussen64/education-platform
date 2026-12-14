@@ -1,0 +1,40 @@
+- term: concurrency
+  definition: Many things in progress at once, taking turns or overlapping their waits, whether or not more than one runs at the same instant. One core can hold hundreds of waiting requests.
+- term: parallelism
+  definition: Many things executing at the same instant, which needs more than one core. It speeds up work that computes; work that waits needs concurrency instead.
+- term: CPU-bound
+  aliases: [compute-bound]
+  definition: Work whose time goes on computing, so it needs a core while it runs and gains from more cores, but only in its parallel part.
+- term: I/O-bound
+  definition: Work whose time goes on waiting for something else (a disk, a database, another service). More cores don't help it; more requests in progress at once do.
+- term: Amdahl's law
+  definition: "The speedup with N workers is 1 ÷ ((1 − p) + p ÷ N), where p is the share of the work that can be split. However many workers, it never beats 1 ÷ (1 − p)."
+- term: speedup
+  definition: How many times faster a job runs after a change, such as more workers or cores. The time before divided by the time after.
+- term: thread
+  definition: "A second line of execution inside one process, sharing its memory: cheaper than another process, but each still costs a stack, a kernel task and turns on a core. Not a hardware thread."
+- term: worker
+  definition: One process or thread of a server that works on one request at a time, from start to finish, including all the time the request spends waiting.
+- term: thread pool
+  aliases: [worker pool]
+  definition: A fixed number of threads or workers with a queue in front. A request waits for a free one; the fixed size keeps memory and scheduling bounded.
+- term: event loop
+  definition: One thread that starts each request's slow call, moves on to the next request without waiting, and comes back when the kernel says an answer is ready. Good for waiting, stalled by computing.
+- term: async I/O
+  aliases: [non-blocking I/O, asynchronous I/O]
+  definition: Starting a read, a query or a call without waiting for it, so one thread can keep many in progress; an event loop is built on it.
+- term: listen queue
+  aliases: [accept queue]
+  definition: "The kernel's queue of connections whose handshake is done but that no worker has picked up yet. `ss -ltn` shows its length as `Recv-Q` on the listening socket."
+- term: connection pool
+  definition: Database connections opened once and kept, lent to one query or transaction after another, so programs don't pay for a new connection each time.
+- term: connection pooler
+  definition: A program between clients and a database, such as PgBouncer or RDS Proxy, that takes many client connections and shares a few real ones; the excess waits instead of being refused.
+- term: service time
+  definition: How long a worker spends on one request when nobody is waiting before it, measured one request at a time.
+- term: arrival rate
+  definition: How many requests arrive in a second, on average. With random arrivals some seconds bring many more and some none.
+- term: utilization
+  definition: "The share of the time a worker or a pool is busy: arrival rate × service time, divided by how many share the work. At 100% the queue never stops growing."
+- term: queueing delay
+  definition: "The time a request waits before its own service starts. For one worker with random arrivals it is the service time × utilization ÷ (1 − utilization)."

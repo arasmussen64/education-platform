@@ -1,0 +1,14 @@
+id: mcq-session-mode
+type: mcq
+rev: 1
+prompt: |
+  An API keeps 40 connections to PgBouncer open all day. PgBouncer is in session mode with a pool of 10. What happens to the API's 11th connection?
+choices:
+  - "It waits until one of the first ten clients disconnects"
+  - "It shares a real connection with the others, query by query"
+  - "It gets an 11th real connection, opened just for it"
+  - "It is refused at once, as if the database itself were full"
+answer: 0
+explanation: |
+  In session mode a client keeps its real connection until it disconnects, and these never do, so ten clients hold the whole pool and the rest wait, perhaps for ever. Transaction mode would hand a real connection on as soon as each transaction ends. The pool's size is a ceiling, and a pooler makes the excess wait rather than refusing it.
+skills: [connection-pools]

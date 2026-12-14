@@ -1,0 +1,57 @@
+id: est-multiple-of-service
+type: estimate
+rev: 1
+prompt: |
+  One worker, requests arriving at random. At 50% busy a request spends 2 times the service time, waiting and being served. At 85% busy, how many times the service time? Within 2%.
+unit: "times"
+answer: 6.67
+tolerance: { percent: 2 }
+given: { busy: 85 }
+working: 100 / (100 - busy)
+mistakes:
+  - id: in-step
+    value: 3.4
+    working: 2 * busy / 50
+    why: |
+      The time doesn't grow in step with the load. It is 1 ÷ (1 − busy): as the idle share shrinks, the wait grows fast.
+  - id: plus-busy
+    value: 1.85
+    working: 1 + busy / 100
+    why: |
+      That adds the busy share once. The wait is service × busy ÷ (1 − busy), which grows much faster.
+explanation: |
+  Mean time = service time ÷ (1 − busy): 1 ÷ 0.15 = 6.67 times. From 50% to 85% busy the load grew by 70%, and the time more than tripled.
+skills: [utilization-curve]
+variants:
+  - id: b
+    prompt: |
+      One worker, requests arriving at random. At 50% busy a request spends 2 times the service time, waiting and being served. At 75% busy, how many times the service time? Within 2%.
+    given: { busy: 75 }
+    answer: 4
+    mistakes:
+      - id: in-step
+        value: 3
+        why: |
+          The time doesn't grow in step with the load. It is 1 ÷ (1 − busy): as the idle share shrinks, the wait grows fast.
+      - id: plus-busy
+        value: 1.75
+        why: |
+          That adds the busy share once. The wait is service × busy ÷ (1 − busy), which grows much faster.
+    explanation: |
+      1 ÷ (1 − 0.75) = 4 times the service time.
+  - id: c
+    prompt: |
+      One worker, requests arriving at random. At 50% busy a request spends 2 times the service time, waiting and being served. At 98% busy, how many times the service time? Within 2%.
+    given: { busy: 98 }
+    answer: 50
+    mistakes:
+      - id: in-step
+        value: 3.92
+        why: |
+          The time doesn't grow in step with the load. It is 1 ÷ (1 − busy): as the idle share shrinks, the wait grows fast.
+      - id: plus-busy
+        value: 1.98
+        why: |
+          That adds the busy share once. The wait is service × busy ÷ (1 − busy), which grows much faster.
+    explanation: |
+      1 ÷ (1 − 0.98) = 50 times the service time.

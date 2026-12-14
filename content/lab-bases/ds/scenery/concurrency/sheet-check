@@ -1,0 +1,1000 @@
+#!/usr/bin/python3
+"""sheet-check: checks an estimate sheet, a napkin estimate written as plain lines.
+
+    sheet-check PART SHEET [REF.json|-] [--only WHAT] [--quiet]
+
+A sheet is a text file, one number a line. Words are separated by spaces, and
+a word that starts with # begins a comment. A line can only use names that
+lines above it define.
+
+    given  NAME VALUE UNIT [words]       a number the brief states
+    assume NAME VALUE UNIT reason        a number you had to choose, and why
+                                         (a reason of at least 4 words)
+    measured NAME VALUE UNIT how         a number you measured, and how
+                                         (at least 4 words)
+    calc   NAME VALUE UNIT = SUM         a number you worked out
+    answer WHAT NAME                     the calc line that answers one of the
+                                         brief's questions
+
+NAME   small letters, digits and _, starting with a letter: orders_day
+VALUE  digits, with a decimal point if needed; commas between thousands are
+       fine: 1,200,000 or 0.46
+UNIT   what the number counts, with / for "per": orders/day  KB/order  $/GB/month
+       Units the checker can convert between:
+         time    ms s min h day week month year   (a month is 730 hours)
+         data    bit kbit Mbit Gbit  B KB MB GB TB PB  (KB is 1,000 B)
+                 KiB MiB GiB TiB                       (KiB is 1,024 B)
+         money   $
+         shares  %  (per hundred)   x  (a plain ratio: a peak of 3 x, 2 x copies)
+         prices  thousand million billion, for "per million requests":
+                 $/million/requests
+       Any other word is a thing you count (orders, people, photos): the
+       checker only checks that such words cancel.
+SUM    names from lines above, with + - * / and brackets. A plain number in a
+       sum may only multiply or divide, and only to convert a unit (60, 1000,
+       8, 86400). Any other number is a fact or an assumption: give it a line.
+       Beside a share, a plain number may be added or taken away: 100 - hit_rate.
+       Three words work on whole sums:
+         ceil(SUM)        rounds a count up to whole things: you can't run
+                          6.3 servers, so ceil(need) is 7. Only for counted
+                          things (servers, servers/zone), and the line's
+                          number is the whole number, written exactly.
+         max(SUM, SUM)    the larger of two or more numbers of one kind,
+         min(SUM, SUM)    or the smaller, each in the same unit.
+
+The parts:
+
+    reads     every line is one of the four kinds, in the right shape
+    sums      each calc line's number is what its sum gives (rounding by up to
+              a tenth is fine), its units are the units the sum comes out in,
+              and its conversions are right
+    facts     (needs the lab's reference) every given is a number the brief
+              states, and every assume is one the brief leaves open, chosen
+              inside what the brief supports
+    agree A B PCT  two lines of the sheet, one worked out and one measured,
+              are within PCT percent of each other (sheet-check agree SHEET
+              in_flight seen 20)
+    answer    (needs the lab's reference) each question of the brief has an
+              answer line, and the number follows from the brief's facts and
+              your own assumptions
+
+It prints "ok" or one sentence, and ends with status 0 either way. Status 2
+means the command itself was wrong.
+"""
+
+# Each sentence a learner reads stays whole on one line, so a search for
+# it finds it: the line-length rule is off here, and only here.
+# ruff: noqa: E501
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+from fractions import Fraction
+
+# ---- units -----------------------------------------------------------------
+
+HOUR = 3600
+# name -> (dimension, how many base units one of it is). Base units: the
+# second, the byte, the dollar and the plain number 1.
+KNOWN = {
+    "ms": ("time", Fraction(1, 1000)),
+    "s": ("time", Fraction(1)),
+    "min": ("time", Fraction(60)),
+    "h": ("time", Fraction(HOUR)),
+    "day": ("time", Fraction(24 * HOUR)),
+    "week": ("time", Fraction(7 * 24 * HOUR)),
+    "month": ("time", Fraction(730 * HOUR)),
+    "year": ("time", Fraction(8760 * HOUR)),
+    "bit": ("data", Fraction(1, 8)),
+    "kbit": ("data", Fraction(1000, 8)),
+    "Mbit": ("data", Fraction(10**6, 8)),
+    "Gbit": ("data", Fraction(10**9, 8)),
+    "B": ("data", Fraction(1)),
+    "KB": ("data", Fraction(10**3)),
+    "MB": ("data", Fraction(10**6)),
+    "GB": ("data", Fraction(10**9)),
+    "TB": ("data", Fraction(10**12)),
+    "PB": ("data", Fraction(10**15)),
+    "KiB": ("data", Fraction(2**10)),
+    "MiB": ("data", Fraction(2**20)),
+    "GiB": ("data", Fraction(2**30)),
+    "TiB": ("data", Fraction(2**40)),
+    "$": ("money", Fraction(1)),
+    "%": (None, Fraction(1, 100)),
+    "x": (None, Fraction(1)),
+    "thousand": (None, Fraction(10**3)),
+    "million": (None, Fraction(10**6)),
+    "billion": (None, Fraction(10**9)),
+}
+# Spellings people type. Case matters for the data units (Mbit, MB), so only
+# these are forgiven.
+ALIASES = {
+    "sec": "s", "second": "s", "seconds": "s", "minute": "min", "minutes": "min",
+    "hour": "h", "hours": "h", "hr": "h", "days": "day", "weeks": "week",
+    "months": "month", "years": "year", "yr": "year", "bits": "bit", "byte": "B",
+    "bytes": "B", "kb": "KB", "mb": "MB", "gb": "GB", "tb": "TB", "times": "x",
+    "USD": "$", "usd": "$", "percent": "%",
+}  # fmt: skip
+UNIT_WORD = re.compile(r"^(\$|%|[A-Za-z][A-Za-z-]*)$")
+
+
+class Bad(Exception):
+    """A sentence for the learner."""
+
+
+class RefBad(Exception):
+    """A sentence for the lab's author."""
+
+
+def noun(word: str) -> str:
+    """A counted thing, with a plural's s taken off so order and orders cancel."""
+    w = word.lower()
+    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def parse_unit(text: str) -> tuple[dict[str, int], Fraction]:
+    """'KB/order/day' -> ({'data': 1, 'n:order': -1, 'time': -1}, 1000/86400)."""
+    dim: dict[str, int] = {}
+    scale = Fraction(1)
+    parts = re.split(r"([*/])", text)
+    sign = 1
+    for part in parts:
+        if part == "*":
+            sign = 1
+            continue
+        if part == "/":
+            sign = -1
+            continue
+        if not UNIT_WORD.match(part):
+            raise Bad(
+                f'"{text}" is not a unit: write words joined by /, such as orders/day'
+            )
+        word = ALIASES.get(part, part)
+        if word in KNOWN:
+            d, k = KNOWN[word]
+        else:
+            d, k = "n:" + noun(word), Fraction(1)
+        if d:
+            dim[d] = dim.get(d, 0) + sign
+            if dim[d] == 0:
+                del dim[d]
+        scale = scale * k if sign == 1 else scale / k
+        # After the first word, "/" keeps dividing: a/b/c is a per b per c.
+    return dim, scale
+
+
+def show_dim(dim: dict[str, int]) -> str:
+    """{'data': 1, 'time': -1} -> 'data per time'; counted things by their own word."""
+
+    def word(k):
+        return k[2:] if k.startswith("n:") else k
+
+    top = [
+        word(k) + ("" if v == 1 else f"^{v}") for k, v in sorted(dim.items()) if v > 0
+    ]
+    under = [
+        word(k) + ("" if v == -1 else f"^{-v}") for k, v in sorted(dim.items()) if v < 0
+    ]
+    return (" x ".join(top) or "a plain number") + "".join(f" per {u}" for u in under)
+
+
+def dim_add(a: dict[str, int], b: dict[str, int], sign: int) -> dict[str, int]:
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = out.get(k, 0) + sign * v
+        if out[k] == 0:
+            del out[k]
+    return out
+
+
+# ---- reading a sheet -------------------------------------------------------
+
+NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+VALUE = re.compile(r"^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$")
+WHAT = re.compile(r"^[a-z][a-z0-9-]*$")
+SHAPES = {
+    "given": "given NAME VALUE UNIT",
+    "assume": "assume NAME VALUE UNIT reason",
+    "measured": "measured NAME VALUE UNIT how",
+    "calc": "calc NAME VALUE UNIT = SUM",
+    "answer": "answer WHAT NAME",
+}
+# Words a sum may use as functions. They can't be a line's name.
+FUNCS = {"ceil", "max", "min"}
+TOKEN = re.compile(
+    r"\s*(?:(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)|([a-z][a-z0-9_]*)|([-+*/(),]))"
+)
+
+
+def number(text: str) -> Fraction:
+    return Fraction(text.replace(",", ""))
+
+
+class Line:
+    def __init__(self, n: int, kind: str, name: str):
+        self.n, self.kind, self.name = n, kind, name
+        self.value = Fraction(0)
+        self.unit = ""
+        self.dim: dict[str, int] = {}
+        self.scale = Fraction(1)
+        self.tokens: list[tuple[str, str]] = []
+        self.exact = Fraction(
+            0
+        )  # what the lines above give with no rounding, in base units
+
+    @property
+    def base(self) -> Fraction:
+        return self.value * self.scale
+
+
+class Sheet:
+    def __init__(self) -> None:
+        self.lines: dict[str, Line] = {}
+        self.answers: dict[str, tuple[int, str]] = {}
+
+
+def tokens_of(text: str, n: int) -> list[tuple[str, str]]:
+    out, pos = [], 0
+    text = text.rstrip()
+    while pos < len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            rest = text[pos:].strip()
+            raise Bad(
+                f'line {n}: the sum can\'t be read from "{rest[:20]}". A sum holds names from'
+                " lines above, numbers, + - * / and brackets"
+            )
+        num, name, op = m.groups()
+        out.append(("num", num) if num else ("name", name) if name else ("op", op))
+        pos = m.end()
+    return out
+
+
+def read(path: str) -> Sheet:
+    try:
+        raw = open(path, encoding="utf-8").read()
+    except OSError:
+        raise Bad("there is no sheet at that path yet") from None
+    sheet = Sheet()
+    seen = False
+    for n, full in enumerate(raw.splitlines(), 1):
+        words = full.split()
+        for i, w in enumerate(words):
+            if w.startswith("#"):
+                words = words[:i]
+                break
+        if not words:
+            continue
+        seen = True
+        if any("___" in w for w in words):
+            raise Bad(f"line {n}: this line still has a gap (___)")
+        kind = words[0]
+        if kind not in SHAPES:
+            raise Bad(
+                f'line {n}: a line starts with given, assume, calc or answer, and this one starts "{kind}"'
+            )
+        shape = f"A {kind} line is written: {SHAPES[kind]}"
+        if kind == "answer":
+            if len(words) != 3:
+                raise Bad(f"line {n}: an answer line has three words. {shape}")
+            what, name = words[1], words[2]
+            if not WHAT.match(what):
+                raise Bad(
+                    f'line {n}: "{what}" is not a question\'s name (small letters and -). {shape}'
+                )
+            if what in sheet.answers:
+                raise Bad(
+                    f'line {n}: "{what}" already has an answer line; a question gets one'
+                )
+            if name not in sheet.lines:
+                raise Bad(f'line {n}: no line above is called "{name}"')
+            if sheet.lines[name].kind != "calc":
+                raise Bad(
+                    f"line {n}: an answer names a calc line, a number that was worked out"
+                )
+            sheet.answers[what] = (n, name)
+            continue
+        if len(words) < 4:
+            raise Bad(f"line {n}: too short. {shape}")
+        name, value, unit = words[1], words[2], words[3]
+        if not NAME.match(name):
+            raise Bad(
+                f'line {n}: "{name}" is not a name (small letters, digits and _, starting with a letter)'
+            )
+        if name in sheet.lines:
+            raise Bad(
+                f'line {n}: the name "{name}" is already used on line {sheet.lines[name].n}'
+            )
+        if name in SHAPES or name in FUNCS:
+            raise Bad(
+                f'line {n}: "{name}" is one of the format\'s own words; choose another name'
+            )
+        if not VALUE.match(value):
+            raise Bad(
+                f'line {n}: "{value}" is not a number the checker reads. Write digits, with a decimal'
+                " point if needed and commas only between thousands: 1,200,000 or 0.46"
+            )
+        line = Line(n, kind, name)
+        line.value, line.unit = number(value), unit
+        try:
+            line.dim, line.scale = parse_unit(unit)
+        except Bad as e:
+            raise Bad(f"line {n}: {e}") from None
+        rest = words[4:]
+        if kind == "assume" and len(rest) < 4:
+            raise Bad(
+                f"line {n}: an assumption gives its reason in at least 4 words. {shape}"
+            )
+        if kind == "measured" and len(rest) < 4:
+            raise Bad(
+                f"line {n}: a measured line says how you measured it, in at least 4 words. {shape}"
+            )
+        if kind == "calc":
+            if not rest or rest[0] != "=" or len(rest) < 2:
+                raise Bad(
+                    f"line {n}: a calc line shows its sum after an = sign. {shape}"
+                )
+            line.tokens = tokens_of(" ".join(rest[1:]), n)
+            used = [t for k, t in line.tokens if k == "name" and t not in FUNCS]
+            if not used:
+                raise Bad(
+                    f"line {n}: a sum works from lines above, and this one names none"
+                )
+            for t in used:
+                if t not in sheet.lines:
+                    raise Bad(
+                        f'line {n}: the sum uses "{t}", and no line above has that name'
+                    )
+            check_shape(line.tokens, n)
+        elif "=" in rest:
+            raise Bad(f"line {n}: only a calc line has a sum. {shape}")
+        sheet.lines[name] = line
+    if not seen:
+        raise Bad("the sheet is empty")
+    return sheet
+
+
+def check_shape(tokens: list[tuple[str, str]], n: int) -> None:
+    """Refuses a sum that isn't well formed, without working it out."""
+    try:
+        Parser(tokens, lambda name: Q(Fraction(1), Fraction(1), {}), n).parse()
+    except ZeroDivisionError:
+        pass
+    except Bad as e:
+        if "can't be read" in str(e) or "bracket" in str(e) or "ends" in str(e):
+            raise
+
+
+# ---- working a sum out -----------------------------------------------------
+
+
+class Q:
+    """A number on its way through a sum.
+
+    lit is what a calculator shows; base is the same amount in base units
+    (None for a plain number, which only converts); dim is what it measures.
+    """
+
+    def __init__(self, lit: Fraction, base: Fraction | None, dim: dict[str, int]):
+        self.lit, self.base, self.dim = lit, base, dim
+
+
+class Parser:
+    def __init__(self, tokens, lookup, n: int):
+        self.t, self.i, self.lookup, self.n = tokens, 0, lookup, n
+        self.used_ceil = False
+
+    def call(self, f: str, args: list[Q]) -> Q:
+        """ceil, max and min, each with its own rule."""
+        n = self.n
+        if f == "ceil":
+            if len(args) != 1:
+                raise Bad(f"line {n}: ceil rounds up one number: ceil(need)")
+            q = args[0]
+            if q.base is None or not q.dim:
+                raise Bad(
+                    f"line {n}: ceil rounds up a count of things worked out on lines above, such as servers"
+                )
+            if any(k in ("time", "data", "money") for k in q.dim):
+                raise Bad(
+                    f"line {n}: ceil rounds a count up to whole things, such as servers or"
+                    f" servers/zone, and this sum measures {show_dim(q.dim)}"
+                )
+            if not near(q.lit, q.base, Fraction(1, 1000)):
+                raise Bad(
+                    f"line {n}: inside ceil( ) the number must already be a count of whole things:"
+                    " a conversion is missing, wrong or upside down"
+                )
+            whole = Fraction(math.ceil(q.lit))
+            return Q(whole, whole, q.dim)
+        # max and min
+        if len(args) < 2:
+            raise Bad(f"line {n}: {f} chooses between two or more numbers: {f}(a, b)")
+        if any(a.base is None for a in args):
+            raise Bad(
+                f"line {n}: {f} chooses between numbers from lines above; give a plain number a line of its own"
+            )
+        first = args[0]
+        for a in args[1:]:
+            if a.dim != first.dim:
+                raise Bad(
+                    f"line {n}: {f} chooses between numbers that measure different things"
+                )
+            if not near(a.base * first.lit, first.base * a.lit, Fraction(1, 1000)):
+                raise Bad(
+                    f"line {n}: {f} chooses between numbers in different units; convert one of them first"
+                )
+        pick = max if f == "max" else min
+        return pick(args, key=lambda a: a.base)
+
+    def peek(self):
+        return self.t[self.i] if self.i < len(self.t) else (None, None)
+
+    def take(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def parse(self) -> Q:
+        q = self.sum()
+        if self.i < len(self.t):
+            raise Bad(f'line {self.n}: the sum can\'t be read at "{self.peek()[1]}"')
+        return q
+
+    def sum(self) -> Q:
+        left = self.product()
+        while self.peek() in (("op", "+"), ("op", "-")):
+            op = self.take()[1]
+            right = self.product()
+            left = self.add(left, right, 1 if op == "+" else -1)
+        return left
+
+    def add(self, a: Q, b: Q, sign: int) -> Q:
+        if a.base is None and b.base is None:
+            return Q(a.lit + sign * b.lit, None, {})
+        if a.base is None or b.base is None:
+            q, p = (b, a) if a.base is None else (a, b)
+            if q.dim:
+                raise Bad(
+                    f"line {self.n}: a plain number in a sum may only multiply or divide, to convert a"
+                    " unit. Give any other number a line of its own"
+                )
+            k = q.base / q.lit if q.lit else Fraction(1)
+            p = Q(p.lit, p.lit * k, {})
+            a, b = (p, q) if a.base is None else (q, p)
+        if a.dim != b.dim:
+            raise Bad(
+                f"line {self.n}: the sum adds or takes away two numbers that measure different things"
+            )
+        if a.lit and b.lit and not near(a.base * b.lit, b.base * a.lit, CONVERT):
+            raise Bad(
+                f"line {self.n}: the sum adds or takes away two numbers in different units;"
+                " convert one of them first"
+            )
+        return Q(a.lit + sign * b.lit, a.base + sign * b.base, a.dim)
+
+    def product(self) -> Q:
+        left = self.unary()
+        while self.peek() in (("op", "*"), ("op", "/")):
+            op = self.take()[1]
+            right = self.unary()
+            if op == "/" and right.lit == 0:
+                raise Bad(f"line {self.n}: the sum divides by zero")
+            sign = 1 if op == "*" else -1
+            lit = left.lit * right.lit if sign == 1 else left.lit / right.lit
+            if left.base is None and right.base is None:
+                left = Q(lit, None, {})
+            elif right.base is None:
+                left = Q(lit, left.base, left.dim)
+            elif left.base is None:
+                base = right.base if sign == 1 else 1 / right.base
+                left = Q(lit, base, dim_add({}, right.dim, sign))
+            else:
+                base = left.base * right.base if sign == 1 else left.base / right.base
+                left = Q(lit, base, dim_add(left.dim, right.dim, sign))
+        return left
+
+    def unary(self) -> Q:
+        kind, text = self.take()
+        if kind == "num":
+            return Q(number(text), None, {})
+        if kind == "name" and text not in FUNCS:
+            return self.lookup(text)
+        if kind == "name" and text in FUNCS:
+            if self.peek() != ("op", "("):
+                raise Bad(
+                    f"line {self.n}: {text} is written with its sum in brackets: {text}(...)"
+                )
+            self.take()
+            args = [self.sum()]
+            while self.peek() == ("op", ","):
+                self.take()
+                args.append(self.sum())
+            if self.take() != ("op", ")"):
+                raise Bad(f"line {self.n}: a bracket in the sum is never closed")
+            self.used_ceil = self.used_ceil or text == "ceil"
+            return self.call(text, args)
+        if (kind, text) == ("op", "("):
+            q = self.sum()
+            if self.take() != ("op", ")"):
+                raise Bad(f"line {self.n}: a bracket in the sum is never closed")
+            return q
+        if (kind, text) == ("op", "-"):
+            q = self.unary()
+            return Q(-q.lit, None if q.base is None else -q.base, q.dim)
+        if kind is None:
+            raise Bad(f"line {self.n}: the sum ends where a name or a number should be")
+        raise Bad(f'line {self.n}: the sum can\'t be read at "{text}"')
+
+
+ROUND = Fraction(10, 100)  # a line may round its own sum by this much
+CONVERT = Fraction(
+    20, 100
+)  # a conversion may be rounded by this much (100,000 for 86,400)
+DRIFT = Fraction(25, 100)  # and all the rounding so far may carry a line this far
+
+
+def near(got: Fraction, want: Fraction, share: Fraction) -> bool:
+    return abs(got - want) <= share * abs(want)
+
+
+def part_sums(sheet: Sheet, quiet: bool) -> str:
+    """Also fills in each line's exact value, which facts and answer use."""
+    first = ""
+    for line in sheet.lines.values():
+        if line.kind != "calc":
+            line.exact = line.base
+            continue
+
+        def stated(name: str) -> Q:
+            other = sheet.lines[name]
+            return Q(other.value, other.base, other.dim)
+
+        def exact(name: str) -> Q:
+            other = sheet.lines[name]
+            return Q(other.value, other.exact, other.dim)
+
+        problem = ""
+        parser = Parser(line.tokens, stated, line.n)
+        try:
+            q = parser.parse()
+            line.exact = Parser(line.tokens, exact, line.n).parse().base or Fraction(0)
+        except Bad as e:
+            problem = str(e)
+            line.exact = line.base
+            q = None
+        if q is not None:
+            if q.dim != line.dim:
+                problem = (
+                    f"line {line.n}: the units of the sum come out as {show_dim(q.dim)}, and the line"
+                    f" says {line.unit}, which is {show_dim(line.dim)}. Carry each line's units through"
+                    " the sum and see what cancels"
+                )
+            elif parser.used_ceil and q.lit.denominator == 1 and line.value != q.lit:
+                problem = (
+                    f"line {line.n}: this line counts whole things, so its number is exactly what"
+                    " its sum gives, with nothing rounded"
+                )
+            elif not near(line.value, q.lit, ROUND):
+                problem = (
+                    f"line {line.n}: the number is not what its sum gives from the numbers on the"
+                    " lines above (rounding by up to a tenth is fine)"
+                )
+            elif not near(q.lit * line.scale, q.base, CONVERT):
+                problem = (
+                    f"line {line.n}: the sum measures the right kind of thing, but the number is not"
+                    f" in {line.unit}: a conversion is missing, wrong or upside down"
+                )
+            elif not near(line.base, line.exact, DRIFT):
+                problem = (
+                    f"line {line.n}: rounding on the way here has carried this number more than a"
+                    " quarter from what the first lines give. Keep another digit on the lines above"
+                )
+        if problem and not first:
+            first = problem
+    if first:
+        return "the sums on the sheet don't all follow yet" if quiet else first
+    return "ok"
+
+
+# ---- the reference ---------------------------------------------------------
+
+REF_KEYS = {"facts", "assume", "answers"}
+
+
+class Ref:
+    def __init__(self, data: object):
+        if not isinstance(data, dict) or set(data) - REF_KEYS:
+            raise RefBad("the reference is an object with facts, assume and answers")
+        self.facts: list[dict] = []
+        self.slots: list[dict] = []
+        self.answers: dict[str, dict] = {}
+        ids: set[str] = set()
+        for f in data.get("facts", []):
+            if not isinstance(f, dict) or set(f) - {"id", "value", "unit", "also"}:
+                raise RefBad("a fact has id, value, unit and maybe also")
+            self.own(f, ids)
+            if "also" in f and not all(
+                isinstance(x, list) and len(x) == 2 for x in f["also"]
+            ):
+                raise RefBad(f"fact {f['id']}: also is a list of [value, unit] pairs")
+            forms = [(f["value"], f["unit"])] + [tuple(x) for x in f.get("also", [])]
+            f["forms"] = [(*self.unit(u), Fraction(str(v))) for v, u in forms]
+            self.facts.append(f)
+        for s in data.get("assume", []):
+            if not isinstance(s, dict) or set(s) - {
+                "id",
+                "unit",
+                "min",
+                "max",
+                "typical",
+                "kind",
+            }:
+                raise RefBad(
+                    "an assumption has id, unit, min, max, typical and maybe kind"
+                )
+            s.setdefault("kind", "assume")
+            if s["kind"] not in ("assume", "measured"):
+                raise RefBad(f'assumption {s["id"]}: kind is "assume" or "measured"')
+            self.own(s, ids)
+            s["dim"], s["scale"] = self.unit(s["unit"])
+            lo, hi, typ = (Fraction(str(s[k])) for k in ("min", "max", "typical"))
+            if not lo <= typ <= hi:
+                raise RefBad(f"assumption {s['id']}: typical is outside min and max")
+            s["lo"], s["hi"], s["typ"] = lo, hi, typ
+            self.slots.append(s)
+        for a in data.get("answers", []):
+            if not isinstance(a, dict) or set(a) - {
+                "what",
+                "unit",
+                "working",
+                "tolerance",
+                "may",
+            }:
+                raise RefBad(
+                    "an answer has what, unit, working, tolerance and maybe may"
+                )
+            if not WHAT.match(str(a.get("what", ""))) or a["what"] in self.answers:
+                raise RefBad("an answer's what is a small-letter name, used once")
+            a["dim"], a["scale"] = self.unit(a["unit"])
+            tol = a.get("tolerance", {})
+            if set(tol) == {"percent"} and 0 < tol["percent"] <= 50:
+                a["low"] = 1 - Fraction(str(tol["percent"])) / 100
+                a["high"] = 1 + Fraction(str(tol["percent"])) / 100
+            elif set(tol) == {"factor"} and 1 < tol["factor"] <= 10:
+                a["low"] = 1 / Fraction(str(tol["factor"]))
+                a["high"] = Fraction(str(tol["factor"]))
+            else:
+                raise RefBad(
+                    f'answer {a["what"]}: tolerance is {{"percent": p}} or {{"factor": f}}'
+                )
+            a["tokens"] = tokens_of(a["working"], 0)
+            self.answers[a["what"]] = a
+        # Every answer's working must itself be a sum this checker accepts,
+        # at the typical assumptions: the author is held to the learner's rules.
+        for what in self.answers:
+            self.worked(what, {})
+
+    @staticmethod
+    def own(item: dict, ids: set[str]) -> None:
+        if not NAME.match(str(item.get("id", ""))) or item["id"] in ids:
+            raise RefBad(
+                "every fact and assumption has an id of its own, written like a line's name"
+            )
+        ids.add(item["id"])
+
+    @staticmethod
+    def unit(text: str) -> tuple[dict[str, int], Fraction]:
+        try:
+            return parse_unit(text)
+        except Bad as e:
+            raise RefBad(
+                f"the reference has a unit the checker can't read: {e}"
+            ) from None
+
+    def worked(self, what: str, chosen: dict[str, Fraction]) -> Fraction:
+        """The answer in base units, from the facts and these assumption values (base)."""
+        a = self.answers[what]
+
+        def lookup(name: str) -> Q:
+            for f in self.facts:
+                if f["id"] == name:
+                    dim, scale, value = f["forms"][0]
+                    return Q(value, value * scale, dim)
+            for s in self.slots:
+                if s["id"] == name:
+                    base = chosen.get(name, s["typ"] * s["scale"])
+                    return Q(base / s["scale"], base, s["dim"])
+            raise RefBad(
+                f'answer {what}: the working uses "{name}", which is no fact or assumption'
+            )
+
+        try:
+            q = Parser(a["tokens"], lookup, 0).parse()
+        except Bad as e:
+            raise RefBad(f"answer {what}: {e}") from None
+        if q.base is None or q.dim != a["dim"]:
+            raise RefBad(
+                f"answer {what}: the working's units don't come out as {a['unit']}"
+            )
+        if not near(q.lit * a["scale"], q.base, Fraction(1, 1000)):
+            raise RefBad(
+                f"answer {what}: the working's conversions don't give {a['unit']}"
+            )
+        return q.base
+
+
+def pick_slot(line: Line, ref: Ref, chosen: dict[str, Fraction]) -> dict | None:
+    """The reference's slot an assume or measured line fills.
+
+    A slot of the line's kind and dimension. When two slots share one (a peak
+    factor in x and a hit ratio in %, both plain numbers), the line goes to the
+    slot with its own name; failing that, to a slot not yet filled whose range
+    holds the line's number; failing that, to the first not yet filled, which
+    then says why the number is outside it. Before this, an assumption always
+    went to the first slot of its dimension, and a second plain-number
+    assumption was refused however right it was (Checkpoint 5's gap 5).
+    """
+    fits = [s for s in ref.slots if s["dim"] == line.dim and s["kind"] == line.kind]
+    if len(fits) <= 1:
+        return fits[0] if fits else None
+    named = [s for s in fits if s["id"] == line.name]
+    if named:
+        return named[0]
+    free = [s for s in fits if s["id"] not in chosen]
+    for s in free:
+        if s["lo"] * s["scale"] <= line.base <= s["hi"] * s["scale"]:
+            return s
+    return free[0] if free else fits[0]
+
+
+def match(sheet: Sheet, ref: Ref) -> tuple[str, dict[str, Fraction], dict[str, str]]:
+    """Checks givens and assumptions against the brief.
+
+    Returns (the first problem, the learner's choices by slot in base units,
+    which fact or slot each given and assume line is).
+    """
+    chosen: dict[str, Fraction] = {}
+    source: dict[str, str] = {}
+    problem = ""
+    for line in sheet.lines.values():
+        if line.kind == "given":
+            fact = next(
+                (
+                    f["id"]
+                    for f in ref.facts
+                    for dim, scale, value in f["forms"]
+                    if line.dim == dim
+                    and near(line.base, value * scale, Fraction(1, 1000))
+                ),
+                None,
+            )
+            if fact:
+                source[line.name] = fact
+            elif not line.dim and near(line.base, Fraction(1), CONVERT):
+                # 86400 s/day, 8 bit/B, 730 h/month: a conversion the learner
+                # knows, written as a line. It is worth exactly 1.
+                source[line.name] = "(conversion)"
+            else:
+                problem = problem or (
+                    "a given line states a number the brief doesn't state, or states it in another"
+                    " unit than the brief's. A number you chose yourself is an assume line, and a"
+                    " number you worked out is a calc line"
+                )
+        elif line.kind in ("assume", "measured"):
+            slot = pick_slot(line, ref, chosen)
+            if slot is None and line.kind == "measured":
+                problem = problem or (
+                    "a measured line states a number this lab doesn't ask you to measure, or one"
+                    " the brief already gives"
+                )
+            elif slot is None:
+                problem = problem or (
+                    "an assume line chooses a number the brief gives you what you need to work out,"
+                    " or one no question needs"
+                )
+            elif slot["id"] in chosen:
+                problem = problem or "two assume lines choose the same thing"
+            elif (
+                not slot["lo"] * slot["scale"]
+                <= line.base
+                <= slot["hi"] * slot["scale"]
+            ):
+                problem = problem or (
+                    "a measured number is not what this lab's system measures"
+                    if line.kind == "measured"
+                    else "an assumption is outside what the brief's own words support"
+                )
+            else:
+                chosen[slot["id"]] = line.base
+                source[line.name] = slot["id"]
+    return problem, chosen, source
+
+
+def feeds(sheet: Sheet, name: str) -> set[str]:
+    """The given and assume lines a calc line is worked from, through every line between."""
+    line = sheet.lines[name]
+    if line.kind != "calc":
+        return {name}
+    out: set[str] = set()
+    for kind, text in line.tokens:
+        if kind == "name" and text not in FUNCS:
+            out |= feeds(sheet, text)
+    return out
+
+
+def part_facts(sheet: Sheet, ref: Ref, quiet: bool) -> str:
+    problem, _, _ = match(sheet, ref)
+    if problem:
+        return (
+            "a given or an assumption is not yet what the brief supports"
+            if quiet
+            else problem
+        )
+    return "ok"
+
+
+def part_answer(sheet: Sheet, ref: Ref, only: str | None, quiet: bool) -> str:
+    wanted = [only] if only else list(ref.answers)
+    if only and only not in ref.answers:
+        raise RefBad(f"--only {only}: the reference has no such answer")
+    if not only:
+        extra = [w for w in sheet.answers if w not in ref.answers]
+        if extra:
+            return "an answer line names a question the brief doesn't ask"
+    part_sums(sheet, quiet)  # fills in the exact values
+    _, chosen, source = match(sheet, ref)
+    for what in wanted:
+        a = ref.answers[what]
+        if what not in sheet.answers:
+            return (
+                f'there is no "answer {what}" line yet'
+                if only
+                else "a question of the brief has no answer line yet"
+            )
+        line = sheet.lines[sheet.answers[what][1]]
+        want = ref.worked(what, chosen)
+        # Both the number written and what the sums give with no rounding at
+        # all must be inside the tolerance, so rounding in a lucky direction
+        # can't carry a wrong method in.
+        ok = line.dim == a["dim"] and all(
+            want * a["low"] <= v <= want * a["high"] for v in (line.base, line.exact)
+        )
+        # And it is worked from the numbers that bear on the question: every
+        # fact and assumption the reference's working uses, and no other fact.
+        used = {source.get(n, "(unknown)") for n in feeds(sheet, line.name)} - {
+            "(conversion)"
+        }
+        needed = {t for k, t in a["tokens"] if k == "name" and t not in FUNCS}
+        follows = needed <= used and used <= needed | set(a.get("may", []))
+        if not ok or not follows:
+            if quiet:
+                return "an answer is not yet what the brief's facts give"
+            if line.dim != a["dim"]:
+                return f"the answer for {what} is not in the kind of unit the brief asks for ({a['unit']})"
+            if ok or (line.dim == a["dim"] and not follows and "(unknown)" not in used):
+                return (
+                    f"the answer for {what} is not worked from the numbers that bear on that question:"
+                    " it leaves one out, or leans on one that has nothing to do with it"
+                )
+            return (
+                f"the answer for {what} is not what the brief's facts and your own assumptions give,"
+                " within the tolerance the task states"
+            )
+    return "ok"
+
+
+def part_agree(sheet: Sheet, a: str, b: str, pct: Fraction, quiet: bool) -> str:
+    """A worked-out line and a measured one say the same, within pct percent."""
+    if part_sums(sheet, True) != "ok":
+        return (
+            'the sums don\'t all follow yet: "sheet-check sums" on the sheet says where'
+        )
+    for name in (a, b):
+        if name not in sheet.lines:
+            return f'there is no line called "{name}" yet'
+    x, y = sheet.lines[a], sheet.lines[b]
+    if x.dim != y.dim:
+        return f"{a} and {b} measure different things"
+    if not near(x.base, y.base, pct / 100):
+        return f"{a} and {b} differ by more than {pct}%"
+    return "ok"
+
+
+# ---- the command -----------------------------------------------------------
+
+PARTS = ("reads", "sums", "facts", "answer", "agree")
+NEEDS_REF = ("facts", "answer")
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) >= 2 and argv[1] in ("--help", "-h"):
+        print(__doc__)
+        return 0
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    quiet = "--quiet" in argv
+    only = None
+    if "--only" in argv:
+        i = argv.index("--only")
+        if i + 1 >= len(argv):
+            print("--only needs the name of an answer", file=sys.stderr)
+            return 2
+        only = argv[i + 1]
+        args.remove(only)
+    if len(args) < 2 or args[0] not in PARTS:
+        print(
+            "usage: sheet-check reads|sums|facts|answer SHEET [REF.json|-]   (sheet-check --help)",
+            file=sys.stderr,
+        )
+        return 2
+    part, path = args[0], args[1]
+    if part == "agree":
+        if len(args) != 5:
+            print("usage: sheet-check agree SHEET NAME NAME PERCENT", file=sys.stderr)
+            return 2
+        try:
+            sheet = read(path)
+        except Bad as e:
+            print(e)
+            return 0
+        print(part_agree(sheet, args[2], args[3], Fraction(args[4]), quiet))
+        return 0
+    try:
+        ref = None
+        if len(args) >= 3:
+            text = (
+                sys.stdin.read()
+                if args[2] == "-"
+                else open(args[2], encoding="utf-8").read()
+            )
+            try:
+                ref = Ref(json.loads(text))
+            except (
+                json.JSONDecodeError,
+                KeyError,
+                TypeError,
+                ValueError,
+                ZeroDivisionError,
+            ) as e:
+                raise RefBad(f"the reference can't be read ({e})") from None
+        if part in NEEDS_REF and ref is None:
+            print(
+                "only the lab's checks hold this brief's facts and answers: this part can't run without them"
+            )
+            return 0
+        try:
+            sheet = read(path)
+        except Bad as e:
+            if part == "reads" or "empty" in str(e) or "no sheet" in str(e):
+                print(e)
+            else:
+                print(
+                    'the sheet doesn\'t read yet: "sheet-check reads" on it says where'
+                )
+            return 0
+        if part == "reads":
+            print("ok")
+        elif part == "sums":
+            print(part_sums(sheet, quiet))
+        else:
+            if part_sums(sheet, True) != "ok":
+                print(
+                    'the sums don\'t all follow yet: "sheet-check sums" on the sheet says where'
+                )
+            elif part == "facts":
+                print(part_facts(sheet, ref, quiet))
+            else:
+                print(part_answer(sheet, ref, only, quiet))
+        return 0
+    except RefBad as e:
+        print(
+            f"the lab's reference is wrong, which is not your doing: {e}",
+            file=sys.stderr,
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

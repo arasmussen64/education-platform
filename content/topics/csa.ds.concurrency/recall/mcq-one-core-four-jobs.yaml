@@ -1,0 +1,14 @@
+id: mcq-one-core-four-jobs
+type: mcq
+rev: 1
+prompt: |
+  Four jobs that each hash a large file are started at once with `xargs -P 4` on a machine limited to one core. All four finish no sooner than if they had run one after another. Why?
+choices:
+  - "They ran concurrently, but one core runs only one at a time"
+  - "The disk could only feed one file at a time to the jobs"
+  - "`xargs -P 4` quietly ran the four jobs one after another"
+  - "A hash can't be split, so the four jobs had to wait in turn"
+answer: 0
+explanation: |
+  Four jobs were in progress at once (concurrency), but one core executes one of them at any instant, taking turns, so the computing took as long as it would one after another. Parallelism needs more than one core. `xargs -P 4` did start all four; the files were cached; and four separate files are four separate jobs, which a second core could have run side by side.
+skills: [concurrent-or-parallel]
