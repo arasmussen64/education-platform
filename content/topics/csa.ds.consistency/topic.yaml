@@ -1,6 +1,6 @@
 id: csa.ds.consistency
 kind: topic
-status: draft
+status: ready
 title: Consistency
 summary: "What a reader may see when data has more than one copy: a stale read, time going backwards, your own change missing; the promises between \"always the latest\" and \"eventually\", and how each is kept; the CAP theorem said correctly and PACELC's everyday price, measured on a real database pair 300 ms apart; choosing per use case, and setting the choice on PostgreSQL and in each cloud's databases."
 # Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
@@ -82,6 +82,21 @@ objectives:
 # Tried in this topic's labs (lab-base-ds: PostgreSQL 16.16, Ubuntu 24.04),
 # 2026-12-14: every number the worked example's notes, the lesson's lab
 # figures and the captured items quote.
+# The two-city labs' measured thresholds (scenery/install), each gap
+# measured ten times on the owner's PC with four other agents' lab
+# contracts running beside them, 2026-12-14. A check reads the quickest of
+# three calls, since waiting for the copy (or reading across the line) can
+# never be quicker than the round trip, while a call that doesn't wait is
+# quick at least once even on a busy machine (single calls that didn't
+# wait took up to 232 ms there):
+# - shop (300 ms round trip): page views, saves and the depot's own reads
+#   1 to 10 ms right; page views waiting for Sydney 307 to 336 ms, reads
+#   from Lisbon 301 to 303 ms. The line: 150 ms.
+# - tickets (170 ms round trip): 1 to 12 ms right; waiting 177 to 187 ms,
+#   reads from Madrid 170 to 187 ms. The line: 100 ms.
+# - a sale that waits for Sydney to show it: 305 to 388 ms (891 once, on
+#   the busiest minute); with the debug's 3 s hold-back left in, about
+#   3,300. The line: 1,800 ms.
 resources:
   - title: "Please stop calling databases CP or AP (Martin Kleppmann, 2015): what CAP's words really mean, why many systems are neither, and why the labels mislead"
     url: https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html
