@@ -2,7 +2,10 @@
 # learner's own measurements; sheet-right compares each with what the
 # lab's runs gave (the ranges and their measured values are in the topic's
 # topic.yaml) and, since this is practice, says which line is not yet
-# right, never what it should be. providers-untouched holds the providers'
+# right, never what it should be. export_mbit's top, 2.95, sits under
+# provider B's 3 Mbit/s cap: no download through it can reach the cap
+# itself (headers take their share), so a cap read off a router is refused
+# and every real measurement (1.84 to 2.84) is kept. providers-untouched holds the providers'
 # links, packet size and firewall to the topology's own lines.
 checks:
   - id: sheet-right
@@ -16,7 +19,7 @@ checks:
       between() { awk -v v="$1" -v lo="$2" -v hi="$3" 'BEGIN {exit !(v ~ /^[0-9]+(\.[0-9]+)?$/ && v + 0 >= lo && v + 0 <= hi)}'; }
       between "$(get round_trip_ms)" 25 60 || { echo "round_trip_ms is $(get round_trip_ms), which is not the round trip from the branch to the price service"; exit 0; }
       between "$(get slow_calls_of_100)" 3 40 || { echo "slow_calls_of_100 is $(get slow_calls_of_100), which is not what 100 calls to the price service give"; exit 0; }
-      between "$(get export_mbit)" 1.0 5.0 || { echo "export_mbit is $(get export_mbit), which is not the rate the export really gets"; exit 0; }
+      between "$(get export_mbit)" 1.0 2.95 || { echo "export_mbit is $(get export_mbit), which is not the rate the export really gets"; exit 0; }
       [ "$(get path_mtu)" = 1380 ] || { echo "path_mtu is $(get path_mtu), which is not the largest packet the whole path carries"; exit 0; }
       [ "$(get closed_port)" = 8443 ] || { echo "closed_port is $(get closed_port), which is not the port dropped on the way to the supplier"; exit 0; }
       [ "$(get cleartext)" = yes ] || { echo "cleartext is $(get cleartext), which is not what a router in the middle sees of today's calls"; exit 0; }

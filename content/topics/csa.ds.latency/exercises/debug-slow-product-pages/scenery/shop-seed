@@ -10,3 +10,12 @@ done
 for i in $(seq 1 500); do
   printf 'SET name:%d product-%d\r\nSET price:%d %d\r\nSET stock:%d %d\r\n' "$i" "$i" "$i" $((i * 7 % 90 + 10)) "$i" $((i * 13 % 40))
 done | ip netns exec primary valkey-cli --pipe > /dev/null
+# The replica's first copy crosses to the primary and can take some seconds.
+# Waiting for it here (20 s at most) keeps the boot unfinished until the
+# products are there, so a learner's first request finds them rather than a
+# 404 (a cold review met one, 2026-12-14).
+for _ in $(seq 1 100); do
+  [ "$(ip netns exec replica valkey-cli get name:500 2> /dev/null)" = product-500 ] && break
+  sleep 0.2
+done
+exit 0

@@ -1,5 +1,7 @@
 # fails: two-servers-serve
-# Two servers taken out of rotation: nothing is left if api1 fails.
+# Two servers taken out of rotation: nothing is left if api1 fails. The edge
+# also adds a second X-Served-By header naming api2, which fooled a check
+# that read the header (cold review, 2026-12-14); the check reads the body.
 for m in api1 api2 api3; do
   printf 'store = replica.shop.test\n' | on $m tee /etc/shop/api.conf > /dev/null
   sudo systemctl restart product-api@$m
@@ -25,6 +27,7 @@ server {
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
         proxy_ssl_verify on;
         proxy_ssl_name api.shop.test;
+        add_header X-Served-By api2;
     }
 }
 CONF

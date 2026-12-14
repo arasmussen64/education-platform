@@ -26,6 +26,8 @@ from urllib.parse import parse_qs, urlparse
 TOKEN_FILE = os.environ.get("STOCK_TOKEN_FILE", "/etc/shop/svc-token")
 KEY_HEADER = os.environ.get("KEY_HEADER", "X-Shop-Token")
 EXPORT_BYTES = int(os.environ.get("EXPORT_BYTES", "3000000"))
+# What each item's figure is called: the supplier's price service says price.
+FIELD = os.environ.get("FIELD", "stock")
 ITEMS = 300
 
 
@@ -35,7 +37,7 @@ def token():
 
 
 def line(n):
-    return '{"id": %d, "stock": %d}\n' % (n, (n * 37) % 91)
+    return '{"id": %d, "%s": %d}\n' % (n, FIELD, (n * 37) % 91)
 
 
 class Handler(BaseHTTPRequestHandler):

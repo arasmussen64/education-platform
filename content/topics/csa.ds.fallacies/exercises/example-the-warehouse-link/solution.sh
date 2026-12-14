@@ -43,6 +43,6 @@ echo "bytes_batch $((after - before))" >> ~/example/sheet.txt
 sudo provider-weather small
 on wh ping -c 2 -M do -s 1472 stock.shop.test
 on wh tracepath -n stock.shop.test
-echo "path_mtu 1400" >> ~/example/sheet.txt
+echo "path_mtu $(on wh tracepath -n stock.shop.test | awk '/Resume/ {print $3}')" >> ~/example/sheet.txt
 sudo provider-weather calm
 cat ~/example/sheet.txt
