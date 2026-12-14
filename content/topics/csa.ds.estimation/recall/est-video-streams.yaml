@@ -1,0 +1,57 @@
+id: est-video-streams
+type: estimate
+rev: 1
+prompt: |
+  20,000 people watch a live match at once, each at 5 Mbit/s. What bandwidth does that need, in Gbit/s? Exactly.
+unit: Gbit/s
+answer: 100
+tolerance: { absolute: 0 }
+given: { viewers: 20000, stream: 5 }
+working: viewers * stream / 1000
+mistakes:
+  - id: in-bytes
+    value: 12.5
+    working: viewers * stream / 1000 / 8
+    why: |
+      That divides by 8, turning it into gigabytes a second. The streams are already in bits, and so is the answer.
+  - id: megabits
+    value: 100000
+    working: viewers * stream
+    why: |
+      That's in Mbit/s. A Gbit is 1,000 Mbit.
+explanation: |
+  20,000 streams × 5 Mbit/s = 100,000 Mbit/s, which is 100 Gbit/s. Streams at once add up: the link carries every viewer's stream at the same moment.
+skills: [bandwidth]
+variants:
+  - id: b
+    prompt: |
+      3,000 people watch a company's all-hands meeting at once, each at 8 Mbit/s. What bandwidth does that need, in Gbit/s? Exactly.
+    given: { viewers: 3000, stream: 8 }
+    answer: 24
+    mistakes:
+      - id: in-bytes
+        value: 3
+        why: |
+          That divides by 8, turning it into gigabytes a second. The streams are already in bits, and so is the answer.
+      - id: megabits
+        value: 24000
+        why: |
+          That's in Mbit/s. A Gbit is 1,000 Mbit.
+    explanation: |
+      3,000 streams × 8 Mbit/s = 24,000 Mbit/s, which is 24 Gbit/s. Streams at once add up: the link carries every viewer's stream at the same moment.
+  - id: c
+    prompt: |
+      60,000 people watch a concert on their phones at once, each at 2.5 Mbit/s. What bandwidth does that need, in Gbit/s? Exactly.
+    given: { viewers: 60000, stream: 2.5 }
+    answer: 150
+    mistakes:
+      - id: in-bytes
+        value: 18.75
+        why: |
+          That divides by 8, turning it into gigabytes a second. The streams are already in bits, and so is the answer.
+      - id: megabits
+        value: 150000
+        why: |
+          That's in Mbit/s. A Gbit is 1,000 Mbit.
+    explanation: |
+      60,000 streams × 2.5 Mbit/s = 150,000 Mbit/s, which is 150 Gbit/s. Streams at once add up: the link carries every viewer's stream at the same moment.

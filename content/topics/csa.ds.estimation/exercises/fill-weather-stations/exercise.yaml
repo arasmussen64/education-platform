@@ -1,0 +1,28 @@
+id: fill-weather-stations
+stage: fill_in
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Fill in the weather stations"
+prompt: |
+  A weather service wants to know how fast its stations' readings arrive and how much room five years of them take. `~/brief.md` is the brief (`less ~/brief.md`): its numbers, and two questions, each with its name on the sheet and the unit it's wanted in.
+
+  `~/sheet.est` is a finished estimate with **seven gaps**, each marked `___`:
+
+  1. the unit of the readings each station sends;
+  2. the unit of the copies;
+  3. the number that turns readings a minute into readings a second;
+  4. the number that turns bytes a second into bytes a year;
+  5. the number that turns bytes into GB;
+  6. the unit of the stored total, copies included;
+  7. the line that answers the storage question.
+
+  Fill each gap with `nano ~/sheet.est`, and change nothing else: no line added, none taken out. A check compares every other word with the sheet as it was given, and `cp /usr/local/lib/lab/sheet.est ~/sheet.est` gives you the gaps back to start again. The worked-out numbers on the sheet are already right; your gaps must make each sum give them.
+
+  Until every `___` is gone the sheet doesn't read at all: `sheet-check reads ~/sheet.est` names the first line that still has one. Once it reads, `sheet-check sums ~/sheet.est` says whether each sum gives its line's number in its line's units, and names the line that doesn't. Then run the checks, which compare the sheet with the brief. Leave `~/brief.md` as it is.
+hints:
+  - "A unit says what a number counts and what it's per, joined by `/`: `orders/day` is orders for each day. A station sends readings, one each minute. Copies are a plain ratio, which the format writes as one letter (`sheet-check --help` lists it)."
+  - "Dividing a rate per minute by the seconds in a minute gives a rate per second. A year is 365 days of 86,400 seconds, and a gap may hold a small sum such as `24 * 60`. A GB is 1,000,000,000 bytes."
+  - "The storage question asks for copies included. Which line multiplies by the copies?"
+skills: [powers-and-units, sanity-checks]

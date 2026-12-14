@@ -1,0 +1,57 @@
+id: est-kept-and-copied
+type: estimate
+rev: 1
+prompt: |
+  A web service writes 500 GB of logs a day, keeps them 90 days, and stores 3 copies of everything. How many TB does that hold? Use 1 TB = 1,000 GB. Exactly.
+unit: TB
+answer: 135
+tolerance: { absolute: 0 }
+given: { daily: 500, days: 90, copies: 3 }
+working: daily * days * copies / 1000
+mistakes:
+  - id: one-copy
+    value: 45
+    working: daily * days / 1000
+    why: |
+      That's one copy. Every GB is stored 3 times.
+  - id: one-day
+    value: 1.5
+    working: daily * copies / 1000
+    why: |
+      That's one day's logs with their copies. They are kept 90 days, so 90 days of them are there at once.
+explanation: |
+  500 GB a day × 90 days = 45,000 GB kept at once, × 3 copies = 135,000 GB, which is 135 TB. The same sum sized an audit trail once: items a day × size × days kept × copies. Why there are several copies is the replication topic's question; here they are a number the brief gives.
+skills: [storage-sizing]
+variants:
+  - id: b
+    prompt: |
+      A payments service writes 200 GB of audit records a day, keeps them 30 days, and stores 2 copies of everything. How many TB does that hold? Use 1 TB = 1,000 GB. Exactly.
+    given: { daily: 200, days: 30, copies: 2 }
+    answer: 12
+    mistakes:
+      - id: one-copy
+        value: 6
+        why: |
+          That's one copy. Every GB is stored 2 times.
+      - id: one-day
+        value: 0.4
+        why: |
+          That's one day's audit records with their copies. They are kept 30 days, so 30 days of them are there at once.
+    explanation: |
+      200 GB a day × 30 days = 6,000 GB kept at once, × 2 copies = 12,000 GB, which is 12 TB. The same sum sized an audit trail once: items a day × size × days kept × copies. Why there are several copies is the replication topic's question; here they are a number the brief gives.
+  - id: c
+    prompt: |
+      A clinic's system writes 80 GB of scans a day, keeps them 400 days, and stores 3 copies of everything. How many TB does that hold? Use 1 TB = 1,000 GB. Exactly.
+    given: { daily: 80, days: 400, copies: 3 }
+    answer: 96
+    mistakes:
+      - id: one-copy
+        value: 32
+        why: |
+          That's one copy. Every GB is stored 3 times.
+      - id: one-day
+        value: 0.24
+        why: |
+          That's one day's scans with their copies. They are kept 400 days, so 400 days of them are there at once.
+    explanation: |
+      80 GB a day × 400 days = 32,000 GB kept at once, × 3 copies = 96,000 GB, which is 96 TB. The same sum sized an audit trail once: items a day × size × days kept × copies. Why there are several copies is the replication topic's question; here they are a number the brief gives.

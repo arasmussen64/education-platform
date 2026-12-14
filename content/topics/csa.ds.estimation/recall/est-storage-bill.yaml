@@ -1,0 +1,58 @@
+id: est-storage-bill
+type: estimate
+rev: 1
+prompt: |
+  A video service keeps 45 TB in object storage, on a made-up price sheet that charges $0.02 for each GB each month. What does a month of storage cost? Use 1 TB = 1,000 GB. Exactly.
+unit: $ a month
+answer: 900
+tolerance: { absolute: 0 }
+given: { tb: 45, price: 0.02 }
+working: tb * 1000 * price
+mistakes:
+  - id: tb-as-gb
+    value: 0.9
+    working: tb * price
+    why: |
+      That prices 45 GB. The price is for each GB, and 45 TB is 45,000 GB.
+  - id: a-year
+    value: 10800
+    working: tb * 1000 * price * 12
+    why: |
+      That's twelve months. The price is for each GB for one month.
+explanation: |
+  The price's unit is a GB-month: one GB kept for one month. 45 TB is 45,000 GB, so a month costs 45,000 × $0.02 = $900.
+skills: [cost-from-prices]
+amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A research lab keeps 120 TB in object storage, on a made-up price sheet that charges $0.025 for each GB each month. What does a month of storage cost? Use 1 TB = 1,000 GB. Exactly.
+    given: { tb: 120, price: 0.025 }
+    answer: 3000
+    mistakes:
+      - id: tb-as-gb
+        value: 3
+        why: |
+          That prices 120 GB. The price is for each GB, and 120 TB is 120,000 GB.
+      - id: a-year
+        value: 36000
+        why: |
+          That's twelve months. The price is for each GB for one month.
+    explanation: |
+      The price's unit is a GB-month: one GB kept for one month. 120 TB is 120,000 GB, so a month costs 120,000 × $0.025 = $3,000.
+  - id: c
+    prompt: |
+      A small shop keeps 8 TB in object storage, on a made-up price sheet that charges $0.03 for each GB each month. What does a month of storage cost? Use 1 TB = 1,000 GB. Exactly.
+    given: { tb: 8, price: 0.03 }
+    answer: 240
+    mistakes:
+      - id: tb-as-gb
+        value: 0.24
+        why: |
+          That prices 8 GB. The price is for each GB, and 8 TB is 8,000 GB.
+      - id: a-year
+        value: 2880
+        why: |
+          That's twelve months. The price is for each GB for one month.
+    explanation: |
+      The price's unit is a GB-month: one GB kept for one month. 8 TB is 8,000 GB, so a month costs 8,000 × $0.03 = $240.

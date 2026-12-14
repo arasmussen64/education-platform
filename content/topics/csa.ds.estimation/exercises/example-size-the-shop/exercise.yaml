@@ -1,0 +1,46 @@
+id: example-size-the-shop
+stage: worked_example
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Size the shop"
+prompt: |
+  **Before your first estimate sheet.** This module's estimate labs have no servers to fix. Each is a small Linux machine with a few files in your home folder, and the work is a napkin estimate written down:
+
+  - **`~/brief.md`** is the brief: one paragraph of what the team knows, and a table of the questions to answer, each with its name on the sheet and the unit it's wanted in. Read it with `less ~/brief.md` (`q` leaves). **`~/prices.md`** is a made-up cloud's price sheet. Leave both as they are.
+  - **`~/sheet.est`** is the estimate you write, in the lesson's format: one number a line, `given` for a number the brief states, `assume` for one you chose (with your reason), `calc` for one you worked out (with its sum), and `answer` to say which line answers which question. Edit it with `nano ~/sheet.est`.
+
+  **`sheet-check`** reads a sheet. `sheet-check --help` prints the whole format and the units it knows, so you never need to remember them. Two of its parts work by themselves, and you run them as you go: `sheet-check reads ~/sheet.est` (every line is in the format, and if one isn't, which line and how to write it) and `sheet-check sums ~/sheet.est` (each worked-out number is what its sum gives, in the units its line says). Each prints `ok` or one sentence. Whether the sheet is right for *this* brief (the facts copied right, the assumptions sensible, the answers the ones the board wants) only the lab's checks can say, because they hold the brief's own numbers. You can use a calculator for the sums; the skill is setting them up.
+
+  The lab is small: about 270 MB of disk, next to no memory, and nothing to wait for when it starts.
+
+  **This walkthrough** sizes the shop you have run since Module 1 for its review board: four questions about its API and its orders. You will write the sheet a few lines at a time, the way you would on a napkin: the facts, then each sum, checking as you go. Type each line yourself in nano, or add the walkthrough's lines, and read what `sheet-check` says before you go on. A line can only use names that the lines above it define, so keep the order.
+steps:
+  - label: "Read the brief, the prices and the format"
+    lines: "5-6"
+    note: "Read the brief twice and sort its numbers. The board's four questions need the visits, the requests a visit, the response size, the orders, their size, how long they're kept and the copies. They don't need the 600,000 registered customers: only the 90,000 who visit today make requests. The busiest hour isn't a number at all, but a range, \"between 3 and 5 times\". `sheet-check --help` prints the format."
+  - label: "Write the facts"
+    lines: "7-19"
+    note: "Each number the brief states becomes a `given` line: a name you choose, the number, and its unit. The unit says what the number counts and what it's per: `25 requests/visit` is 25 requests for each visit, and `300 KB/request` is 300 KB for each request. `2 x` is a plain ratio, which is how copies are written. The prices are facts too, in the price sheet's units: `$/GB/month` is dollars for each GB for each month. `sheet-check reads` says `ok`: every line is in the format."
+  - label: "Requests a second, on average"
+    lines: "20-24"
+    note: "A day's requests are the visits times the requests each: `visits * per_visit`, 2,250,000 requests a day. Its unit is `requests/day`, because `visits/day` times `requests/visit` leaves requests per day: the visits cancel. Dividing by 86,400, the seconds in a day, gives 26.04 a second. The 86,400 is a plain number inside the sum, which is allowed because it only converts a unit (days to seconds). `sheet-check sums` says `ok`: each number is what its sum gives, in the units its line says."
+  - label: "The busiest hour: an assumption"
+    lines: "25-31"
+    note: "Nobody builds for the average, but the brief gives the busiest hour only as \"between 3 and 5 times an average hour\". So it's a number you choose, an `assume` line, with your reason after it: 4, the middle of what the brief allows. The average times 4 is 104.2 requests a second, and the `answer` line says it answers `peak-requests`. Had you chosen 3 or 5, the lab's checks would hold your answer to your own choice."
+  - label: "Bandwidth, and a mistake on purpose"
+    lines: "32-38"
+    note: "Bandwidth is the busiest hour's requests times the bytes each. The first try divides by 1,000 to turn KB into MB and calls the result Mbit/s: 31.25. `sheet-check sums` refuses it: `the sum measures the right kind of thing, but the number is not in Mbit/s: a conversion is missing, wrong or upside down`. The sum is in megabytes a second, and links are sold in megabits. Eight bits make a byte, so the fix puts `* 8` in: 250 Mbit/s, which `sed` writes over the line. Now `sums` says `ok`."
+  - label: "Storage"
+    lines: "39-43"
+    note: "Orders a day, times their size, times the days they're kept, times the copies: `orders * order_size * keep * 365 * copies / 1000000`. `keep` is in years, so the sum has orders per day times years, and the 365 turns the years into days so they cancel; the 1,000,000 turns KB into GB. 30.66 GB, which is very little: seven years of orders fit on a phone."
+  - label: "A word that doesn't cancel"
+    lines: "44-46"
+    note: "A slip on purpose, and back. Write the requests as `25 requests/customer` and `sums` says: `line 11: the units of the sum come out as request x visit per customer per time, and the line says requests/day`. Visits a day times requests a customer leaves visits and customers that never cancel. The checker doesn't know that a visitor is a customer; it knows only that the words don't match. The fix is to say what the number is really per: a visit."
+  - label: "The price sheet's word"
+    lines: "47-54"
+    note: "The API gateway is billed per million *calls*, and the sheet counts *requests*. Copy the price as the sheet writes it, `1 $/million/calls`, and the gateway's bill comes out as `money x request per call per time`: the same mistake, made by the price sheet. A call to the gateway is one request, so write the price in the brief's word, `$/million/requests`, and it cancels. The month's requests are a day's times 730 ÷ 24: a month billed as 730 hours is 730 ÷ 24 days."
+  - label: "The bill, and what it shows"
+    lines: "55-63"
+    note: "Each line of the bill is a quantity in the price's own unit times the price: the stored GB times $0.02 is $0.61 a month; a month's data out, 20,531 GB, times $0.09 is $1,848; the gateway's 68 million requests are $68.44. The total, $1,917, is nearly all data out: the orders cost nothing to keep, and the pictures sent to every visitor are the bill. That is the line to bring to the board, and it is the problem a CDN, Module 3's copies of the pictures near the visitors, is there to shrink. Then run the checks, which compare the sheet with the brief."

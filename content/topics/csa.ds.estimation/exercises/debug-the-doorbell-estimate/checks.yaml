@@ -1,0 +1,74 @@
+# The checks of "The doorbell estimate".
+# The first two say the lab is as it was given: the checker (by its
+# SHA-256, read with Python's hashlib) and the brief and the price sheet.
+# Then each runs one part of the paper base's sheet-check on the learner's
+# sheet. The brief's own facts and answers (the reference) are handed to
+# sheet-check on standard input ("-"), from here, so they are never a file
+# in the lab. sheet-check prints ok, or one sentence that says what is still
+# wrong. This is a proof, so the facts and answer checks run with
+# --quiet: each says one fixed sentence and never which number or answer is
+# wrong. reads and sums stay plain: they are the learner's own self-checks.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was."
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect:
+      equals: intact
+  - id: brief-untouched
+    description: "~/brief.md and ~/prices.md are as they were."
+    timeout: 10
+    command: |
+      python3 - /home/learner/brief.md 4742ad28028af2257cab2c3c01c6e53f6cb3f3045785d2797beddfe455e5f10a /home/learner/prices.md 1132acc100efc4ce173329cd0de6fc2f986ff874872e76f7fde5025412e51140 <<'PY'
+      import hashlib, sys
+      pairs = sys.argv[1:]
+      for path, want in zip(pairs[::2], pairs[1::2]):
+          try:
+              got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+          except OSError:
+              got = ""
+          if got != want:
+              print(path.replace("/home/learner/", "~/") + " is not as it was given")
+              break
+      else:
+          print("same")
+      PY
+    expect:
+      equals: same
+  - id: sheet-reads
+    description: "The sheet reads: every line is one of the format's four kinds."
+    timeout: 10
+    command: |
+      sheet-check reads /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"doorbells","value":80000,"unit":"doorbells"},{"id":"clips","value":12,"unit":"clips/doorbell/day"},{"id":"clip_size","value":4,"unit":"MB/clip"},{"id":"keep","value":30,"unit":"day"},{"id":"copies","value":2,"unit":"x"},{"id":"watched","value":25,"unit":"%"},{"id":"busy","value":3.6,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"upload-peak","unit":"clips/s","working":"doorbells * clips / 86400 * busy","tolerance":{"percent":25}},{"what":"storage","unit":"TB","working":"doorbells * clips * clip_size * keep * copies / 1000000","tolerance":{"percent":25}},{"what":"upload-bandwidth","unit":"Mbit/s","working":"doorbells * clips / 86400 * busy * clip_size * 8","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"doorbells * clips * clip_size * keep * copies / 1000 * store_price + doorbells * clips * watched / 100 * clip_size * 730 / 24 / 1000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says."
+    timeout: 10
+    command: |
+      sheet-check sums /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"doorbells","value":80000,"unit":"doorbells"},{"id":"clips","value":12,"unit":"clips/doorbell/day"},{"id":"clip_size","value":4,"unit":"MB/clip"},{"id":"keep","value":30,"unit":"day"},{"id":"copies","value":2,"unit":"x"},{"id":"watched","value":25,"unit":"%"},{"id":"busy","value":3.6,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"upload-peak","unit":"clips/s","working":"doorbells * clips / 86400 * busy","tolerance":{"percent":25}},{"what":"storage","unit":"TB","working":"doorbells * clips * clip_size * keep * copies / 1000000","tolerance":{"percent":25}},{"what":"upload-bandwidth","unit":"Mbit/s","working":"doorbells * clips / 86400 * busy * clip_size * 8","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"doorbells * clips * clip_size * keep * copies / 1000 * store_price + doorbells * clips * watched / 100 * clip_size * 730 / 24 / 1000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: matches-the-brief
+    description: "Every given is a number the brief states."
+    timeout: 10
+    command: |
+      sheet-check facts /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"doorbells","value":80000,"unit":"doorbells"},{"id":"clips","value":12,"unit":"clips/doorbell/day"},{"id":"clip_size","value":4,"unit":"MB/clip"},{"id":"keep","value":30,"unit":"day"},{"id":"copies","value":2,"unit":"x"},{"id":"watched","value":25,"unit":"%"},{"id":"busy","value":3.6,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"upload-peak","unit":"clips/s","working":"doorbells * clips / 86400 * busy","tolerance":{"percent":25}},{"what":"storage","unit":"TB","working":"doorbells * clips * clip_size * keep * copies / 1000000","tolerance":{"percent":25}},{"what":"upload-bandwidth","unit":"Mbit/s","working":"doorbells * clips / 86400 * busy * clip_size * 8","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"doorbells * clips * clip_size * keep * copies / 1000 * store_price + doorbells * clips * watched / 100 * clip_size * 730 / 24 / 1000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: answers-follow
+    description: "Each of the four questions has an answer that follows from the brief."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"doorbells","value":80000,"unit":"doorbells"},{"id":"clips","value":12,"unit":"clips/doorbell/day"},{"id":"clip_size","value":4,"unit":"MB/clip"},{"id":"keep","value":30,"unit":"day"},{"id":"copies","value":2,"unit":"x"},{"id":"watched","value":25,"unit":"%"},{"id":"busy","value":3.6,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"upload-peak","unit":"clips/s","working":"doorbells * clips / 86400 * busy","tolerance":{"percent":25}},{"what":"storage","unit":"TB","working":"doorbells * clips * clip_size * keep * copies / 1000000","tolerance":{"percent":25}},{"what":"upload-bandwidth","unit":"Mbit/s","working":"doorbells * clips / 86400 * busy * clip_size * 8","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"doorbells * clips * clip_size * keep * copies / 1000 * store_price + doorbells * clips * watched / 100 * clip_size * 730 / 24 / 1000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok

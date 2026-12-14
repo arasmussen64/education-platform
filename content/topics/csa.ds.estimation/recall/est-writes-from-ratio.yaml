@@ -1,0 +1,44 @@
+id: est-writes-from-ratio
+type: estimate
+rev: 1
+prompt: |
+  A product catalog's database takes 9,000 requests a second, with 9 reads for each write. How many of those are writes, a second? Exactly.
+unit: writes a second
+answer: 900
+tolerance: { absolute: 0 }
+given: { total: 9000, reads: 9 }
+working: total / (reads + 1)
+mistakes:
+  - id: divided-by-reads
+    value: 1000
+    working: total / reads
+    why: |
+      That divides by 9. 9 reads and 1 write make 10 requests, so one request in 10 is a write.
+explanation: |
+  9 reads for each write means every group of 10 requests holds one write. So the writes are 9,000 ÷ 10 = 900 a second, and the reads the other 8,100. Writes are what the database's disks, its copies and the storage bill feel, so they are worth working out on their own.
+skills: [request-rate]
+variants:
+  - id: b
+    prompt: |
+      A forum's database takes 4,000 requests a second, with 4 reads for each write. How many of those are writes, a second? Exactly.
+    given: { total: 4000, reads: 4 }
+    answer: 800
+    mistakes:
+      - id: divided-by-reads
+        value: 1000
+        why: |
+          That divides by 4. 4 reads and 1 write make 5 requests, so one request in 5 is a write.
+    explanation: |
+      4 reads for each write means every group of 5 requests holds one write. So the writes are 4,000 ÷ 5 = 800 a second, and the reads the other 3,200. Writes are what the database's disks, its copies and the storage bill feel, so they are worth working out on their own.
+  - id: c
+    prompt: |
+      A news site's database takes 12,600 requests a second, with 20 reads for each write. How many of those are writes, a second? Exactly.
+    given: { total: 12600, reads: 20 }
+    answer: 600
+    mistakes:
+      - id: divided-by-reads
+        value: 630
+        why: |
+          That divides by 20. 20 reads and 1 write make 21 requests, so one request in 21 is a write.
+    explanation: |
+      20 reads for each write means every group of 21 requests holds one write. So the writes are 12,600 ÷ 21 = 600 a second, and the reads the other 12,000. Writes are what the database's disks, its copies and the storage bill feel, so they are worth working out on their own.

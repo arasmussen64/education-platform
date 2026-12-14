@@ -1,14 +1,276 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.estimation
 kind: topic
-status: planned
+status: ready
 title: Estimation
 summary: 'Estimate requests per second, storage, bandwidth and cost from a one-paragraph brief, within a factor of 2: every assumption stated and inside what the brief supports, and the arithmetic from it right within 25%.'
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 3
+# and 5) and its designer's brief (csa.ds.estimation.md). The module's first
+# topic, so its lesson opens the module and owns "distributed system"; it
+# also owns the four time numbers every later topic uses (86,400 seconds in
+# a day, 43,200 minutes in a 30-day month, 730 hours in a billed month,
+# about 31.5 million seconds in a year). It builds on Modules 1 to 3 (nano,
+# a request and a response, Mbit/s on a link, `df -h`'s sizes, a CDN) and
+# assumes nothing from Module 4. Headroom, latency, replication, caching
+# and capacity are later topics' words: this topic finds the peak and stops.
+#
+# Its labs are paper labs on content/lab-bases/paper: the learner writes an
+# estimate sheet and sheet-check checks it. Each lab's reference (the
+# brief's facts, the assumptions it leaves open and the answers' workings)
+# is in its checks.yaml.
 prerequisites:
-- csa.m3.checkpoint
+  - csa.m3.checkpoint
+# Worked out (content/README.md): the lesson, about 4,600 words with its
+# tables, at 130 words a minute, 36 minutes, with its eight placed questions
+# 12 more; 20 more quick questions on the ladder at 1.5 each, 30; the worked
+# example 25, the fill-in 15, the write 20; the build 50, the debug 30, the
+# explain 20: 238. No reading is assigned (every resource is optional).
 estimated_minutes: 240
 rev: 1
 objectives:
-- 'Estimate requests per second, storage, bandwidth and cost from a one-paragraph brief, within a factor of 2: every assumption stated and inside what the brief supports, and the arithmetic from it right within 25%.'
+  - "Move between powers of ten and powers of two, and between units, without a table: thousand to trillion, KB to PB, 2¹⁰ ≈ 10³, bits and bytes, GB and GiB, the seconds in a day and the hours in a billed month; and say a number as one significant figure and a power of ten."
+  - "Turn users into requests a second: daily active users times requests each over 86,400 for the average, the busiest hour from a peak factor or from the share of the day it carries, and reads and writes from a ratio."
+  - "Size storage (items a day × size × days kept × copies, with growth) and bandwidth (requests a second × bytes each × 8 at the peak), and tell a link's bandwidth from a month's data out."
+  - "Turn quantities into a monthly bill from a price sheet: what each line is billed on, GB-months, requests per million, GB out after a free allowance, hours in a 730-hour month; and say which line is biggest."
+  - "Check an estimate before anyone else does: carry the units through every sum, tell facts from assumptions, cross-check per user, pick the number the question asks for, and say how exact the answer needs to be."
+  - "Write all of it as an estimate sheet from a one-paragraph brief, every assumption stated and inside what the brief supports, and find the faults in someone else's."
+# Facts the lesson and the items rely on, each read on 2026-12-13:
+# - Amazon S3 Standard, US East (N. Virginia): $0.023 per GB-month for the
+#   first 50 TB; PUT, COPY, POST or LIST $0.005 per 1,000 (0.000005 each);
+#   GET $0.0004 per 1,000. Read from the price feed the pricing page loads
+#   (b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/s3/USD/current/s3.json,
+#   published 2026-12-10). The page itself: "Amazon S3 storage usage is
+#   calculated in binary gigabytes (GB), where 1 GB is 2^30 bytes", and the
+#   first 100 GB a month of data out to the internet free, across all
+#   services and regions but China and GovCloud: aws.amazon.com/s3/pricing/.
+# - AWS data transfer out to the internet from US East: $0.09 per GB for
+#   the next 10 TB (then $0.085, $0.07, $0.05). Read from the data-transfer
+#   price feed (…/datatransfer/USD/current/datatransfer.json, 2026-12-10).
+# - AWS's calculator "assumes 730 hours in a month, (365 days in a year x
+#   24 hours in a day / 12 months in year)":
+#   aws.amazon.com/calculator/calculator-assumptions/.
+# - Azure Blob Storage, Hot LRS, East US: $0.0208 per GB a month (first
+#   50 TB), writes $0.05 per 10,000, reads $0.004 per 10,000: Microsoft's
+#   Retail Prices API (prices.azure.com, product "General Block Blob v2").
+#   The pricing page says "Azure Blob Storage usage is calculated in binary
+#   Gigabytes (GB), where 1 GB = 2^30 bytes" and "Monthly cost based on 730
+#   hours": azure.microsoft.com/en-us/pricing/details/storage/blobs/.
+# - Azure data out, East US: the first 100 GB a month free, then $0.087 per
+#   GB on Microsoft's global network (routing preference "Microsoft
+#   network"), $0.08 with routing preference "Internet": the Retail Prices
+#   API; the bandwidth page says "Azure already offers the first 100
+#   GB/month of egressed data for free":
+#   azure.microsoft.com/en-us/pricing/details/bandwidth/.
+# - Google Cloud Storage, Standard, Iowa (us-central1): "$0.02 / 1 gibibyte
+#   month"; "Storage and network usage are calculated in JEDEC binary
+#   gigabytes (GB), also known as IEC gibibytes (GiB), where 1 JEDEC GB is
+#   2^30 bytes": cloud.google.com/storage/pricing. Premium Tier data out
+#   from Iowa to North America: 0 to 1 GiB free, then $0.12 per GiB to
+#   1,024 GiB: cloud.google.com/vpc/network-pricing. Google's request
+#   prices were not read, so the lesson's table doesn't give them.
+# - The story: Luke Stone, "Bringing Pokémon GO to life on Google Cloud",
+#   Google Cloud Blog, 29 September 2016, read on 2026-12-13: a target of
+#   1X player traffic and a worst case of roughly 5X; traffic "well past
+#   Niantic's expectations" within 15 minutes of the launch in Australia
+#   and New Zealand; 50X the target, ten times the worst case; Google
+#   provisioned extra capacity; an upgrade of Container Engine (GKE) for
+#   more than a thousand more nodes before Japan, and the Network Load
+#   Balancer replaced by the HTTP/S Load Balancer; Japan launched without
+#   incident. No absolute numbers are given, and the page states no
+#   licence.
+# - Binary prefixes (kibi, mebi, gibi; 1 GiB = 2^30 bytes): NIST,
+#   physics.nist.gov/cuu/Units/binary.html.
+# Every sheet-check sentence quoted in the lesson and the labs is the paper
+# base's real output, captured in this topic's labs on 2026-12-13.
+#
+# Licences, each read on 2026-12-13: napkin-math is MIT (its repository's
+# licence); the System Design Primer is CC BY 4.0 (its README's License
+# section); NIST's page is a US government page; the pricing pages are the
+# providers' own (© Amazon Web Services, © Microsoft, Google's site terms);
+# the Google Cloud Blog post states no licence. None is copied in: the two
+# that could be are tables the lesson carries in its own words.
+resources:
+  - title: "Napkin Math (Simon Eskildsen): optional, a practitioner's table of round prices to carry, and the habit of estimating before measuring"
+    url: https://github.com/sirupsen/napkin-math
+    type: reading
+    use: link
+    optional: true
+    license: "MIT (the repository's licence); linked, not copied"
+  - title: "The System Design Primer (Donne Martin), appendix: optional, the powers-of-two table on one screen (its \"1 GB\" for 2³⁰ bytes is the binary gigabyte the lesson warns about)"
+    url: https://github.com/donnemartin/system-design-primer#powers-of-two-table
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (the README's License section); linked, not copied"
+  - title: "Prefixes for binary multiples (NIST): optional, where KiB, MiB and GiB come from"
+    url: https://physics.nist.gov/cuu/Units/binary.html
+    type: reading
+    use: link
+    optional: true
+    license: "NIST, a US government page; linked, not copied"
+  - title: "Bringing Pokémon GO to life on Google Cloud (Luke Stone, Google Cloud Blog, 2016): optional, the lesson's story in full"
+    url: https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "Amazon S3 pricing: optional, today's storage, request and data-out prices, and the binary-gigabytes note"
+    url: https://aws.amazon.com/s3/pricing/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Azure Blob Storage pricing: optional, the same for Azure, with the 730-hour footnote"
+    url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    type: reading
+    use: link
+    optional: true
+    license: "© Microsoft; linked, not copied"
+  - title: "Azure bandwidth pricing: optional, Azure's data out and its 100 GB a month free"
+    url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    type: reading
+    use: link
+    optional: true
+    license: "© Microsoft; linked, not copied"
+  - title: "Cloud Storage pricing (Google Cloud): optional, the same for Google, priced in GiB"
+    url: https://cloud.google.com/storage/pricing
+    type: reading
+    use: link
+    optional: true
+    license: "Google's site terms; linked, not copied"
+  - title: "Network pricing (Google Cloud): optional, Google's data out by tier and destination"
+    url: https://cloud.google.com/vpc/network-pricing
+    type: reading
+    use: link
+    optional: true
+    license: "Google's site terms; linked, not copied"
+  - title: "AWS Pricing Calculator: assumptions: optional, the 730-hour month from its source"
+    url: https://aws.amazon.com/calculator/calculator-assumptions/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+# All five labs are paper labs on content/lab-bases/paper: a brief to read,
+# an estimate sheet to write, and sheet-check. The recall items run in the
+# browser.
+practice:
+  - example-size-the-shop
+  - est-two-to-ten
+  - est-mbit-to-mbyte
+  - est-million-a-day
+  - est-seconds-in-a-day
+  - est-gb-to-gib
+  - typed-gibibyte
+  - mcq-one-figure
+  - est-users-to-rps
+  - mcq-which-users
+  - est-active-not-registered
+  - est-peak-factor
+  - est-busiest-hour
+  - mcq-average-or-peak
+  - fill-weather-stations
+  - est-kept-and-copied
+  - est-photos-a-year
+  - mcq-what-the-sum-forgot
+  - est-peak-bandwidth
+  - est-data-out-a-month
+  - mcq-bandwidth-or-data-out
+  - est-messages-a-month
+  - est-storage-bill
+  - mcq-billed-on-storage
+  - est-data-out-bill
+  - est-requests-bill
+  - mcq-thousand-or-ten-thousand
+  - mcq-fact-or-assumption
+  - mcq-units-dont-cancel
+  - est-per-user-check
+  - write-size-the-podcast
+prove:
+  build: build-size-the-bike-hire
+  debug: debug-the-doorbell-estimate
+  explain:
+    prompt: |
+      A team lead hands you one paragraph about a new service and asks, before the meeting ends, how big it is and what it will cost. Explain how you get from the paragraph to four numbers: requests a second, storage, bandwidth and a monthly bill. Say what you take from the paragraph and what you have to choose yourself, and how you tell a reader which is which; how you get from a day's activity to the busiest hour's rate, and why you don't design for the average; where a factor of 8, of 1,000 and of 86,400 each go missing, and the check that catches all three; what a price sheet bills on, and one way the three clouds' sheets differ; and how exact each of the four numbers needs to be, and why.
+    rubric:
+      - id: facts-and-assumptions
+        required: true
+        description: "Separates what the brief states from what was chosen; assumptions are written down with a reason and kept inside what the brief supports; names the assumption the answer leans on hardest (how many people come), and what happens at ten times it."
+      - id: load
+        required: true
+        description: "Daily active users (not registered accounts or installs) × requests each ÷ 86,400 for the average; the busiest hour from a peak factor or from its share of the day (share × 24); designs for the peak because the average hides the busy hour."
+      - id: storage-and-bandwidth
+        required: true
+        description: "Storage as items a day × size × days kept × copies; bandwidth as requests a second × bytes each × 8 at the peak, in bits a second, and distinct from a month's data out in GB, which is what is billed."
+      - id: units
+        required: true
+        description: "Bits and bytes (8), prefixes or GB and GiB (1,000 or 1,024; 7% at GB), a day and a second (86,400); carrying the units through each sum and seeing what cancels catches all three, before any digit is checked."
+      - id: cost
+        required: true
+        description: "Each line of a bill is a quantity in the price's own unit times the price: GB-months, requests per thousand or million, GB out, hours (730 in a month); a free allowance comes off first; the biggest line is found and questioned first."
+      - id: how-exact
+        required: false
+        description: "A design choice needs the power of ten and a first digit (within a factor of 2); a bill needs two digits and real conversions (within about 15%)."
+      - id: clouds-differ
+        required: false
+        description: "For example: requests priced per 1,000 on AWS and per 10,000 on Azure; Google writes GiB where AWS and Azure write GB for the same 2³⁰ bytes; data-out prices and free allowances differ (100 GB a month on AWS and Azure, 1 GiB on Google's Premium Tier)."
+    model_answer: |
+      I'd write the estimate as a short sheet, one number a line with its unit, so anyone can check it.
+
+      First I sort the paragraph's numbers. Some it states: 50,000 users a day, 20 photos each, kept a year in 3 copies. Others it leaves open, like how much busier the evening is, and those I choose and write down as assumptions with a reason ("the brief says a few times; I took 3"). A reader looks at those first, because a sum can be perfect and the estimate still wrong. The one the answer leans on hardest is usually how many people come; I'd say what happens if it's ten times that, because that's what sank Pokémon GO's launch plan.
+
+      For load I start from daily active users, not registered accounts: users × requests each ÷ 86,400 seconds is the average a second. Nobody builds for the average, because the busy hour is when things fall over. If the busiest hour carries 20% of the day, that's 0.2 × 24 = 4.8 times an average hour.
+
+      Storage is items a day × size × days kept × copies. Bandwidth is the peak's requests a second × bytes each × 8, because links are sold in bits. That's different from a month's data out, which is the same traffic added up in GB and is what the cloud bills.
+
+      Three factors go missing all the time: 8 between bits and bytes, 1,000 between KB, MB and GB, and 86,400 between a day and a second. Writing every number with its unit and checking that the units of each sum cancel to what the line claims catches all three. Then I divide the total by the users to see if each person's share is believable.
+
+      A price sheet bills each service on something: GB stored each month, requests per thousand or million, GB sent out, hours a server runs (730 in a month). Each line is the quantity in that unit times the price, after any free allowance. The clouds differ in units: AWS prices storage requests per 1,000 and Azure per 10,000, and Google writes GiB where the others write GB for the same thing.
+
+      For choosing a design I need the power of ten and the first digit; within a factor of two is fine. A bill needs two digits and real conversions, about 15%, because that's money.
+review_pool:
+  - est-million-a-day
+  - est-gb-to-gib
+  - est-messages-a-month
+  - est-mbit-to-mbyte
+  - typed-gibibyte
+  - est-busiest-hour
+  - est-active-not-registered
+  - est-writes-from-ratio
+  - est-peak-factor
+  - est-kept-and-copied
+  - est-rows-to-gb
+  - est-doubling-store
+  - mcq-what-the-sum-forgot
+  - est-peak-bandwidth
+  - est-video-streams
+  - est-copy-over-a-link
+  - mcq-bandwidth-or-data-out
+  - est-requests-bill
+  - est-servers-bill
+  - est-three-line-bill
+  - est-s3-ten-tb
+  - est-azure-data-out
+  - mcq-billed-on-queue
+  - mcq-free-allowance
+  - est-per-user-check
+  - est-share-of-the-bill
+  - mcq-off-by-what
+  - mcq-how-exact
+  - mcq-which-assumption
+  - mcq-units-dont-cancel
+# A blank sheet with three answers, about 15 minutes, which exercises the
+# doing skill (a sheet whose units cancel) that no quick item can.
+review_labs:
+  - write-size-the-podcast
+skills:
+  - id: powers-and-units
+    description: "Powers of ten and two, 2¹⁰ ≈ 10³; SI and binary prefixes, GB against GiB; bits against bytes; the seconds in a day and the hours in a billed month; a rate per second to a day or a month and back; one significant figure and a power of ten"
+  - id: request-rate
+    description: "Daily active users (not registered) × requests each ÷ 86,400; the busiest hour from a peak factor or from its share of the day; reads and writes from a ratio"
+  - id: storage-sizing
+    description: "Items a day × size × days kept × copies; rows × bytes; growth by doubling; the unit the answer is wanted in"
+  - id: bandwidth
+    description: "Requests a second × size × 8 in Mbit/s; many streams at once; a month's data out in GB; how long a copy takes over a link"
+  - id: cost-from-prices
+    description: "Reading a price sheet: what each service is billed on; GB-months, per million requests, per GB out after a free allowance, per hour with 730 hours; adding the lines; the three clouds' units"
+  - id: sanity-checks
+    description: "Carrying units through a sum; fact or assumption; the cross-check per user; the biggest line of a bill; spotting an answer a thousand or eight times out; how exact to be"

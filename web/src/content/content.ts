@@ -40,7 +40,7 @@ const topicFiles = import.meta.glob<Partial<Topic>>(
 )
 const bundledCloudFiles = import.meta.glob<Partial<Topic>>(
   [
-    // Modules 1 to 4 and their checkpoints: the cloud track's content so
+    // Modules 1 to 5 and their checkpoints: the cloud track's content so
     // far, written or being written. (`csa.sec.*` is Module 4; the dot after
     // `sec` keeps the later `csa.secarch.*` outlines out.)
     '../../../content/topics/csa.linux.*/topic.yaml',
@@ -51,6 +51,9 @@ const bundledCloudFiles = import.meta.glob<Partial<Topic>>(
     '../../../content/topics/csa.m3.checkpoint/topic.yaml',
     '../../../content/topics/csa.sec.*/topic.yaml',
     '../../../content/topics/csa.m4.checkpoint/topic.yaml',
+    // Module 5 (`csa.ds.*`) and its checkpoint.
+    '../../../content/topics/csa.ds.*/topic.yaml',
+    '../../../content/topics/csa.m5.checkpoint/topic.yaml',
   ],
   { eager: true, import: 'default', query: '?outline' },
 )

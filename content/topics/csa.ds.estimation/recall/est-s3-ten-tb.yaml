@@ -1,0 +1,26 @@
+id: est-s3-ten-tb
+type: estimate
+rev: 1
+prompt: |
+  Amazon S3 Standard in US East (N. Virginia) costs $0.023 for each GB each month, for the first 50 TB. What does it cost to keep 10,000 GB there for a month? Exactly.
+unit: $ a month
+answer: 230
+tolerance: { absolute: 0 }
+given: { gb: 10000, price: 0.023 }
+working: gb * price
+mistakes:
+  - id: a-year
+    value: 2760
+    working: gb * price * 12
+    why: |
+      That's a year. The price is for each GB for one month.
+  - id: a-thousand-gb
+    value: 23
+    working: 1000 * price
+    why: |
+      That prices 1,000 GB. There are 10,000.
+explanation: |
+  10,000 GB × $0.023 = $230 a month. A GB-month is one GB kept for a month. AWS counts these GB in binary gigabytes of 2³⁰ bytes, as its pricing page says, so a sum in decimal GB is about 7% high on the quantity.
+skills: [cost-from-prices]
+prices_as_of: 2026-12-13
+prices_source: https://aws.amazon.com/s3/pricing/

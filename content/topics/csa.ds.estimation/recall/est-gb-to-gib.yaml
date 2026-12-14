@@ -1,0 +1,57 @@
+id: est-gb-to-gib
+type: estimate
+rev: 1
+prompt: |
+  A disk is sold as 500 GB, where a GB is 1,000,000,000 bytes. `df -h` shows sizes in GiB, and a GiB is 2 to the power 30 bytes, 1,073,741,824. How many GiB does `df -h` show for it? Within 2%.
+unit: GiB
+answer: 465.66
+tolerance: { percent: 2 }
+given: { gb: 500 }
+working: gb * 10**9 / 2**30
+mistakes:
+  - id: same
+    value: 500
+    working: gb
+    why: |
+      That reads a GiB as a GB. A GiB is 7.4% bigger, so the same bytes make fewer GiB.
+  - id: wrong-way
+    value: 536.87
+    working: gb * 2**30 / 10**9
+    why: |
+      That multiplies where it should divide: the bytes are 500 × 1,000,000,000, and dividing them by 1,073,741,824 counts the GiB. A GiB is bigger than a GB, so there are fewer of them.
+explanation: |
+  The bytes are 500 × 10⁹. Each GiB is 1,073,741,824 bytes, so 500 × 1,000,000,000 ÷ 1,073,741,824 = 465.66 GiB. A GiB is 7.4% more than a GB, which is why a new disk always looks smaller than its box: nothing is missing. All three big clouds bill storage in these binary gigabytes; two of them write "GB" for it.
+skills: [powers-and-units]
+variants:
+  - id: b
+    prompt: |
+      A cloud volume is sold as 2,000 GB, where a GB is 1,000,000,000 bytes. `df -h` shows sizes in GiB, and a GiB is 2 to the power 30 bytes, 1,073,741,824. How many GiB does `df -h` show for it? Within 2%.
+    given: { gb: 2000 }
+    answer: 1862.65
+    mistakes:
+      - id: same
+        value: 2000
+        why: |
+          That reads a GiB as a GB. A GiB is 7.4% bigger, so the same bytes make fewer GiB.
+      - id: wrong-way
+        value: 2147.48
+        why: |
+          That multiplies where it should divide: the bytes are 2,000 × 1,000,000,000, and dividing them by 1,073,741,824 counts the GiB. A GiB is bigger than a GB, so there are fewer of them.
+    explanation: |
+      The bytes are 2,000 × 10⁹. Each GiB is 1,073,741,824 bytes, so 2,000 × 1,000,000,000 ÷ 1,073,741,824 = 1,862.65 GiB. A GiB is 7.4% more than a GB, which is why a new disk always looks smaller than its box: nothing is missing. All three big clouds bill storage in these binary gigabytes; two of them write "GB" for it.
+  - id: c
+    prompt: |
+      A USB stick is sold as 128 GB, where a GB is 1,000,000,000 bytes. `df -h` shows sizes in GiB, and a GiB is 2 to the power 30 bytes, 1,073,741,824. How many GiB does `df -h` show for it? Within 2%.
+    given: { gb: 128 }
+    answer: 119.21
+    mistakes:
+      - id: same
+        value: 128
+        why: |
+          That reads a GiB as a GB. A GiB is 7.4% bigger, so the same bytes make fewer GiB.
+      - id: wrong-way
+        value: 137.44
+        why: |
+          That multiplies where it should divide: the bytes are 128 × 1,000,000,000, and dividing them by 1,073,741,824 counts the GiB. A GiB is bigger than a GB, so there are fewer of them.
+    explanation: |
+      The bytes are 128 × 10⁹. Each GiB is 1,073,741,824 bytes, so 128 × 1,000,000,000 ÷ 1,073,741,824 = 119.21 GiB. A GiB is 7.4% more than a GB, which is why a new disk always looks smaller than its box: nothing is missing. All three big clouds bill storage in these binary gigabytes; two of them write "GB" for it.
