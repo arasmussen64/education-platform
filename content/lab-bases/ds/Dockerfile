@@ -80,15 +80,26 @@ RUN chmod 644 /usr/local/lib/netlab/services.d/* /etc/systemd/system/*@.service 
 COPY --chmod=755 scenery/availability/shop-app scenery/availability/avprobe scenery/availability/av-check /usr/local/bin/
 COPY --chmod=644 scenery/availability/shop-app@.service /etc/systemd/system/
 COPY --chmod=644 scenery/availability/availability.sh /usr/local/lib/dslab/
+# csa.ds.concurrency: the shop's API (Gunicorn with the settings in a
+# machine's /etc/shop/api.conf, which the lab machine needs a folder for),
+# its unit, loadtest, db-watch, the nightly job, a copy of the paper base's
+# sheet-check (tools/tests/test_module5_bases.py holds the two equal) and
+# the labs' check helpers. Failure, capacity and caching reuse them.
+COPY --chmod=755 scenery/concurrency/shop-api scenery/concurrency/loadtest scenery/concurrency/db-watch \
+     scenery/concurrency/nightly-invoices scenery/concurrency/sheet-check /usr/local/bin/
+COPY --chmod=644 scenery/concurrency/shop-api@.service /etc/systemd/system/
+COPY --chmod=644 scenery/concurrency/shop_api.py /usr/local/share/dslab/
+COPY --chmod=644 scenery/concurrency/concurrency.sh /usr/local/lib/dslab/
+RUN install -d -m 755 /etc/shop
 # csa.ds.caching: the shop's catalog API (cache-aside on Valkey) and its unit,
-# the app's traffic (app-load), shop-admin, db-watch, the catalog's database
-# and its checks' helpers. The app's list of paths is made here with
+# the app's traffic (app-load), shop-admin, the catalog's database and its
+# checks' helpers (db-watch is concurrency's, above). The app's list of paths is made here with
 # arithmetic: 8 requests in 10 go to 200 popular products, the rest spread
 # over all 10,000. A lab seeds its db with "ds-pg sql db < .../catalog.sql".
-COPY --chmod=755 scenery/caching/catalog scenery/caching/app-load scenery/caching/shop-admin scenery/caching/db-watch /usr/local/bin/
+COPY --chmod=755 scenery/caching/catalog scenery/caching/app-load scenery/caching/shop-admin /usr/local/bin/
 COPY --chmod=644 scenery/caching/catalog@.service /etc/systemd/system/
 COPY --chmod=644 scenery/caching/caching.sh /usr/local/lib/dslab/
-RUN install -d -m 755 /usr/local/share/shop /etc/shop
+RUN install -d -m 755 /usr/local/share/shop
 COPY --chmod=644 scenery/caching/catalog.sql /usr/local/share/shop/
 RUN awk 'BEGIN { for (i = 0; i < 10000; i++) printf "/product/%d%c", (i % 10 < 8) ? (i * 7) % 200 + 1 : (i * 7919) % 10000 + 1, 0 }' > /usr/local/share/shop/browse.uris \
  && chmod 644 /usr/local/share/shop/browse.uris

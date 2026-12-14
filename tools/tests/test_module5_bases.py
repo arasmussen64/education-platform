@@ -100,10 +100,12 @@ def test_every_service_netlab_learns_has_its_unit() -> None:
 def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
     # Each scenery program is written into the base by its owner topic's
     # first writer, from the prototype named in the README (the plan, 4.2),
-    # into scenery/<owner>/. The shop API isn't there yet.
+    # into scenery/<owner>/. The shop API is csa.ds.concurrency's, and its
+    # unit lives with it, not among the base's own services.
     assert sorted(p.name for p in (DS / "scenery").iterdir()) == [
         "availability",
         "caching",
+        "concurrency",
     ]
     assert not (DS / "units" / "shop-api@.service").exists()
 
@@ -134,6 +136,47 @@ def test_the_software_base_installs_the_pair_labs_scenery() -> None:
     assert "scenery/availability/availability.sh /usr/local/lib/dslab/" in text
 
 
+CONCURRENCY = DS / "scenery" / "concurrency"
+
+
+def test_the_shop_api_labs_sheet_check_is_the_paper_bases() -> None:
+    # The shop API's labs write sheets beside a running API, and a lab never
+    # needs both bases, so the software base carries a copy of sheet-check.
+    # Every lab that pins its SHA-256 (tool_intact) pins the paper base's.
+    assert (CONCURRENCY / "sheet-check").read_bytes() == (
+        PAPER / "sheet-check"
+    ).read_bytes()
+
+
+def test_the_shop_api_program_is_python_312() -> None:
+    data = (CONCURRENCY / "shop_api.py").read_bytes()
+    ast.parse(data.decode("utf-8"), feature_version=(3, 12))
+
+
+@pytest.mark.parametrize(
+    "name", ["shop-api", "loadtest", "db-watch", "nightly-invoices"]
+)
+def test_the_shop_api_labs_scripts_start_with_bash(name) -> None:
+    assert (CONCURRENCY / name).read_bytes().startswith(b"#!/bin/bash\n"), name
+
+
+def test_the_software_base_installs_the_shop_api_labs_scenery() -> None:
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        "COPY --chmod=755 scenery/concurrency/shop-api scenery/concurrency/loadtest "
+        "scenery/concurrency/db-watch \\\n     scenery/concurrency/nightly-invoices "
+        "scenery/concurrency/sheet-check /usr/local/bin/" in text
+    )
+    assert "scenery/concurrency/shop-api@.service /etc/systemd/system/" in text
+    assert "scenery/concurrency/shop_api.py /usr/local/share/dslab/" in text
+    assert "scenery/concurrency/concurrency.sh /usr/local/lib/dslab/" in text
+    # A machine's /etc/shop is laid over the lab machine's, which must exist.
+    assert "install -d -m 755 /etc/shop" in text
+    # The access log the labs' checks count: caller method path status ms.
+    launcher = (CONCURRENCY / "shop-api").read_text(encoding="utf-8")
+    assert '"%(h)s %(m)s %(U)s %(s)s %(M)s"' in launcher
+
+
 CACHING = DS / "scenery" / "caching"
 
 
@@ -143,7 +186,7 @@ def test_the_catalog_is_python_312() -> None:
     ast.parse(data.decode("utf-8"), feature_version=(3, 12))
 
 
-@pytest.mark.parametrize("name", ["app-load", "shop-admin", "db-watch"])
+@pytest.mark.parametrize("name", ["app-load", "shop-admin"])
 def test_the_caching_tools_are_bash(name) -> None:
     assert (CACHING / name).read_bytes().startswith(b"#!/bin/bash\n")
 
@@ -152,7 +195,7 @@ def test_the_software_base_installs_the_caching_scenery() -> None:
     text = (DS / "Dockerfile").read_text(encoding="utf-8")
     assert (
         "COPY --chmod=755 scenery/caching/catalog scenery/caching/app-load "
-        "scenery/caching/shop-admin scenery/caching/db-watch /usr/local/bin/" in text
+        "scenery/caching/shop-admin /usr/local/bin/" in text
     )
     assert "scenery/caching/catalog@.service /etc/systemd/system/" in text
     assert "scenery/caching/caching.sh /usr/local/lib/dslab/" in text

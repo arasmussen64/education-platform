@@ -15,7 +15,7 @@ prompt: |
   - `cache` (`cache.shop.test`, 10.0.5.30) runs Valkey (`valkey@cache`), the key-value store from Latency's labs. The catalog keeps each product there under the key `product:ID`.
   - `db` (`db.shop.test`, 10.0.5.40) runs PostgreSQL (`postgres@db`) with the shop's 10,000 products. A product page costs it a query of about 0.3 seconds (it stands in for a page that joins stock, reviews and related products), and it allows 60 connections at once.
 
-  Three helpers: `app-load RATE SECONDS` sends the mobile app's traffic straight to the catalog (8 requests in 10 go to 200 popular products, the rest are spread over all 10,000); `db-watch [SECONDS]` prints, each second, how many queries the database finished and how many connections are open; `shop-admin price ID PRICE` changes a price through the catalog.
+  Three helpers: `app-load RATE SECONDS` sends the mobile app's traffic straight to the catalog (8 requests in 10 go to 200 popular products, the rest are spread over all 10,000); `db-watch [SECONDS]` prints, each second, how many transactions the database finished (`commits`: each of the catalog's queries shows as about two) and how many of the shop's connections are open; `shop-admin price ID PRICE` changes a price through the catalog.
 
   Here the catalog keeps products in the cache for 60 seconds and does nothing to its copy when a price changes. The walkthrough reads one product through the cache, a miss and then a hit; finds the copy in Valkey and its seconds left; measures the hit ratio of a cold cache and a warm one from Valkey's own counters; changes a price and watches the old one stay; then makes the catalog delete its copy on every price change.
 

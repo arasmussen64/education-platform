@@ -1,0 +1,14 @@
+id: mcq-queue-at-the-door
+type: mcq
+rev: 1
+prompt: |
+  `ss -ltn` shows `Recv-Q 212` on the API's port. PgBouncer's `show pools` shows `cl_waiting 0` and `sv_active 3` of a pool of 10. Where are the requests waiting, and what is short?
+choices:
+  - "At the API's door: it has too few threads to use its connections"
+  - "At the pooler: its pool of 10 is too small for the load it gets"
+  - "Inside the database: its queries are slow, holding connections"
+  - "On the network: the clients' packets are being dropped on the way"
+answer: 0
+explanation: |
+  212 connections wait to be accepted at the API's door, while the pooler has no one waiting and 7 of its 10 connections spare. The API can't hold enough requests at once to use the connections it has: more threads or workers, not a bigger pool. A slow database would show as connections all in use.
+skills: [find-the-queue]

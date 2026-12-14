@@ -1,17 +1,276 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.concurrency
 kind: topic
-status: planned
+status: ready
 title: Concurrency and queues
-summary: Apply Amdahl's law.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "Doing more than one thing at once, and what it costs: concurrency against parallelism, work that computes against work that waits, and Amdahl's law for the most more workers can give; how a server holds many requests (workers, threads, an event loop) and how many it needs; why database connections are pooled and every pool must fit the database; and the curve that makes a busy system slow, measured on a real one, and used to find where requests wait."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
+# 2 to 5, 8, 9 and 11) and the designer's brief (csa.ds.concurrency.md).
+# The prerequisite is csa.ds.latency (response time, percentiles, the
+# tail). Through it and Checkpoint 3 the topic builds on csa.linux.shell
+# (process), csa.linux.cpu (context switch, run queue, load average),
+# csa.linux.triage (the USE method), csa.hw.cores-memory (core, hardware
+# thread, percentile, headroom), csa.linux.net-tools and csa.net.transport
+# (ss -ltn, the handshake), csa.net.load-balancing (N+1, "each at 70%")
+# and csa.linux.scripting (pipelines, time). Module 4 is not assumed:
+# PostgreSQL and psql are said in a sentence where they first appear.
+# This topic owns, for the module (the plan's 3.4): utilization, service
+# time, arrival rate, queueing delay, listen queue (alias accept queue,
+# not backlog: csa.ds.messaging's), connection pool, connection pooler,
+# thread pool, worker, event loop, async I/O, Amdahl's law, and with them
+# concurrency, parallelism, CPU-bound, I/O-bound, speedup and thread. Not
+# latency or response time (csa.ds.latency's; "wait plus service" here in
+# plain words), not Little's law, load test, open and closed load or in
+# flight (csa.ds.capacity's: "in progress at once" here, and the lesson
+# says that topic names it), not backlog, backpressure or bounded queue
+# (csa.ds.messaging's), not load shedding (csa.ds.failure's).
+prerequisites: [csa.ds.latency]
+# Worked out: the lesson about 27 minutes (about 3,450 words with its
+# tables, the story and the puzzle, at 130 a minute), 28 practice quick
+# questions at 1.5 each 42, then the worked example 35, the fill-in 25, the
+# write 30, the build 60, the debug 45 and the explain 20: about 284. The
+# plan's 305 included a second write lab (the curve sheet), folded into the
+# worked example here.
+estimated_minutes: 290
 rev: 1
 objectives:
-- Apply Amdahl's law.
-- Tell concurrency from parallelism.
-- Explain async I/O, thread pools and connection pools.
-- Draw the utilization-versus-latency curve from queueing theory.
+  - "Apply Amdahl's law: from the share of a job that can be split, the time and speedup with N workers and the speedup nothing can beat; the share worked backwards from two timings; when another doubling of cores is a waste."
+  - "Tell concurrency from parallelism, and work that computes (CPU-bound) from work that waits (I/O-bound), and say which of more cores, more workers or neither a workload gains from."
+  - "Explain how a server holds many requests at once (a process or thread per request, a pool of workers, an event loop with async I/O), what each costs, why a pool is bounded, and size one from the arrival rate, the time each request holds it and a utilization target."
+  - "Explain connection pools: what opening a database connection costs, what max_connections protects, why every pool in front of one database must add up to less than it allows, what a pooler such as PgBouncer does (session and transaction mode), and each cloud's pooler."
+  - "Draw, measure and use the utilization-versus-latency curve: mean time = service time ÷ (1 − utilization) for one worker, why it bends, and the highest arrival rate a latency target allows."
+  - "Find the queue: read the listen queue (ss -ltn), the pooler (show pools), the database and the server's own log, and change the limit that is short without breaking the database's budget."
+# Facts the lesson and the items rely on, each read on 2026-12-14 unless a
+# line says otherwise:
+# - Amdahl's law, speedup = 1 / ((1 − p) + p / s); "If 95% of the work can
+#   be parallelized, the best possible speedup is 20 times"; presented at
+#   AFIPS's Spring Joint Computer Conference, 1967 (Wikipedia, CC BY-SA
+#   4.0, last edited 2026-12-09): en.wikipedia.org/wiki/Amdahl%27s_law
+# - M/M/1: utilization ρ = λ/μ, stable only for ρ < 1; mean number in the
+#   system ρ/(1 − ρ); mean response time 1/(μ − λ) "using Little's law"
+#   (Wikipedia, CC BY-SA 4.0): en.wikipedia.org/wiki/M/M/1_queue. With
+#   S = 1/μ: S ÷ (1 − ρ). The two-worker form S ÷ (1 − ρ²) is the Erlang C
+#   result for c = 2, derived in the designer's brief (fact 7), not read
+#   on a page; the lesson gives it as the brief's arithmetic.
+# - PostgreSQL 16: max_connections "The default is typically 100
+#   connections"; "can only be set at server start";
+#   superuser_reserved_connections "The default value is three
+#   connections": postgresql.org/docs/16/runtime-config-connection.html
+# - PgBouncer: pool_mode default session ("Server is released back to
+#   pool after client disconnects"), transaction ("after transaction
+#   finishes"); max_client_conn 100; default_pool_size 20; listen_port
+#   6432; query_wait_timeout 120 s: pgbouncer.org/config.html
+# - AWS Lambda: "For each concurrent request, Lambda provisions a separate
+#   instance of your execution environment"; "Concurrency = (average
+#   requests per second) * (average request duration in seconds)"; 1,000
+#   concurrent executions an account and Region by default; 5,000 a second
+#   at 200 ms is 1,000: docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html
+# - Cloud Run: "a default concurrency of 80" from the console, 80 × vCPUs
+#   from gcloud or Terraform, "a maximum of 1,000":
+#   docs.cloud.google.com/run/docs/about-concurrency
+# - Amazon RDS for PostgreSQL: max_connections default
+#   LEAST({DBInstanceClassMemory/9531392}, 5000); "Database connections
+#   consume memory": docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Limits.html
+# - RDS Proxy "queues or throttles application connections that can't be
+#   served immediately from the connection pool", and past its limits
+#   "rejects application connections (that is, it sheds load)":
+#   docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+# - Azure Database for PostgreSQL flexible server (updated 2026-07-10):
+#   B1ms 50 connections, 2 vCores 8 GiB 859, 4 vCores 16 GiB 1,718, 16
+#   vCores and up 5,000; 15 reserved; "we advise against it" (raising
+#   max_connections); PgBouncer "in transaction mode"; "FATAL: sorry, too
+#   many clients already": learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-limits
+# - Azure's built-in PgBouncer (updated 2026-11-11): version 1.26.1, port
+#   6432, General Purpose and Memory Optimized tiers, not Burstable;
+#   pool_mode transaction, default_pool_size 50, max_client_conn 5000;
+#   "a potential single point of failure":
+#   learn.microsoft.com/en-us/azure/postgresql/connectivity/concepts-pgbouncer
+# - Cloud SQL: Managed Connection Pooling, "transaction (default)", on
+#   Enterprise Plus; max_connections by memory: about 0.5 GB 25, 1.7 GB
+#   50, 3.75 GB 100, 6 GB 200, 7.5 GB 400, 15 GB 500, 30 GB 600, 60 GB 800,
+#   120 GB and up 1,000: docs.cloud.google.com/sql/docs/postgres/managed-connection-pooling
+#   and docs.cloud.google.com/sql/docs/postgres/flags
+# - Gunicorn: "pre-fork worker model"; sync "Handles one request at a time
+#   per worker"; "workers = (2 × CPU cores) + 1"; "typically needs only
+#   4–12 workers"; gthread combines workers and threads; async workers for
+#   "Long blocking calls": gunicorn.org/design/ (Ubuntu 24.04 ships 20.1.0)
+# - nginx: worker_connections 512 by default, "the maximum number of
+#   simultaneous connections that can be opened by a worker process":
+#   nginx.org/en/docs/ngx_core_module.html
+# - HikariCP's "About Pool Sizing": Oracle's demonstration cut a pool from
+#   2048 connections to 96 and response times "from ~100ms to ~2ms"; the
+#   PostgreSQL wiki's ((core_count * 2) + effective_spindle_count).
+# - The story: "Summary of the Amazon Kinesis Event in the Northern
+#   Virginia (US-EAST-1) Region", 25 November 2020, read at
+#   aws.amazon.com/message/11201/ (© Amazon, no licence stated). It gives
+#   no thread count and no value for the limit, so the story doesn't.
+# Tried in this topic's labs (lab-base-ds: Gunicorn 20.1.0, PgBouncer
+# 1.22.0, PostgreSQL 16, httperf 0.9.0 and hey 0.1.4 on Ubuntu 24.04),
+# 2026-12-14: every number the worked example's notes, the predict items
+# and the lesson's lab figures quote, captured from the labs as built.
+resources:
+  - title: "About Pool Sizing (HikariCP's wiki): why a pool of 96 connections beat a pool of 2048, and a starting formula for a pool's size"
+    url: https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated on the wiki page; linked, not copied"
+  - title: "Amdahl's law (Wikipedia): the definition and its two examples; skip the derivations"
+    url: https://en.wikipedia.org/wiki/Amdahl%27s_law
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-SA 4.0; linked, not copied"
+  - title: "M/M/1 queue (Wikipedia): the formulas behind the curve, for the curious"
+    url: https://en.wikipedia.org/wiki/M/M/1_queue
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-SA 4.0; linked, not copied"
+  - title: "PgBouncer configuration: pool_mode, max_client_conn and default_pool_size"
+    url: https://www.pgbouncer.org/config.html
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated on the page (© PgBouncer authors); linked, not copied"
+  - title: "PostgreSQL 16, Connection Settings: max_connections and the reserved slots"
+    url: https://www.postgresql.org/docs/16/runtime-config-connection.html
+    type: reading
+    use: link
+    optional: true
+    license: "PostgreSQL documentation (the PostgreSQL Licence); linked, not copied"
+  - title: "Gunicorn's design: the worker types, and how many workers to run"
+    url: https://gunicorn.org/design/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated on the page (Gunicorn is MIT); linked, not copied"
+  - title: "Understanding Lambda function scaling (AWS): concurrency as rate × duration"
+    url: https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Summary of the Amazon Kinesis Event in the Northern Virginia (US-EAST-1) Region (AWS, 2020): the lesson's story"
+    url: https://aws.amazon.com/message/11201/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Amazon); linked, not copied"
+practice:
+  - example-one-worker
+  - mcq-waiting-or-computing
+  - mcq-one-core-four-jobs
+  - typed-cpu-bound
+  - est-amdahl-speedup
+  - est-amdahl-limit
+  - est-amdahl-cores
+  - est-parallel-share
+  - fill-nightly-speedup
+  - predict-recv-q
+  - mcq-why-pool-is-bounded
+  - mcq-async-and-cpu
+  - mcq-thread-or-async
+  - est-in-progress
+  - est-workers-at-target
+  - est-pool-total
+  - est-pool-per-server
+  - est-connection-share
+  - est-pool-busy
+  - predict-show-pools
+  - mcq-refused-or-waiting
+  - mcq-session-mode
+  - typed-pooler-port
+  - write-pool-in-front
+  - est-utilization
+  - est-mm1-at-80
+  - est-multiple-of-service
+  - est-rate-for-target
+  - mcq-why-it-bends
+  - mcq-server-says-fast
+  - mcq-which-queue
+prove:
+  build: build-box-office
+  debug: debug-slow-at-lunch
+  explain:
+    prompt: |
+      A team tells you their API is slow at busy times and asks for a bigger server. Explain, in your own words: how you would decide whether more cores would help, using the difference between work that computes and work that waits, and what Amdahl's law says about the most they could gain; where a request can wait on its way through a server and its database, how you would tell which wait is the long one, and why a pooler in front of the database is usually a better answer than raising the database's connection limit; and why a service that is 90% busy is so much slower than one that is 50% busy, with numbers, and what that means for how busy you let it get. Say one way the three clouds differ in any of this.
+    rubric:
+      - id: computing-or-waiting
+        required: true
+        description: "More cores help only work that computes (CPU-bound); a request that waits on a database or another service needs concurrency (workers, threads or an event loop), not cores. Concurrency (many in progress) is told apart from parallelism (many at the same instant)."
+      - id: amdahl
+        required: true
+        description: "Only the part that can be split speeds up; the cap is 1 ÷ (1 − p), with a correct worked number (90% parallel: at most 10 times)."
+      - id: where-it-waits
+        required: true
+        description: "At least three of: the listen queue at the server's door, the workers or thread pool, the pooler's queue for a connection, the database; and how each is seen (ss -ltn's Recv-Q, the pooler's waiting clients, the database's connections or log, the server's own log missing the wait)."
+      - id: pooler-not-limit
+        required: true
+        description: "A database connection is costly to open and costs the database memory while open; pools add up across servers and must fit max_connections; a pooler shares a few real connections among many clients and makes the excess wait, where raising the limit moves the risk into the database."
+      - id: the-curve
+        required: true
+        description: "Mean time = service time ÷ (1 − utilization) for one worker, or its numbers (2 times at 50%, 10 at 90%); the cause is variation in arrivals and service, with idle time that can't be saved; so a target well under 100% (about 70%) is kept."
+      - id: clouds-differ
+        required: false
+        description: "For example: a Lambda environment handles one request at a time while a Cloud Run instance takes up to 80 by default; RDS Proxy, Azure's built-in PgBouncer and Cloud SQL's Managed Connection Pooling; default max_connections set from the instance's memory."
+    model_answer: |
+      First I'd find out what the API spends its time on. If its CPUs are mostly idle and each request is waiting on the database or another service, the work is I/O-bound, and a bigger server with more cores won't make a request any quicker: a waiting request needs no core. What it needs is concurrency, enough requests in progress at once, from more workers, threads or an event loop. Cores help work that computes, and even then only its parallel part: Amdahl's law says that if 90% of a job can be split, no number of cores beats 10 times faster, because the other 10% always takes its full time.
+
+      A slow request is waiting somewhere. It can wait at the server's door, in the listen queue, before any worker takes it: ss -ltn shows that as Recv-Q, and the server's own log never sees it, which is why the server says 50 ms while customers see a second. It can wait for a free worker or thread. It can wait at a connection pooler for a database connection: PgBouncer's show pools counts the waiting clients. And it can wait inside the database. I'd look at each queue in turn and change the limit that is actually short.
+
+      If the database is refusing connections, I wouldn't raise max_connections. Each connection costs the database memory whether it's busy or idle, and every server's pool adds up: twelve servers with pools of 25 ask for 300. A pooler in front shares a few real connections among many clients; in transaction mode a client holds one only for its query, and the excess waits in a queue instead of being refused.
+
+      Busy is slow because requests don't arrive evenly. For one worker the mean time is the service time divided by (1 − utilization): 2 times the service time at 50% busy, 10 times at 90%. Work comes in bunches, and the idle moments between them can't be saved for the next bunch, so near 100% the queue grows faster and faster. So I'd keep anything that holds requests at about 70% busy at the peak, and size pools and workers from the arrival rate times how long each request holds one, divided by 0.7.
+
+      The clouds differ in where the pool lives: AWS puts RDS Proxy in front of RDS, Azure Database for PostgreSQL has PgBouncer built in on port 6432, and Cloud SQL has Managed Connection Pooling. And a Lambda environment handles one request at a time, so its concurrency is rate × duration, while a Cloud Run instance takes up to 80 at once by default.
+review_pool:
+  - est-amdahl-cores
+  - est-parallel-share
+  - est-next-doubling
+  - mcq-amdahl-what-to-fix
+  - mcq-one-core-four-jobs
+  - typed-cpu-bound
+  - mcq-more-threads-cpu-bound
+  - est-in-progress
+  - est-workers-at-target
+  - mcq-async-and-cpu
+  - est-thread-stacks
+  - mcq-lambda-concurrency
+  - mcq-cloud-run-concurrency
+  - est-pool-total
+  - est-pool-per-server
+  - est-pool-busy
+  - mcq-session-mode
+  - typed-pooler-port
+  - est-rds-default
+  - mcq-raise-max-connections
+  - mcq-cloud-poolers
+  - est-mm1-at-80
+  - est-multiple-of-service
+  - est-rate-for-target
+  - est-wait-alone
+  - est-two-share-a-queue
+  - predict-loadtest-means
+  - predict-recv-q
+  - predict-show-pools
+  - mcq-which-queue
+  - mcq-queue-at-the-door
+  - mcq-server-says-fast
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - fill-nightly-speedup
+  - write-pool-in-front
+skills:
+  - id: amdahl
+    description: "Run time and speedup with N workers from the share that can be split; the cap 1 ÷ (1 − p); the share worked backwards from two timings; whether the next doubling of cores is worth it; that the law holds for waiting work with a part that can't overlap, too."
+  - id: concurrent-or-parallel
+    description: "Concurrency (many in progress) against parallelism (many at the same instant, on more than one core); CPU-bound against I/O-bound; which of more cores, more workers or neither a workload gains from; one core running four jobs 'at once'."
+  - id: workers-and-async
+    description: "A process or thread per request, a pool of workers, an event loop with async I/O; what a thread costs; why a pool is bounded; in progress = rate × time each takes; workers needed at a utilization target; Lambda's one request an environment against Cloud Run's 80 an instance."
+  - id: connection-pools
+    description: "What opening a connection costs; max_connections and its reserved slots; pools add up; a pooler's pool size, client limit, session and transaction modes; refused against waiting; RDS Proxy, Azure's built-in PgBouncer, Cloud SQL's Managed Connection Pooling; defaults set from memory."
+  - id: utilization-curve
+    description: "Service time, arrival rate, utilization; mean time = service time ÷ (1 − utilization) for one worker; why it bends; one queue for two workers; a latency target as a highest arrival rate; measuring a real worker and comparing."
+  - id: find-the-queue
+    description: "Reading the listen queue (ss -ltn's Recv-Q), the pooler (show pools), the database and the server's own log; telling refused from waiting; changing the limit that is short without breaking the database's budget."

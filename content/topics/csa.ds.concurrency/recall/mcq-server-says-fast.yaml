@@ -1,0 +1,14 @@
+id: mcq-server-says-fast
+type: mcq
+rev: 1
+prompt: |
+  The API's own log says each request took about 50 ms. The customers' load tool measures a mean of 900 ms. Where is the difference most likely spent?
+choices:
+  - "Waiting in the listen queue, before the server starts timing"
+  - "In the customers' clocks, which run slow under heavy load"
+  - "On the network, which adds 850 ms between them and the API"
+  - "In the slowest few requests, which the API's log leaves out"
+answer: 0
+explanation: |
+  A server times a request from when a worker picks it up. A request that waits at the door, in the kernel's listen queue, has already finished its TCP handshake and is invisible to the server's clock. `ss -ltn` shows that queue as `Recv-Q`. The log has a line for every request, and the network in a lab like this adds well under a millisecond.
+skills: [find-the-queue]

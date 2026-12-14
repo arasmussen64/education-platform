@@ -1,0 +1,21 @@
+# The theatre's box office: the buyers (office), the ticket API and its
+# connection pooler (front), the refunds desk (refunds), and the seat
+# database (seats).
+#
+#  office 10.0.9.2 --public-- front 10.0.9.10     shop-api@front (port 8000), pgbouncer@front (127.0.0.1:6432)
+#                         \-- refunds 10.0.9.30   shop-api@refunds (port 8000)
+#                             front 10.0.1.10 --data-- seats 10.0.1.20   postgres@seats (port 5432)
+machine office
+machine front
+machine refunds
+machine seats
+
+lan public office:eth0=10.0.9.2/24 front:eth0=10.0.9.10/24 refunds:eth0=10.0.9.30/24
+lan data front:eth1=10.0.1.10/24 seats:eth0=10.0.1.20/24
+
+name 10.0.9.10 front.shop.test
+name 10.0.9.30 refunds.shop.test
+name 10.0.1.20 seats.shop.test
+
+run front pgbouncer
+run seats postgres

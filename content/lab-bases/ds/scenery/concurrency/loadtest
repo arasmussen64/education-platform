@@ -1,0 +1,35 @@
+#!/bin/bash
+# loadtest RATE SECONDS [URL]: requests arriving at random (a Poisson
+# stream), RATE a second on average for SECONDS, sent on a clock whether or
+# not answers come back, from the machine office (LOADTEST_FROM=MACHINE
+# names another). Each request gives up after 5 seconds. httperf does the
+# sending. The URL is the lab's own (/etc/shop/loadtest.conf, URL=...) unless
+# given. Prints one line:
+#   sent N ok N failed N mean_ms X (refused N, gave up N)
+# "ok" is answered with a 2xx; "refused" got an error back (a 5xx, or the
+# connection refused); "gave up" waited 5 seconds; mean_ms is the mean time
+# to the answer's first byte, over the requests that were answered.
+set -eu
+usage() { echo "usage: loadtest RATE SECONDS [URL]   (RATE requests a second, for SECONDS)" >&2; exit 2; }
+[[ $# -ge 2 ]] || usage
+rate=$1 secs=$2 url=${3:-}
+[[ $rate =~ ^[0-9]+(\.[0-9]+)?$ && $secs =~ ^[0-9]+$ ]] || usage
+if [[ -z $url ]]; then
+  url=http://10.0.9.10:8000/order
+  if [[ -r /etc/shop/loadtest.conf ]]; then
+    url=$(sed -n 's/^URL=//p' /etc/shop/loadtest.conf | tail -n 1)
+  fi
+fi
+from=${LOADTEST_FROM:-office}
+host=$(echo "$url" | sed -E 's#^https?://([^/:]+).*#\1#')
+port=$(echo "$url" | sed -nE 's#^https?://[^/:]+:([0-9]+).*#\1#p')
+port=${port:-80}
+uri=/$(echo "$url" | sed -E 's#^https?://[^/]+/?##')
+read -r n per < <(python3 -c "r = float('$rate'); print(max(1, round(r * $secs)), round(1 / r, 6))")
+out=$(/usr/local/bin/on "$from" httperf --hog --server "$host" --port "$port" --uri "$uri" \
+  --period "e$per" --num-conns "$n" --timeout 5 2> /dev/null) || true
+ok=$(echo "$out" | sed -n 's/^Reply status: .* 2xx=\([0-9]*\).*/\1/p')
+mean=$(echo "$out" | sed -n 's/^Reply time \[ms\]: response \([0-9.]*\).*/\1/p')
+gaveup=$(echo "$out" | sed -n 's/^Errors: .*client-timo \([0-9]*\).*/\1/p')
+ok=${ok:-0} gaveup=${gaveup:-0}
+echo "sent $n ok $ok failed $((n - ok)) mean_ms ${mean:-0} (refused $((n - ok - gaveup)), gave up $gaveup)"

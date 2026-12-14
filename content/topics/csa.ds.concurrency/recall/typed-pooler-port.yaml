@@ -1,0 +1,15 @@
+id: typed-pooler-port
+type: typed
+rev: 1
+prompt: |
+  On which port does PgBouncer listen by default, on a server of your own and in Azure Database for PostgreSQL's built-in one? Type the number.
+kind: text
+answers:
+  - "6432"
+mistakes:
+  - id: postgres-port
+    answers: ["5432"]
+    why: "That's PostgreSQL's own port. A program pointed at it goes round the pooler, straight to the database."
+explanation: |
+  **6432**, a thousand above PostgreSQL's own 5432: PgBouncer's default `listen_port` (its configuration page) and the port of Azure's built-in PgBouncer (Azure's PgBouncer page, read on 2026-12-14). Moving a program onto the pooler is changing its port from 5432 to 6432.
+skills: [connection-pools]

@@ -1,0 +1,70 @@
+id: est-mm1-at-80
+type: estimate
+rev: 1
+prompt: |
+  One worker. Requests take 25 ms on average and arrive at random, 32 a second. What is the mean time a request spends, waiting and being served, in ms? Within 2%.
+unit: "ms"
+answer: 125
+tolerance: { percent: 2 }
+given: { ms: 25, rate: 32 }
+working: ms / (1 - rate * ms / 1000)
+mistakes:
+  - id: no-wait
+    value: 25
+    working: ms
+    why: |
+      That's the time with nobody waiting. At 32 a second the worker is 80% busy, and requests queue.
+  - id: in-step
+    value: 45
+    working: ms * (1 + rate * ms / 1000)
+    why: |
+      The wait doesn't grow in step with the load: it grows as 1 ÷ (1 − busy).
+  - id: upside-down
+    value: 31.25
+    working: ms / (rate * ms / 1000)
+    why: |
+      That divides by the busy share. Divide by the idle share, 1 − 0.8.
+explanation: |
+  Utilization: 32 × 0.025 = 0.8. Mean time = service time ÷ (1 − utilization) = 25 ÷ 0.2 = 125 ms: 5 times the service time, 100 ms of it waiting.
+skills: [utilization-curve]
+variants:
+  - id: b
+    prompt: |
+      One worker. Requests take 50 ms on average and arrive at random, 16 a second. What is the mean time a request spends, waiting and being served, in ms? Within 2%.
+    given: { ms: 50, rate: 16 }
+    answer: 250
+    mistakes:
+      - id: no-wait
+        value: 50
+        why: |
+          That's the time with nobody waiting. At 16 a second the worker is 80% busy, and requests queue.
+      - id: in-step
+        value: 90
+        why: |
+          The wait doesn't grow in step with the load: it grows as 1 ÷ (1 − busy).
+      - id: upside-down
+        value: 62.5
+        why: |
+          That divides by the busy share. Divide by the idle share, 1 − 0.8.
+    explanation: |
+      Utilization: 16 × 0.05 = 0.8. Mean time = 50 ÷ 0.2 = 250 ms.
+  - id: c
+    prompt: |
+      One worker. Requests take 10 ms on average and arrive at random, 95 a second. What is the mean time a request spends, waiting and being served, in ms? Within 2%.
+    given: { ms: 10, rate: 95 }
+    answer: 200
+    mistakes:
+      - id: no-wait
+        value: 10
+        why: |
+          That's the time with nobody waiting. At 95 a second the worker is 95% busy, and requests queue.
+      - id: in-step
+        value: 19.5
+        why: |
+          The wait doesn't grow in step with the load: it grows as 1 ÷ (1 − busy).
+      - id: upside-down
+        value: 10.53
+        why: |
+          That divides by the busy share. Divide by the idle share, 1 − 0.95.
+    explanation: |
+      Utilization: 95 × 0.01 = 0.95. Mean time = 10 ÷ 0.05 = 200 ms: 20 times the service time.

@@ -6,7 +6,7 @@ FROM lab-base-ds
 COPY topology /etc/netlab/topology
 COPY machines/ /etc/netns/
 RUN netlab enable \
- && printf 'host shop catalog 10.0.5.0/24 trust\n' >> /etc/netns/db/postgresql/16/main/pg_hba.conf \
+ && printf 'host shop shop 10.0.5.0/24 trust\n' >> /etc/netns/db/postgresql/16/main/pg_hba.conf \
  && ds-pg sql db < /usr/local/share/shop/catalog.sql \
  && systemctl enable catalog@api \
  && netlab seal /etc/netlab/topology /usr/local/bin/catalog /usr/local/bin/app-load /usr/local/bin/shop-admin \

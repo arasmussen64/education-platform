@@ -1,0 +1,30 @@
+id: fill-nightly-speedup
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "How much faster can the nightly job get?"
+prompt: |
+  Every night the shop runs `nightly-invoices` from the office's machine. It has two steps. First it locks the ledger and totals the day: one request to the shop's API that takes 3 seconds, and nothing else can run until it answers. Then it fetches the day's 24 invoices from the API, several at a time: `nightly-invoices 4` fetches 4 at a time (`xargs -P 4` runs four copies of `curl` at once), and each invoice is a request of a quarter of a second. The API (`shop-api@api`) can work on 40 requests at once, so it is never what limits the job. **Change nothing in the shop:** the job, the API and its settings are sealed.
+
+  The question: how much faster does the job get with more invoices at a time, and what is the most it can ever gain? Measure, work it out with Amdahl's law (both ways round: the share from two timings, then the speedup from the share), predict, and measure again.
+
+  1. Time the job one at a time and four at a time: `time on office nightly-invoices 1`, then `time on office nightly-invoices 4`. `time` prints how long the command took: read `real`, in seconds.
+  2. Fill in `~/speedup.est` (`nano ~/speedup.est`). Replace each `___` with a number, or with a sum of the names on the lines above it, in the sheet format `sheet-check --help` prints: `t1` and `t4` are your two times; `parallel` is the share of the one-at-a-time job that workers can split, as a fraction (0.5 for half), worked out from `t1`, `t4` and `four`; `speedup8` is the speedup you predict with eight at a time; `limit` is the speedup no number at a time can beat. In a sum, use the lines' names, `four` and `eight` included: a plain number in a sum only converts a unit, and `1` beside a share. Round each number to two or three decimal places; `sheet-check sums ~/speedup.est` says whether each line's number follows from its sum.
+  3. Now measure eight at a time (`time on office nightly-invoices 8`) and write it as `t8`. How close was your prediction, `t1 / speedup8`?
+
+  Every `___` must be replaced before the sheet reads; until then `sheet-check reads ~/speedup.est` names the first line with one.
+skills: [amdahl, concurrent-or-parallel]
+hints:
+  - "Amdahl's law: with N at a time, the time is t1 × ((1 − p) + p ÷ N), where p is the share that can be split. So t4 ÷ t1 = (1 − p) + p ÷ 4. Solve that for p: 1 − t4 ÷ t1 = p × (1 − 1 ÷ 4)."
+  - "The speedup with N at a time is 1 ÷ ((1 − p) + p ÷ N). As N grows, p ÷ N shrinks towards nothing, so the speedup can never beat 1 ÷ (1 − p)."
+  - "A sum for the share, written with the sheet's names: (1 - t4 / t1) / (1 - 1 / four)."
+# job-was-run reads the journal: each request's own milliseconds give its
+# start, so the most of a run's 24 in progress at one moment is how many ran
+# at once. Counting from the 24's span instead failed one solution run in
+# fifteen with other labs running. linear-speedup.sh (twice the workers,
+# twice the speedup) was refused by sheet-follows and dropped, as
+# share-is-time-saved.sh already proves that check, to keep the contract
+# under 3 minutes.
