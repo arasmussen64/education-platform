@@ -1,0 +1,16 @@
+id: mcq-which-sign
+type: mcq
+rev: 1
+prompt: |
+  In a four-node cluster, one node answers twice as many commands a second as each of the others, and holds about the same number of keys as they do. Which cause fits best?
+choices:
+  - "A hot key: one record that a large share of requests touch"
+  - "Skew: one key value with far more records under it"
+  - "Too many slots: the node holds more than its share of them"
+  - "A monotonic key: every new write lands at the newest end"
+answer: 0
+explanation: |
+  Much more work and no more data is the sign of a hot key: one record (a global counter, a celebrity's profile) that a large share of requests touch. `--hotkeys` on that node would name it.
+
+  Skew and too many slots would both show as more keys on that node. A monotonic key belongs to range partitioning, where the newest range takes every write and holds the newest data; a cluster that hashes keys into slots scatters a growing key.
+skills: [spot-the-hot-partition]

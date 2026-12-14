@@ -1,0 +1,154 @@
+<Intro>
+
+<Puzzle question="A shop's pages sit on four cache servers: a page's server is a number made from its name, divided by 4, the remainder. A fifth server is added, and the rule now divides by 5. About what share of pages are looked for on a different server?">
+
+About four in five. A page stays put only if its number leaves the same remainder divided by 4 and by 5, which is true for 4 numbers in every 20. So adding a server to help with the load empties 80% of the cache at the worst moment. This lesson is about splitting data across machines so that this doesn't happen: placing keys so that a new machine takes only its fair share, about one fifth here, and everything else stays where it was.
+
+</Puzzle>
+
+Every system in this module so far has kept its data on one machine, perhaps with copies. Sooner or later one machine is not enough: the disk fills, the working data no longer fits in memory, or the writes a second outgrow what one server can take. Estimation's orders table is the example: at a few hundred orders a second and a few kilobytes each, it outgrows a disk within a couple of years, and a busy sale outruns one server's writes long before that. Buying a bigger machine works for a while, and then there is no bigger machine.
+
+The answer is to cut the data into pieces and put each piece on its own machine. Each piece is a **partition**; MongoDB, Elasticsearch and many teams call it a **shard**, and the two words mean the same. Three things to keep apart from the start:
+
+- A partition here is a piece of the *data*. A **network partition**, in the consistency topic, is a broken *network*: machines that can't reach each other. Same word, different thing.
+- Each partition is usually also copied to two or three machines, so that losing one machine loses nothing. Those copies are the replication topic's subject. This topic's labs keep one copy of each piece, and say so.
+- Splitting is not caching. A cache keeps a second copy near the reader; a partition is the only home of its share.
+
+This lesson has three parts: choosing how to cut (the key and the strategy), what happens when machines come and go, and what happens when one piece gets far more than its share of the work.
+
+**The partition key.** Picture a library that has outgrown its building and now fills five. Which book goes to which building has to be decided by one thing about the book, the same for every book: its author's surname, say, or its subject. A reader who knows the rule walks straight to the right building. A reader who doesn't must visit all five.
+
+A partitioned database works the same way. One field of each record, the **partition key**, decides its partition: the customer's id for orders, the channel for chat messages. Choose it by three tests:
+
+1. **Many values.** A key with four values can fill at most four partitions, however many machines you buy. A field's number of different values is its **cardinality**: an order's `status` (new, paid, shipped, returned) has a cardinality of four, a customer id has millions.
+2. **Even load over those values.** A key can have many values and still pile most of the work on one of them: `country` has two hundred values, and in a UK shop most orders say `GB`. Load or data spread unevenly over a key's values is **skew**.
+3. **Named in the most common question.** A random order id passes both tests perfectly, and fails this one: the shop's most common question, "this customer's orders", doesn't name an order id, so it must ask every partition.
+
+AWS's DynamoDB guide gives the same tests as a table of examples: a user id where there are many users is a good key; a status code with a few possible values, a creation date rounded to the day, or a device id where one device is far busier than the rest are bad ones. Microsoft's Cosmos DB page names `status`, `type` and `country` as keys that "often" spread work unevenly.
+
+<Check item="mcq-three-tests" />
+
+**Range partitioning.** The first way to cut: by ranges of the key's value. Orders by month, one month a partition. PostgreSQL, the database this module's labs use, writes it like this:
+
+```sql
+CREATE TABLE orders_p (id bigint, customer_id int, placed_at timestamptz, total_pence int)
+  PARTITION BY RANGE (placed_at);
+CREATE TABLE orders_2026_11 PARTITION OF orders_p
+  FOR VALUES FROM ('2026-11-01') TO ('2026-12-01');
+```
+
+A range keeps the key's order. "November's orders" reads November's partition alone: PostgreSQL leaves the others out of the query's plan, which it calls **partition pruning**. `EXPLAIN` in front of a query prints that plan, and for November it names one table, `Seq Scan on orders_2026_11` (a scan of that partition's rows). Ask instead for one customer's orders, `WHERE customer_id = 42`, and the plan is an `Append` over a `Seq Scan` of every partition: the question doesn't name the partition key, so nothing can be left out. Pruning follows the partition key and nothing else; an index on `customer_id` would make each scan quicker and would still visit every partition. Old data leaves cheaply: dropping last year's partition is one quick command, where deleting its rows from one big table is hours of work. And a range of keys sits together, so "every order between the 3rd and the 9th" is one read. That is **range partitioning**.
+
+Its cost is the newest range. Every new order has today's date, so every new order lands in this month's partition, on one machine, while eleven machines holding past months sit idle. The cut is even by data and badly uneven by work.
+
+<Check item="mcq-range-newest" />
+
+**Hash partitioning.** The second way: hash the key and let the hash pick the partition. A **hash** (the cryptography topic's word) is a fixed-size number worked out from any input, which changes completely when the input changes a little; here it is used to scatter, not to secure. Customers 41, 42 and 43 get hashes nothing like each other, so they land on different partitions, and in a large population every partition gets about the same share. PostgreSQL's version gives each partition a remainder: `PARTITION BY HASH (id)` with four partitions of `MODULUS 4`, `REMAINDER 0` to `3`. In the fill-in lab, 20,000 customers hashed by id this way came out at about 5,000 a partition.
+
+**Hash partitioning** spreads evenly, and it forgets order. Neighbouring keys are scattered, so a question about a range ("every customer who joined this week", "orders between two dates") can't be answered by one partition: it is sent to every partition and the answers are put together, a **scatter-gather** query. That is fine for a question asked now and then; for the most common question it multiplies the work by the number of partitions. Cosmos DB charges for it outright: a query that doesn't name the partition key costs 2 to 3 request units more for every physical partition (a request unit is the unit of work it bills in).
+
+Hashing doesn't rescue a bad key, either. Four values hash to at most four places, and a key with one giant value still puts the giant in one place: in the fill-in's database, `HASH (country)` over four partitions put 14,000 of 20,000 customers into one partition (the 12,000 in `GB`, and `IE`'s 2,000, whose hash happened to leave the same remainder) and left another empty. No hash can split one value.
+
+<Check item="mcq-hash-low-cardinality" />
+
+**List and directory.** A list names values per partition, written into the table's definition: `GB` in this partition, `IE` and `FR` in that one, everything else in a third. **List partitioning** suits a key with a few values whose load you know, and fails as soon as one value outgrows its partition.
+
+The general form is a **directory**: a lookup table, kept apart from the data, saying which partition holds each key or each bucket of keys. **Directory partitioning** is the most flexible of all, because any entry can change on its own (move one big customer to a machine of its own, and nothing else moves). It costs one more lookup before every read, and one more thing that must never be wrong and never be down: if the directory is lost, nobody knows where anything is. Keep that in mind; it comes back in part two, where Valkey's slots turn out to be a small directory.
+
+<Figure name="partition-strategies" alt="Twelve orders, each labelled with its number, month and country, cut three ways into three boxes. By month: four each in October, November and December, with December's box marked every new order. By a hash of the order id: four in each box, months mixed. By country: eight in the GB box, two each in IE and FR." caption="The same twelve orders, three ways to cut. Range keeps order but puts every new order in one box; hash spreads them and loses order; a list by country puts 8 of 12 in one box." />
+
+**Two fields at once.** A **compound key** passes two tests together: the first field decides the partition, the second orders the records inside it. Orders by customer, then by time: "this customer's orders, newest first" reads one partition in order, and the customers spread the load. DynamoDB is built this way, with a partition key and a sort key; its items that share a partition key form an "item collection", kept in sort-key order. Bigtable's guide says the same for readings: the device first, then the time.
+
+**Part two: when machines come and go.** A partition key says *which* piece a record belongs to. Something else must say *which machine* holds each piece, and that choice decides what happens on the day a machine is added.
+
+The simplest rule is the puzzle's: `hash mod N`, the remainder of the key's hash divided by the number of machines. It is even and needs no table. Now add a machine. Write the hashes 0 to 19 in a row and their remainders by 4 and by 5 under them: a hash keeps its machine only when both remainders agree, which happens for 0, 1, 2 and 3 and for no other number in the twenty. So 4 hashes in 20 stay, and 16 in 20, 80%, change machine. In general, going from N machines to N + 1 keeps only 1 key in N + 1 and moves the other N in N + 1: three to four moves three quarters, and a hundred to a hundred and one moves all but one key in a hundred and one. Even doubling, the gentlest case, moves half. For a cache that means a sudden flood of misses; for a database, nearly every record copied across the network at once.
+
+<Check item="est-modulo-move" />
+
+**Consistent hashing.** Picture every possible hash value laid round a circle, the **hash ring**, the largest value meeting zero. Each machine takes a point on the ring, by hashing its own name. Each key belongs to the first machine clockwise from the key's own point. Add a machine and it lands at one point: it takes over the keys on the arc just behind it, from the one machine that held them, and every other key stays exactly where it was. With N machines evenly placed, the newcomer takes about 1/(N + 1) of the keys: four to five moves about a fifth, not four fifths. That is **consistent hashing**, from a 1997 paper by Karger and others, made famous in 2007 by Amazon's Dynamo, the key-value store behind its shopping carts.
+
+<Check item="est-ring-move" />
+
+**Virtual nodes.** One point a machine has two faults, and Dynamo's paper names both. Points placed by a hash land unevenly, so the arcs, and the shares of keys, are uneven by chance. And a newcomer relieves only the one machine whose arc it splits, while the busiest machine may be elsewhere. The fix is to give every machine many points round the ring, each a **virtual node**: a hundred small arcs average out to an even share, a newcomer's hundred points each take a little from a different machine, and a bigger machine simply gets more points.
+
+The figure below is the same 1,000 keys placed three ways. Going from four machines to five, `hash mod N` moved 810 of the 1,000. A ring with one point a machine moved only 118, all of them from one neighbour, and left one machine holding 343, far above an even 200. A ring with 64 points a machine moved 216, about a fifth, taken from all four, and kept the shares near even.
+
+<Figure name="hash-ring" alt="A chart to try. A slider sets the nodes, 3 to 8, and three buttons choose how keys are placed: hash mod N, a ring with one point a node, or a ring with 64 points a node. Bars show each node's share of 1,000 keys against an even share, and a sentence says how many keys changed node when the last node joined: from 4 to 5, 810 for hash mod N, 118 for one point, 216 for 64." caption="From 4 nodes to 5: `hash mod N` moves 810 of 1,000 keys; a ring moves only the newcomer's share, which with 64 points a node is about a fifth (216) and leaves the shares near even." />
+
+**Fixed slots: the directory form.** Valkey, the key-value store in this topic's labs (the open-source continuation of Redis), takes another road, and its own documentation says so: Valkey Cluster "does not use consistent hashing". It cuts the key space once, for good, into 16,384 **hash slots**: a key's slot is the CRC16 checksum of its name, divided by 16,384, the remainder. That rule never changes. What changes is a small table of which node holds which slot, which every node keeps, a directory with 16,384 entries. Adding a node moves slots from the others to it, each slot with its keys; no key ever gets a new slot. In the worked example, three nodes became four: exactly 4,096 slots moved, a quarter, and 1,220 of the store's 4,808 keys, 25.4%, against the 3,601 (74.9%) that `mod N` would have moved.
+
+A client that asks the wrong node isn't served wrongly. The node answers `MOVED 12304 10.0.5.13:6379`: that slot lives over there. A cluster client keeps its own copy of the table and follows the redirect, so a slot that has moved costs one extra round trip, once.
+
+**Hash tags.** A command that names two keys can run only if both live in the same slot: Valkey refuses anything else with `CROSSSLOT Keys in request don't hash to the same slot`. So it gives you a way to choose: when a key's name holds braces, only the part between `{` and `}` is hashed. `basket:{17}` and `items:{17}` hash only `17`, share slot 12304 and may be read in one command; `basket:17` and `items:17` hash their whole names and land in slots 13323 and 7796. The part in braces is a **hash tag**, and it is a partition key you choose by hand: it passes or fails the same three tests. Tag the shop's baskets by customer and 2,400 customers spread over the slots; tag them by store and half of all baskets, store 1's, share one slot.
+
+**Resharding.** Changing how data is spread while it is in use is **resharding**, and it is always three steps: copy a piece to its new home, switch readers and writers over, delete the old copy. Moving whole partitions between machines so each holds its share is **rebalancing**, and Valkey does it slot by slot while the shop serves: in the worked example, no basket view failed during the move. The lab also showed what can go wrong. Nodes learn about a newcomer by gossip: every second or so, each tells a few others what it knows, so for a few seconds after a node is added some nodes know four nodes and some three. A rebalance started in those seconds can stop half way, leaving one slot open on both sides, "migrating" on one node and "importing" on the other. The cure is to wait until every node says the cluster is whole (`cluster_state:ok`) before moving anything, and to close a half-moved slot with the cluster's own repair tool, `valkey-cli --cluster fix`. And a smaller machine gets a smaller share by weight: a weight of 0.5 gives it half the slots of each of the others.
+
+Changing the *key* is harder than moving partitions, because every record gets a new name and therefore a new place. That is a **backfill**: write each record again under the new key while the system runs, switch the readers over, then delete the old copies. Cosmos DB says outright that a partition key value can't be changed in place: to move an item you create a new item under the new key and delete the old one.
+
+**Where the clouds differ.** None of the managed databases asks you to run a rebalance.
+
+- **DynamoDB** hashes the partition key with an internal hash function, and splits a partition into two by itself as it grows in size or load.
+- **Cosmos DB** hashes the partition key into **logical partitions**, one for each key value, which live on physical partitions that it splits by itself. Its page says these splits "don't affect your application's availability".
+- **Bigtable** and **Spanner** keep rows in key order, by range, and each splits a range into two as it grows in size or load (Spanner calls each range a "split").
+
+Each of these is a **partition split**, and in all four the cloud does it for you. In all four the key is still yours to get right, because no split can cut one key value in two.
+
+**Part three: hot partitions.** A **hot partition** is one asked for far more than its share of the work, 1/N of it with N partitions, while the others idle. The whole system's speed limit becomes one machine's: buying more machines adds nothing, because the work can't go to them. There are three causes, and each shows its own sign:
+
+- **Skew**: one value of the key is far bigger than the rest. The online store with half of all customers, the one enormous tenant. The sign: one node holds far more data than the rest.
+- **A hot key**: a single record that a large share of requests touch, such as one counter of all visits, or one celebrity's profile. The sign: one node answers far more commands than the rest, and holds no more data. A cache in front helps a hot key that is read; one that is written, like a counter, has no such help.
+- **A monotonic key** under range partitioning: a key that only grows, such as a timestamp or a counter, as the first part of the key. The sign: every write lands on the newest partition, and moves on to the next when that one splits. Bigtable's guide lists "row keys that start with a timestamp" first among keys to avoid; Spanner's says a monotonic first key part "directs all insert traffic to a single server".
+
+In a design review you may meet all three under one word, `hot-partition`; it pays to know which of the three it is, because the fixes differ.
+
+<Check item="mcq-which-sign" />
+
+**The sum.** Say one value of the key carries a share *b* of the load, and the rest spreads evenly over N nodes. The node holding that value carries its own *b* plus its even share of the rest: b + (1 − b) ÷ N. With half the load on one store and four nodes: 50% + 50% ÷ 4 = 62.5%, against an even 25%. The same fact is often given as a multiple of the even share: 62.5% ÷ 25% = 2.5 times. A share and a multiple are one fact, said two ways (multiple = share ÷ even share), and a design review may ask for either.
+
+<Check item="est-hot-share" />
+
+**What rebalancing can't do.** Moving partitions evens out *many* partitions that sit unevenly on machines. It can't split *one* key value. In the debug lab, baskets tagged by store put 2,400 of the store's 4,800 keys in one slot, and that slot makes its node the big one wherever it goes: give that node fewer slots to make up, and it still holds more than half the keys. DynamoDB's adaptive capacity is the managed form of the same limit. It can move one very busy item onto a partition of its own, at no charge; that partition still tops out at 3,000 read units and 1,000 write units a second, the most any one partition gives (a read unit is one read a second of up to 4 KB; a write unit, one write of up to 1 KB).
+
+<Check item="mcq-rebalance-cannot" />
+
+<Story title="Discord's hot partitions, 2017 to 2022" source="https://discord.com/blog/how-discord-stores-trillions-of-messages" sourceTitle="How Discord Stores Trillions of Messages" license="linked, not copied">
+
+Discord kept its messages in Cassandra, a database that spreads data over many machines by a partition key. The cluster grew from 12 nodes in 2017 to 177 by early 2022. Messages were partitioned by the channel they were sent in plus a bucket, a fixed window of time, so a small group of friends and a server of hundreds of thousands each got one partition per window. When a big server made an announcement and everyone opened the app to read it, that one partition took a flood of reads. Its nodes fell further and further behind, and every other query on those nodes slowed with them; the on-call team was paged again and again. Discord moved to ScyllaDB, and in front of it put services that answer many requests for the same messages with one database read. The key was the root: even by count of channels, wildly uneven by load.
+
+</Story>
+
+**The fixes.** Each cause has its own.
+
+- **A better key.** Tag baskets by customer, not by store; key tickets by event and seat, not by status.
+- **A compound key.** Customer, then time: the customers spread the writes, the time keeps each customer's records in order. For data that outgrows one key's partition, Cosmos DB's documented way past its 20 GB is a hierarchical key, a key of up to three levels: the same idea.
+- **Write sharding**, also called salting: spread one hot key over k keys by a suffix, and add them up on reading. AWS's DynamoDB guide does this with a random number from 1 to 200 on the end of a date key, and says what it costs: to read the day, you query every suffix and merge the results. A suffix worked out from the record (the order id's last digits) instead of a random one lets you find one record again.
+- **Scatter a growing key.** Bigtable suggests a reversed user id in place of a sequential one; Spanner recommends a random UUID (version 4), never version 1, which "store[s] the timestamp in the high order bits", so it grows.
+
+**Seeing it.** On the lab's store you look with the cluster's own tools: `--cluster info` for keys and slots on each node, `info stats` for each node's commands a second, `cluster countkeysinslot` for the keys in one slot, and `--hotkeys` for the busiest keys (the nodes count each key's use for that). The clouds have their own: Bigtable's Key Visualizer draws a heatmap of how often each group of row keys is used over time, so a hot range stands out. You name the cause from the sign: much more data, skew; much more work and no more data, a hot key; all the writes at the newest end, a monotonic key.
+
+**The limits, as a table.** Each cloud says what one partition may hold and serve, read on 2026-12-14:
+
+| Database | One partition | Beyond it |
+| --- | --- | --- |
+| DynamoDB | 3,000 read units and 1,000 write units a second | requests are throttled, refused with an error, however big the table |
+| Cosmos DB | one logical partition: 20 GB and 10,000 RU/s; a physical partition: 50 GB | writes to a full logical partition are refused |
+| Bigtable, Spanner | split by size and load, by range | a single row can't be split, and a hot range slows its node and its neighbours ("hotspots in one table can affect the latency of other tables") |
+
+Two sums follow from those lines, and the practice asks both. How many partitions a load needs: the larger of its data over 50 GB and its request units over 10,000. And how many suffixes a hot key needs: its writes a second over the 1,000 one partition takes, rounded up.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- Data is split when one machine runs out of disk, memory or writes. Each piece is a partition (a shard), and one field, the partition key, decides each record's piece. A network partition is something else: a broken network.
+- A good key has many values, spreads the load evenly over them, and is named in the most common question. `status` fails the first, `country` the second, a random id the third.
+- Range keeps order and prunes a question about a range to one partition, and puts every new write on the newest range. Hash spreads and loses order, so a range question scatters to every partition. List names values per partition; a directory keeps a lookup table, flexible and one more thing to keep alive. A compound key (customer, then time) passes two tests at once.
+- Adding one machine to N moves N/(N + 1) of the keys under `hash mod N`, and about 1/(N + 1) on a hash ring or with fixed slots. Virtual nodes even out a ring's shares and let a newcomer take a little from everyone. Valkey cuts keys into 16,384 slots, by CRC16 of the key or of its hash tag, the part in braces, and moves slots, never keys between slots.
+- Before moving slots, wait until every node says the cluster is whole; a half-moved slot is closed with `--cluster fix`; a weight gives a node a bigger or smaller share. Changing the key itself is a backfill: write anew, switch, delete.
+- A hot partition takes far more than its share. Skew shows as one node with far more data; a hot key as one node with far more commands and no more data; a monotonic key as every write at the newest end. The hot node's share is b + (1 − b) ÷ N, and its multiple of an even share is that share ÷ (1 ÷ N): 62.5% of four nodes is 2.5 times.
+- Rebalancing evens out many partitions; it never splits one key value. The fixes are a better key, a compound key, write sharding (at the cost of reading every suffix), or scattering a growing key.
+- The clouds split partitions for you and never choose your key. One DynamoDB partition gives 3,000 read and 1,000 write units a second; one Cosmos DB logical partition holds 20 GB and serves 10,000 RU/s (read 2026-12-14).
+
+</Recap>

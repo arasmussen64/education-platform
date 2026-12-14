@@ -1,0 +1,16 @@
+id: mcq-wait-for-gossip
+type: mcq
+rev: 1
+prompt: |
+  Straight after `valkey-cli --cluster add-node`, a rebalance stops with `CLUSTERDOWN The cluster is down`, and the cluster's check now reports an open slot. What happened, and what next?
+choices:
+  - "The newcomer hadn't heard of every node yet: fix the slot, wait, then rebalance"
+  - "The keys in the moving slot were lost: restore them from a backup, then rebalance"
+  - "The newcomer is too small for an equal share: give it a weight below 1, then retry"
+  - "Every node must restart to learn of the newcomer: restart them all, then retry"
+answer: 0
+explanation: |
+  Nodes learn about a newcomer by gossip, a second or two at a time. A rebalance started before the newcomer knew the whole cluster sent it a slot it refused, and stopped half way. Nothing was lost: the slot's keys are still on one side, and `--cluster fix` closes the move. Then wait until every node says `cluster_state:ok`, and run the rebalance again. This topic's worked example shows the few seconds in which some nodes know four nodes and some three.
+
+  A weight changes how many slots a node gets, not whether it can take them. And no restart is needed: gossip spreads the news by itself.
+skills: [plan-resharding]

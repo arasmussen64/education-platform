@@ -1,0 +1,18 @@
+id: typed-crossslot
+type: typed
+rev: 1
+prompt: |
+  A Valkey cluster is sent one command that names two keys whose names hash to different slots. It refuses. What word does its error start with? Type the word.
+kind: text
+answers:
+  - "CROSSSLOT"
+mistakes:
+  - id: moved
+    answers: ["MOVED"]
+    why: "MOVED is the answer for one key asked of the wrong node: it says where the key's slot lives, and a cluster client follows it."
+  - id: ask
+    answers: ["ASK"]
+    why: "ASK sends a client to another node for one key whose slot is being moved right now."
+explanation: |
+  **CROSSSLOT**: `CROSSSLOT Keys in request don't hash to the same slot`. A command, a transaction or a script may touch several keys only when they all share one slot, since one node must run it alone. Give the keys a shared hash tag, the same part in braces (`basket:{17}`, `items:{17}`), and they always do.
+skills: [choose-the-key]

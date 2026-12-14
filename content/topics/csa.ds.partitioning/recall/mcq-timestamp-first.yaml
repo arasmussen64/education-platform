@@ -1,0 +1,16 @@
+id: mcq-timestamp-first
+type: mcq
+rev: 1
+prompt: |
+  A store of sensor readings uses the row key `time#sensor`, with the time first. The store keeps rows in key order and gives each node a range of keys. Where do new readings land?
+choices:
+  - "At the end of the key order, on one node at a time"
+  - "Spread over every node, about one sensor to a node"
+  - "Nowhere: a row key may not start with a time"
+  - "Wherever their sensor's range is, sorted by sensor"
+answer: 0
+explanation: |
+  Keys sorted with the time first put every new reading after every old one: all of the writes go to the node holding the end of the key order, and when that range splits, to the next. Bigtable's guide lists "row keys that start with a timestamp" first among keys to avoid, because it "causes sequential writes to be pushed onto a single node, creating a hotspot".
+
+  The sensor is the second part of the key, so it only orders readings within one moment. Nothing refuses such a key; it just makes one node hot. The fix is to put the sensor first and the time second.
+skills: [spot-the-hot-partition]

@@ -1,0 +1,186 @@
+#!/usr/bin/python3
+"""shop-baskets: the shop's basket service.
+
+It keeps every customer's basket in the key-value store as two keys, named by
+/etc/shop/baskets.conf, and counts visits. Run it on app (on app shop-baskets ...):
+
+  shop-baskets show C       one customer's basket, read as the shop reads it
+  shop-baskets names C      the two key names the file gives customer C now
+  shop-baskets visits       the visit count, over every visit counter
+  shop-baskets rekey        move every basket (and the visit count) from the
+                            names it was last written under to the names the
+                            file gives now
+  shop-baskets import       copy every basket from the old server's export into
+                            the store, under the names the file gives now (only
+                            where there is an export)
+
+The unit shop-baskets@app runs "shop-baskets run": a steady stream of basket
+views. It reads the file again whenever the file changes.
+"""
+
+import os
+import sys
+import time
+
+sys.path.insert(0, "/usr/local/lib/shop")
+from basketlib import (  # noqa: E402
+    CONF,
+    CUSTOMERS,
+    LAST,
+    SERVED,
+    Cluster,
+    Err,
+    all_visits,
+    counter_names,
+    names,
+    read_conf,
+    remember,
+    served,
+)
+
+OLD = "/srv/old-store/baskets.tsv"
+
+
+def view(cl, conf, c, n):
+    """One basket view: is the basket whole (one command on both keys), its total, and a visit counted."""
+    b, i = names(conf, c)
+    whole = cl.call("EXISTS", b, i)
+    total = cl.call("HGET", b, "total")
+    counters = counter_names(conf)
+    cl.call("INCR", counters[n % len(counters)])
+    return whole, total
+
+
+def save_served(count):
+    tmp = SERVED + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("%d\n" % count)
+    os.replace(tmp, SERVED)
+
+
+def cmd_run():
+    conf, mtime, cl, n, errors, last_said = None, 0, None, 0, 0, 0
+    os.makedirs(os.path.dirname(SERVED), exist_ok=True)
+    count, saved_at = served(), time.time()
+    while True:
+        if time.time() - saved_at >= 1:
+            save_served(count)
+            saved_at = time.time()
+        try:
+            m = os.stat(CONF).st_mtime
+            if m != mtime:
+                mtime = m
+                conf = None
+                conf = read_conf()
+                cl = Cluster(conf["nodes"])
+                print("serving baskets named %s and %s, visits over %d key(s)" % (conf["basket_key"], conf["items_key"], conf["visit_counters"]), flush=True)
+            if conf is None:
+                time.sleep(1)
+                continue
+            n += 1
+            c = 1 + (n * 7) % CUSTOMERS  # every customer equally often
+            whole, total = view(cl, conf, c, n)
+            count += 1  # the view's visit was counted in the store
+            if whole != 2 or total is None:
+                raise Err("customer %d has no whole basket under %s" % (c, names(conf, c)[0]))
+        except SystemExit as e:
+            print(e, flush=True)
+            time.sleep(2)
+        except (Err, OSError) as e:
+            errors += 1
+            if time.time() - last_said > 5:
+                print("a basket view failed (%d so far): %s" % (errors, e), flush=True)
+                last_said = time.time()
+            time.sleep(0.05)
+        time.sleep(0.004)  # about 150 views a second
+
+
+def cmd_show(c):
+    conf = read_conf()
+    cl = Cluster(conf["nodes"])
+    b, i = names(conf, c)
+    try:
+        whole = cl.call("EXISTS", b, i)
+    except Err as e:
+        sys.exit("could not read the basket: %s" % e)
+    if whole != 2:
+        sys.exit("customer %d has no basket under %s and %s" % (c, b, i))
+    h = cl.call("HGETALL", b)
+    d = dict(zip(h[::2], h[1::2]))
+    print("%s: store %s, total %s, items %s" % (b, d.get("store"), d.get("total"), " ".join(sorted(cl.call("SMEMBERS", i)))))
+
+
+def cmd_rekey():
+    conf = read_conf()
+    old = read_conf(LAST) if os.path.exists(LAST) else conf
+    cl = Cluster(conf["nodes"])
+    moved = 0
+    for c in range(1, CUSTOMERS + 1):
+        (ob, oi), (nb, ni) = names(old, c), names(conf, c)
+        if (ob, oi) == (nb, ni):
+            continue
+        h = cl.call("HGETALL", ob)
+        s = cl.call("SMEMBERS", oi)
+        if not h or not s:
+            if cl.call("EXISTS", nb) and cl.call("EXISTS", ni):
+                continue  # already moved by an earlier run
+            sys.exit("customer %d: no basket under the old names %s and %s, nor under the new" % (c, ob, oi))
+        cl.call("HSET", nb, *h)
+        cl.call("SADD", ni, *s)
+        if ob != nb:
+            cl.call("DEL", ob)
+        if oi != ni:
+            cl.call("DEL", oi)
+        moved += 1
+    # The visit count moves to the new counters without losing a visit.
+    oc, nc = counter_names(old), counter_names(conf)
+    if oc != nc:
+        total = 0
+        for k in oc:
+            total += int(cl.call("GET", k) or 0)
+            cl.call("DEL", k)
+        cl.call("INCRBY", nc[0], total)
+    remember()
+    print("%d baskets moved to their new names" % moved)
+
+
+def cmd_import():
+    conf = read_conf()
+    try:
+        with open(OLD, encoding="utf-8") as f:
+            rows = [line.split() for line in f]
+    except OSError:
+        sys.exit("there is no export of an old server here (%s)" % OLD)
+    cl = Cluster(conf["nodes"])
+    for c, store, total, items in rows:
+        b, i = names(conf, int(c))
+        cl.call("HSET", b, "customer", c, "store", store, "total", total)
+        cl.call("SADD", i, *items.split(","))
+    remember()
+    print("%d baskets imported" % len(rows))
+
+
+def main():
+    a = sys.argv[1:]
+    try:
+        if a[:1] == ["run"]:
+            cmd_run()
+        elif a[:1] == ["show"] and len(a) == 2 and a[1].isdigit():
+            cmd_show(int(a[1]))
+        elif a[:1] == ["names"] and len(a) == 2 and a[1].isdigit():
+            print(*names(read_conf(), int(a[1])))
+        elif a == ["rekey"]:
+            cmd_rekey()
+        elif a == ["visits"]:
+            cl = Cluster(read_conf()["nodes"])
+            cl.load_map()
+            print(all_visits(cl))
+        elif a == ["import"]:
+            cmd_import()
+        else:
+            sys.exit(__doc__)
+    except (Err, OSError) as e:
+        sys.exit("shop-baskets: %s" % e)
+
+
+main()

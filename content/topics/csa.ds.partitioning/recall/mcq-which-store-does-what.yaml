@@ -1,0 +1,14 @@
+id: mcq-which-store-does-what
+type: mcq
+rev: 1
+prompt: |
+  How do four managed databases place their rows?
+choices:
+  - "Bigtable and Spanner keep key order; DynamoDB and Cosmos DB hash the key"
+  - "DynamoDB and Cosmos DB keep key order; Bigtable and Spanner hash the key"
+  - "All four hash the partition key, so none of them keeps rows in order"
+  - "All four keep rows in key order, and split them by ranges as they grow"
+answer: 0
+explanation: |
+  DynamoDB passes the partition key through "an internal hash function" that picks the partition, and Cosmos DB hashes it into logical partitions. Bigtable and Spanner keep rows sorted by key and give each server ranges of it, splitting a range as it grows in size or load: that is why both warn against a key that starts with a time. All four split partitions by themselves, and in all four the key is yours to choose.
+skills: [choose-the-strategy]

@@ -1,0 +1,15 @@
+# The shop's basket service on a machine: "systemctl status shop-baskets@app".
+[Unit]
+Description=The shop's basket service on %i
+After=netlab.service shop-seed.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-baskets run
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

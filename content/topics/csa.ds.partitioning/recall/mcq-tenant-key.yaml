@@ -1,0 +1,16 @@
+id: mcq-tenant-key
+type: mcq
+rev: 1
+prompt: |
+  A service keys all its data by tenant. It has 2,000 tenants, and one of them brings 40% of all the traffic. How do you judge the key?
+choices:
+  - "Skewed: one partition carries the giant; key by tenant and something more"
+  - "Fine: 2,000 values is plenty to spread over any number of partitions"
+  - "Too few values: a good key needs a different value for every record"
+  - "Monotonic: tenant ids only ever grow, so new ones land at the end"
+answer: 0
+explanation: |
+  Many values isn't enough: the load must be even over them too. One tenant with 40% of the traffic makes its partition carry at least that much, whatever the other 1,999 do. The fix is a compound key for that data (tenant and user, tenant and day) or spreading the giant over several keys.
+
+  A key doesn't need a value for every record; it needs enough values with even load. Tenant ids may grow, but under a hash they are scattered, and the trouble here is one tenant's size, not new tenants.
+skills: [choose-the-key]

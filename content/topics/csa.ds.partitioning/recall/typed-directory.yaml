@@ -1,0 +1,21 @@
+id: typed-directory
+type: typed
+rev: 1
+prompt: |
+  A partitioning strategy keeps a separate table that maps each key, or each bucket of keys, to the partition that holds it, and changes one entry at a time to move one key. Name the strategy.
+kind: text
+answers:
+  - "directory"
+  - "directory partitioning"
+  - "directory-based partitioning"
+  - "directory-based"
+mistakes:
+  - id: list
+    answers: ["list", "list partitioning"]
+    why: "A list names its values in the table's own definition, a few values for each partition. The strategy here keeps a separate table that can say anything about any key."
+  - id: hash
+    answers: ["hash", "hash partitioning"]
+    why: "A hash works the partition out from the key itself, with nothing to look up. The strategy here looks every key up in a table."
+explanation: |
+  **Directory** partitioning. A lookup table, kept apart from the data, says where each key (or bucket of keys) lives, so one entry can change on its own: move one huge customer to a machine of their own and nothing else moves. It costs a lookup before each read, and the table must never be wrong or unavailable. Valkey's 16,384 hash slots are a small directory: the rule from key to slot never changes, and a table of which node holds each slot does.
+skills: [choose-the-strategy]

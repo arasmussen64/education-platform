@@ -1,0 +1,60 @@
+# The terms csa.ds.partitioning teaches (Module 5's plan, section 3.4: this
+# topic owns the bare word "partition"; csa.ds.consistency owns the phrase
+# "network partition", and the longest match wins on the page).
+- term: partition
+  aliases: [shard]
+  definition: "One piece of a data set that has been cut up to spread over several machines, each piece on its own machine. Not a network partition, which is a broken network."
+- term: partition key
+  aliases: [shard key]
+  definition: "The field of each record that decides which partition it goes to, such as the customer's id. A good one has many values, spreads the load evenly and is named in the most common question."
+- term: range partitioning
+  definition: "Cutting data by ranges of the key (orders by month): keeps the key's order, so a question about one range reads one partition, but the newest range takes every new write."
+- term: hash partitioning
+  definition: "Cutting data by a hash of the key, so values spread evenly over the partitions whatever they are; the key's order is lost, so a question about a range must ask every partition."
+- term: list partitioning
+  definition: "Cutting data by naming which values go to which partition (GB here, the rest there), written into the table's definition."
+- term: directory partitioning
+  definition: "Keeping a lookup table from each key, or bucket of keys, to its partition, changed one entry at a time. Flexible, and one more thing that must never be wrong or down."
+- term: partition pruning
+  definition: "A database leaving out the partitions a query can't need, because the query names the partition key: a question about November reads November's partition alone."
+- term: scatter-gather
+  aliases: [cross-partition query]
+  definition: "A query that doesn't name the partition key, so it is sent to every partition and the answers are put together: costs grow with the number of partitions."
+- term: cardinality
+  definition: "How many different values a field has. A partition key needs high cardinality: an order's status has four values, so it can fill at most four partitions."
+- term: skew
+  definition: "Load or data spread unevenly over a key's values: one value (the biggest tenant, the online store) holding far more than its share."
+- term: hot partition
+  aliases: [hotspot]
+  definition: "A partition asked for far more than its share of the work while the others idle, so the whole system's limit becomes one machine's. Caused by skew, a hot key or a monotonic key."
+- term: hot key
+  definition: "A single record that a large share of all requests touch, such as one counter or one celebrity's profile. Its node is busy; it holds no more data than the rest."
+- term: monotonic key
+  definition: "A key that only ever grows, such as a timestamp or a counter. Under range partitioning every new write lands on the last partition."
+- term: consistent hashing
+  definition: "Placing keys and machines on one circle of hash values, each key going to the next machine round, so a machine added or removed moves only the keys next to it: about 1/(N+1) of them."
+- term: hash ring
+  definition: "The circle of every hash value that consistent hashing places keys and machines on; a key belongs to the first machine clockwise from it."
+- term: virtual node
+  aliases: [vnode]
+  definition: "One of many points a machine takes on a hash ring. Many points a machine even out the shares, let a newcomer take a little from everyone, and give a bigger machine more."
+- term: hash slot
+  definition: "One of the 16,384 fixed buckets a Valkey or Redis cluster cuts its keys into, slot = CRC16(key) mod 16,384; a small table says which node holds each slot."
+- term: hash tag
+  definition: "The part of a Valkey key name between braces, `{` and `}`: only it is hashed, so keys that share a tag share a slot and one command may touch them all."
+- term: rebalancing
+  definition: "Moving partitions or slots between machines while they serve, so each holds its share. It moves whole partitions; it can't split one key."
+- term: resharding
+  definition: "Changing how data is cut while it is in use: adding or removing machines and moving partitions to them, or changing the partition key itself."
+- term: write sharding
+  aliases: [salting]
+  definition: "Spreading one hot key's writes over several keys by adding a suffix (date#1 to date#200), at the cost of reading every suffix to get the whole."
+- term: backfill
+  definition: "Copying every existing record to a new form, such as a new key, while the system runs, then switching readers over and deleting the old copies."
+- term: compound key
+  aliases: [composite key]
+  definition: "A key made of two fields: the first decides the partition, the second orders records inside it, such as customer then time (DynamoDB's partition key and sort key)."
+- term: logical partition
+  definition: "In Azure Cosmos DB, every item that shares one partition key value. It lives whole on one physical partition and may hold at most 20 GB."
+- term: partition split
+  definition: "A managed database cutting one of its partitions in two as it grows in size or load, by itself (DynamoDB, Cosmos DB, Bigtable, Spanner). It never splits one key value."

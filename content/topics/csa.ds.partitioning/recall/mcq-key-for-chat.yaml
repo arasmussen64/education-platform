@@ -1,0 +1,16 @@
+id: mcq-key-for-chat
+type: mcq
+rev: 1
+prompt: |
+  A chat app's most common question is "the last 50 messages in this channel". Which partition key fits it best?
+choices:
+  - "The channel, with each message's time ordering it inside"
+  - "The message id, the field with the most different values"
+  - "The time each message was sent, so new messages sit together"
+  - "The user who sent each message, since every message has one"
+answer: 0
+explanation: |
+  The common question names a channel, so keying by channel answers it from one partition, and the time as the second part of the key (a compound key) keeps that channel's messages in order, so "the last 50" is one read from the end. Discord's messages were partitioned this way, by channel and a window of time.
+
+  A message id has the most values, but the question doesn't name one, so it would ask every partition. Time alone puts every new message on one partition, the newest range. The sender spreads well and doesn't answer the question either: a channel's messages come from many users.
+skills: [choose-the-key]

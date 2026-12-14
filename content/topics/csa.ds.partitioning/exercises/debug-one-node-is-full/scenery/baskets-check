@@ -1,0 +1,155 @@
+#!/usr/bin/python3
+"""baskets-check: the partitioning labs' own tool (root's, mode 700, sealed).
+
+  baskets-check seed VISITS   at first boot: every basket under the file's names,
+                              and the visit count set to VISITS
+  baskets-check dump          the old server's export, at image build (the build)
+  baskets-check verify LEAST  ok, or one sentence: every basket whole under the
+                              file's names, the visit count at least LEAST, and
+                              nothing in the store but the shop's keys
+  baskets-check where         each node's share of the shop's keys and of its
+                              commands, worked out from the names and the
+                              cluster's own slot table; and how many baskets
+                              have their two keys in different slots
+
+The shares are worked out, not measured: a measured share is beaten by a loop
+of the learner's own that keeps the quiet nodes busy, and it wobbles on a
+loaded machine. A view is two commands on its basket's node and one on a
+visit counter's, and every customer views equally often.
+"""
+
+import sys
+import time
+
+sys.path.insert(0, "/usr/local/lib/shop")
+from basketlib import (  # noqa: E402
+    CUSTOMERS,
+    Cluster,
+    Err,
+    all_visits,
+    counter_names,
+    items_of,
+    keyslot,
+    names,
+    read_conf,
+    remember,
+    served,
+    store_of,
+    total_of,
+)
+
+
+def cmd_seed(visits):
+    conf = read_conf()
+    cl = Cluster(conf["nodes"])
+    for c in range(1, CUSTOMERS + 1):
+        b, i = names(conf, c)
+        cl.call("HSET", b, "customer", c, "store", store_of(c), "total", total_of(c))
+        cl.call("SADD", i, *items_of(c))
+    counters = counter_names(conf)
+    share, extra = divmod(visits, len(counters))
+    for n, k in enumerate(counters):
+        cl.call("SET", k, share + (1 if n < extra else 0))
+    remember()
+
+
+def cmd_dump():
+    for c in range(1, CUSTOMERS + 1):
+        print(c, store_of(c), total_of(c), ",".join(items_of(c)), sep="\t")
+
+
+def verify_once(least_visits):
+    conf = read_conf()
+    cl = Cluster(conf["nodes"])
+    try:
+        cl.load_map()
+        for c in range(1, CUSTOMERS + 1):
+            b, i = names(conf, c)
+            h = cl.call("HGETALL", b)
+            if not h:
+                return "a basket is missing under the names the shop uses now"
+            d = dict(zip(h[::2], h[1::2]))
+            if d != {"customer": str(c), "store": str(store_of(c)), "total": str(total_of(c))}:
+                return "a basket's contents have changed"
+            if sorted(cl.call("SMEMBERS", i)) != items_of(c):
+                return "a basket's items are missing or have changed"
+            # Whole: the one command the service sends on both keys works,
+            # which needs the two keys in one slot.
+            if cl.call("EXISTS", b, i) != 2:
+                return "a basket is not whole"
+        # The visit count must hold every visit the service has counted
+        # since the story began (it saves its own count about once a
+        # second), no fewer and no more: a count set by hand is not a count.
+        before = served()
+        visits = all_visits(cl)
+        after = served()
+        if visits < least_visits + before - 500:
+            return "the visit count is lower than it was"
+        if visits > least_visits + after + 500:
+            return "the visit count is higher than the visits the shop has counted"
+        keys = sum(cl.each_node("DBSIZE").values())
+        counters = sum(len(cl.conn(a).call("KEYS", "stats:visits*")) for a in cl.owners())
+        if keys != 2 * CUSTOMERS + counters:
+            return "the store holds keys that are not the shop's, or the same basket twice"
+    except Err as e:
+        word = str(e).split(" ", 1)[0]
+        if word == "CROSSSLOT":
+            return "the store refused the service's one command on a basket's two keys (CROSSSLOT)"
+        return "the store refused a basket read (%s)" % word
+    except OSError as e:
+        return "the store did not answer (%s)" % e
+    return "ok"
+
+
+def cmd_verify(least_visits):
+    said = verify_once(least_visits)
+    if said != "ok":
+        # Once more, two seconds later: a read that met a moving slot or a
+        # node that had just restarted is not a lost basket.
+        time.sleep(2)
+        said = verify_once(least_visits)
+    print(said)
+
+
+def cmd_where():
+    conf = read_conf()
+    cl = Cluster(conf["nodes"])
+    m = cl.load_map()
+    counters = counter_names(conf)
+    keys, cmds = {}, {}
+    for c in range(1, CUSTOMERS + 1):
+        b, i = names(conf, c)
+        nb, ni = m[keyslot(b)], m[keyslot(i)]
+        keys[nb] = keys.get(nb, 0) + 1
+        keys[ni] = keys.get(ni, 0) + 1
+        # Each customer's views: two commands on the basket for every one on a counter.
+        cmds[nb] = cmds.get(nb, 0) + 2 * len(counters)
+    for k in counters:
+        a = m[keyslot(k)]
+        keys[a] = keys.get(a, 0) + 1
+        cmds[a] = cmds.get(a, 0) + CUSTOMERS
+    tk, tc = sum(keys.values()), sum(cmds.values())
+    split = sum(1 for c in range(1, CUSTOMERS + 1) if keyslot(names(conf, c)[0]) != keyslot(names(conf, c)[1]))
+    for a in sorted(set(x for x in m if x)):
+        print("%s keys %.1f commands %.1f" % (a, 100 * keys.get(a, 0) / tk, 100 * cmds.get(a, 0) / tc))
+    print("split-baskets %d" % split)
+
+
+def main():
+    a = sys.argv[1:]
+    try:
+        if a[:1] == ["seed"] and len(a) == 2:
+            cmd_seed(int(a[1]))
+        elif a == ["dump"]:
+            cmd_dump()
+        elif a[:1] == ["verify"] and len(a) == 2:
+            cmd_verify(int(a[1]))
+        elif a == ["where"]:
+            cmd_where()
+        else:
+            sys.exit(__doc__)
+    except (Err, OSError) as e:
+        sys.exit("baskets-check: %s" % e)
+
+
+main()

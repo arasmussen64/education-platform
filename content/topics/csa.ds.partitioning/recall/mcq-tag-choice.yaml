@@ -1,0 +1,16 @@
+id: mcq-tag-choice
+type: mcq
+rev: 1
+prompt: |
+  A shop keeps each basket in a Valkey cluster as two keys, read together in one command. It has 2,400 customers and 40 stores, and half its customers shop at store 1. Which pair of names should it use?
+choices:
+  - "`basket:{<customer>}` and `items:{<customer>}`"
+  - "`basket:{<store>}:<customer>` and `items:{<store>}:<customer>`"
+  - "`basket:{shop}:<customer>` and `items:{shop}:<customer>`"
+  - "`basket:<customer>` and `items:<customer>`"
+answer: 0
+explanation: |
+  Only the part in braces, the hash tag, is hashed. The customer in braces gives a basket's two keys one slot, so the one command works, and 2,400 different tags spread the baskets over the cluster.
+
+  The store in braces also keeps each basket's keys together, but it puts all of store 1's baskets, half the shop, into one slot on one node: skew no rebalance can split. A fixed word in braces puts every key of the shop in one slot. And with no braces at all, each name is hashed whole, so a basket's two keys land in different slots and the command is refused with `CROSSSLOT`.
+skills: [choose-the-key]

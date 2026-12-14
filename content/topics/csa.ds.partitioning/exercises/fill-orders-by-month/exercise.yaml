@@ -1,0 +1,37 @@
+id: fill-orders-by-month
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Fill in orders by month"
+prompt: |
+  The shop's database runs on one machine, `db` (`netlab show` lists it), as **PostgreSQL 16** (`postgres@db`). Its two biggest tables are plain tables today: `orders` (120,000 orders placed during 2026, more each month than the last) and `customers` (20,000 customers in five countries, six in ten of them in `GB`). You will make a partitioned copy of each, from a file of table definitions with seven gaps. There is nothing to program: each gap is one word, one date or one number.
+
+  The file is `~/partition.sql` (`nano ~/partition.sql`). Its comments, the lines that start with `--`, say what each part is for. It makes two new tables and copies every row into them; the old tables stay as they are.
+
+  - **`orders_p`** is cut into four partitions: one for each of October, November and December 2026, and `orders_older` for every other order. The gaps: the kind of partitioning after `PARTITION BY`; November's two bounds (written as dates, `'2026-11-01'`, as October's and December's are); and the one word that makes `orders_older` take every order no other partition takes.
+  - **`customers_p`** is cut into four parts by a hash of one column. The gaps: which column (the comment says how customers are looked up, and what's true of countries), one partition's modulus and another's remainder.
+
+  Run the file on the database (`on db` runs a command on the machine; `-U postgres` is its administrator, `-d shop` the database, `-f` the file):
+
+  ```
+  on db psql -U postgres -d shop -f ~/partition.sql
+  ```
+
+  It ends by printing each partition and how many rows it holds. The file is one transaction: if PostgreSQL stops on an error, it says which line, keeps nothing from that run, and you fix the file and run it again from the top. `cp /usr/local/lib/lab/partition.sql ~/partition.sql` gives you the gaps back to start again.
+
+  Then compare two plans. `EXPLAIN` shows how PostgreSQL would answer a question without answering it; each `Seq Scan on` line is a table it would read:
+
+  ```
+  on db psql -U postgres -d shop -c "EXPLAIN SELECT sum(total_pence) FROM orders_p WHERE placed_at >= '2026-11-01' AND placed_at < '2026-12-01'"
+  on db psql -U postgres -d shop -c "EXPLAIN SELECT sum(total_pence) FROM orders_p WHERE customer_id = 42"
+  ```
+
+  The first should read one partition; the second reads all four, because the question doesn't name the column orders are cut by. Then try a lookup of one customer by id on `customers_p`. Change nothing in the old tables.
+hints:
+  - "The three kinds of partitioning PostgreSQL knows are RANGE, LIST and HASH. Months are ranges of time."
+  - "A partition's TO is the first moment that is not in it: October runs FROM '2026-10-01' TO '2026-11-01'. And the partition that takes everything else is called the default partition."
+  - "Partition customers by the column the common question names. The four parts divide each hash by the same number, and their remainders are 0, 1, 2 and 3, one each."
+skills: [choose-the-strategy, choose-the-key]

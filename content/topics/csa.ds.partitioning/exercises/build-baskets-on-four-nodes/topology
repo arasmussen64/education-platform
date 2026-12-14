@@ -1,0 +1,25 @@
+# The shop's basket store: four key-value nodes and the machine the shop's
+# basket service runs on, all on one network (no delays: one rack).
+#
+#   app  10.0.5.10   shop-baskets@app, the basket service
+#   kv1  10.0.5.11   valkey@kv1  \
+#   kv2  10.0.5.12   valkey@kv2   | the store: Valkey in cluster mode,
+#   kv3  10.0.5.13   valkey@kv3   | port 6379, no replicas
+#   kv4  10.0.5.14   valkey@kv4  /
+machine app
+machine kv1
+machine kv2
+machine kv3
+machine kv4
+lan stores app:eth0=10.0.5.10/24 kv1:eth0=10.0.5.11/24 kv2:eth0=10.0.5.12/24 kv3:eth0=10.0.5.13/24 kv4:eth0=10.0.5.14/24
+
+name 10.0.5.10 app.shop.test
+name 10.0.5.11 kv1.shop.test
+name 10.0.5.12 kv2.shop.test
+name 10.0.5.13 kv3.shop.test
+name 10.0.5.14 kv4.shop.test
+
+run kv1 valkey
+run kv2 valkey
+run kv3 valkey
+run kv4 valkey
