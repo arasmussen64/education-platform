@@ -2,6 +2,8 @@
 # took: read "real"), work out the share and the prediction, then measure
 # eight at a time. A learner reads each time off "real" and works the sums
 # by hand; this script reads the times and fills the sheet with awk.
+# Right after the lab starts, wait until the shop's API answers.
+until on office curl -s -o /dev/null http://10.0.9.10:8000/livez; do sleep 1; done
 TIMEFORMAT=%R
 t() { { time on office nightly-invoices "$1" > /dev/null; } 2>&1 | tail -n 1; }
 t1=$(t 1)

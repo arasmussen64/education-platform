@@ -30,7 +30,7 @@ skills: [workers-and-async, connection-pools, utilization-curve, find-the-queue]
 # Thresholds, each in a gap measured on the owner's PC (Docker Desktop
 # 29.10.1, 8 CPUs) with three other labs running, 2026-12-14:
 # - peak, mean under 600 ms: the solution 243.1 to 301.7 ms in five runs;
-#   one thread 2510.4 and 2558.4 ms with nearly every sale given up; an
+#   one thread (tried, not kept as a wrong fix) 2510.4 and 2558.4 ms; an
 #   event loop straight at the database 2436.4 and 2637.2 ms.
 # - peak, at most 17 distinct connections in 3 s: the solution 12 (its
 #   pool) every time; straight at the database, dozens.
@@ -39,3 +39,9 @@ skills: [workers-and-async, connection-pools, utilization-curve, find-the-queue]
 #   100 clients answered 113 to 150 of 200 (refused by count). A burst of
 #   120 put only about 95 clients on the pooler at once and was refused or
 #   not by chance, so the burst is 200.
+# Five wrong fixes, to keep the contract near the plan's 5-minute cap (307 s
+# alone with seven): one thread for the API, the pooler's default pool of
+# 20, a pool of 8, the database left at 100 and a refunds sheet typed from
+# the settings file were each refused by their named check, then dropped
+# (the first repeats no-pooler-big-database's refusal by load; the rest are
+# refused by the same checks' code, which no wrong fix now proves).

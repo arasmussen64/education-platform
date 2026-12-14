@@ -34,31 +34,34 @@ checks:
     description: "The API's log shows the nightly job run one, four and eight invoices at a time since the lab started"
     command: |
       . /usr/local/lib/dslab/concurrency.sh
-      # Each run of the job is one 3 s request, then 24 of 0.25 s. How long
-      # the 24 took from the first answer to the last says how many ran at
-      # once: (24 / N - 1) x 0.25 s, so 5.75 s one at a time, 1.25 s four
-      # at a time, 0.5 s eight at a time.
+      # Each run of the job is one 3 s request, then 24 of 0.25 s. Each
+      # access-log line is written when its request ends and holds the
+      # milliseconds it took, so each request's start and end are known; the
+      # most of a run's 24 that overlapped at one moment is how many ran at
+      # once. The journal stamps a line when it receives it, a little after
+      # the request ended and by a varying amount on a busy machine, so each
+      # interval is trimmed by 30 ms at both ends and the count may be one
+      # over or under (1 or 2; 3 to 5; 6 to 10).
       journalctl -u shop-api@api -o short-unix --no-pager | python3 -c '
       import sys
       runs, cur = [], None
       for line in sys.stdin:
           f = line.split()
-          if len(f) < 6 or f[-2] != "200":
+          if len(f) < 6 or f[-2] != "200" or not f[-1].isdigit():
               continue
-          t, path = float(f[0]), f[-3]
+          end, path = float(f[0]), f[-3]
           if path == "/wait/3000":
               cur = []
               runs.append(cur)
           elif path == "/wait/250" and cur is not None:
-              cur.append(t)
+              cur.append((end - int(f[-1]) / 1000 + 0.03, end - 0.03))
       seen = set()
       for r in runs:
           if len(r) < 24:
               continue
-          span = r[23] - r[0]
-          n = 24 / (span / 0.25 + 1)
-          for want in (1, 4, 8):
-              if 0.6 * want <= n <= 1.4 * want:
+          most = max(sum(1 for s, e in r if s <= t < e) for t, _ in r)
+          for want, low, high in ((1, 1, 2), (4, 3, 5), (8, 6, 10)):
+              if low <= most <= high:
                   seen.add(want)
       missing = [w for w in (1, 4, 8) if w not in seen]
       print("ok" if not missing else "the API log shows no whole run of the job " + " or ".join(f"{w} at a time" for w in missing) + " since the lab started")
