@@ -1,26 +1,26 @@
 id: est-kept-and-copied
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A web service writes 500 GB of logs a day, keeps them 90 days, and stores 3 copies of everything. How many TB does that hold? Use 1 TB = 1,000 GB. Exactly.
+  A shop's servers write 300 GB of logs a day, keep them 60 days, and store 3 copies of everything. How many TB does that hold? Use 1 TB = 1,000 GB. Exactly.
 unit: TB
-answer: 135
+answer: 54
 tolerance: { absolute: 0 }
-given: { daily: 500, days: 90, copies: 3 }
+given: { daily: 300, days: 60, copies: 3 }
 working: daily * days * copies / 1000
 mistakes:
   - id: one-copy
-    value: 45
+    value: 18
     working: daily * days / 1000
     why: |
       That's one copy. Every GB is stored 3 times.
   - id: one-day
-    value: 1.5
+    value: 0.9
     working: daily * copies / 1000
     why: |
-      That's one day's logs with their copies. They are kept 90 days, so 90 days of them are there at once.
+      That's one day's logs with their copies. They are kept 60 days, so 60 days of them are there at once.
 explanation: |
-  500 GB a day × 90 days = 45,000 GB kept at once, × 3 copies = 135,000 GB, which is 135 TB. The same sum sized an audit trail once: items a day × size × days kept × copies. Why there are several copies is the replication topic's question; here they are a number the brief gives.
+  300 GB a day × 60 days = 18,000 GB kept at once, × 3 copies = 54,000 GB, which is 54 TB. It is the same sum whatever is kept: items a day × size × days kept × copies. Why there are several copies is the replication topic's question; here they are a number the brief gives.
 skills: [storage-sizing]
 variants:
   - id: b
