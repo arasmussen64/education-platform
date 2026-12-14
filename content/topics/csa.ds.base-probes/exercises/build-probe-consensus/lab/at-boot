@@ -1,0 +1,5 @@
+#!/bin/bash
+. /usr/local/lib/lab/lib.sh
+M=$(members) || { echo "no store"; exit 0; }
+for m in $M; do [ "$(systemctl is-enabled etcd@$m 2>/dev/null)" = enabled ] || { echo "a member would not start at boot"; exit 0; }; done
+echo enabled

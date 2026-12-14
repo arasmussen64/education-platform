@@ -1,0 +1,224 @@
+#!/usr/bin/python3
+"""The shop's catalog API: scenery for csa.ds.caching. The learner never reads it.
+
+GET  /product/ID        a product page. With CACHE=on, cache-aside on Valkey:
+                        look in the cache; on a miss, ask the database, then
+                        keep the answer in the cache for TTL seconds (plus up to
+                        TTL_JITTER percent more, chosen at random per key).
+GET  /account           a customer's own page, Cache-Control: private.
+POST /admin/price?id=ID&price=P   change a price in the database, then do what
+                        ON_WRITE says to the cache: delete the key, update it,
+                        or nothing.
+POST /admin/warm        the nightly warm-up: every product into the cache at once.
+GET  /health            200.
+
+Settings come from /etc/shop/catalog.conf (KEY=VALUE lines), read at start.
+Every database query is one line in the journal: "db product=ID ...".
+"""
+import json
+import random
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import threading
+
+import psycopg2
+import redis
+
+# What the API was asked and what it asked the database, per product, since it
+# started: GET /admin/stats?id=N answers "asked=A db=D", and with no id the totals.
+COUNT = {}
+COUNT_LOCK = threading.Lock()
+
+
+def count(pid, what):
+    with COUNT_LOCK:
+        a = COUNT.setdefault(pid, [0, 0])
+        a[what] += 1
+        t = COUNT.setdefault("all", [0, 0])
+        t[what] += 1
+
+DEFAULTS = {
+    "CACHE": "off",
+    "CACHE_HOST": "10.0.5.30",
+    "TTL": "60",
+    "TTL_JITTER": "0",
+    "ON_WRITE": "none",
+    "DB_HOST": "10.0.5.40",
+    "DB_MS": "300",
+}
+
+
+def load_conf(path="/etc/shop/catalog.conf"):
+    conf = dict(DEFAULTS)
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.split("#", 1)[0].strip()
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    conf[k.strip()] = v.strip().strip('"')
+    except FileNotFoundError:
+        pass
+    return conf
+
+
+CONF = load_conf()
+CACHE_ON = CONF["CACHE"] == "on"
+TTL = int(CONF["TTL"])
+JITTER = int(CONF["TTL_JITTER"])
+ON_WRITE = CONF["ON_WRITE"]
+DB_SECONDS = int(CONF["DB_MS"]) / 1000
+store = redis.Redis(host=CONF["CACHE_HOST"], port=6379, socket_timeout=1, socket_connect_timeout=1)
+
+
+def log(msg):
+    sys.stdout.write(msg + "\n")
+    sys.stdout.flush()
+
+
+def db():
+    # One connection per request, as many small services do: a herd of
+    # requests is a herd of connections, which pg_stat_activity shows.
+    return psycopg2.connect(host=CONF["DB_HOST"], dbname="shop", user="catalog", connect_timeout=3)
+
+
+def ttl_for_key():
+    return TTL + (random.randint(0, TTL * JITTER // 100) if JITTER > 0 else 0)
+
+
+def from_db(pid):
+    conn = db()
+    try:
+        conn.autocommit = True
+        with conn.cursor() as cur:
+            # pg_sleep stands in for the real page query's joins (stock in four
+            # warehouses, reviews, related products).
+            cur.execute(
+                "SELECT id, name, price::text, description, pg_sleep(%s) FROM products WHERE id = %s",
+                (DB_SECONDS, pid),
+            )
+            row = cur.fetchone()
+    finally:
+        conn.close()
+    log(f"db product={pid}")
+    count(pid, 1)
+    if row is None:
+        return None
+    return json.dumps({"id": row[0], "name": row[1], "price": row[2], "description": row[3]})
+
+
+def cache_get(key):
+    try:
+        return store.get(key), None
+    except redis.RedisError as e:
+        return None, type(e).__name__
+
+
+def cache_set(key, body):
+    try:
+        store.set(key, body, ex=ttl_for_key())
+        return None
+    except redis.RedisError as e:
+        return str(e).split("\n")[0][:60]
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body, headers=()):
+        data = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        for k, v in headers:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/health":
+            return self.send(200, "ok\n")
+        if url.path == "/admin/stats":
+            q = parse_qs(url.query)
+            key = int(q["id"][0]) if "id" in q else "all"
+            with COUNT_LOCK:
+                a = list(COUNT.get(key, [0, 0]))
+            return self.send(200, f"asked={a[0]} db={a[1]}\n")
+        if url.path == "/account":
+            who = self.headers.get("Cookie", "guest")
+            return self.send(200, json.dumps({"account": who}) + "\n", [("Cache-Control", "private")])
+        if url.path.startswith("/product/"):
+            try:
+                pid = int(url.path.split("/")[2])
+            except (IndexError, ValueError):
+                return self.send(404, "no such product\n")
+            count(pid, 0)
+            key = f"product:{pid}"
+            state = "off"
+            body = None
+            if CACHE_ON:
+                body, err = cache_get(key)
+                state = "hit" if body else ("error" if err else "miss")
+                if body:
+                    body = body.decode()
+            if body is None:
+                try:
+                    body = from_db(pid)
+                except psycopg2.Error as e:
+                    log(f"db-error product={pid} {str(e).strip().splitlines()[0][:80]}")
+                    return self.send(503, "database unavailable\n")
+                if body is None:
+                    return self.send(404, "no such product\n")
+                if CACHE_ON:
+                    err = cache_set(key, body)
+                    if err:
+                        log(f"cache-error product={pid} {err}")
+            return self.send(200, body + "\n", [("X-Catalog-Cache", state)])
+        return self.send(404, "not found\n")
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        q = parse_qs(url.query)
+        if url.path == "/admin/price":
+            pid, price = int(q["id"][0]), q["price"][0]
+            conn = db()
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                cur.execute("UPDATE products SET price = %s WHERE id = %s", (price, pid))
+            conn.close()
+            key = f"product:{pid}"
+            if CACHE_ON and ON_WRITE == "delete":
+                store.delete(key)
+            elif CACHE_ON and ON_WRITE == "update":
+                body = from_db(pid)
+                cache_set(key, body)
+            log(f"write product={pid} price={price} on_write={ON_WRITE if CACHE_ON else 'cache-off'}")
+            return self.send(200, f"price of {pid} is now {price}\n")
+        if url.path == "/admin/warm":
+            conn = db()
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, name, price::text, description FROM products")
+                rows = cur.fetchall()
+            conn.close()
+            pipe = store.pipeline(transaction=False)
+            for r in rows:
+                body = json.dumps({"id": r[0], "name": r[1], "price": r[2], "description": r[3]})
+                pipe.set(f"product:{r[0]}", body, ex=ttl_for_key())
+            pipe.execute()
+            log(f"warm products={len(rows)} ttl={TTL} jitter={JITTER}")
+            return self.send(200, f"warmed {len(rows)} products\n")
+        return self.send(404, "not found\n")
+
+
+if __name__ == "__main__":
+    log(f"catalog: cache={CONF['CACHE']} ttl={TTL} jitter={JITTER}% on_write={ON_WRITE}")
+    ThreadingHTTPServer.request_queue_size = 512
+    ThreadingHTTPServer.daemon_threads = True
+    ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

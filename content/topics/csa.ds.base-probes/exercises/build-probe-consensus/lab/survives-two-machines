@@ -1,0 +1,13 @@
+#!/bin/bash
+. /usr/local/lib/lab/lib.sh
+M=$(members) || { echo "no store"; exit 0; }
+trap restore EXIT
+wait_healthy 40 $M || { echo "the store is not healthy to begin with"; exit 0; }
+L=$(etcd_leaders $M | head -1 | cut -d' ' -f1); [ -n "$L" ] || { echo "the store has no leader"; exit 0; }
+O=""; for m in $M; do [ "${m:0:1}" != "${L:0:1}" ] && { O=$m; break; }; done
+[ -n "$O" ] || { echo "every member is at one site"; exit 0; }
+rest=""; for m in $M; do [ $m != $L ] && [ $m != $O ] && rest+="$m "; done
+netlab link $L eth0 down; netlab link $O eth0 down
+[ -n "$rest" ] && write_ok $rest || { echo "with two machines down, the rest did not accept a write within 15 seconds (waited $WT s)"; exit 0; }
+restore; wait_healthy 40 $M || { echo "the store did not come back together afterwards"; exit 0; }
+echo "survives (write $WT s, limit 15)"

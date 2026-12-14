@@ -1,0 +1,19 @@
+#!/bin/bash
+# db-watch [SECONDS]: once a second, what the shop's database did in that second.
+#   queries      the queries it finished (every catalog query is one)
+#   connections  the catalog's connections open at that moment
+# It signs in as postgres, which keeps a few connections back for itself,
+# so it still answers when the catalog has used up the rest.
+n=${1:-30}
+sample() {
+  on db psql -h 127.0.0.1 -U postgres -d shop -At -F ' ' -c \
+    "SELECT xact_commit, (SELECT count(*) FROM pg_stat_activity WHERE datname = 'shop' AND usename = 'catalog') FROM pg_stat_database WHERE datname = 'shop'" 2>/dev/null
+}
+read -r prev _ < <(sample)
+printf '%-9s %8s %12s\n' time queries connections
+for ((i = 0; i < n; i++)); do
+  sleep 1
+  read -r now conns < <(sample)
+  printf '%-9s %8s %12s\n' "$(date +%T)" "$(( now - prev ))" "$conns"
+  prev=$now
+done

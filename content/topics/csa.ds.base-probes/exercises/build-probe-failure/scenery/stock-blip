@@ -1,0 +1,8 @@
+#!/bin/bash
+# stock-blip SECONDS [PERCENT]: for SECONDS, PERCENT of lookups (default 5)
+# fail at once with 503, the way a service fails now and then on a good day.
+set -eu
+s=${1:?usage: stock-blip SECONDS [PERCENT]}; pct=${2:-5}
+until=$(( $(date +%s) + s ))
+echo "$until $pct" | sudo tee /run/netlab/machines/stock/shop/blip > /dev/null
+echo "stock fails ${pct}% of lookups for ${s} s, until $(date -d @"$until" +%T)"

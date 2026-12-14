@@ -1,0 +1,8 @@
+#!/bin/bash
+# shop-admin price ID PRICE   change a product's price, through the catalog
+# shop-admin warm             the nightly warm-up: every product into the cache at once
+case ${1:-} in
+  price) on office curl -s -X POST "http://api.shop.internal:8000/admin/price?id=$2&price=$3" ;;
+  warm) on office curl -s -X POST "http://api.shop.internal:8000/admin/warm" ;;
+  *) echo "usage: shop-admin price ID PRICE | shop-admin warm" >&2; exit 2 ;;
+esac

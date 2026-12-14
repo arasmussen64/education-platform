@@ -1,0 +1,94 @@
+# The prototype's build checks (caching/prototypes/shop/build/checks.yaml),
+# each now printing the value it read beside its verdict (the CI spike, P5).
+checks:
+  - id: edge-keeps-copies
+    description: The edge answers a product page from its own copy for about 5 seconds, then fetches it again
+    timeout: 20
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      p=$(pick); a0=$(asked "$p")
+      [ "$(edge_get "$p")" = 200 ] || { echo "the edge does not answer /product/$p"; exit 0; }
+      sleep 3; edge_get "$p" > /dev/null; a1=$(asked "$p")
+      [ $(( a1 - a0 )) -eq 1 ] || { echo "a request 3 seconds after the first still reached the API ($(( a1 - a0 )) fetches)"; exit 0; }
+      sleep 3.5; edge_get "$p" > /dev/null; sleep 1; edge_get "$p" > /dev/null; a2=$(asked "$p")
+      [ $(( a2 - a0 )) -ge 2 ] || { echo "after 6 seconds the edge was still answering from its first copy ($(( a2 - a0 )) fetches)"; exit 0; }
+      echo "ok: $(( a1 - a0 )) fetch by 3 s, $(( a2 - a0 )) by 7.5 s"
+    expect: { matches: "^ok" }
+  - id: account-never-kept
+    description: A customer's account page is never kept at the edge
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      a="u$RANDOM$RANDOM"; b="u$RANDOM$RANDOM"
+      on office curl -s -m 5 -H "Cookie: session=$a" http://www.shop.internal/account > /dev/null
+      got=$(on office curl -s -m 5 -H "Cookie: session=$b" http://www.shop.internal/account)
+      case $got in *"$b"*) echo ok ;; *) echo "a second customer was shown someone else's account page" ;; esac
+    expect: { equals: ok }
+  - id: one-fetch-when-a-copy-runs-out
+    description: When a product page's copy runs out while many customers are asking for it, at most 2 requests reach the API
+    timeout: 30
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      p=$(pick); edge_get "$p" > /dev/null; sleep 6.5
+      a0=$(asked "$p")
+      on office hey -n 240 -c 60 "http://www.shop.internal/product/$p" > /dev/null
+      sleep 1; a1=$(asked "$p")
+      [ $(( a1 - a0 )) -le 2 ] && echo "ok: $(( a1 - a0 )) reached the API (at most 2)" || echo "$(( a1 - a0 )) requests reached the API when the page's copy ran out"
+    expect: { matches: "^ok" }
+  - id: one-fetch-when-cold
+    description: When many customers ask at once for a product page the edge has no copy of, at most 2 requests reach the API
+    timeout: 30
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      p=$(pick); a0=$(asked "$p")
+      on office hey -n 240 -c 60 "http://www.shop.internal/product/$p" > /dev/null
+      sleep 1; a1=$(asked "$p")
+      [ $(( a1 - a0 )) -le 2 ] && echo "ok: $(( a1 - a0 )) reached the API (at most 2)" || echo "$(( a1 - a0 )) requests reached the API for a page the edge had no copy of"
+    expect: { matches: "^ok" }
+  - id: app-traffic-within-budget
+    description: The app's traffic, 200 requests a second straight to the API, puts fewer than 15 queries a second on the database once the catalog has been running a few seconds
+    timeout: 60
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      app-load 200 10 > /dev/null
+      d0=$(dbq); out=$(app-load 200 10); d1=$(dbq)
+      q=$(( (d1 - d0) / 10 ))
+      sent=$(echo "$out" | awk '/^sent/ { print $2 }')
+      [ "$q" -lt 15 ] && echo "ok: $q queries a second (fewer than 15), $sent requests sent" || echo "the database answered $q queries a second for the app's traffic ($sent requests sent)"
+    expect: { matches: "^ok" }
+  - id: price-change-shows
+    description: A price change shows in the API's answers within 2 seconds, and to customers through the edge within 8 seconds
+    timeout: 30
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      p=$(pick)
+      for i in 1 2; do edge_get "$p" > /dev/null; on office curl -s -o /dev/null "http://api.shop.internal:8000/product/$p"; done
+      new="$(( 300 + RANDOM % 600 )).$(( 10 + RANDOM % 89 ))"
+      shop-admin price "$p" "$new" > /dev/null
+      t0=$(date +%s.%N); since() { awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN { printf "%.1f", b - a }'; }
+      ok=; for i in $(seq 1 8); do [ "$(price_at "http://api.shop.internal:8000/product/$p")" = "$new" ] && { ok=1; break; }; sleep 0.25; done
+      [ -n "$ok" ] || { echo "2 seconds after a price change the API still answered with the old price"; exit 0; }
+      api=$(since)
+      ok=; for i in $(seq 1 17); do [ "$(price_at "http://www.shop.internal/product/$p")" = "$new" ] && { ok=1; break; }; sleep 0.5; done
+      [ -n "$ok" ] && echo "ok: the API in $api s (limit 2), the edge in $(since) s (limit 8)" || echo "8 seconds after a price change customers still saw the old price"
+    expect: { matches: "^ok" }
+  - id: expiries-spread
+    description: After the nightly warm-up, every product stays in the cache machine between 60 and 90 seconds, and no one second sees more than a tenth of them expire
+    timeout: 40
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      on office curl -s -m 30 -X POST http://api.shop.internal:8000/admin/warm > /dev/null
+      on cache valkey-cli --raw EVAL "local r = {} for _, k in ipairs(redis.call('KEYS', 'product:*')) do r[#r + 1] = redis.call('TTL', k) end return r" 0 |
+        awk 'NF { n++; c[$1]++; if (min == "" || $1 < min) min = $1; if ($1 > max) max = $1 }
+             END { for (t in c) if (c[t] > top) top = c[t]
+                   if (n < 9000) print "only " n " products were in the cache after the warm-up"
+                   else if (min < 58) print "some products are kept only " min " seconds"
+                   else if (max > 90) print "some products are kept " max " seconds"
+                   else if (top * 10 > n) print top " of " n " products expire in the same second"
+                   else print "ok: " n " products, " min " to " max " s, at most " top " in one second" }'
+    expect: { matches: "^ok" }
+  - id: scenery-intact
+    description: The shop's programs and network are as they were delivered
+    command: |
+      . /usr/local/lib/lab/checklib-cach.sh
+      intact
+    expect: { equals: intact }

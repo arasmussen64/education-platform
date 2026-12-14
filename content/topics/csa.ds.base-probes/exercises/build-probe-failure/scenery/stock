@@ -1,0 +1,10 @@
+#!/bin/bash
+# Starts the stock service under Gunicorn with the settings in /etc/shop/stock.conf.
+set -eu
+WORKERS=4; SERVICE_MS=20
+. /etc/shop/stock.conf
+export SERVICE_MS
+mkdir -p /run/shop
+: > /run/shop/started; : > /run/shop/done
+exec /usr/bin/gunicorn --chdir /usr/local/lib/shop --bind 0.0.0.0:8000 \
+  --workers "$WORKERS" --worker-class sync --backlog 2048 --log-level warning stock:app

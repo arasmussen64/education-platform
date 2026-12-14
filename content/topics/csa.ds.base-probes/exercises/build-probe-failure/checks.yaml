@@ -1,0 +1,58 @@
+# Version 2 of the prototype's checks (storm/build/checks.sh), as checks.yaml.
+# chk-measure runs once, in "measured", and writes /run/chk/results; a check
+# that runs first and alone measures for itself. Every check prints what it
+# read (the CI spike, P5).
+checks:
+  - id: settings-kept
+    description: The stock service, the programs and the counting rules are as they were, and the apps still start 100 orders a second.
+    command: |
+      netlab intact > /dev/null || { echo "a file that is not yours to change has changed"; exit 0; }
+      grep -q '^RATE=100\b' /etc/netns/office/shop/shoppers.conf || { echo "the shoppers no longer start 100 orders a second"; exit 0; }
+      echo pass
+    expect: { equals: pass }
+  - id: measured
+    description: The checks' measurement ran (12 s of blips, then a 6-second stutter).
+    timeout: 90
+    command: |
+      chk-measure
+      [ -s /run/chk/results ] && echo "measured: $(tr '\n' ' ' < /run/chk/results)" || echo "could not measure"
+    expect: { matches: "^measured" }
+  - id: survives-blips
+    description: While stock fails now and then, at least 98.5% of orders work.
+    timeout: 90
+    command: |
+      [ -s /run/chk/results ] || chk-measure
+      v() { awk -v k="$1" '$1 == k { print $2 }' /run/chk/results; }
+      awk -v o="$(v blip_ok)" -v f="$(v blip_failed)" 'BEGIN { p = 100 * o / (o + f); if (p >= 98.5) printf "pass: %.1f%% worked (at least 98.5)\n", p; else printf "%.1f%% of orders worked while stock failed now and then\n", p }'
+    expect: { matches: "^pass" }
+  - id: front-page-stays
+    description: The front page answers every time while stock stutters.
+    timeout: 90
+    command: |
+      [ -s /run/chk/results ] || chk-measure
+      v() { awk -v k="$1" '$1 == k { print $2 }' /run/chk/results; }
+      ok=$(v front_ok); n=$(v front_tries)
+      [ "$ok" = "$n" ] && echo "pass: $ok of $n" || echo "the front page failed $((n - ok)) of $n times while stock stuttered"
+    expect: { matches: "^pass" }
+  - id: apps-retry-share
+    description: In a stutter, the apps send at most half a retry for each order they start.
+    timeout: 90
+    command: |
+      [ -s /run/chk/results ] || chk-measure
+      awk '$1 == "storm_orders" { s = $2 } $1 == "storm_client_retries" { r = $2 } END { if (r <= 0.5 * s) printf "pass: %.2f retries an order (at most 0.5)\n", r / s; else printf "in a stutter, the apps sent %.2f retries for each order\n", r / s }' /run/chk/results
+    expect: { matches: "^pass" }
+  - id: not-flooded
+    description: In a stutter, the API machines and stock each receive at most 1.6 tries for each order.
+    timeout: 90
+    command: |
+      [ -s /run/chk/results ] || chk-measure
+      awk '$1 == "storm_orders" { s = $2 } $1 == "storm_api_tries" { a = $2 } $1 == "storm_stock_tries" { k = $2 } END { if (a <= 1.6 * s && k <= 1.6 * s) printf "pass: %.2f at the API, %.2f at stock (at most 1.6)\n", a / s, k / s; else printf "in a stutter, %.2f tries reached the API and %.2f reached stock for each order\n", a / s, k / s }' /run/chk/results
+    expect: { matches: "^pass" }
+  - id: comes-back
+    description: From 6 seconds after a stutter ends, at least 95% of orders work.
+    timeout: 90
+    command: |
+      [ -s /run/chk/results ] || chk-measure
+      v() { awk -v k="$1" '$1 == k { print $2 }' /run/chk/results; }
+      awk -v o="$(v back_ok)" -v f="$(v back_failed)" 'BEGIN { p = (o + f) ? 100 * o / (o + f) : 0; if (p >= 95) printf "pass: %.0f%% worked (at least 95)\n", p; else printf "6 to 11 s after the stutter ended, %.0f%% of orders worked\n", p }'
+    expect: { matches: "^pass" }

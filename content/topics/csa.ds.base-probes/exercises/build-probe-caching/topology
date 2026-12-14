@@ -1,0 +1,13 @@
+# The shop, on one switch.
+# office 10.0.5.2 (customers) -> edge 10.0.5.10 (nginx, www.shop.internal)
+#   -> api 10.0.5.20 (the catalog, port 8000) -> cache 10.0.5.30 (Valkey, 6379)
+#                                             -> db 10.0.5.40 (PostgreSQL, 5432)
+machine office
+machine edge
+machine api
+machine cache
+machine db
+lan shop office:eth0=10.0.5.2/24 edge:eth0=10.0.5.10/24 api:eth0=10.0.5.20/24 cache:eth0=10.0.5.30/24 db:eth0=10.0.5.40/24
+run edge nginx
+run db postgres
+run cache valkey

@@ -1,0 +1,10 @@
+#!/bin/bash
+. /usr/local/lib/lab/lib.sh
+M=$(members) || { echo "no store"; exit 0; }
+first=""
+for m in $M; do t=$(timings $m); set -- $t; h=${1:-0}; e=${2:-0}
+  [ "$t" = "$(file_timings $m)" ] || { echo "a member is not running with the timings its file gives"; exit 0; }
+  [ -z "$first" ] && first=$t; [ "$t" = "$first" ] || { echo "the members do not all use the same timings"; exit 0; }
+  [ "$h" -ge 60 ] && [ "$h" -le 180 ] && [ "$e" -ge 1200 ] && [ "$e" -le 50000 ] || { echo "the timings do not fit links of 120 ms there and back"; exit 0; }
+done
+echo fit

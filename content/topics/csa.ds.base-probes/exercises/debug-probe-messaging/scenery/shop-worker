@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""The shop's payments worker (scenery: the learner never reads this).
+
+Takes one message at a time from a JetStream pull consumer, asks the bank to
+charge (or refund) it, sends the receipt, and only then acknowledges it.
+Settings come from /etc/shop/worker.conf (shell style, read at start):
+
+  STREAM, CONSUMER      where to take messages from
+  ACTION                charge or refund
+  IDEMPOTENCY_KEY       what to send the bank as the idempotency key:
+                        none, delivery, message, or the name of a field of the
+                        message (order, refund)
+
+A message that can't be read is refused (-NAK) after a one-second pause, so
+the broker offers it again. A message whose field "drill" is true is a
+monitoring drill: acknowledged at once, nothing charged.
+Standard library only, so it runs on the lab's Python 3.12.
+"""
+import json, os, random, socket, string, sys, time, urllib.request
+
+def settings(path="/etc/shop/worker.conf"):
+    conf = {"STREAM": "ORDERS", "CONSUMER": "charge", "ACTION": "charge",
+            "IDEMPOTENCY_KEY": "none", "BANK": "http://10.0.5.30:8080",
+            "BROKER": "10.0.5.2:4222", "RECEIPT_SECONDS": "3"}
+    try:
+        for line in open(path, encoding="utf-8"):
+            line = line.split("#", 1)[0].strip()
+            if "=" in line:
+                k, v = line.split("=", 1)
+                conf[k.strip()] = v.strip().strip('"')
+    except OSError as e:
+        print(f"no settings file ({e}); using defaults", flush=True)
+    return conf
+
+C = settings()
+ME = socket.gethostname()
+say = lambda text: print(f"{ME}: {text}", flush=True)
+
+class Nats:
+    """Just enough of the NATS protocol for a pull consumer."""
+    def __init__(self, hostport):
+        host, port = hostport.split(":")
+        self.s = socket.create_connection((host, int(port)), timeout=10)
+        self.f = self.s.makefile("rb")
+        self.f.readline()  # INFO
+        self.inbox = "_INBOX." + "".join(random.choices(string.ascii_letters, k=12))
+        self.send(b'CONNECT {"verbose":false,"pedantic":false,"headers":true,"protocol":1,"name":"%s"}\r\n' % ME.encode())
+        self.send(b"SUB %s.* 1\r\nPING\r\n" % self.inbox.encode())
+        self.n = 0
+
+    def send(self, data):
+        self.s.sendall(data)
+
+    def pub(self, subject, payload, reply=""):
+        self.send(f"PUB {subject} {reply} {len(payload)}\r\n".encode() + payload + b"\r\n")
+
+    def next(self, stream, consumer, wait=5):
+        """Asks for one message; returns (subject, reply, headers, body) or None."""
+        self.n += 1
+        req = json.dumps({"batch": 1, "expires": wait * 1_000_000_000}).encode()
+        self.pub(f"$JS.API.CONSUMER.MSG.NEXT.{stream}.{consumer}", req, f"{self.inbox}.{self.n}")
+        self.s.settimeout(wait + 5)
+        while True:
+            line = self.f.readline()
+            if not line:
+                raise ConnectionError("broker closed the connection")
+            parts = line.decode().split()
+            if not parts:
+                continue
+            if parts[0] == "PING":
+                self.send(b"PONG\r\n")
+            elif parts[0] in ("PONG", "+OK"):
+                continue
+            elif parts[0] == "-ERR":
+                raise ConnectionError(line.decode().strip())
+            elif parts[0] in ("MSG", "HMSG"):
+                if parts[0] == "MSG":
+                    subj, _sid = parts[1], parts[2]
+                    reply = parts[3] if len(parts) == 5 else ""
+                    hlen, total = 0, int(parts[-1])
+                else:
+                    subj = parts[1]
+                    reply = parts[3] if len(parts) == 6 else ""
+                    hlen, total = int(parts[-2]), int(parts[-1])
+                data = self.f.read(total + 2)[:total]
+                head, body = data[:hlen].decode(errors="replace"), data[hlen:]
+                if not reply.startswith("$JS.ACK."):
+                    # A status from the server (408 no message in time, 404 none waiting).
+                    if subj.endswith(f".{self.n}"):
+                        return None
+                    continue
+                headers = {}
+                for h in head.split("\r\n")[1:]:
+                    if ":" in h:
+                        k, v = h.split(":", 1)
+                        headers[k.strip()] = v.strip()
+                return subj, reply, headers, body
+
+def bank(action, fields, key):
+    req = urllib.request.Request(f"{C['BANK']}/{action}", method="POST",
+                                 data=json.dumps({**fields, "key": key}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return json.load(r)
+
+def work(nc):
+    got = nc.next(C["STREAM"], C["CONSUMER"])
+    if got is None:
+        return
+    subj, reply, headers, body = got
+    # $JS.ACK.<stream>.<consumer>.<delivered>.<stream seq>.<consumer seq>.<time>.<pending>
+    meta = reply.split(".")
+    delivered, sseq, cseq = meta[4], meta[5], meta[6]
+    try:
+        fields = json.loads(body)
+        assert isinstance(fields, dict)
+        float(fields.get("amount", "x"))
+    except Exception:
+        say(f"message {sseq} can't be read (delivery {delivered}): {body[:60]!r}; refused")
+        time.sleep(1)
+        nc.pub(reply, b"-NAK")
+        return
+    if fields.get("drill"):
+        nc.pub(reply, b"+ACK")
+        return
+    kind = C["IDEMPOTENCY_KEY"]
+    key = {"none": "", "delivery": f"{C['CONSUMER']}-{cseq}", "message": f"{C['STREAM']}-{sseq}"}.get(kind)
+    if key is None:
+        key = str(fields.get(kind, ""))
+    name = fields.get("order") or fields.get("refund") or "?"
+    answer = bank(C["ACTION"], fields, key)
+    say(f"{C['ACTION']} {name} {fields.get('amount')}: bank says {answer.get('result')} "
+        f"(message {sseq}, delivery {delivered}, key {key or 'none'}); sending the receipt")
+    time.sleep(float(C["RECEIPT_SECONDS"]))
+    nc.pub(reply, b"+ACK")
+    say(f"{name}: receipt sent, acknowledged")
+
+def main():
+    say(f"taking {C['ACTION']}s from {C['STREAM']}/{C['CONSUMER']}, idempotency key: {C['IDEMPOTENCY_KEY']}")
+    while True:
+        try:
+            nc = Nats(C["BROKER"])
+            while True:
+                work(nc)
+        except (OSError, ConnectionError, ValueError) as e:
+            say(f"lost the broker or the bank ({e}); trying again in 2 s")
+            time.sleep(2)
+
+if __name__ == "__main__":
+    main()

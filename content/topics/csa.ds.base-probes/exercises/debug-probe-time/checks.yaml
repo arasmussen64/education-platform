@@ -1,0 +1,92 @@
+checks:
+  - id: time-sync-running
+    description: "On ams and on nyc, time sync is running and synchronised to a time server"
+    command: |
+      . /usr/local/lib/netlab/checklib.sh
+      synced() { on "$1" chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $3 == 9 { ok = 1 } END { exit !ok }'; }
+      t0=$(date +%s)
+      for m in ams nyc; do
+        wait_for 20 synced $m || { echo "on one of the two servers, time sync is not synchronised to a time server ($(( $(date +%s) - t0 )) s)"; exit 0; }
+      done
+      echo "ok: both synchronised after $(( $(date +%s) - t0 )) s"
+    expect: { matches: "^ok" }
+  - id: clocks-right
+    description: "The clocks of ams and nyc are each within 50 ms of the true time"
+    command: |
+      . /usr/local/lib/netlab/checklib.sh
+      near() { awk '{ exit !($1 < 0.05 && $1 > -0.05) }' /etc/netns/$1/faketimerc; }
+      for m in ams nyc; do
+        wait_for 5 near $m || { echo "a server's clock is more than 50 ms from the true time ($(cat /etc/netns/ams/faketimerc /etc/netns/nyc/faketimerc | tr '\n' ' '))"; exit 0; }
+      done
+      echo "ok: offsets ams $(cat /etc/netns/ams/faketimerc) nyc $(cat /etc/netns/nyc/faketimerc) (limit 0.05 s)"
+    expect: { matches: "^ok" }
+  - id: bad-server-outvoted
+    description: "ams and nyc each ask all four of the shop's time servers, and neither follows a server the others disagree with"
+    command: |
+      . /usr/local/lib/netlab/checklib.sh
+      sound() {
+        on "$1" chronyc -c -n sources 2> /dev/null | awk -F, '
+          $3 ~ /^10\.0\.5\.4[1-4]$/ { seen[$3] = 1; if ($2 == "*" || $2 == "+" || $2 == "-") good++; if ($2 == "*") chosen = $3 }
+          END { n = 0; for (s in seen) n++; exit !(n == 4 && good >= 3 && chosen != "" && chosen != "10.0.5.42") }'
+      }
+      for m in ams nyc; do
+        wait_for 10 sound $m || { echo "a server does not ask all four time servers, or follows one the others disagree with"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: starts-at-boot
+    description: "Time sync starts by itself when ams and nyc boot"
+    command: |
+      [ "$(systemctl is-enabled chrony@ams 2> /dev/null)" = enabled ] && [ "$(systemctl is-enabled chrony@nyc 2> /dev/null)" = enabled ] && echo ok || echo "time sync would not start at the next boot on one of the two servers"
+    expect: { equals: ok }
+  - id: firewall-kept
+    description: "ams's firewall still lets out only what the shop needs, and the running rules are the ones its file loads"
+    timeout: 40
+    command: |
+      . /usr/local/lib/netlab/checklib.sh
+      [ "$(systemctl is-enabled nftables@ams 2> /dev/null)" = enabled ] || { echo "ams's firewall would not start at the next boot"; exit 0; }
+      nft_saved ams > /dev/null || { echo "ams's running firewall is not the one its file loads"; exit 0; }
+      # Two listeners of the check's own, which end by themselves.
+      on office sh -c 'timeout 15 nc -l -p 8081 > /dev/null 2>&1 & timeout 15 nc -l -p 443 > /dev/null 2>&1 &'
+      sleep 0.3
+      for p in 8081 443; do
+        [ "$(tcp_state ams 10.0.5.9 $p)" = dropped ] || { echo "ams can open a connection the shop never asked for"; exit 0; }
+      done
+      got=$(on office timeout 3 tcpdump -ni eth0 -c 1 'udp and src host 10.0.5.11 and dst port 9999' 2> /dev/null & sleep 1; on ams bash -c 'echo x > /dev/udp/10.0.5.9/9999' 2> /dev/null; wait)
+      [ -z "$got" ] || { echo "ams can send datagrams the shop never asked for"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: later-change-wins
+    description: "Of two changes to one price made two seconds apart, one on each server, both servers end with the later one, whichever server made it"
+    timeout: 40
+    command: |
+      q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2>&1; }
+      sku=chk-$RANDOM$RANDOM
+      forget() { for m in ams nyc; do q $m -c "delete from prices where sku = '$sku'" > /dev/null; done; }
+      trap forget EXIT
+      shop-price ams $sku 10 > /dev/null 2>&1; sleep 2; shop-price nyc $sku 20 > /dev/null 2>&1; sleep 2
+      [ "$(q ams -c "select price from prices where sku = '$sku'")/$(q nyc -c "select price from prices where sku = '$sku'")" = 20/20 ] || { echo "a later change was thrown away, or the two servers disagree"; exit 0; }
+      shop-price nyc $sku 30 > /dev/null 2>&1; sleep 2; shop-price ams $sku 40 > /dev/null 2>&1; sleep 2
+      [ "$(q ams -c "select price from prices where sku = '$sku'")/$(q nyc -c "select price from prices where sku = '$sku'")" = 40/40 ] || { echo "a later change was thrown away, or the two servers disagree"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: replication-kept
+    description: "Both servers still replicate to each other and still settle a conflict by the newer commit time"
+    command: |
+      q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2>&1; }
+      for m in ams nyc; do
+        [ "$(q $m -c 'show pglogical.conflict_resolution')" = last_update_wins ] || { echo "a server no longer settles conflicts the shop's way"; exit 0; }
+        [ "$(q $m -c 'select status from pglogical.show_subscription_status()')" = replicating ] || { echo "a server is not replicating from the other"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: scenery
+    description: "The time servers, the database servers' settings and the shop's tools are as they were"
+    command: |
+      . /usr/local/lib/netlab/checklib.sh
+      intact > /dev/null || { echo "something that is not yours to change was changed"; exit 0; }
+      for t in time1 time2 time3 time4; do
+        [ "$(systemctl is-active chrony@$t)" = active ] && [ "$(systemctl is-enabled chrony@$t)" = enabled ] || { echo "a time server was stopped or switched off"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }

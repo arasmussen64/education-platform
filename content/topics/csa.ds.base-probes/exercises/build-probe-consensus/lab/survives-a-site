@@ -1,0 +1,15 @@
+#!/bin/bash
+. /usr/local/lib/lab/lib.sh
+M=$(members) || { echo "no store"; exit 0; }
+trap restore EXIT
+wait_healthy 20 $M || { echo "the store is not healthy to begin with"; exit 0; }
+for s in a b c; do in=""; out=""; for m in $M; do [ "${m:0:1}" = $s ] && in+="$m " || out+="$m "; done
+  netlab link wan ${LEG[$s]} down
+  [ -n "$out" ] && write_ok $out || { echo "with one site cut off, the rest did not accept a write within 15 seconds (waited $WT s)"; exit 0; }
+  got+="$s: write $WT s"
+  for m in $in; do on $m etcdctl put chk/minority x --command-timeout=3s >/dev/null 2>&1 && { echo "a cut-off site accepted a write"; exit 0; }; done
+  netlab link wan ${LEG[$s]} up
+  wait_healthy 40 $M || { echo "the store did not come back together after a site returned (waited $HT s)"; exit 0; }
+  got+=", whole again $HT s; "
+done
+echo "survives ($got limits 15 and 40)"

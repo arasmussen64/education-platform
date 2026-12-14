@@ -1,0 +1,9 @@
+#!/bin/bash
+# app-load RATE SECONDS: the mobile app's traffic, which goes straight to the
+# catalog API (not through the edge): RATE requests a second for SECONDS, over
+# a mix of products in which a few hundred popular ones get most requests.
+rate=${1:-200} secs=${2:-10}
+on office httperf --hog --server api.shop.internal --port 8000 \
+  --wlog=y,/usr/local/share/shop/browse.uris --rate "$rate" \
+  --num-conns $(( rate * secs )) --num-calls 1 --timeout 5 2>/dev/null |
+  awk '/^Total:/ {print "sent", $5} /^Reply status/ {print "answers:", $3, $4, $5, $6, $7} /^Reply time/ {print "mean response ms:", $5}'

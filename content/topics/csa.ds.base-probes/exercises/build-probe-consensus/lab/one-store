@@ -1,0 +1,12 @@
+#!/bin/bash
+. /usr/local/lib/lab/lib.sh
+M=$(members) || { echo "no machine answers as a member of a store"; exit 0; }
+ref=""
+for m in $ALL; do v=$(view $m); [ -z "$v" ] && continue
+  [ -z "$ref" ] && ref=$v; [ "$v" = "$ref" ] || { echo "the machines do not all belong to one store"; exit 0; }; done
+case "$ref" in *":learner"*|*" -:"*) echo "a member has not started, or cannot vote"; exit 0;; esac
+for m in $M; do [ -n "$(view $m)" ] || { echo "a member does not answer"; exit 0; }; done
+k="chk/one-$RANDOM$RANDOM"; set -- $M; on $1 etcdctl put $k yes --command-timeout=5s >/dev/null 2>&1 || { echo "the store does not accept a write"; exit 0; }
+sleep 1; for m in $M; do [ "$(on $m etcdctl get $k --print-value-only --consistency=s --command-timeout=2s 2>/dev/null)" = yes ] || { echo "a write did not reach every member"; exit 0; }; done
+on $1 etcdctl del $k >/dev/null 2>&1
+echo one store

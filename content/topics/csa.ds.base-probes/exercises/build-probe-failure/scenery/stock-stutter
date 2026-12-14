@@ -1,0 +1,8 @@
+#!/bin/bash
+# stock-stutter SECONDS [DELAY_MS]: the stock database stutters; every lookup
+# takes DELAY_MS longer (default 300) for SECONDS, then it is fine again.
+set -eu
+s=${1:?usage: stock-stutter SECONDS [DELAY_MS]}; ms=${2:-300}
+until=$(( $(date +%s) + s ))
+echo "$until $ms" | sudo tee /run/netlab/machines/stock/shop/stutter > /dev/null
+echo "stock stutters (+${ms} ms a lookup) for ${s} s, until $(date -d @"$until" +%T)"

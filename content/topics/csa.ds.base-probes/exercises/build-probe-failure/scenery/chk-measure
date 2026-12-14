@@ -1,0 +1,39 @@
+#!/bin/bash
+# chk-measure: what the build's checks read. Runs 12 s of blips (5% of
+# lookups fail at once), then a 6-second stutter of stock (+300 ms), and
+# writes /run/chk/results as "key value" lines. Checks only; it changes
+# nothing the learner made, and both faults end by themselves.
+set -u
+out=/run/chk; mkdir -p $out; R=$out/results.tmp; : > $R
+stats=/run/netlab/machines/office/shop/stats
+cnt() { on "$1" nft -j list counter inet shop arrivals | python3 -c 'import json,sys; d=json.load(sys.stdin); print([x for x in d["nftables"] if "counter" in x][0]["counter"]["packets"])'; }
+win() { awk -v a="$1" -v b="$2" '$1>=a && $1<=b {s+=$2; r+=$3; o+=$4; f+=$5} END {print s+0, r+0, o+0, f+0}' $stats; }
+until_t() { while [ "$(date +%s)" -lt "$1" ]; do sleep 0.2; done; }
+# Calm first: three seconds in a row with orders working and none failing.
+for i in $(seq 1 15); do
+  [ -s $stats ] && [ "$(tail -n 3 $stats | awk '{o+=$4; f+=$5} END {print (NR==3 && o>=240 && f==0) ? 1 : 0}')" = 1 ] && break
+  sleep 1
+done
+echo "calm_wait $i" >> $R
+t0=$(date +%s); stock-blip 12 5 > /dev/null; until_t $((t0 + 13))
+read -r s r o f < <(win $((t0 + 2)) $((t0 + 12)))
+echo "blip_ok $o" >> $R; echo "blip_failed $f" >> $R
+until_t $((t0 + 15))
+a0=$(( $(cnt api1) + $(cnt api2) )); k0=$(cnt stock)
+t2=$(date +%s); stock-stutter 6 300 > /dev/null
+fp=0; n=0
+while [ "$(date +%s)" -lt $((t2 + 16)) ]; do
+  code=$(on office curl -s -o /dev/null -w '%{http_code}' -m 1 http://10.0.9.10/)
+  n=$((n + 1)); [ "$code" = 200 ] && fp=$((fp + 1))
+  [ "$(date +%s)" -eq $((t2 + 10)) ] && [ -z "${a1:-}" ] && { a1=$(( $(cnt api1) + $(cnt api2) )); k1=$(cnt stock); }
+  sleep 0.7
+done
+a1=${a1:-$(( $(cnt api1) + $(cnt api2) ))}; k1=${k1:-$(cnt stock)}
+read -r s r o f < <(win "$t2" $((t2 + 9)))
+echo "storm_orders $s" >> $R; echo "storm_client_retries $r" >> $R
+echo "storm_api_tries $((a1 - a0))" >> $R; echo "storm_stock_tries $((k1 - k0))" >> $R
+echo "front_ok $fp" >> $R; echo "front_tries $n" >> $R
+until_t $((t2 + 18))
+read -r s r o f < <(win $((t2 + 12)) $((t2 + 17)))
+echo "back_ok $o" >> $R; echo "back_failed $f" >> $R
+mv $R $out/results

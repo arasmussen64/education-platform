@@ -1,0 +1,18 @@
+#!/bin/bash
+# shop-watch [SECONDS]: one line a second. What the shoppers saw (orders
+# started, retries sent, orders that worked and that failed), what reached
+# the stock service (tries arriving: new connections to port 8000) and what
+# it did (lookups finished).
+set -eu
+secs=${1:-10}
+st=/run/netlab/machines/stock/shop
+arr() { on stock nft -j list counter inet shop arrivals 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print([x for x in d["nftables"] if "counter" in x][0]["counter"]["packets"])'; }
+printf '%-8s %8s %8s %6s %7s %10s %10s\n' time started retries ok failed "to stock" "stock done"
+a0=$(arr); d0=$(stat -c %s $st/done)
+for i in $(seq 1 "$secs"); do
+  sleep 1
+  a1=$(arr); d1=$(stat -c %s $st/done)
+  read -r t s r o f < <(tail -n 1 /run/netlab/machines/office/shop/stats)
+  printf '%-8s %8s %8s %6s %7s %10s %10s\n' "$(date +%T)" "$s" "$r" "$o" "$f" $((a1-a0)) $((d1-d0))
+  a0=$a1; d0=$d1
+done

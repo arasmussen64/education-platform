@@ -1,0 +1,16 @@
+# The shop's payments: checkout hands each order to the broker, three
+# workers take them one at a time and ask the bank to charge the card.
+#
+#   shop 10.0.5.10      checkout (publishes orders)
+#   mq   10.0.5.2       NATS with JetStream: stream ORDERS, consumer charge
+#   pay1 .21  pay2 .22  pay3 .23   the payments workers
+#   bank 10.0.5.30      the card network's stand-in (port 8080)
+machine shop
+machine mq
+machine pay1
+machine pay2
+machine pay3
+machine bank
+
+lan shop shop:eth0=10.0.5.10/24 mq:eth0=10.0.5.2/24 pay1:eth0=10.0.5.21/24 pay2:eth0=10.0.5.22/24 pay3:eth0=10.0.5.23/24 bank:eth0=10.0.5.30/24
+run mq nats

@@ -1,0 +1,111 @@
+#!/usr/bin/python3
+"""shoppers: the shop's customers' apps, as scenery the learner never reads.
+
+Starts RATE new orders a second on a clock (open load: it never waits for
+an answer before starting the next), each a GET of /order/N on the shop's
+front door. One try waits TIMEOUT_MS. A try that times out, can't connect
+or gets a 5xx is retried, up to MAX_ATTEMPTS tries in all, after a backoff
+(BACKOFF_MS, doubling, at most BACKOFF_CAP_MS; JITTER=full waits a random
+time between 0 and that), while the retry budget allows (RETRY_BUDGET: at
+most that percentage of first tries, as a token bucket).
+Every second it appends one line to /run/shop/stats:
+  EPOCH started retries ok failed
+where ok and failed count orders that finished in that second.
+"""
+import asyncio
+import os
+import random
+import time
+
+CONF = "/etc/shop/shoppers.conf"
+HOST, PORT = os.environ.get("SHOP_HOST", "10.0.9.10"), 80
+
+
+def read_conf():
+    c = {"RATE": "100", "TIMEOUT_MS": "2000", "MAX_ATTEMPTS": "3", "BACKOFF_MS": "0",
+         "BACKOFF_CAP_MS": "0", "JITTER": "none", "RETRY_BUDGET": "0"}
+    for line in open(CONF):
+        line = line.split("#", 1)[0].strip()
+        if "=" in line:
+            k, v = line.split("=", 1)
+            c[k.strip()] = v.strip()
+    return c
+
+
+C = read_conf()
+RATE = float(C["RATE"])
+TIMEOUT = float(C["TIMEOUT_MS"]) / 1000
+ATTEMPTS = max(1, int(C["MAX_ATTEMPTS"]))
+BASE = float(C["BACKOFF_MS"]) / 1000
+CAP = float(C["BACKOFF_CAP_MS"]) / 1000
+JITTER = C["JITTER"]
+BUDGET = float(C["RETRY_BUDGET"])
+stats = {"started": 0, "retries": 0, "ok": 0, "failed": 0}
+tokens = 0.0
+
+
+async def one_try(n):
+    async def go():
+        r, w = await asyncio.open_connection(HOST, PORT)
+        try:
+            w.write(f"GET /order/{n} HTTP/1.1\r\nHost: shop.internal\r\nConnection: close\r\n\r\n".encode())
+            await w.drain()
+            line = await r.readline()
+            await r.read()
+            return int(line.split()[1])
+        finally:
+            w.close()
+    try:
+        return await asyncio.wait_for(go(), TIMEOUT)
+    except Exception:
+        return 0
+
+
+async def order(n):
+    global tokens
+    stats["started"] += 1
+    if BUDGET > 0:
+        tokens = min(tokens + BUDGET / 100, max(1.0, RATE * BUDGET / 100 * 10))
+    for attempt in range(1, ATTEMPTS + 1):
+        status = await one_try(n)
+        if 200 <= status < 500:
+            stats["ok"] += 1
+            return
+        if attempt == ATTEMPTS:
+            break
+        if BUDGET > 0:
+            if tokens < 1:
+                break
+            tokens -= 1
+        wait = BASE * 2 ** (attempt - 1)
+        if CAP > 0:
+            wait = min(wait, CAP)
+        if JITTER == "full":
+            wait = random.uniform(0, wait)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        stats["retries"] += 1
+    stats["failed"] += 1
+
+
+async def report():
+    os.makedirs("/run/shop", exist_ok=True)
+    while True:
+        await asyncio.sleep(1 - time.time() % 1)
+        line = f"{int(time.time())} {stats['started']} {stats['retries']} {stats['ok']} {stats['failed']}\n"
+        for k in stats:
+            stats[k] = 0
+        with open("/run/shop/stats", "a") as f:
+            f.write(line)
+
+
+async def main():
+    asyncio.create_task(report())
+    n, start = 0, time.monotonic()
+    while True:
+        n += 1
+        asyncio.create_task(order(n))
+        await asyncio.sleep(max(0, start + n / RATE - time.monotonic()))
+
+
+asyncio.run(main())

@@ -1,0 +1,61 @@
+#!/usr/bin/python3
+"""The card network's stand-in (scenery): POST /charge and /refund on :8080.
+
+Every charge or refund it carries out is a line in /var/lib/bank/ledger:
+  <id> <charge|refund> <order or refund id> <amount> key=<idempotency key or ->
+A request that carries a key the bank has seen in the last 24 hours is a
+repeat: the bank answers "replayed" with the first result and writes nothing,
+as card payment APIs do with an idempotency key.
+"""
+import json, os, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+DIR = "/var/lib/bank"
+LEDGER, KEYS = f"{DIR}/ledger", f"{DIR}/keys"
+os.makedirs(DIR, exist_ok=True)
+lock = threading.Lock()
+seen = {}
+if os.path.exists(KEYS):
+    for line in open(KEYS, encoding="utf-8"):
+        k, when, cid = line.split()
+        seen[k] = (float(when), cid)
+
+def next_id():
+    try:
+        return sum(1 for _ in open(LEDGER, encoding="utf-8")) + 1
+    except OSError:
+        return 1
+
+class Bank(BaseHTTPRequestHandler):
+    def do_POST(self):
+        action = self.path.strip("/")
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if action not in ("charge", "refund"):
+            return self.reply(404, {"result": "no such action"})
+        key = str(body.get("key") or "")
+        name = body.get("order") or body.get("refund") or "?"
+        with lock:
+            now = time.time()
+            if key and key in seen and now - seen[key][0] < 86400:
+                return self.reply(200, {"result": "replayed", "id": seen[key][1]})
+            cid = f"{action[0]}{next_id():06d}"
+            with open(LEDGER, "a", encoding="utf-8") as f:
+                f.write(f"{cid} {action} {name} {body.get('amount')} key={key or '-'}\n")
+            if key:
+                seen[key] = (now, cid)
+                with open(KEYS, "a", encoding="utf-8") as f:
+                    f.write(f"{key} {now} {cid}\n")
+        self.reply(200, {"result": "done", "id": cid})
+
+    def reply(self, code, obj):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *a):
+        pass
+
+ThreadingHTTPServer(("0.0.0.0", 8080), Bank).serve_forever()

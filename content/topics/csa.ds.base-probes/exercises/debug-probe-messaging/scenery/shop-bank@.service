@@ -1,0 +1,14 @@
+# The card network's stand-in: "systemctl status shop-bank@bank".
+[Unit]
+Description=The card network (stand-in) on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-bank
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

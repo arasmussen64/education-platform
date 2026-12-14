@@ -1,0 +1,31 @@
+checks:
+  - id: one-store
+    description: The members form one store. Each has started, each can vote, and a write through one reaches all.
+    command: /usr/local/lib/lab/one-store
+    expect: { equals: one store }
+  - id: no-more-than-needed
+    description: The store has as few members as the requirements allow.
+    command: /usr/local/lib/lab/smallest
+    expect: { equals: "5" }
+  - id: timings-fit
+    description: Every member runs with heartbeat and election timings that fit links of 120 ms there and back, the same on all, and its file gives the same.
+    command: /usr/local/lib/lab/timings-fit
+    expect: { equals: fit }
+  - id: starts-at-boot
+    description: Every member starts when its machine boots.
+    command: /usr/local/lib/lab/at-boot
+    expect: { equals: enabled }
+  - id: scenery
+    description: The network is as the lab made it.
+    command: netlab intact
+    expect: { equals: intact }
+  - id: survives-a-site
+    description: With any one site cut off, the other sites accept a write within 15 seconds, the cut-off site accepts none, and the store comes back together afterwards.
+    command: /usr/local/lib/lab/survives-a-site
+    timeout: 150
+    expect: { matches: "^survives" }
+  - id: survives-two-machines
+    description: With any two machines down, the store accepts a write within 15 seconds.
+    command: /usr/local/lib/lab/survives-two-machines
+    timeout: 90
+    expect: { matches: "^survives" }
