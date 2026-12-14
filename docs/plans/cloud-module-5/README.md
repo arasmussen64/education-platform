@@ -26,6 +26,7 @@ The writing plan for Module 5, "Distributed systems for architects" (fifteen top
 | [csa.m5.checkpoint.md](csa.m5.checkpoint.md) | Checkpoint 5, "the napkin design": an estimate sheet, a design review and an availability budget for one story, each run as a whole contract | Back 2026-12-13 |
 | [MODULE-5-BRIEF.md](MODULE-5-BRIEF.md) | **The plan.** The critic's rulings on everything below, the topic order and minutes, the rules every item follows, the bases in their final form, each topic's changes, Checkpoint 5, the CI budget, the writing waves and what to look up again | 2026-12-13 |
 | [CRITIQUE.md](CRITIQUE.md) | What the critic read and didn't, every problem found and what was done, 40 facts re-checked as page text, two experiments rerun | 2026-12-13 |
+| [CI-SPIKE.md](CI-SPIKE.md) | Step P5: five of the heaviest labs run four times on GitHub's runners, four at once. Their times, boots, memory and disk, each measured value's distance from its threshold, and which thresholds and caps change | 2026-12-13 |
 
 ## What was decided before the briefs
 
