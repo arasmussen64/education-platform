@@ -2,6 +2,42 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-14, cloud Module 5's first wave: four topics, two runner fixes
+
+The first writing wave of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 8): four topics, each written by a writer agent and then cold-reviewed by a second agent that worked every lab from its prompt alone. All four are `ready` and merged.
+
+| Topic | Written | Reviewed | Labs' CI time (run 49268326141) | Plan's line |
+| --- | --- | --- | --- | --- |
+| `csa.ds.estimation` | #445 | #451 | 124 s | about 3 min |
+| `csa.ds.latency` | #446 | #453 | 933 s | about 12 min |
+| `csa.ds.availability` | #447 | #454 | 552 s | about 12 min |
+| `csa.ds.fallacies` | #448 | #455 | 750 s | about 10 min |
+
+The wave takes 39 minutes of CI against the plan's 37 for these four topics, so 2 of the module's 7 reserve minutes are spent. Latency's build (310 s) is the only lab over its 5-minute cap on a runner. `tools/lab-seconds.json` is refreshed from the same run (316 labs, 12.4 hours).
+
+**Two fixes to the lab bases, found on GitHub's runners:**
+
+- **The clock kit (#444).** GitHub's ubuntu-26.04 runner enforces AppArmor profiles that attach by a program's path even inside our privileged containers. Its profiles for `hostname` and `/usr/sbin/chronyd` refused the clock kit's preloads, so every command on a machine with its own clock printed a loader error and no clock ever followed `chronyd`. The CI spike's (#441) time debug never passed for this reason. The network base now names a machine by writing `/proc/sys/kernel/hostname` and starts chronyd through a hard link. Docker Desktop has no AppArmor, so the owner's PC never showed it.
+- **Captures (#452).** Latency's first runner run had a capture come out empty, so a wrong fix passed a "no plain HTTP" check. The base's `pcap` and `capture` now start tcpdump through a hard link, wait until it is listening, and fail when it can't start, and `pcap_count` lets a check refuse a capture that saw nothing. A spike (#450) listed the profiles the runner enforces (tcpdump, tshark, dig, nslookup, nc, ssh-keyscan, bgpd, ospfd, ospf6d, staticd, chronyd, hostname) but could not make tcpdump fail again, so the fix guards the symptom and the README claims no cause. No lab on `main` was found passing on a runner because of it.
+
+**What the cold reviews found** (every finding fixed unless said):
+
+- **Placed estimates gave their answers away,** in all four topics: a `<Check>` estimate asked the very sum the paragraph above had just worked out, and the app asks an item's own numbers one day in three. Thirteen items got their own numbers. Older modules may have the same pattern; worth an audit.
+- **Cheats that passed:** latency's build (certificate checking turned on only in an unused nginx location) and debug (a forged `X-Served-By` header); availability's build and debug (a switch time guessed just under the measured one); fallacies' write lab (a provider's speed cap copied off its router) and its worked example's `token-hidden` (no token crosses when the sync never connects, fixed in #452). Each now has a wrong fix that proves the check refuses it.
+- **A lab nobody could do:** availability's write lab gave its log folder mode 644 through `COPY --chmod`, so the learner couldn't read it. The contract never noticed, because checks run as root; the check now reads the files as the learner.
+- **Stories against their sources:** the S3 2017 status page (it couldn't be updated, it didn't fail), Cloudflare 2020's partition (one link lost, not "some of the others"), a GitHub 2018 detail not in the post, and the Pokémon GO account, which blames no sum.
+- **Smaller:** a start-up race in latency's labs (the replica's first copy), a `~/bin` not on the learner's path, a figure unreadable on a phone (redrawn; not measured on a screen), an MCQ whose right answer was the only two-part one, an overstated "hundred times" (about 300).
+- **Not fixed:** latency's worked example's 150 ms limit sits low in its gap (it failed once with four contracts on the PC); availability's lesson is about 4,880 words against a planned 4,200; `sheet-check --help` says four kinds of line and lists five.
+
+**Author notes:**
+
+- _Runner differences that writers must know:_ the host's AppArmor (above); the host's `sort` is uutils, which reads `sort -t=` as an empty separator (write `-t '='`); runners boot labs more slowly, which exposed races Docker Desktop hides. These belong in `content/README.md`'s Module 5 section (step P7).
+- _The amendment's cost:_ each named check runs alone on a fresh solved lab, about 15 to 20 s of boot each, and that sets the floor of a proof with many named checks. Latency's and the spike's failure build hit it. If later waves hit it too, a `labcheck` change is cheaper than cutting more wrong fixes.
+- _Agents share Docker tags:_ writers on one PC build `lab-base-net` and `lab-base-ds` under shared tags, so one agent's lab can run on another's base. Latency and fallacies kept their scenery inside their labs for that reason; moving it into `lab-base-ds` is a later tidy-up.
+- _Draft PRs #441, #443, #449 and #450 were spikes,_ closed or left unmerged on purpose.
+
+**Next:** step P7 (the content README's sections on Module 5 labs and paper labs, with the runner notes above), then wave 2: `csa.ds.concurrency`, `csa.ds.consistency`, `csa.ds.partitioning`, `csa.ds.caching`.
+
 ## 2026-12-13, Module 5's heaviest labs tried on GitHub's runners
 
 Step P5 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): before any of the module's labs is written, five of its heaviest prototypes ran on GitHub's runners as probe labs, in draft pull request #441, which stays a draft and is not merged. Each ran in CI's own Labs job, four labs at once, four times. The full report is [CI-SPIKE.md](plans/cloud-module-5/CI-SPIKE.md).
