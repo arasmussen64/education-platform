@@ -44,7 +44,7 @@ checks:
       on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
       sleep 0.5; a1=$(asked "$p"); need "$a1"
       [ $((a1 - a0)) -le 2 ] || { echo "$((a1 - a0)) requests reached the catalog for a page the edge had no copy of"; exit 0; }
-      sleep 3; vk cache DEL "product:$p" > /dev/null
+      sleep 4; vk cache DEL "product:$p" > /dev/null
       on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
       sleep 0.5; a2=$(asked "$p"); need "$a2"
       [ $((a2 - a1)) -le 2 ] && echo "ok: $((a1 - a0)) reached the catalog with no copy, $((a2 - a1)) when the copy ran out (at most 2 each)" || echo "$((a2 - a1)) requests reached the catalog when the page's copy ran out"
