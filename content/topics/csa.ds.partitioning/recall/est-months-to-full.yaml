@@ -1,0 +1,51 @@
+id: est-months-to-full
+type: estimate
+rev: 1
+prompt: |
+  In a Cosmos DB container, one tenant writes 1.5 GB a month, all under one partition key value. One logical partition may hold at most 20 GB. About how many months until that tenant's writes are refused? Within 5%.
+unit: months
+answer: 13.33
+tolerance: { percent: 5 }
+given: { rate: 1.5, limit: 20 }
+working: limit / rate
+mistakes:
+  - id: physical-limit
+    value: 33.33
+    working: 50 / rate
+    why: 50 GB is what a physical partition holds. One key value lives in one logical partition, which holds 20 GB.
+  - id: multiplied
+    value: 30
+    working: limit * rate
+    why: That multiplies the two. Months to fill are the space divided by what a month adds.
+explanation: |
+  20 GB ÷ 1.5 GB a month = 13.3 months, a little over a year, before the logical partition is full and writes to that tenant are refused (limits as documented on 2026-12-14). Cosmos DB's documented way past 20 GB is a hierarchical key, tenant and then something more, a compound key.
+skills: [choose-the-key]
+variants:
+  - id: b
+    prompt: |
+      In a Cosmos DB container, one big customer's order history grows by 2.5 GB a month, all under one partition key value. One logical partition may hold at most 20 GB. About how many months until that customer's writes are refused? Within 5%.
+    given: { rate: 2.5, limit: 20 }
+    answer: 8
+    mistakes:
+      - id: physical-limit
+        value: 20
+        why: 50 GB is what a physical partition holds. One key value lives in one logical partition, which holds 20 GB.
+      - id: multiplied
+        value: 50
+        why: That multiplies the two. Months to fill are the space divided by what a month adds.
+    explanation: |
+      20 GB ÷ 2.5 GB a month = 8 months.
+  - id: c
+    prompt: |
+      In a Cosmos DB container, one device writes 0.4 GB of readings a month, all under one partition key value. One logical partition may hold at most 20 GB. About how many months until that device's writes are refused? Within 5%.
+    given: { rate: 0.4, limit: 20 }
+    answer: 50
+    mistakes:
+      - id: physical-limit
+        value: 125
+        why: 50 GB is what a physical partition holds. One key value lives in one logical partition, which holds 20 GB.
+      - id: multiplied
+        value: 8
+        why: That multiplies the two. Months to fill are the space divided by what a month adds.
+    explanation: |
+      20 GB ÷ 0.4 GB a month = 50 months, about four years: a slow key can still fill its partition in the end.

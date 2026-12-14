@@ -1,0 +1,16 @@
+id: mcq-change-the-key
+type: mcq
+rev: 1
+prompt: |
+  A team must move every item in an Azure Cosmos DB container to a new partition key. How?
+choices:
+  - "Write each item again under its new key, then delete the old: a backfill"
+  - "Edit each item's key in place, and Cosmos DB moves it to its new partition"
+  - "Rebalance the container, so that its partitions follow the new key"
+  - "Wait: Cosmos DB re-keys the items the next time it splits a partition"
+answer: 0
+explanation: |
+  Cosmos DB's page says it plainly: "Partition key values are immutable", and to move an item "you must create a new item with the new partition key value and delete the original". Done for every item while the system runs, with readers switched over before the old copies go, that is a backfill.
+
+  A rebalance or a split moves partitions around; neither changes which key an item has. Choosing the key well is the one thing no managed database does for you.
+skills: [plan-resharding]

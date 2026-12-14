@@ -1,0 +1,51 @@
+id: est-weighted-slots
+type: estimate
+rev: 1
+prompt: |
+  A Valkey cluster's 16384 slots are shared by weight over 5 nodes: 4 full-size nodes with a weight of 1 each, and one small node with a weight of 0.5. How many slots does the small node hold? Within 1%.
+unit: slots
+answer: 1820.44
+tolerance: { percent: 1 }
+given: { slots: 16384, full: 4, half: 0.5 }
+working: slots * half / (full + half)
+mistakes:
+  - id: fifth-halved
+    value: 1638.4
+    working: slots / (full + 1) * half
+    why: That halves an equal fifth. The small node's half share is counted in the total too, so there are 4.5 shares, not 5.
+  - id: equal-fifth
+    value: 3276.8
+    working: slots / (full + 1)
+    why: That is an equal share, as with no weights at all. The small node's weight gives it half a full node's slots.
+explanation: |
+  The weights add up to 4 × 1 + 0.5 = 4.5 shares, and the small node holds 0.5 of them: 16,384 × 0.5 ÷ 4.5 = 1,820 slots, and each full node 16,384 ÷ 4.5 = 3,641. A rebalance with `--cluster-weight` lands within a few slots of that.
+skills: [rehash-arithmetic]
+variants:
+  - id: b
+    prompt: |
+      A Valkey cluster's 16384 slots are shared by weight over 6 nodes: 5 full-size nodes with a weight of 1 each, and one small node with a weight of 0.5. How many slots does the small node hold? Within 1%.
+    given: { slots: 16384, full: 5, half: 0.5 }
+    answer: 1489.45
+    mistakes:
+      - id: fifth-halved
+        value: 1365.33
+        why: That halves an equal sixth. The small node's half share is counted in the total too, so there are 5.5 shares, not 6.
+      - id: equal-fifth
+        value: 2730.67
+        why: That is an equal share, as with no weights at all. The small node's weight gives it half a full node's slots.
+    explanation: |
+      The weights add up to 5 × 1 + 0.5 = 5.5 shares, and the small node holds 0.5 of them: 16,384 × 0.5 ÷ 5.5 = 1,489 slots, and each full node 16,384 ÷ 5.5 = 2,979.
+  - id: c
+    prompt: |
+      A Valkey cluster's 16384 slots are shared by weight over 8 nodes: 7 full-size nodes with a weight of 1 each, and one older, smaller node with a weight of 0.5. How many slots does the small node hold? Within 1%.
+    given: { slots: 16384, full: 7, half: 0.5 }
+    answer: 1092.27
+    mistakes:
+      - id: fifth-halved
+        value: 1024
+        why: That halves an equal eighth. The small node's half share is counted in the total too, so there are 7.5 shares, not 8.
+      - id: equal-fifth
+        value: 2048
+        why: That is an equal share, as with no weights at all. The small node's weight gives it half a full node's slots.
+    explanation: |
+      The weights add up to 7 × 1 + 0.5 = 7.5 shares, and the small node holds 0.5 of them: 16,384 × 0.5 ÷ 7.5 = 1,092 slots, and each full node 16,384 ÷ 7.5 = 2,185.

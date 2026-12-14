@@ -1,0 +1,16 @@
+id: mcq-hash-low-cardinality
+type: mcq
+rev: 1
+prompt: |
+  A table of customers is partitioned with `PARTITION BY HASH (country)` into four partitions. Six customers in ten live in `GB`. How are the customers spread?
+choices:
+  - "One partition holds at least 60% of them, the one `GB` hashes to"
+  - "About a quarter in each, since a hash spreads any key evenly"
+  - "Not at all: PostgreSQL refuses to hash a column with few values"
+  - "By ranges of country name, since PostgreSQL can't hash text"
+answer: 0
+explanation: |
+  A hash sends every row with the same key value to the same partition: that is what lets a query by country find its rows. So all of `GB`'s rows, six in ten, go to one partition, and any other country whose hash leaves the same remainder joins them. In this topic's fill-in, `GB` and `IE` shared a partition: 14,000 of 20,000 customers, while another partition stayed empty.
+
+  A hash spreads many *values* evenly; it can't split one value. PostgreSQL hashes text, and any number of values, without complaint, which is why the mistake is easy to make.
+skills: [choose-the-strategy]

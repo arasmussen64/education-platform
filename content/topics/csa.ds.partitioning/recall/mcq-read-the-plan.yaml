@@ -1,0 +1,30 @@
+id: mcq-read-the-plan
+type: mcq
+rev: 1
+prompt: |
+  The `orders` table is range-partitioned by `placed_at`. `EXPLAIN SELECT * FROM orders WHERE customer_id = 42;` prints:
+
+  ```
+  Append
+    ->  Seq Scan on orders_2026_10 orders_1
+          Filter: (customer_id = 42)
+    ->  Seq Scan on orders_2026_11 orders_2
+          Filter: (customer_id = 42)
+    ->  Seq Scan on orders_2026_12 orders_3
+          Filter: (customer_id = 42)
+    ->  Seq Scan on orders_older orders_4
+          Filter: (customer_id = 42)
+  ```
+
+  What does the plan tell you?
+choices:
+  - "Nothing was pruned: the question doesn't name the partition key"
+  - "It was pruned to four, the fewest partitions one query can read"
+  - "An index is missing: one on `customer_id` would prune the scan"
+  - "The planner went wrong: one customer always lives in one partition"
+answer: 0
+explanation: |
+  `Append` over a `Seq Scan` of every partition means PostgreSQL read all four. Pruning is decided by the partition key alone: this table is cut by `placed_at`, and the question asks by `customer_id`, so the planner can't rule any partition out. A question with `placed_at` in its `WHERE` would name one partition.
+
+  Four isn't a floor; a November question reads one. An index on `customer_id` would make each scan quicker and still visit every partition: PostgreSQL's documentation says pruning is driven by the partition key's constraints, "not by the presence of indexes". And nothing keeps a customer in one partition here: their orders are spread over every month.
+skills: [choose-the-strategy]

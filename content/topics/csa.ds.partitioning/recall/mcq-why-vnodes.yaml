@@ -1,0 +1,16 @@
+id: mcq-why-vnodes
+type: mcq
+rev: 1
+prompt: |
+  On a hash ring, each machine is given many points (virtual nodes) instead of one. What does that buy?
+choices:
+  - "Even shares, and a newcomer takes a little from every machine"
+  - "Fewer keys moved in all when another machine joins the ring"
+  - "Quicker lookups, since each point covers fewer of the keys"
+  - "Keys kept in their order, so a range is read from one machine"
+answer: 0
+explanation: |
+  With one point a machine, the points land unevenly by chance, so the shares are uneven, and a newcomer splits one arc, relieving one neighbour only. With many points, the many small arcs average out to an even share, a newcomer's points each take a little from a different machine, and a bigger machine can simply take more points. In this topic's figure, going from four machines to five, one point a machine left one machine holding 343 of 1,000 keys; 64 points kept every machine near 200.
+
+  The total that moves is about the newcomer's share either way, 1/(N + 1). Finding a key's machine costs about the same. And a ring is built on a hash, which loses the keys' order whatever the number of points.
+skills: [rehash-arithmetic]

@@ -1,0 +1,123 @@
+# The checks of "Fill in orders by month". Each asks PostgreSQL on db itself
+# (dslib.sh's pg: psql as postgres on the machine's own socket), waits for it
+# on its own (it may be the first command after a boot), and prints ok or one
+# sentence. The truth is worked out from the seed's arithmetic, never read
+# from the old tables, so changing those can't make a count agree. No
+# description holds a word a gap asks for.
+checks:
+  - id: no-gaps
+    description: "~/partition.sql is there, readable, with every gap filled (and the lab's copy to start again from can be read)."
+    command: |
+      f=/home/learner/partition.sql
+      runuser -u learner -- test -r /usr/local/lib/lab/partition.sql || { echo "the lab's copy of the file can't be read, which is not your doing"; exit 0; }
+      runuser -u learner -- test -r "$f" || { echo "there is no ~/partition.sql you can read"; exit 0; }
+      grep -v '^[[:space:]]*--' "$f" | grep -q '___' && { echo "~/partition.sql still has a gap (___)"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: orders-by-range
+    description: "orders_p is a partitioned table, cut by ranges of placed_at."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      k=$(pg db -d shop "select p.partstrat::text || ' ' || pg_get_partkeydef(p.partrelid) from pg_partitioned_table p where p.partrelid = to_regclass('public.orders_p')")
+      [ -n "$k" ] || { echo "there is no partitioned table orders_p"; exit 0; }
+      [ "$k" = "r RANGE (placed_at)" ] || { echo "orders_p is not cut by ranges of placed_at"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: months-meet
+    description: "October, November and December 2026 each have a partition that runs from the first moment of the month to the first moment of the next, and one partition takes every order that falls in none of them."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      got=$(pg db -d shop "set timezone = 'UTC'; select string_agg(pg_get_expr(c.relpartbound, c.oid), '|' order by pg_get_expr(c.relpartbound, c.oid)) from pg_inherits i join pg_class c on c.oid = i.inhrelid where i.inhparent = to_regclass('public.orders_p')")
+      want="DEFAULT|FOR VALUES FROM ('2026-10-01 00:00:00+00') TO ('2026-11-01 00:00:00+00')|FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00')|FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00')"
+      [ -n "$got" ] || { echo "orders_p has no partitions"; exit 0; }
+      [ "$got" = "$want" ] || { echo "the months' partitions don't run from the first moment of each month to the first of the next, or there is no partition for everything else"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: rows-all-there
+    description: "Every order and every customer is in the new tables exactly once, unchanged, and the partition for everything else holds exactly the orders from before October."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      [ -n "$(pg db -d shop "select to_regclass('public.orders_p')")" ] || { echo "there is no table orders_p"; exit 0; }
+      [ -n "$(pg db -d shop "select to_regclass('public.customers_p')")" ] || { echo "there is no table customers_p"; exit 0; }
+      # The seed's own arithmetic (seed.sql), worked out here.
+      truth="with s as (select g, 1 + (g * 7919) % 20000 as c, timestamptz '2026-01-01 00:00:00+00' + (interval '1 second' * floor(31536000.0 * sqrt(g / 120000.0) - 1)) as t, 500 + (g * 37) % 9000 as p from generate_series(1, 120000) g)"
+      want=$(pg db -d shop "$truth select md5(string_agg(g || ':' || c || ':' || extract(epoch from t)::bigint || ':' || p, ',' order by g)) from s")
+      have=$(pg db -d shop "select md5(string_agg(id || ':' || customer_id || ':' || extract(epoch from placed_at)::bigint || ':' || total_pence, ',' order by id)) from orders_p")
+      n=$(pg db -d shop "select count(*) from orders_p")
+      [ "$n" = 120000 ] || { echo "orders_p holds $n orders, where the shop has 120000"; exit 0; }
+      [ "$have" = "$want" ] || { echo "orders_p's orders are not the shop's orders, each once and unchanged"; exit 0; }
+      older=$(pg db -d shop "select count(*) from orders_p p join pg_inherits i on i.inhrelid = p.tableoid join pg_class c on c.oid = i.inhrelid where pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'")
+      before=$(pg db -d shop "$truth select count(*) from s where t < timestamptz '2026-10-01 00:00:00+00'")
+      [ "$older" = "$before" ] || { echo "the partition for everything else holds $older orders, where $before were placed before October"; exit 0; }
+      cw="with s as (select g, 'c' || g || '@example.test' as e, (array['GB','GB','GB','GB','GB','GB','DE','FR','NL','IE'])[1 + g % 10] as k from generate_series(1, 20000) g)"
+      cwant=$(pg db -d shop "$cw select count(*) || ' ' || md5(string_agg(g || e || k, ',' order by g)) from s")
+      chave=$(pg db -d shop "select count(*) || ' ' || md5(string_agg(id || email || country, ',' order by id)) from customers_p")
+      [ "$chave" = "$cwant" ] || { echo "customers_p's customers are not the shop's 20000 customers, each once and unchanged"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: one-month-one-partition
+    description: "A question about November's orders reads one partition of orders_p, and no other."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      [ -n "$(pg db -d shop "select to_regclass('public.orders_p')")" ] || { echo "there is no table orders_p"; exit 0; }
+      plan=$(pg db -d shop "explain (format json) select sum(total_pence) from orders_p where placed_at >= '2026-11-01 00:00:00+00' and placed_at < '2026-12-01 00:00:00+00'")
+      rels=$(printf '%s' "$plan" | python3 -c 'import json,sys
+      def walk(n):
+          if "Relation Name" in n: yield n["Relation Name"]
+          for c in n.get("Plans", []): yield from walk(c)
+      print(" ".join(sorted(set(walk(json.load(sys.stdin)[0]["Plan"])))))' 2> /dev/null)
+      [ -n "$rels" ] || { echo "PostgreSQL could not plan the question"; exit 0; }
+      [ "$(echo $rels | wc -w)" = 1 ] || { echo "the question about November reads $(echo $rels | wc -w) tables: $rels"; exit 0; }
+      [ "$rels" != orders_p ] || { echo "the question about November reads all of orders_p"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: customers-even
+    description: "customers_p is cut by a hash into four partitions, one for each remainder of 0 to 3 when divided by 4, and each holds between 20% and 30% of the customers."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      s=$(pg db -d shop "select partstrat::text from pg_partitioned_table where partrelid = to_regclass('public.customers_p')")
+      [ "$s" = h ] || { echo "customers_p is not a table cut by a hash"; exit 0; }
+      b=$(pg db -d shop "select string_agg(pg_get_expr(c.relpartbound, c.oid), '|' order by pg_get_expr(c.relpartbound, c.oid)) from pg_inherits i join pg_class c on c.oid = i.inhrelid where i.inhparent = to_regclass('public.customers_p')")
+      [ "$b" = "FOR VALUES WITH (modulus 4, remainder 0)|FOR VALUES WITH (modulus 4, remainder 1)|FOR VALUES WITH (modulus 4, remainder 2)|FOR VALUES WITH (modulus 4, remainder 3)" ] \
+        || { echo "customers_p is not four partitions, one for each remainder of 0 to 3 when divided by 4"; exit 0; }
+      shares=$(pg db -d shop "select string_agg(round(100.0 * n / t)::text, ' ' order by n desc) from (select c.oid, (select count(*) from customers_p p where p.tableoid = c.oid) n, (select count(*) from customers_p) t from pg_inherits i join pg_class c on c.oid = i.inhrelid where i.inhparent = to_regclass('public.customers_p')) x")
+      for p in $shares; do
+        [ "$p" -ge 20 ] && [ "$p" -le 30 ] || { echo "the customers are not spread evenly: the partitions hold $shares percent"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: lookup-pruned
+    description: "Looking a customer up by their id reads one partition of customers_p, and no other."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      [ -n "$(pg db -d shop "select to_regclass('public.customers_p')")" ] || { echo "there is no table customers_p"; exit 0; }
+      for id in 4242 17 19999; do
+        plan=$(pg db -d shop "explain (format json) select * from customers_p where id = $id")
+        rels=$(printf '%s' "$plan" | python3 -c 'import json,sys
+      def walk(n):
+          if "Relation Name" in n: yield n["Relation Name"]
+          for c in n.get("Plans", []): yield from walk(c)
+      print(" ".join(sorted(set(walk(json.load(sys.stdin)[0]["Plan"])))))' 2> /dev/null)
+        [ -n "$rels" ] || { echo "PostgreSQL could not plan the lookup"; exit 0; }
+        [ "$(echo $rels | wc -w)" = 1 ] && [ "$rels" != customers_p ] || { echo "looking up one customer by id reads $(echo $rels | wc -w) tables: $rels"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: old-tables-kept
+    description: "The old tables, orders and customers, are still there as they were."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      wait_until 40 pg_ready db || { echo "the database on db did not answer"; exit 0; }
+      [ "$(netlab intact)" = intact ] || { echo "a file that was not yours to change has changed"; exit 0; }
+      o=$(pg db -d shop "select (select relkind::text from pg_class where oid = to_regclass('public.orders')) || ' ' || count(*) || ' ' || sum(id) || ' ' || sum(total_pence) from orders")
+      c=$(pg db -d shop "select (select relkind::text from pg_class where oid = to_regclass('public.customers')) || ' ' || count(*) || ' ' || sum(id) from customers")
+      [ "$o" = "r 120000 7200060000 $(pg db -d shop 'select sum(500 + (g * 37) % 9000) from generate_series(1, 120000) g')" ] \
+        && [ "$c" = "r 20000 200010000" ] || { echo "the old tables are not as they were"; exit 0; }
+      echo ok
+    expect: { equals: ok }

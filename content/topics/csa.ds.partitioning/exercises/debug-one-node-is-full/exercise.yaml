@@ -1,0 +1,29 @@
+id: debug-one-node-is-full
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "One node is full"
+prompt: |
+  The shop's basket store, set up by a colleague who has moved teams. Everything is described here, the working parts and the broken ones alike; `netlab show` lists the machines.
+
+  - **The store** is four Valkey nodes in one cluster, `kv1` to `kv4` (10.0.5.11 to 10.0.5.14, port 6379; `valkey@kv1` and so on), all the same size, with no replicas.
+  - **The basket service**, `shop-baskets@app` on `app` (10.0.5.10), serves basket views all day; its log is `journalctl -u shop-baskets@app`. A basket is two keys, its totals and its items, read together in one command. On every view the service also counts a visit. How it names its keys, and how many keys the visit count is spread over, is in app's `/etc/shop/baskets.conf` (`on app nano /etc/shop/baskets.conf`). After a change to that file, `on app shop-baskets rekey` moves what is in the store, baskets and visit count, to the names the file gives now. `on app shop-baskets show 7` reads one basket, `on app shop-baskets names 7` prints its two names, and `on app shop-baskets visits` the visit count, over half a million so far.
+  - **The shop:** 2,400 customers and 40 stores. Half the customers shop at store 1, the online store. Every customer looks at their basket about equally often.
+
+  What the on-call engineers report: one node is nearly out of memory while another is almost empty; one node answers far more commands than the rest; and the cluster's own check, `on kv1 valkey-cli --cluster check 10.0.5.11:6379`, complains.
+
+  **There are three faults.** The rules of the fix:
+
+  - no node holds more than 40% of the shop's keys or answers more than 40% of the shop's commands;
+  - each node holds its fair share of the slots;
+  - a basket's two keys stay together, in one slot;
+  - no basket and no counted visit is lost;
+  - all four nodes stay in the cluster;
+  - the shop's program and the nodes' own settings are not changed;
+  - and it all lasts a restart of the lab.
+
+  Then run the checks.
+skills: [spot-the-hot-partition, plan-resharding, choose-the-key]

@@ -110,6 +110,9 @@ SITES: dict[str, dict[str, str]] = {
     # data, drawn in the browser, so there is no article to select. Its five
     # copies were made from that Markdown (the devlog, 2026-11-21).
     "missing.csail.mit.edu": {"select": "div#content, article, main", "drop": ""},
+    # Valkey's documentation (CC BY-SA 4.0): the page's text is all in <main>,
+    # with the site's menus outside it.
+    "valkey.io": {"select": "main", "drop": "nav, .docs-menu"},
     "runestone.academy": {
         "select": "div#main-content, section.section, main",
         "drop": ".headerlink, .runestone, .ac_section",

@@ -1,0 +1,16 @@
+id: mcq-three-tests
+type: mcq
+rev: 1
+prompt: |
+  A shop partitions its orders by `status` (new, paid, shipped or returned) over 12 machines. Whatever its orders are like, which test of a partition key does that key fail?
+choices:
+  - "Too few values: four statuses can fill four machines at most"
+  - "Not in the question: no query ever asks for orders by status"
+  - "Too many values: each order would need a machine of its own"
+  - "Order is lost: statuses can't be sorted, so a range can't work"
+answer: 0
+explanation: |
+  A key's values decide how many partitions it can fill. `status` has four values (a cardinality of four), so every order lands in one of four partitions, and eight of the 12 machines hold nothing, however the orders are spread. It would very likely fail the even-load test too (most orders are `shipped`), but the first failure needs no data to see.
+
+  Some questions may well name a status ("every order not yet shipped"), so that isn't the trouble. Four values are too few, not too many. And sorting doesn't come into it: a list or a hash of four values fails the same way as a range would.
+skills: [choose-the-key]

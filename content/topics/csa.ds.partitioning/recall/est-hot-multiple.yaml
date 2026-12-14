@@ -1,0 +1,51 @@
+id: est-hot-multiple
+type: estimate
+rev: 1
+prompt: |
+  A news site's articles are partitioned by article over 8 partitions. One breaking story draws 40% of all reads, and the other reads spread evenly. The partition holding that story carries how many times an even share of the reads? Within 0.05.
+unit: times an even share
+answer: 3.8
+tolerance: { absolute: 0.05 }
+given: { big: 40, nodes: 8 }
+working: (big + (100 - big) / nodes) / (100 / nodes)
+mistakes:
+  - id: the-share
+    value: 47.5
+    working: big + (100 - big) / nodes
+    why: That is the partition's share of the reads, in percent. The question asks how many even shares that is.
+  - id: forgets-the-rest
+    value: 3.2
+    working: big / (100 / nodes)
+    why: That counts the story alone. Its partition also serves its eighth of every other read.
+explanation: |
+  The partition serves the story's 40% and its eighth of the other 60%: 40 + 60 ÷ 8 = 47.5% of all reads. An even share is 100 ÷ 8 = 12.5%, so it carries 47.5 ÷ 12.5 = 3.8 times an even share. A share and a multiple are one fact said two ways: multiple = share ÷ even share. A design review may ask for either.
+skills: [spot-the-hot-partition]
+variants:
+  - id: b
+    prompt: |
+      A shop's products are partitioned by product over 10 partitions. One product on sale draws 25% of all reads, and the other reads spread evenly. The partition holding that product carries how many times an even share of the reads? Within 0.05.
+    given: { big: 25, nodes: 10 }
+    answer: 3.25
+    mistakes:
+      - id: the-share
+        value: 32.5
+        why: That is the partition's share of the reads, in percent. The question asks how many even shares that is.
+      - id: forgets-the-rest
+        value: 2.5
+        why: That counts the product alone. Its partition also serves its tenth of every other read.
+    explanation: |
+      25 + 75 ÷ 10 = 32.5% of all reads, against an even 10%: 32.5 ÷ 10 = 3.25 times an even share.
+  - id: c
+    prompt: |
+      A video site's comments are partitioned by video over 6 partitions. One viral video draws 50% of all comment writes, and the others spread evenly. The partition holding that video carries how many times an even share of the writes? Within 0.05.
+    given: { big: 50, nodes: 6 }
+    answer: 3.5
+    mistakes:
+      - id: the-share
+        value: 58.33
+        why: That is the partition's share of the writes, in percent. The question asks how many even shares that is.
+      - id: forgets-the-rest
+        value: 3
+        why: That counts the video alone. Its partition also serves its sixth of every other write.
+    explanation: |
+      50 + 50 ÷ 6 = 58.3% of all writes, against an even 16.7%: 58.3 ÷ 16.7 = 3.5 times an even share.

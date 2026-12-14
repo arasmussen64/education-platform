@@ -1,0 +1,16 @@
+# Lays the lab's story down once, at its first boot: the cluster as the story
+# has it, and the shop's baskets in it. The seed removes itself afterwards.
+[Unit]
+Description=The shop's baskets, as the story begins
+After=netlab.service valkey@kv1.service valkey@kv2.service valkey@kv3.service valkey@kv4.service
+Requires=netlab.service
+ConditionPathExists=!/var/lib/shop/seeded
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/dslab/shop-seed
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

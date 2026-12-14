@@ -1,0 +1,39 @@
+# Each check stands alone: it waits for the store itself (cluster_whole and
+# all_ok in partitioning.sh, at most 15 s), since a wrong fix's named check
+# runs first after boot (ADR-0018, fifth amendment). The shares in
+# no-node-hot are worked out from the shop's names and the cluster's own
+# slot table, not measured: a measured share is beaten by a loop that keeps
+# the quiet nodes busy. No sentence names a node, a slot, a key or a fault.
+checks:
+  - id: cluster-even
+    description: "All four nodes are one cluster: every one of the 16,384 slots held, none half moved, every node agreeing, and each node holding its fair share of the slots, between 3,600 and 4,600."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      r=$(cluster_whole 4)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      for m in $KV; do
+        n=$(slots_of "$m")
+        [ "${n:-0}" -ge 3600 ] && [ "$n" -le 4600 ] || { echo "a node holds too many slots or too few"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: baskets-safe
+    description: "Every one of the 2,400 baskets is in the store under the names the shop uses now, whole (its two keys in one slot, so the service's one command on both works) and unchanged; the visit count has lost nothing; and the store holds nothing but the shop's keys."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      wait_until 30 all_ok || { echo "a node is down or says the cluster is not whole"; exit 0; }
+      baskets verify 500000
+    expect: { equals: ok }
+  - id: no-node-hot
+    description: "No node holds more than 40% of the shop's keys or answers more than 40% of its commands (a view is two commands on the basket and one on a visit counter, and every customer views equally often)."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      wait_until 30 all_ok || { echo "a node is down or says the cluster is not whole"; exit 0; }
+      no_node_hot
+    expect: { equals: ok }
+  - id: shop-as-given
+    description: "The basket service is running and its views succeed, and the shop's program, the network and the nodes' own settings are as they were given."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      shop_as_given
+    expect: { equals: ok }

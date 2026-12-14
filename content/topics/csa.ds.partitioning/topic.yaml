@@ -1,16 +1,275 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.partitioning
 kind: topic
-status: planned
+status: ready
 title: Partitioning
-summary: Choose partition keys and a strategy (hash, range, directory, consistent hashing or fixed slots).
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "Why data is split across machines, and how: choosing a partition key by three tests, choosing a strategy (range, hash, list, directory, consistent hashing or fixed slots), working out on a napkin what moves when a machine joins, spotting a hot partition on paper, in numbers and on a running cluster, and resharding a live store without losing a key."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 3
+# and 5) and its designer's brief (csa.ds.partitioning.md). The plan wins
+# where they differ: the write lab adds cure lines, the lesson says once that
+# a hot node's share and its multiple of an even share are one fact, and
+# est-hot-multiple asks the multiple; the build and debug keep six wrong
+# fixes each; the 40% line stays, and the debug's story is hotter (kv1
+# starts at 50%, not 41.9%).
+# Estimation gives the habit of a sum with its units; the fallacies give the
+# review file the write lab reuses. Module 4 is not assumed: the lesson says
+# in a sentence what a hash is (csa.sec.crypto's word). This topic owns
+# "partition" (alias shard) and "partition key"; csa.ds.consistency owns
+# "network partition", and the lesson's first paragraph says the two differ.
+# Replicas are csa.ds.replication's: this topic's nodes have none, and the
+# lesson says so.
+prerequisites: [csa.ds.estimation, csa.ds.fallacies]
+# Worked out: the lesson about 32 minutes (about 4,200 words at 130 a
+# minute) and its 3-minute copied reading; 25 practice quick questions at
+# 1.5 each, 38; the worked example 35, the fill-in 20, the write 25, the
+# build 50, the debug 45 and the explain 20: about 270. Nobody has sat the
+# labs from their prompts yet; the cold review times them.
+estimated_minutes: 270
 rev: 1
 objectives:
-- Choose partition keys and a strategy (hash, range, directory, consistent hashing or fixed slots).
-- Spot hot partitions.
-- Plan resharding.
+  - "Say why data is split across machines, what a partition key is, and judge one by three tests: many distinct values, load spread evenly over them, and named in the most common question."
+  - "Choose a strategy for a workload (range, hash, list, a directory, consistent hashing or fixed slots), say what each keeps and loses, and read a PostgreSQL plan to see whether a query was pruned to one partition or sent to all."
+  - "Work out on a napkin what share of keys moves when a machine is added: nearly all under hash mod N, about 1/(N+1) on a ring or with slots; what virtual nodes are for; a weighted share of slots."
+  - "Spot a hot partition three ways (a skewed key, a hot key, a key that only grows) on paper, in numbers and on a running cluster with real tools, and say which no rebalancing can fix."
+  - "Plan and carry out a resharding: add a node to a live cluster, move slots without losing a key, repair a half-finished move, give a smaller node a smaller share, change a key's name with a backfill, and say what each cloud splits for you and what it never does."
+# Facts the lesson and the items rely on, each read as text at its source
+# (the page saved with curl and its text searched, not a summary) on
+# 2026-12-14 unless a line says otherwise:
+# - DynamoDB (docs.aws.amazon.com/amazondynamodb/latest/developerguide/):
+#   bp-partition-key-design.html: "Every partition in a DynamoDB table is
+#   designed to deliver a maximum capacity of 3,000 read units per second and
+#   1,000 write units per second"; a read unit is one strongly consistent
+#   read a second of an item up to 4 KB, a write unit one write a second of
+#   an item up to 1 KB; a 20 KB item's read "will consume 5 read units", so
+#   600 consistent reads a second. burst-adaptive-capacity.html: adaptive
+#   capacity "is enabled automatically for every DynamoDB table, at no
+#   additional cost"; it may isolate "that single, frequently accessed item",
+#   which then gets "up to the partition maximum of 3,000 RCUs and 1,000
+#   WCUs"; burst capacity keeps "up to five minutes (300 seconds)".
+#   bp-partition-key-sharding.html: "add a random number to the end of the
+#   partition key values", "a number between 1 and 200", and a read must
+#   "query the items for all the suffixes and then merge the results".
+#   bp-partition-key-uniform-load.html: user ID with many users is good;
+#   status code with few values, creation date rounded to a period, and a
+#   device ID where one is far more popular are bad. HowItWorks.Partitions:
+#   the partition key goes to "an internal hash function"; items sharing it
+#   are an "item collection", kept in sort-key order.
+# - Azure Cosmos DB, "Partitioning and horizontal scaling"
+#   (learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview; the
+#   page's ms.date 2026-02-02, updated 2026-10-05): "Each logical partition
+#   can store up to 20 GB of data"; "each individual physical partition can
+#   provide a throughput of up to 10,000 request units per second", which
+#   "implies that logical partitions also have a 10,000 RU/s limit"; a
+#   physical partition "can store up to 50 gigabytes"; "Provisioned
+#   throughput for a container divides evenly among physical partitions";
+#   "Physical partition splits don't affect your application's
+#   availability"; "Partition key values are immutable"; a query without the
+#   partition key costs "2-3 RU per physical partition" more; past 20 GB,
+#   "hierarchical partition keys can help".
+# - Bigtable, "Schema design best practices" (cloud.google.com/bigtable/docs/
+#   schema-design, last updated 2026-12-10, CC BY 4.0): "Row keys that start
+#   with a timestamp. This pattern causes sequential writes to be pushed onto
+#   a single node, creating a hotspot"; "a safer approach is to use a
+#   reversed version of the user's numeric ID"; "hotspots in one table can
+#   affect the latency of other tables in the same instance". Its "Key
+#   Visualizer overview" (bigtable/docs/keyvis-overview, same date): "a
+#   large heatmap, which shows access patterns for a group of row keys over
+#   time", to "identify hotspots".
+# - Spanner, "Schema design best practices" (cloud.google.com/spanner/docs/
+#   schema-design, last updated 2026-12-09, CC BY 4.0): don't choose a column
+#   "whose value monotonically increases or decreases as the first key part
+#   for a high write rate table"; "a monotonic key directs all insert traffic
+#   to a single server"; UUID Version 4 is recommended, not Version 1,
+#   "because they store the timestamp in the high order bits". "Schema and
+#   data model" (same date): each split "holds a range of contiguous rows",
+#   and Spanner adds and removes "split boundaries based on size and load".
+# - Valkey, "Cluster tutorial" (valkey.io/topics/cluster-tutorial/): "Valkey
+#   Cluster does not use consistent hashing, but a different form of
+#   sharding where every key is conceptually part of what we call a hash
+#   slot"; "There are 16384 hash slots", "the CRC16 of the key modulo
+#   16384"; hash tags. The cluster specification (valkey.io/topics/
+#   cluster-spec/): MOVED and ASK. The documentation's licence is CC BY-SA
+#   4.0 (valkey-io/valkey-doc's LICENSE, read the same day).
+# - PostgreSQL 16, "Table Partitioning" (postgresql.org/docs/16/
+#   ddl-partitioning.html): range, list and hash partitioning; partition
+#   pruning; a dropped partition "is far faster than a bulk operation".
+# - Dynamo (allthingsdistributed.com/2007/10/amazons_dynamo.html, the SOSP
+#   2007 paper as its author posted it, read by the designer on 2026-12-12):
+#   consistent hashing moves only a node's neighbours' keys; random
+#   placement "leads to non-uniform data and load distribution"; so each
+#   node takes many positions, "virtual nodes".
+# - Discord, "How Discord Stores Trillions of Messages", 6 March 2023
+#   (discord.com/blog/how-discord-stores-trillions-of-messages): 12
+#   Cassandra nodes in 2017, 177 at the start of 2022; messages partitioned
+#   by channel and "a bucket, which is a static time window"; a hot
+#   partition "frequently affected latency across our entire database
+#   cluster"; on-call was "frequently paged"; data services in front that
+#   coalesce requests; 72 ScyllaDB nodes after the move.
+#
+# Measured in this topic's labs on the owner's PC (Docker Desktop 29.10.1,
+# Valkey 7.2.14), 2026-12-14, with other writers' labs running:
+# - The worked example: three nodes to four with --cluster rebalance
+#   --cluster-use-empty-masters moved 1,220 of 4,808 keys (25.4%) and 4,096
+#   slots, with 0 failed views; the same keys by slot number mod 3 against
+#   mod 4: 3,601 of 4,808 (74.9%). A weight of 1.5 gave kv4 5,464 slots and
+#   the others 3,640. cluster keyslot: basket:{17} and items:{17} 12304,
+#   basket:17 13323, items:17 7796.
+# - The debug as given: kv2 holds 61.5% of the keys (store 1's slot, 9842,
+#   with 2,400 of them), kv1 answers 50.4% of the commands (stats:visits,
+#   slot 1473, a third of all commands); the reference brings every node
+#   under 32%.
+# - The build's reference: keys 28.4 to 28.7% on the full nodes and 14.3%
+#   on kv4; commands at most 30.5%.
+resources:
+  - title: "Valkey Cluster tutorial: \"Valkey Cluster data sharding\" (hash slots, adding and removing nodes, hash tags)"
+    url: https://valkey.io/topics/cluster-tutorial/
+    type: reading
+    use: embed
+    license: CC BY-SA 4.0
+    text:
+      file: readings/valkey-sharding.html
+      by: "The Valkey project (valkey-io/valkey-doc)"
+      license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+      retrieved: "2026-12-14"
+      words: 344
+      changes: "The section \"Valkey Cluster data sharding\" only, as on the page: from its heading to the next (\"Valkey Cluster primary-replica model\"). The site's menus and the rest of the tutorial are left out."
+  - title: "Designing partition keys to distribute your workload (AWS, DynamoDB): good and bad keys, in a table"
+    url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Partitioning and horizontal scaling in Azure Cosmos DB (Microsoft Learn): logical and physical partitions, their limits, and choosing a key"
+    url: https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (as earlier topics recorded Microsoft's documentation); linked, not copied"
+  - title: "Schema design best practices (Bigtable), \"Row keys to avoid\": timestamps first, sequential ids, and hotspots"
+    url: https://cloud.google.com/bigtable/docs/schema-design
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0, except as otherwise noted (the page's footer); linked, not copied"
+  - title: "Schema design best practices (Spanner), \"Choose a primary key to prevent hotspots\""
+    url: https://cloud.google.com/spanner/docs/schema-design
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0, except as otherwise noted (the page's footer); linked, not copied"
+  - title: "Table Partitioning (PostgreSQL 16 documentation, 5.11): range, list and hash, and partition pruning"
+    url: https://www.postgresql.org/docs/16/ddl-partitioning.html
+    type: reading
+    use: link
+    optional: true
+    license: "The PostgreSQL Licence; linked, not copied"
+  - title: "Dynamo: Amazon's Highly Available Key-value Store (2007), section 4.2: consistent hashing and virtual nodes"
+    url: https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html
+    type: reading
+    use: link
+    optional: true
+    license: "© ACM, 2007 (the author's version); linked, not copied"
+# The labs: three on the shop's basket store (lab-base-ds: four Valkey nodes
+# in cluster mode and the basket service, scenery/ the same in all three:
+# tools/tests/test_partitioning_scenery.py), one on PostgreSQL (the
+# fill-in) and one paper lab on lab-base-paper with design-check (the write).
+practice:
+  - example-three-nodes-and-a-fourth
+  - mcq-three-tests
+  - mcq-range-newest
+  - mcq-hash-low-cardinality
+  - mcq-key-for-chat
+  - mcq-read-the-plan
+  - typed-directory
+  - fill-orders-by-month
+  - est-modulo-move
+  - est-ring-move
+  - typed-crossslot
+  - typed-slots
+  - mcq-why-vnodes
+  - est-weighted-slots
+  - est-new-node-points
+  - mcq-tag-choice
+  - mcq-which-sign
+  - est-hot-share
+  - mcq-rebalance-cannot
+  - est-hot-multiple
+  - mcq-sign-skew
+  - est-write-shards
+  - est-reads-of-one-item
+  - mcq-timestamp-first
+  - typed-open-slot
+  - mcq-wait-for-gossip
+  - est-move-time
+  - write-review-the-ticket-seller
+prove:
+  build: build-baskets-on-four-nodes
+  debug: debug-one-node-is-full
+  explain:
+    prompt: |
+      A friend's company keeps every customer's orders in one database that is nearly full, and they plan to split it across six machines by order date. Explain, in your own words: what a partition key is and the three things you would test theirs against; what will go wrong with a date, and what you would choose instead for the question "show me this customer's orders"; how they should decide which machine holds which key so that adding a seventh machine moves little, with the share that moves each way; what a hot partition is, two different causes, and why moving partitions around fixes one and not the other; and one limit a cloud database puts on a single partition.
+    rubric:
+      - id: key-tests
+        required: true
+        description: "One field of each record decides its partition; a good key has many distinct values, load spread evenly over them, and is named in the most common question."
+      - id: date-goes-wrong
+        required: true
+        description: "Ranged by date, every new order lands on the newest partition while the rest idle; a customer's orders are spread over every date, so their question asks every machine. Choose the customer (with the date inside it, a compound key), and say what that costs (one giant customer)."
+      - id: moving-little
+        required: true
+        description: "hash mod 6 to mod 7 moves about six keys in seven; a hash ring or fixed slots move about one in seven, only the newcomer's share; virtual nodes or slots keep the shares even."
+      - id: hot-two-causes
+        required: true
+        description: "Two of: one key value far bigger than the rest (skew), one record everyone touches (a hot key), a key that only grows (monotonic). Rebalancing evens out many partitions but cannot split one key value; the fix is a better or compound key, or spreading the hot key over several (write sharding)."
+      - id: a-cloud-limit
+        required: false
+        description: "For example DynamoDB's 3,000 read and 1,000 write units a second for one partition, or Cosmos DB's 20 GB and 10,000 RU/s for one logical partition; and that the cloud splits partitions itself but never chooses the key."
+    model_answer: |
+      A partition key is the one field of each record that decides which machine, or partition, the record lives on. I'd test theirs three ways: does it have many different values, so the data can spread over many partitions; is the load spread evenly over those values, so no one value is a giant; and does the question they ask most name it, so that question reads one partition instead of all of them.
+
+      An order date fails twice. Split by ranges of date, every new order goes to the partition holding today, so one machine takes all the writes while five idle, and when the range moves on, the next machine takes them all. And "show me this customer's orders" doesn't name the date, so it must ask all six machines and put the answers together. I'd partition by customer id, with the date inside each customer's partition to keep their orders in order: a compound key. The cost is that one enormous customer still lives on one partition.
+
+      To decide which machine holds which key, don't use hash mod 6: going to 7 changes the remainder for about six keys in seven, so nearly everything moves. Use consistent hashing (a ring) or fixed slots with a table of which machine holds each: adding the seventh machine moves only its share, about one key in seven. Giving each machine many points on the ring, or many slots, keeps the shares even and lets the newcomer take a little from everyone.
+
+      A hot partition is one asked for far more than its share of the work, so the system goes only as fast as that one machine. It can come from skew, one key value with far more data or traffic than the rest, or from a hot key, a single record everyone touches, like a global counter. Moving partitions around helps when many partitions are unevenly placed, but it can't split one key value: the slot holding the giant stays big wherever it goes. The fix is the key: a better or compound key, or spreading the hot key over several keys with a suffix.
+
+      One limit: a DynamoDB partition gives at most 3,000 read units and 1,000 write units a second, so one hot key can't go faster than that however big the table is. The cloud splits partitions for you as they grow, but it never chooses your key.
+review_pool:
+  - mcq-key-for-chat
+  - est-reads-of-one-item
+  - mcq-tag-choice
+  - mcq-tenant-key
+  - typed-compound-key
+  - est-months-to-full
+  - typed-directory
+  - mcq-read-the-plan
+  - est-partitions-needed
+  - mcq-which-store-does-what
+  - est-modulo-move
+  - est-ring-move
+  - est-weighted-slots
+  - est-new-node-points
+  - typed-slots
+  - est-hot-share
+  - est-hot-multiple
+  - est-write-shards
+  - mcq-sign-skew
+  - mcq-adaptive-limit
+  - est-move-time
+  - typed-open-slot
+  - mcq-change-the-key
+  - mcq-write-sharding-cost
+# A short refresher lab for reviews (ADR-0009, amended 2026-11-16): the
+# write lab, a design review on paper (about 25 minutes).
+review_labs:
+  - write-review-the-ticket-seller
+skills:
+  - id: choose-the-key
+    description: "The three tests of a partition key (many values, even load, in the common question); compound keys; what a hash tag or a partition key keeps together; each cloud's limit on one key's partition"
+  - id: choose-the-strategy
+    description: "Range, hash, list, directory, consistent hashing and fixed slots: what each keeps and loses; pruning against scatter-gather; reading a PostgreSQL plan; which strategy DynamoDB, Cosmos DB, Bigtable, Spanner and Valkey use"
+  - id: rehash-arithmetic
+    description: "The share of keys that moves under hash mod N, on a ring and with slots; virtual nodes and weights; slots for each node"
+  - id: spot-the-hot-partition
+    description: "Skew, a hot key and a monotonic key, on paper and on a live cluster (keys and commands per node, keys in a slot, the hottest key); the hot node's share and its multiple of an even share; a cloud's per-partition limit; what rebalancing cannot fix"
+  - id: plan-resharding
+    description: "Adding a node and moving slots live; waiting for the nodes to agree; a half-moved slot and its repair; weights; renaming keys with a backfill; write sharding; what the clouds' automatic splits do; time to move a share"

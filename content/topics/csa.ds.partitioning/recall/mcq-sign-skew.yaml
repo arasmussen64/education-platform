@@ -1,0 +1,16 @@
+id: mcq-sign-skew
+type: mcq
+rev: 1
+prompt: |
+  In a four-node Valkey cluster, one node holds 60% of all the keys, though it holds only a quarter of the slots. What is the likeliest cause?
+choices:
+  - "One slot is huge: a hash tag with far too many keys under it"
+  - "The slots are shared unevenly, so a rebalance will fix it"
+  - "A hot key that every request touches sits on that node"
+  - "CRC16 is uneven and sends most names to that node's slots"
+answer: 0
+explanation: |
+  A quarter of the slots should hold about a quarter of the keys. Three times that means some slot holds far more than its share, and in a cluster that only happens when many keys share one hash tag: a tag on the store, with half of all customers at one store, say. `cluster countkeysinslot` on that node finds the slot.
+
+  The slots are even here, so a rebalance has nothing to fix, and moving the big slot only moves the problem. A hot key makes a node busy, not full. And CRC16 spreads different names evenly; it is the tag that makes thousands of names one value.
+skills: [spot-the-hot-partition]
