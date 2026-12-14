@@ -1,0 +1,14 @@
+id: mcq-copy-gone
+type: mcq
+rev: 1
+prompt: |
+  A leader names one synchronous standby, alone, in `synchronous_standby_names`. The standby loses power. What happens to new commits on the leader?
+choices:
+- Each waits until the standby is back or the setting is changed
+- They wait a timeout, then the leader confirms them on its own
+- Each fails at once with an error saying no standby is connected
+- Nothing changes for writes; only reads from the standby stop
+answer: 0
+explanation: |
+  PostgreSQL doesn't fall back to confirming alone: a commit that must be on the named standby waits, for ever, and clients see their orders hang (each backend shows `SyncRep` as its wait). It prefers stopping to promising something it can't keep. That is why one standby named alone is a single point of failure for writes, and why "any one of two" exists.
+skills: [sync-or-async]

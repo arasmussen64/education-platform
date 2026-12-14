@@ -1,0 +1,24 @@
+id: write-promote-and-count
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The ticket office loses its power"
+prompt: |
+  A ticket office sells 50 tickets a second from the desk on `app`, with a receipt for every ticket confirmed in `/var/lib/shop/acked`, as in the walkthrough. Its database, `tickets`, is on three machines:
+
+  - **db1** leads, and confirms a ticket once **any one** of its two standbys has it: `synchronous_standby_names = 'ANY 1 (db2, db3)'`.
+  - **db2** is in the box office next door, but its copy comes over a cheap line that db1 shares with the card machines.
+  - **db3** is in a data centre in another city, 40 ms away each way, on a good line.
+
+  The desk lists all three machines and uses whichever takes writes, as the walkthrough's did. Each database's administrator shell is `on db1 psql -U postgres` (and `db2`, `db3`); the table is `tickets`, in the database `tickets`.
+
+  db1's building is about to lose its power. When you are ready, run `sudo netlab power db1 off`. Then:
+
+  1. Put the office back in business on the standby that loses the fewest confirmed tickets. Only one machine may take tickets, now and after a reboot.
+  2. Write how many confirmed tickets are gone, as a number, in `~/lost.txt`.
+
+  The rest is yours.
+skills: [lag-and-loss, build-a-standby, quorums]

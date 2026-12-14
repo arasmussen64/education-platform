@@ -1,0 +1,68 @@
+id: est-quorum-failures
+type: estimate
+rev: 1
+prompt: |
+  A store keeps N = 5 copies, with a write quorum W = 4 and a read quorum R = 2. How many copies can be down while writes are still accepted? Exactly.
+unit: copies
+answer: 1
+tolerance:
+  absolute: 0
+given:
+  n: 5
+  w: 4
+  r: 2
+working: n - w
+mistakes:
+- id: reads
+  value: 3
+  working: n - r
+  why: |
+    That is how many can be down while reads still work: reads need only 2. Writes need 4 copies up.
+- id: majority
+  value: 2
+  working: (n - 1) / 2
+  why: |
+    That would be true of a majority quorum, 3 of 5. This store asks 4 copies for a write.
+explanation: |
+  A write needs 4 of the 5 copies to answer, so it survives 5 − 4 = 1 copy down. Reads need only 2, so they survive 3 down. Choosing W and R is choosing which of the two keeps working when copies are lost.
+skills:
+- quorums
+variants:
+- id: b
+  prompt: |
+    A store keeps N = 7 copies, with W = 5 and R = 3. How many copies can be down while writes are still accepted? Exactly.
+  given:
+    n: 7
+    w: 5
+    r: 3
+  answer: 2
+  mistakes:
+  - id: reads
+    value: 4
+    why: |
+      That is for reads, which need 3. Writes need 5 copies up.
+  - id: majority
+    value: 3
+    why: |
+      That would be a majority quorum, 4 of 7. This store asks 5 for a write.
+  explanation: |
+    7 − 5 = 2 copies may be down for writes; reads survive 7 − 3 = 4.
+- id: c
+  prompt: |
+    A store keeps N = 9 copies, with W = 6 and R = 4. How many copies can be down while writes are still accepted? Exactly.
+  given:
+    n: 9
+    w: 6
+    r: 4
+  answer: 3
+  mistakes:
+  - id: reads
+    value: 5
+    why: |
+      That is for reads, which need 4. Writes need 6 copies up.
+  - id: majority
+    value: 4
+    why: |
+      That would be a majority quorum, 5 of 9. This store asks 6 for a write.
+  explanation: |
+    9 − 6 = 3 copies may be down for writes; reads survive 9 − 4 = 5.

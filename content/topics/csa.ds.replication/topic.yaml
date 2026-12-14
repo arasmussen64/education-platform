@@ -1,16 +1,204 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.replication
 kind: topic
-status: planned
+status: draft
 title: Replication
-summary: Compare synchronous and asynchronous, leader-follower, multi-leader, leaderless and quorum replication.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "How a database keeps copies of itself, and what each way costs: one leader and its followers, asynchronous or synchronous, lag and the orders a failover loses, a standby built from nothing and promoted, quorums (W + R > N), and what two leaders do to one record: last-writer-wins, merging structures (CRDTs), and one leader a record. Measured on real PostgreSQL machines."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.replication.md). The
+# prerequisite is consistency, which reaches latency and availability
+# through its own; Module 4 is not assumed. This topic owns, for the module
+# (the plan's 3.4): quorum, and the terms in glossary.yaml.
+# synchronous_commit's levels are csa.ds.consistency's; this topic teaches
+# synchronous_standby_names, building the pair and what each level loses on
+# failover. Split brain, leader election and fencing are csa.ds.consensus's
+# (named in a sentence); failover, standby and active-passive are
+# csa.ds.availability's (used, not redefined).
+prerequisites: [csa.ds.consistency]
+# Worked out: the lesson about 28 minutes (about 3,600 words with its
+# table, story and puzzle, at 130 a minute), the copied reading 3 (408
+# words), 24 practice quick questions at 1.5 each 36, then the first worked
+# example 30, the fill-in 20, the write 15, the second worked example 25,
+# the build 60, the debug 45 and the explain 20: about 282.
+estimated_minutes: 285
 rev: 1
 objectives:
-- Compare synchronous and asynchronous, leader-follower, multi-leader, leaderless and quorum replication.
-- Predict data loss on failover.
-- Resolve conflicts with last-writer-wins or CRDTs, and say what each loses.
+  - "Say what a commit waits for under asynchronous and synchronous replication, what each costs (data lost on failover, a round trip a commit, a stop when the copy is gone), choose between them, and name each cloud's managed form."
+  - "Read replication lag on a real leader, and predict how many confirmed writes a failover loses (rate × delay) before measuring it."
+  - "Build leader-follower replication on PostgreSQL 16 from a blank machine (a role, its access rule, a base backup, a slot, start and enable), set which standbys a commit waits for, promote the right standby, and find the ways a working pair quietly stops protecting you."
+  - "Work quorums out with N, W and R: W + R > N, the copies writes and reads can lose, and a commit's time as the W-th fastest copy's round trip."
+  - "Explain why two leaders make write conflicts, what last-writer-wins throws away, what a CRDT keeps and costs, and when to give each record one leader."
+# Facts the lesson and the items rely on, each read as the page's own text
+# on 2026-12-14 (curl, then the text searched) unless a line says otherwise:
+# - PostgreSQL 16: streaming replication "is asynchronous by default", and
+#   the loss "is proportional to the replication delay at the time of
+#   failover"; a synchronous commit waits "until confirmation is received
+#   that the commit has been written to the write-ahead log on disk of
+#   both the primary and standby server"; FIRST and ANY (quorum-based);
+#   wal_sender_timeout "The default value is 60 seconds"; write_lag is the
+#   time "between flushing recent WAL locally and receiving notification
+#   that this standby server has written it"; slots keep WAL until every
+#   standby has received it, without limit by default; a logical
+#   replication conflict "will produce an error and will stop the
+#   replication". postgresql.org/docs/16: warm-standby.html,
+#   runtime-config-replication.html, monitoring-stats.html,
+#   logical-replication-conflicts.html.
+# - Cloud SQL high availability: writes "replicated to disks in both zones
+#   before a transaction is reported as committed"; "When a failover
+#   occurs, you can expect the instance to be unavailable for about sixty
+#   seconds. This duration might differ based on your Cloud SQL
+#   environment." (page last updated 2026-12-07):
+#   cloud.google.com/sql/docs/postgres/high-availability
+# - RDS Multi-AZ keeps "a synchronous standby replica in a different
+#   Availability Zone"; RDS read replicas are copied "asynchronously";
+#   Azure Database for PostgreSQL's high availability replicates
+#   "synchronously" to its standby, its read replicas "asynchronously";
+#   Cloud SQL read replicas are asynchronous; DynamoDB global tables
+#   settle a simultaneous change by "last writer wins" in their default
+#   mode, and a strong mode refuses it; Cosmos DB's "Last Write Wins is the
+#   default conflict resolution policy". Aurora keeps "six copies of data
+#   across three Availability Zones", writes at four and reads at three.
+#   Dynamo's common (N, R, W) is (3, 2, 2). Cassandra's QUORUM is "a
+#   majority (n/2 + 1)" and it uses last-write-wins. The designer read each
+#   as text on 2026-12-12 (docs/plans/cloud-module-5/csa.ds.replication.md,
+#   section 5); re-read 2026-12-14: Cloud SQL's two lines above and
+#   wal_sender_timeout.
+# - The story: GitLab's "Postmortem of database outage of January 31"
+#   (published 10 February 2017), read as text on 2026-12-14.
+# Measured in this topic's labs (lab-base-ds: PostgreSQL 16.16, Ubuntu
+# 24.04) on the owner's PC, 2026-12-14: every lab number the lesson, the
+# worked examples' notes and the captured items quote.
+resources:
+  - title: "Replication (computing), \"Database replication\" (Wikipedia): one leader, many leaders and none, the conflicts many leaders bring, and the ways changes are shipped"
+    url: https://en.wikipedia.org/wiki/Replication_(computing)
+    type: reading
+    use: embed
+    license: "CC BY-SA 4.0"
+    text:
+      file: readings/database-replication.html
+      by: "Wikipedia contributors (the article's history lists them: https://en.wikipedia.org/w/index.php?title=Replication_(computing)&action=history)"
+      license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+      retrieved: "2026-12-14"
+      words: 408
+      changes: "The article's section \"Database replication\", as on the page, and nothing else of the article. Its references, the edit links and the page's menus are left out; each footnote mark leads to the article's own note."
+  - title: "Postmortem of database outage of January 31 (GitLab, 2017): the lesson's story, a standby that fell too far behind and a rebuild that went wrong"
+    url: https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "High Availability, Load Balancing, and Replication: Synchronous Replication (PostgreSQL 16 documentation): what a synchronous commit waits for, FIRST and ANY"
+    url: https://www.postgresql.org/docs/16/warm-standby.html#SYNCHRONOUS-REPLICATION
+    type: reading
+    use: link
+    optional: true
+    license: "The PostgreSQL Licence; linked, not copied"
+  - title: "Amazon Aurora under the hood: quorums and correlated failure (AWS Database Blog): why six copies, four for a write and three for a read"
+    url: https://aws.amazon.com/blogs/database/amazon-aurora-under-the-hood-quorum-and-correlated-failure/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Conflict-free replicated data type (Wikipedia): merging structures, the grow-only counter and its relatives"
+    url: https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-SA 4.0; linked, not copied"
+practice:
+  - example-lag-and-loss
+  - est-lost-on-failover
+  - read-the-lag
+  - count-the-lost
+  - est-lag-grows
+  - est-catch-up
+  - est-seconds-at-risk
+  - mcq-lag-overstates
+  - typed-wal
+  - est-sync-throughput
+  - mcq-copy-gone
+  - fill-make-it-wait
+  - est-any-one-commit
+  - mcq-silent-first
+  - mcq-role-setting
+  - est-quorum-overlap
+  - est-quorum-failures
+  - typed-quorum-rule
+  - mcq-any-one-is-a-quorum
+  - mcq-promote-which
+  - write-promote-and-count
+  - example-two-leaders
+  - est-lww-lost-stock
+  - est-gcounter-merge
+  - typed-lww
+  - mcq-no-rule
+  - mcq-fast-clock
+  - mcq-what-fits-a-crdt
+prove:
+  build: build-three-copies
+  debug: debug-the-drill-lost-orders
+  explain:
+    prompt: |
+      A shop's order database has one leader, in one region. The owner asks you for a second copy so that a fire can't lose orders, and later wants to take orders in two regions at once. Explain, in your own words: what the customer is told, and when, under asynchronous and synchronous copying, and what each can cost; how you would estimate the orders a failover loses, with a number of your own; what waiting for "any one of two" copies buys, and what a failover must then check; what W + R > N promises; and what goes wrong when two regions both take writes, what last-writer-wins loses, and one way to lose nothing. Name one managed service for each kind of copy on one cloud.
+    rubric:
+      - id: ack-and-cost
+        required: true
+        description: "Asynchronous confirms before the copy has the write, so a lost leader loses what hadn't arrived; synchronous confirms after, costs a round trip on every commit, and stops writes while the copy can't be reached."
+      - id: loss-estimate
+        required: true
+        description: "Lost ≈ confirmed writes a second × how far behind the copy is (one way, or the lag), with a worked number; lag can grow when the line is slower than the log."
+      - id: quorum
+        required: true
+        description: "Waiting for any one of two copies survives the loss of one machine without stopping; a failover must promote the standby that is furthest ahead; W + R > N means every read meets the latest write."
+      - id: conflicts
+        required: true
+        description: "Two leaders can change one record before hearing of each other; last-writer-wins keeps one change and silently drops the other, decided by clocks; a merging structure (a count a site, a row an event) or one leader a record loses nothing."
+      - id: clouds
+        required: false
+        description: "For example RDS Multi-AZ (synchronous) and RDS read replicas (asynchronous); DynamoDB global tables or Cosmos DB for many leaders, last-writer-wins by default."
+    model_answer: |
+      With asynchronous copying the leader tells the customer "confirmed" as soon as its own disk has the order, then sends it on. Lose the leader, and every order still on its way to the copy is gone, though the customer was told it was safe. With synchronous copying the leader waits until the copy has the order on its disk before saying "confirmed", so one burned-down building loses nothing confirmed. The price is a round trip on every commit (with a copy 40 ms away each way, at least 80 ms an order), fewer orders a second from the same connections, and a stop: if the only copy can't be reached, no order is confirmed at all.
+
+      The orders a failover loses are about the confirmed orders a second times how far behind the copy is. At 300 orders a second with the copy 50 ms away (one way), about 300 × 0.05 = 15 orders are on their way at any moment. Lag can grow, though: a nightly import that writes more log than the line carries leaves the copy minutes behind, and then a failover loses minutes of orders.
+
+      Waiting for any one of two copies keeps both promises: a confirmed order is on at least two machines, and losing either copy stops nothing, because the other still answers. But an order may be on either copy, so in a failover you must promote the copy that received the most of the log, or lose what only the other had. In quorum terms that is N = 3, W = 2. W + R > N means a read that asks R copies must meet at least one that has the latest write.
+
+      If two regions both take writes, both can change one record before either hears of the other: a write conflict. Last-writer-wins keeps the change with the later time stamp on both sides and silently drops the other, so one region's sale vanishes from the stock count, and a fast clock decides who wins. To lose nothing, keep sales as rows of their own and add them up (a structure that merges), or give each customer's records one home region that alone writes them. On AWS, RDS Multi-AZ is the synchronous copy, RDS read replicas the asynchronous ones, and DynamoDB global tables take writes in many regions with last-writer-wins by default.
+review_pool:
+  - est-sync-throughput
+  - est-how-far
+  - typed-wal
+  - mcq-role-setting
+  - est-lost-on-failover
+  - est-seconds-at-risk
+  - est-catch-up
+  - count-the-lost
+  - mcq-idle-slot
+  - typed-recovery
+  - mcq-promote-which
+  - est-quorum-overlap
+  - est-quorum-failures
+  - est-quorum-commit
+  - est-aurora-short
+  - typed-quorum-rule
+  - est-lww-lost-stock
+  - est-gcounter-merge
+  - est-pn-counter
+  - typed-lww
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+# review-orders-have-stopped is only a review lab: a one-fault debug on
+# the synchronous pair.
+review_labs:
+  - write-promote-and-count
+  - review-orders-have-stopped
+skills:
+  - id: sync-or-async
+    description: "What the leader waits for before it confirms a commit, by setting (synchronous_standby_names: one name, FIRST, ANY); the price of waiting (a round trip a commit, fewer commits a connection, a stop when the copy is gone or silent) and of not waiting; any one of two; each cloud's managed forms."
+  - id: lag-and-loss
+    description: "Lag in time and bytes, read on the leader, and why its figure holds the trip back; confirmed writes lost = rate × delay; lag that grows, and catching up; bytes behind as seconds at risk; counting the loss after a real failover, receipts first."
+  - id: build-a-standby
+    description: "The parts of PostgreSQL streaming replication and what each is for: a role that may only replicate, its access rule, a base backup, the standby's connection line and name, a slot, start and enable, promote; which standby to promote; keeping the old leader off; a slot nobody reads."
+  - id: quorums
+    description: "N, W and R; W + R > N and why; the copies writes and reads can lose; a commit's time as the W-th fastest copy's round trip; ANY k (...) as a write quorum; Dynamo's (3, 2, 2) and Aurora's 4 and 3 of 6; leaderless replication and read repair in outline."
+  - id: conflicts
+    description: "Why one leader has no write conflicts and two do; what PostgreSQL does with no rule; last-writer-wins, what it throws away and its dependence on clocks; CRDTs by two examples and their cost; one leader a record; DynamoDB global tables and Cosmos DB."

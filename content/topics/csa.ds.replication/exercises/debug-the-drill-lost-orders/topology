@@ -1,0 +1,26 @@
+# The shop's order database (csa.ds.replication's debug). db1 leads; db2,
+# its synchronous standby, is in another region over db1's second cable
+# (30 ms each way, tc netem); db3, the reports team's copy, is in db1's
+# building, on the shop's network. The delay is distance and is scenery.
+#
+#  app 10.0.1.5 --site-- db1 10.0.1.10 (the leader)   db3 10.0.1.30 (reports)
+#     db1 10.0.2.1 ====far==== db2 10.0.2.2 (another region: 30 ms each way)
+machine app
+machine db1
+machine db2
+machine db3
+
+lan site app:eth0=10.0.1.5/24 db1:eth0=10.0.1.10/24 db3:eth0=10.0.1.30/24
+link db1:eth1=10.0.2.1/30 db2:eth0=10.0.2.2/30
+
+netem db1 eth1 delay 30ms
+netem db2 eth0 delay 30ms
+
+name 10.0.1.5 app.shop.test
+name 10.0.1.10 db1.shop.test
+name 10.0.2.2 db2.shop.test
+name 10.0.1.30 db3.shop.test
+
+run db1 postgres
+run db2 postgres
+run db3 postgres

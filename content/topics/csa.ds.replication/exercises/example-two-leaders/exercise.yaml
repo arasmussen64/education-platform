@@ -1,0 +1,43 @@
+id: example-two-leaders
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Two leaders, one pen"
+prompt: |
+  A shop keeps its stock in two regions. **east** and **west** are two PostgreSQL databases, and **both take writes**: each sends every change made on it to the other (PostgreSQL's logical replication, both ways), over a line that takes 40 ms each way. Each holds a `stock` table (an item and its quantity, 50 pens to start, and `changed`, when the row was last changed) and a `sales` table, empty, which the walkthrough uses later. The administrator's shell is `on east psql -U postgres -d shop` (or `west`).
+
+  One part is ours, not PostgreSQL's: a **last-writer-wins** rule, switched off as delivered. `sudo lab-rule last-writer-wins on` switches it on both: then each database keeps the change with the later `changed` time and throws away an arriving change that is older than the row it has. PostgreSQL has no such rule of its own; what it does without one is the walkthrough's first lesson.
+
+  **The walkthrough** cuts the line between the regions (`sudo netlab link west eth0 cut`, then `restore`), sells pens on both sides while they can't talk, and reads what each side ends with: with no rule, with last-writer-wins, and with each sale kept as a row of its own; then makes the one conflict that stops replication. Type each line and read what it prints before the next. The `sleep` lines give the two sides a few seconds to find each other again after the line is mended.
+steps:
+  - label: "Two leaders that talk"
+    lines: "1-5"
+    note: "Both hold `pen | 50` and `pad | 80`; west subscribes to east's changes (`from_east | t`, and east to west's). A change on east, 48 pens, shows on west a moment later: each sends on what is changed on it."
+  - label: "Back to 50"
+    lines: "6-8"
+    note: "Pens back to 50 on east; a second later west shows 50 too. Wait for that before cutting the line, or the two sides start from different counts."
+  - label: "A conflict with no rule"
+    lines: "9-17"
+    note: "The line cut, east sells one pen (49) and west sells five (45). Each is told `UPDATE 1`: done. The line mended, each applies the change the other sent. `no-rule.txt` reads `45` (east) and `49` (west): they **swapped**. Each took the other's write, they disagree for good, and 6 pens were sold while the counts say 5 on one side and 1 on the other."
+  - label: "And nobody is told"
+    lines: "18"
+    note: "`0`: no line of either database's journal in the last minute says ERROR. A conflict that changes the same row is applied, not refused."
+  - label: "The same conflict, last-writer-wins"
+    lines: "19-30"
+    note: "Back to 50, the rule on (`last-writer-wins: on (east and west)`), the same two sales while cut. `lww.txt` reads `45` and `45`: they **agree**. West's sale was the later, so its count, 45, is kept on both sides, and east's sale of one pen is thrown away, with no error. 44 pens are left in the shop; both copies say 45."
+  - label: "Who decided"
+    lines: "31"
+    note: "`pen | 45 | 2026-12-14 18:25:06.453829+00`: west's change, stamped by west's clock. Last-writer-wins trusts the writers' clocks: a site whose clock runs fast wins every conflict while it does (the Time topic shows how clocks drift)."
+  - label: "Sales as rows"
+    lines: "32-40"
+    note: "Now each sale is a row of its own with a random id, never an overwritten total. Cut, east inserts a sale of 1 and west a sale of 5, mended: both sides hold both rows, and `50 - sum(n)` is `44` on each. Rows with different keys never collide, the union of the two sides is the merge, and the count is worked out from the rows: nothing lost."
+  - label: "The conflict that stops replication"
+    lines: "41-47"
+    note: "Both sides add a new item, `ink`, while cut. The line mended, each receives an insert of a row it already has: `ERROR: duplicate key value violates unique constraint \"stock_pkey\"`, again every second, and `from_west | 6`, its `apply_error_count`, rising. PostgreSQL's documentation says it plainly: a conflict like this \"will stop the replication\" until someone resolves it by hand."
+  - label: "Stuck"
+    lines: "48-49"
+    note: "A new change on east, pads to 30, doesn't reach west (`pad | 80` there): everything behind the stuck insert waits. This is where the walkthrough stops. Two leaders lose writes quietly or stop loudly; the lesson's last part says how designs avoid both."
+skills: [conflicts]

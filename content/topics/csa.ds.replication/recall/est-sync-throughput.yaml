@@ -1,0 +1,65 @@
+id: est-sync-throughput
+type: estimate
+rev: 1
+prompt: |
+  A database waits for a synchronous standby 40 ms away (one way) before it confirms each commit. The shop's program has 20 connections, and each sends its next order only once the last is confirmed. Leaving the database's own time out, at most how many orders a second can the shop have confirmed? Within 5%.
+unit: orders a second
+answer: 250
+tolerance:
+  percent: 5
+given:
+  connections: 20
+  one_way_ms: 40
+working: connections * 1000 / (2 * one_way_ms)
+mistakes:
+- id: one-way
+  value: 500
+  working: connections * 1000 / one_way_ms
+  why: |
+    The commit waits for the standby's reply too: a round trip, 80 ms, not the 40 ms one way.
+- id: one-connection
+  value: 12.5
+  working: 1000 / (2 * one_way_ms)
+  why: |
+    That is one connection's orders a second. All 20 wait at the same time, each for its own reply.
+explanation: |
+  Each order waits a round trip, 80 ms, so one connection confirms 1000 ÷ 80 = 12.5 orders a second, and 20 connections 250. Orders arriving faster than that queue up. Waiting for a copy doesn't only make each order slower; it caps how many a fixed pool of connections can confirm.
+skills:
+- sync-or-async
+variants:
+- id: b
+  prompt: |
+    A database waits for a synchronous standby 25 ms away (one way) before confirming each commit. The program has 50 connections, each sending its next write only once the last is confirmed. Leaving the database's own time out, at most how many writes a second can be confirmed? Within 5%.
+  given:
+    connections: 50
+    one_way_ms: 25
+  answer: 1000
+  mistakes:
+  - id: one-way
+    value: 2000
+    why: |
+      The commit waits for the reply too: a round trip, 50 ms.
+  - id: one-connection
+    value: 20
+    why: |
+      That is one connection's writes a second; all 50 wait at once.
+  explanation: |
+    A round trip of 50 ms: 20 writes a second a connection, 1000 for 50 connections.
+- id: c
+  prompt: |
+    A database waits for a synchronous standby on another continent, 100 ms away (one way), before confirming each commit. The program has 10 connections, each sending its next payment only once the last is confirmed. Leaving the database's own time out, at most how many payments a second can be confirmed? Within 5%.
+  given:
+    connections: 10
+    one_way_ms: 100
+  answer: 50
+  mistakes:
+  - id: one-way
+    value: 100
+    why: |
+      The commit waits for the reply too: a round trip, 200 ms.
+  - id: one-connection
+    value: 5
+    why: |
+      That is one connection's payments a second; all 10 wait at once.
+  explanation: |
+    A round trip of 200 ms: 5 payments a second a connection, 50 for 10. A far synchronous standby can cap a whole business.

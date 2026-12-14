@@ -1,0 +1,23 @@
+# The shop's order database and its copy in another region (csa.ds.replication).
+# Every machine is on the shop's network; db2 follows db1 over a line of its
+# own that takes 150 ms each way (tc netem): another region. Every delay is
+# distance and is scenery.
+#
+#  app 10.0.1.5 --shop-- db1 10.0.1.10 (the leader)    db2 10.0.1.20 (its copy)
+#                        db1 10.0.2.1 ====line==== db2 10.0.2.2   150 ms each way
+machine app
+machine db1
+machine db2
+
+lan shop app:eth0=10.0.1.5/24 db1:eth0=10.0.1.10/24 db2:eth0=10.0.1.20/24
+link db1:eth1=10.0.2.1/30 db2:eth1=10.0.2.2/30
+
+netem db1 eth1 delay 150ms
+netem db2 eth1 delay 150ms
+
+name 10.0.1.5 app.shop.test
+name 10.0.1.10 db1.shop.test
+name 10.0.1.20 db2.shop.test
+
+run db1 postgres
+run db2 postgres

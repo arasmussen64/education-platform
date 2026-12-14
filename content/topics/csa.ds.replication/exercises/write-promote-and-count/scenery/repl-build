@@ -1,0 +1,69 @@
+#!/bin/bash
+# repl-build: csa.ds.replication's databases, made at image build, after
+# "netlab enable" (which gave every machine that runs postgres a cluster of
+# its own). Each lab's Dockerfile calls it.
+#
+#   repl-build seed LEADER
+#       the business's database on LEADER, named in the lab's story
+#       (/usr/local/lib/dslab/replication.story): the role ROLE (the order
+#       desk's, password ROLE-lab-pw), the role "replicator" (may only
+#       replicate, password copy-lab-pw; not when the story says
+#       REPLICATOR=no, for a lab whose learner makes their own), the
+#       database DB with TABLE holding
+#       5,000 orders, and desk_check, a table the checks write markers into;
+#       and the receipts for those 5,000 orders
+#   repl-build standby M LEADER HOST|-
+#       M becomes a streaming standby of LEADER, as pg_basebackup -R -C -S M
+#       would leave it: a slot called M on LEADER, a copy of LEADER's data,
+#       and M's connection line (to HOST, as replicator) at the end of its
+#       postgresql.auto.conf; M's name is its cluster_name, M. With - for
+#       HOST, no connection line: the lab gives M one in its own conf.d
+#   repl-build sql M [DATABASE] < FILE     SQL in M's cluster (ds-pg sql)
+set -euo pipefail
+# shellcheck source=/dev/null
+. /usr/local/lib/dslab/replication.story
+# The SQL run here commits without waiting for a standby: at image build
+# none is running, and a lab's leader may already name one to wait for.
+export PGOPTIONS="-c synchronous_commit=local"
+conf() { echo "/etc/netns/$1/postgresql/16/main"; }
+data() { echo "/var/lib/netlab/machines/$1/var/lib/postgresql/16/main"; }
+case ${1:-} in
+  seed)
+    leader=$2
+    replicator="create role replicator replication login password 'copy-lab-pw';"
+    [[ ${REPLICATOR:-yes} == yes ]] || replicator=""
+    ds-pg sql "$leader" << EOF
+$replicator
+create role $ROLE login password '$ROLE-lab-pw';
+create database $DB owner $ROLE;
+\c $DB
+set role $ROLE;
+create table $TABLE (id bigint primary key, placed timestamptz not null, note text);
+create table desk_check (n bigint primary key, at timestamptz not null default now());
+insert into $TABLE select g, now() - interval '1 day', repeat('x', 200) from generate_series(1, 5000) g;
+EOF
+    seq 1 5000 > /var/lib/shop/acked
+    seq 1 5000 > /var/lib/lab-checks/acked
+    chmod 644 /var/lib/shop/acked
+    chmod 600 /var/lib/lab-checks/acked
+    echo 5001 > /var/lib/shop/issued
+    ;;
+  standby)
+    m=$2 leader=$3 host=$4
+    ds-pg sql "$leader" <<< "select pg_create_physical_replication_slot('$m', true);"
+    ds-pg standby "$m" "$leader"
+    rm -rf "$(data "$m")/pg_replslot/"*
+    # As "pg_basebackup -R" leaves it: the connection line appended to the
+    # copy's postgresql.auto.conf. The standby's name is its cluster_name.
+    [[ $host == - ]] || printf "primary_conninfo = 'host=%s user=replicator password=copy-lab-pw'\nprimary_slot_name = '%s'\n" \
+      "$host" "$m" >> "$(data "$m")/postgresql.auto.conf"
+    ;;
+  sql)
+    shift
+    ds-pg sql "$@"
+    ;;
+  *)
+    sed -n '2,25p' "$0" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,34 @@
+# The worked example's end state, in two checks (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab, so the end states are folded into two). Each stands alone: it waits
+# for what it reads itself. The order desk keeps its own copy of the
+# receipts (/var/lib/lab-checks/acked, root's), which the checks count from.
+checks:
+  - id: promoted
+    description: "db2 is the shop's leader now: it is out of recovery and takes an order; and db1's database is kept off, so a reboot can't bring back a second leader"
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 20 pg_ready db2 || { echo "db2's database is not answering"; exit 0; }
+      [ "$(in_recovery db2)" = f ] || { echo "db2 is still a standby: it has not been promoted"; exit 0; }
+      n=$(marker)
+      as_desk 5 10.0.1.20 "insert into desk_check (n) values ($n)" || { echo "db2 did not take an order from the shop"; exit 0; }
+      [ "$(systemctl is-enabled postgres@db1 2> /dev/null)" != enabled ] || { echo "postgres@db1 still starts at boot, so a reboot would bring db1 back as a second leader"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: counted
+    description: "~/example/predicted.txt holds a prediction of the confirmed orders a failover loses; ~/example/lost.txt holds how many confirmed orders db2 doesn't have, counted receipts first; and that many were lost, so the plug really was pulled while orders flowed"
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      p=$(number_in /home/learner/example/predicted.txt)
+      [ -n "$p" ] || { echo "there is no number in ~/example/predicted.txt"; exit 0; }
+      # 100 orders a second, 150 ms one way: 15. The round trip's 30 is out.
+      [ "$p" -ge 10 ] && [ "$p" -le 20 ] || { echo "~/example/predicted.txt says $p; work it out again from the rate and the delay"; exit 0; }
+      got=$(number_in /home/learner/example/lost.txt)
+      [ -n "$got" ] || { echo "there is no number in ~/example/lost.txt"; exit 0; }
+      wait_until 20 pg_ready db2 || { echo "db2's database is not answering"; exit 0; }
+      want=$(lost_on db2) || { echo "db2's orders couldn't be read"; exit 0; }
+      [ "$got" = "$want" ] || { echo "~/example/lost.txt says $got, but $want confirmed orders are missing from db2"; exit 0; }
+      # A failover with orders flowing loses some (12 to 18 here); a clean stop ships everything first.
+      [ "$want" -ge 5 ] || { echo "only $want confirmed orders are missing: was db1 stopped cleanly rather than its plug pulled?"; exit 0; }
+      echo ok
+    expect: { equals: ok }

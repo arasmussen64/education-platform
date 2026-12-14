@@ -1,0 +1,68 @@
+id: est-seconds-at-risk
+type: estimate
+rev: 1
+prompt: |
+  A leader's standby is 2.4 MB behind it. Each order is 300 bytes of the database's log, and the shop takes 500 orders a second. Its promise is "at most 5 seconds of orders lost". How many seconds of orders are at risk right now? Take 1 MB as 1,000,000 bytes. Within 5%.
+unit: seconds
+answer: 16
+tolerance:
+  percent: 5
+given:
+  behind_mb: 2.4
+  bytes: 300
+  rate: 500
+working: behind_mb * 1000000 / bytes / rate
+mistakes:
+- id: orders-not-seconds
+  value: 8000
+  working: behind_mb * 1000000 / bytes
+  why: |
+    That is how many orders are behind. The question asks how many seconds of the shop's orders that is: divide by the 500 a second.
+- id: megabytes-as-orders
+  value: 4.8
+  working: behind_mb * 1000 / rate
+  why: |
+    Bytes behind turn into orders by dividing by an order's size in the log (300 bytes), not by treating each kilobyte as an order.
+explanation: |
+  2,400,000 bytes ÷ 300 bytes an order = 8,000 orders behind; at 500 a second that is 16 seconds of orders. The promise is 5 seconds, so the shop is over its promise more than three times: someone should find out why the standby is behind.
+skills:
+- lag-and-loss
+variants:
+- id: b
+  prompt: |
+    A standby is 1.2 MB behind its leader. Each payment is 400 bytes of log, and the firm takes 600 payments a second. Its promise is "at most 5 seconds of payments lost". How many seconds of payments are at risk? Take 1 MB as 1,000,000 bytes. Within 5%.
+  given:
+    behind_mb: 1.2
+    bytes: 400
+    rate: 600
+  answer: 5
+  mistakes:
+  - id: orders-not-seconds
+    value: 3000
+    why: |
+      That is how many payments are behind. Divide by the 600 a second to turn them into seconds.
+  - id: megabytes-as-orders
+    value: 2
+    why: |
+      Bytes behind turn into payments by dividing by a payment's size in the log (400 bytes).
+  explanation: |
+    1,200,000 ÷ 400 = 3,000 payments; at 600 a second, 5 seconds: right at the promise.
+- id: c
+  prompt: |
+    A standby is 9 MB behind its leader. Each sale is 300 bytes of log, and the shop takes 1000 sales a second. Its promise is "at most 10 seconds of sales lost". How many seconds of sales are at risk? Take 1 MB as 1,000,000 bytes. Within 5%.
+  given:
+    behind_mb: 9
+    bytes: 300
+    rate: 1000
+  answer: 30
+  mistakes:
+  - id: orders-not-seconds
+    value: 30000
+    why: |
+      That is how many sales are behind. Divide by the 1000 a second to turn them into seconds.
+  - id: megabytes-as-orders
+    value: 9
+    why: |
+      Bytes behind turn into sales by dividing by a sale's size in the log (300 bytes).
+  explanation: |
+    9,000,000 ÷ 300 = 30,000 sales; at 1000 a second, 30 seconds, three times the promise.

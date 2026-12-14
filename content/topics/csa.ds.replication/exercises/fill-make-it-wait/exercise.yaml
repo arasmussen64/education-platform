@@ -1,0 +1,20 @@
+id: fill-make-it-wait
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Make the shop wait for its copy"
+prompt: |
+  The shop's pair from the walkthrough: **db1** leads and takes 100 orders a second from the desk on `app`; **db2**, over the line that takes 150 ms each way, is its standby. The shop will no longer confirm an order it could lose with db1's building, so a colleague began making db1 wait for db2, and left two gaps, each written `___`:
+
+  1. **db2's** `/etc/postgresql/16/main/conf.d/30-follow.conf`: `primary_slot_name`, the slot db1 keeps for db2. `on db1 psql -U postgres -c "select slot_name, active from pg_replication_slots"` lists db1's slots.
+  2. **db1's** `/etc/postgresql/16/main/conf.d/20-copies.conf`: `synchronous_standby_names`, the standby a commit waits for, by the name it gives itself when it connects (here, its `cluster_name`, which is the machine's name).
+
+  As delivered, every order waits: db2 asks for a slot that doesn't exist, so it can't follow, and db1 waits for a standby called `___`, which never connects (`sudo journalctl -u orders@app -n 3` shows `0 acknowledged` and the orders piling up). Open each file with `on db2 nano /etc/postgresql/16/main/conf.d/30-follow.conf` and `on db1 nano /etc/postgresql/16/main/conf.d/20-copies.conf`, fill the gap, and have each database read its files again with `sudo systemctl reload postgres@db2` and `sudo systemctl reload postgres@db1`. `on db1 psql -U postgres -xc "select application_name, state, sync_state from pg_stat_replication"` shows db2 following, and `sync` once db1 waits for it.
+
+  Then, once the desk's orders are being confirmed again, save its latest line, with what a commit costs now: `mkdir -p ~/fill`, then `sudo journalctl -u orders@app -n 1 > ~/fill/after.txt`. Compare it with the walkthrough's 2.4 ms.
+
+  The checks cut the line between db1 and db2 for a moment (`sudo netlab link db1 eth1 cut`, then `restore`) and see whether db1 still confirms an order; they mend it afterwards.
+skills: [sync-or-async, build-a-standby]

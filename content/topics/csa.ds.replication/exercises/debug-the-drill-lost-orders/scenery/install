@@ -1,0 +1,20 @@
+#!/bin/bash
+# install: puts csa.ds.replication's scenery in place, at image build. Run
+# first by each of the topic's labs' Dockerfiles; this folder is the same in
+# all of them (tools/tests/test_replication_scenery.py holds the copies
+# equal), so Docker builds the layer once.
+set -eu
+here=/usr/local/share/replication
+lib=/usr/local/lib/dslab
+# The order desk: the business's program, and its unit.
+install -m 755 "$here/orders" /usr/local/bin/orders
+install -m 644 "$here/orders@.service" /etc/systemd/system/orders@.service
+# The two-leaders lab's switch for its conflict rule.
+install -m 755 "$here/lab-rule" /usr/local/bin/lab-rule
+# The build-time helper and the checks' helpers: root's, and only root's.
+install -m 700 "$here/repl-build" "$lib/repl-build"
+install -m 600 "$here/replication.sh" "$lib/replication.sh"
+# The receipts: the learner's copy, and the checks' own.
+install -d -m 755 /var/lib/shop
+install -d -m 700 /var/lib/lab-checks
+rm -rf "$here"

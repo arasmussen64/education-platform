@@ -1,0 +1,68 @@
+id: est-catch-up
+type: estimate
+rev: 1
+prompt: |
+  A standby is 3.6 GB behind its leader. The line between them carries 4 MB a second, and the leader's normal work goes on writing 1 MB of log a second. How many minutes until the standby has caught up? Take 1 GB as 1000 MB. Within 5%.
+unit: minutes
+answer: 20
+tolerance:
+  percent: 5
+given:
+  behind: 3.6
+  carry: 4
+  normal: 1
+working: behind * 1000 / (carry - normal) / 60
+mistakes:
+- id: forgot-new-log
+  value: 15
+  working: behind * 1000 / carry / 60
+  why: |
+    The line's 4 MB a second isn't all spent on the backlog: 1 MB of every second is new log the leader goes on writing. Only 3 MB a second eats into what is behind.
+- id: normal-rate
+  value: 60
+  working: behind * 1000 / normal / 60
+  why: |
+    That divides by the new log's rate. What shrinks the backlog is what the line carries beyond the new log: 4 − 1 = 3 MB a second.
+explanation: |
+  The line carries 4 MB a second; 1 MB of it is new work, so the backlog shrinks by 3 MB a second. 3,600 MB ÷ 3 = 1,200 seconds, 20 minutes. Catching up takes behind ÷ (line − new log), and all that time the leader's loss on failure is larger than usual.
+skills:
+- lag-and-loss
+variants:
+- id: b
+  prompt: |
+    A standby is 7.2 GB behind. Its line carries 5 MB a second, and the leader keeps writing 1 MB of log a second. How many minutes until it has caught up? Take 1 GB as 1000 MB. Within 5%.
+  given:
+    behind: 7.2
+    carry: 5
+    normal: 1
+  answer: 30
+  mistakes:
+  - id: forgot-new-log
+    value: 24
+    why: |
+      1 MB of the line's 5 is new log; only 4 MB a second eats into the backlog.
+  - id: normal-rate
+    value: 120
+    why: |
+      What shrinks the backlog is what the line carries beyond the new log: 5 − 1 = 4 MB a second.
+  explanation: |
+    The backlog shrinks by 5 − 1 = 4 MB a second: 7,200 ÷ 4 = 1,800 seconds, 30 minutes.
+- id: c
+  prompt: |
+    A standby is 2.4 GB behind. Its line carries 5 MB a second, and the leader keeps writing 1 MB of log a second. How many minutes until it has caught up? Take 1 GB as 1000 MB. Within 5%.
+  given:
+    behind: 2.4
+    carry: 5
+    normal: 1
+  answer: 10
+  mistakes:
+  - id: forgot-new-log
+    value: 8
+    why: |
+      1 MB of the line's 5 is new log; only 4 MB a second eats into the backlog.
+  - id: normal-rate
+    value: 40
+    why: |
+      What shrinks the backlog is what the line carries beyond the new log: 5 − 1 = 4 MB a second.
+  explanation: |
+    The backlog shrinks by 4 MB a second: 2,400 ÷ 4 = 600 seconds, 10 minutes.

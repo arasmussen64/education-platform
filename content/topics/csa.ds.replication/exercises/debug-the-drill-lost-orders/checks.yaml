@@ -1,0 +1,63 @@
+# The debug's end state, in three checks (under ADR-0018's fifth amendment
+# each named check also runs first and alone on a fresh solved lab, so the
+# brief's six are folded into three). Each stands alone: it waits for both
+# standbys itself. The last cuts one line, then another, with netlab link ... cut,
+# mending each in an EXIT trap and waiting until both standbys have caught up
+# (mended), so it comes last. Descriptions state the end state, never the
+# fault.
+checks:
+  - id: all-follow
+    description: "db2 and db3 both follow db1 and an order made through db1 reaches both; db1 is still the leader and holds every order; db2 is its one synchronous standby and db3 one it never waits for; the desk's orders are confirmed; all three databases start at boot; db2's and db3's copies are the ones they had, not rebuilt; the desk and its settings are as they were"
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      netlab intact > /dev/null || { netlab intact; exit 0; }
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both of its standbys following it"; exit 0; }
+      [ "$(in_recovery db1)" = f ] || { echo "db1 is no longer the leader"; exit 0; }
+      [ "$(pg db1 -d shop 'select count(*) >= 5000 from orders')" = t ] || { echo "orders are missing from db1"; exit 0; }
+      n=$(write_marker 5) || { echo "an order through db1 was not confirmed"; exit 0; }
+      for m in db2 db3; do
+        [ -f /var/lib/netlab/machines/$m/var/lib/postgresql/16/main/lab-origin ] || { echo "$m's database is not the copy it had: it was rebuilt"; exit 0; }
+        [ "$(in_recovery $m)" = t ] || { echo "$m is not a standby"; exit 0; }
+        wait_until 10 has_marker $m "$n" || { echo "an order made through db1 did not reach $m"; exit 0; }
+      done
+      for m in db1 db2 db3; do
+        running postgres@$m || { echo "postgres@$m would not be running after a reboot"; exit 0; }
+      done
+      [ "$(pg db1 "select string_agg(application_name || '=' || sync_state, ',' order by application_name) from pg_stat_replication")" = "db2=sync,db3=async" ] \
+        || { echo "db2 must be db1's one synchronous standby, and db3 a copy db1 never waits for"; exit 0; }
+      desk_flows || { echo "the order desk is not having its orders confirmed"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: slots-and-access
+    description: "Every slot db1 keeps is in use, by db2 and db3 alone, each through its own; and db1 lets replication in from its two standbys only, with the replication role's password, from an access file it can read in full"
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both of its standbys following it"; exit 0; }
+      [ "$(pg db1 "select count(*) from pg_replication_slots where not active")" = 0 ] || { echo "db1 keeps a slot that nothing reads"; exit 0; }
+      [ "$(pg db1 "select string_agg(slot_name, ',' order by slot_name) from pg_replication_slots")" = "db2,db3" ] \
+        && [ "$(pg db1 "select count(*) from pg_stat_replication r join pg_replication_slots s on s.active_pid = r.pid where s.slot_name = r.application_name")" = 2 ] \
+        || { echo "db2 and db3 must each follow db1 through a slot of their own"; exit 0; }
+      bad=$(pg db1 "select count(*) from pg_stat_replication s join pg_roles r on r.rolname = s.usename where r.rolsuper or s.usename in ('postgres', 'shop')")
+      open=$(pg db1 "select count(*) from pg_hba_file_rules where 'replication' = any(database) and type like 'host%' and (auth_method in ('trust', 'password', 'ident') or address in ('all', 'samehost', 'samenet') or (address ~ '^[0-9.]+$' and netmask ~ '^[0-9.]+$' and ('10.0.1.5'::inet & netmask::inet) = (address::inet & netmask::inet)) or (address like '%:%' and address <> '::1'))")
+      [ "$bad" = 0 ] && [ "$open" = 0 ] || { echo "db1 lets replication in more widely than from its two standbys with the replication role's password"; exit 0; }
+      [ "$(pg db1 "select count(*) from pg_hba_file_rules where error is not null")" = 0 ] || { echo "db1's access file has a line it can't read"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: promises-kept
+    description: "With the reports copy out of reach, an order is still confirmed within 3 seconds; and with db2 out of reach, db1 confirms no order, the desk's included"
+    timeout: 90
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both of its standbys following it"; exit 0; }
+      write_while_cut 3 db3:eth0
+      rc=$?
+      mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
+      [ $rc = 0 ] || { echo "with the reports copy out of reach, orders stop being confirmed"; exit 0; }
+      write_while_cut 4 db1:eth1
+      rc=$?
+      mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
+      [ $rc != 0 ] || { echo "with db2 out of reach, db1 still confirmed one of the shop's orders"; exit 0; }
+      [ $rc = 124 ] || { echo "an order through db1 failed, rather than waiting for db2"; exit 0; }
+      echo ok
+    expect: { equals: ok }

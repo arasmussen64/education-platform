@@ -1,0 +1,31 @@
+# The ticket office (csa.ds.replication's write lab). db1 leads and waits
+# for any one of its two standbys. db2 is in the box office next door, but
+# its copy travels on a cheap line db1 shares with the card machines,
+# which carries 100 kbit/s; db3 is in a data centre in another city, 40 ms
+# away each way. Every machine is also on the office's network, where the
+# ticket desk reaches each database. Speeds and delays are scenery.
+#
+#  app 10.0.1.5 --office-- db1 10.0.1.10   db2 10.0.1.20   db3 10.0.1.30
+#  db1 10.0.2.1 ===cheap line (100 kbit/s)=== db2 10.0.2.2
+#  db1 10.0.3.1 ===far (40 ms each way)====== db3 10.0.3.2
+machine app
+machine db1
+machine db2
+machine db3
+
+lan office app:eth0=10.0.1.5/24 db1:eth0=10.0.1.10/24 db2:eth0=10.0.1.20/24 db3:eth0=10.0.1.30/24
+link db1:eth1=10.0.2.1/30 db2:eth1=10.0.2.2/30
+link db1:eth2=10.0.3.1/30 db3:eth1=10.0.3.2/30
+
+netem db1 eth1 delay 1ms rate 100kbit
+netem db1 eth2 delay 40ms
+netem db3 eth1 delay 40ms
+
+name 10.0.1.5 app.tickets.test
+name 10.0.1.10 db1.tickets.test
+name 10.0.1.20 db2.tickets.test
+name 10.0.1.30 db3.tickets.test
+
+run db1 postgres
+run db2 postgres
+run db3 postgres
