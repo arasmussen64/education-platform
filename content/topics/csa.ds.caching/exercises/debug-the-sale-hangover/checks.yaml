@@ -16,29 +16,23 @@ checks:
       sent=$(echo "$out" | awk '/^sent/ { print $2 }')
       [ "$q" -lt 15 ] && echo "ok: $q queries a second (fewer than 15), $sent requests sent" || echo "after a warm-up the database answered $q queries a second for the app's traffic ($sent requests sent)"
     expect: { matches: "^ok" }
-  - id: cache-memory-capped
-    description: The cache machine's Valkey runs with a memory limit of at most 32 MB, and the limit it runs with is the one in its file
+  - id: cache-keeps-products
+    description: The cache machine's Valkey runs with a memory limit of at most 32 MB, the one in its file, and the catalog keeps a product it has just read there for at least 5 minutes
     command: |
       . /usr/local/lib/dslab/caching.sh
       wait_until 30 sh -c '[ "$(timeout 3 ip netns exec cache valkey-cli ping 2> /dev/null)" = PONG ]' || { echo "Valkey on cache does not answer"; exit 0; }
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
       live=$(vk cache CONFIG GET maxmemory | sed -n 2p)
       file=$(on cache awk 'tolower($1) == "maxmemory" { v = tolower($2) }
         END { n = v + 0; u = v; sub(/^[0-9]+/, "", u)
               m = (u == "kb") ? 1024 : (u == "k") ? 1000 : (u == "mb") ? 1048576 : (u == "m") ? 1000000 : (u == "gb") ? 1073741824 : (u == "g") ? 1000000000 : 1
               printf "%d", n * m }' /etc/valkey/valkey.conf)
-      if [ -z "$live" ] || [ "$live" -eq 0 ]; then echo "Valkey runs with no memory limit"
-      elif [ "$live" -gt 33554432 ]; then echo "Valkey may use $live bytes, more than 32 MB"
-      elif [ "$live" != "$file" ]; then echo "the limit Valkey runs with is not the one in its file"
-      else echo "ok: $live bytes, as its file says"; fi
-    expect: { matches: "^ok" }
-  - id: catalog-ttl-kept
-    description: The catalog still keeps a product it has just read in the cache machine for at least 5 minutes
-    command: |
-      . /usr/local/lib/dslab/caching.sh
-      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      if [ -z "$live" ] || [ "$live" -eq 0 ]; then echo "Valkey runs with no memory limit"; exit 0
+      elif [ "$live" -gt 33554432 ]; then echo "Valkey may use $live bytes, more than 32 MB"; exit 0
+      elif [ "$live" != "$file" ]; then echo "the limit Valkey runs with is not the one in its file"; exit 0; fi
       p=$(pick); api_get "$p" > /dev/null
       t=$(vk cache TTL "product:$p")
-      [ "${t:--2}" -ge 295 ] && echo "ok: kept $t seconds" || echo "a product just read is kept ${t:-no} seconds in the cache machine (-2: not kept at all)"
+      [ "${t:--2}" -ge 295 ] && echo "ok: a limit of $live bytes, as its file says; a product kept $t seconds" || echo "a product just read is kept ${t:-no} seconds in the cache machine (-2: not kept at all)"
     expect: { matches: "^ok" }
   - id: price-change-shows
     description: A price change shows in the catalog's answers within 2 seconds, and to customers through the edge within 6 seconds
@@ -71,7 +65,7 @@ checks:
       on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
       sleep 0.5; a1=$(asked "$p"); need "$a1"
       [ $((a1 - a0)) -le 2 ] || { echo "$((a1 - a0)) requests reached the catalog for a page the edge had no copy of"; exit 0; }
-      sleep 3.5; vk cache DEL "product:$p" > /dev/null
+      sleep 3; vk cache DEL "product:$p" > /dev/null
       on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
       sleep 0.5; a2=$(asked "$p"); need "$a2"
       [ $((a2 - a1)) -le 2 ] && echo "ok: $((a1 - a0)) reached the catalog with no copy, $((a2 - a1)) when the copy ran out (at most 2 each)" || echo "$((a2 - a1)) requests reached the catalog when the page's copy ran out"

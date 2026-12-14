@@ -32,13 +32,19 @@ skills: [read-the-cache, stop-the-stampede, ttl-and-invalidation]
 # contracts and measurements running: app-traffic-within-budget (fewer than
 # 15 a second) the reference 0, memory-left 238 to 259; one-fetch-at-a-time
 # (at most 2) the reference 1 and 1, lock-timeout-raised 60 to 83 at
-# expiry; catalog-ttl-kept (at least 295) the reference 598 to 705 (TTL 600
-# plus up to 20%), ttl-cut 5; price-change-shows the catalog 0.4 to 0.5 s,
-# the edge 3.5 to 4.5 s, stale-left still old after 2 s; cache-memory-capped
-# the reference 16777216 bytes as its file says, memory-live-only "not the
-# one in its file". Dropped from the brief's eight wrong fixes for CI time:
-# memory-unlimited (refused by the same check as memory-live-only) and
-# herd-left (refused by the same check as lock-timeout-raised).
-# Cheats tried by hand: maxmemory 64mb in the file is refused by
-# cache-memory-capped; the lock switched off with "updating" added is
-# refused by one-fetch-at-a-time (a page with no copy).
+# expiry; the product's TTL in cache-keeps-products (at least 295) the
+# reference 598 to 705 (TTL 600 plus up to 20%), ttl-cut 5, memory-left -2
+# (not stored); price-change-shows the catalog 0.4 to 0.5 s, the edge 3.5
+# to 4.5 s, stale-left still old after 2 s; the reference's Valkey limit
+# 16777216 bytes as its file says, memory-live-only "not the one in its
+# file". edge-cache-off sends all 240 requests of a burst to the catalog.
+# For CI time (344 s before): the brief's memory-unlimited and herd-left
+# are dropped (each refused by the same check as memory-live-only and
+# lock-timeout-raised), the Valkey limit and the TTL are one check, and
+# memory-left and edge-cache-off name the quick checks that refuse them
+# (the TTL, a burst with no copy) rather than the slow ones; the pristine
+# lab fails app-traffic-within-budget (its Valkey stores nothing) and
+# edge-keeps-copies runs in every full pass.
+# Cheats tried by hand: maxmemory 64mb in the file is refused (more than
+# 32 MB); the lock switched off with "updating" added is refused by
+# one-fetch-at-a-time (a page with no copy).

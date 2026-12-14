@@ -1,4 +1,4 @@
-# fails: edge-keeps-copies
+# fails: one-fetch-at-a-time
 # No bursts at the edge because the edge keeps nothing: every customer's request reaches the catalog.
 on cache sed -i 's/^maxmemory .*/maxmemory 16mb/' /etc/valkey/valkey.conf
 sudo systemctl restart valkey@cache

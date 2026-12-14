@@ -1,5 +1,5 @@
-# fails: app-traffic-within-budget
-# The edge is ready, but the catalog's own cache is left off, and the app doesn't go through the edge.
+# fails: expiries-spread
+# The edge is ready, but the catalog's own cache is left off, and the app doesn't go through the edge: the warm-up has nothing to fill.
 on edge tee /etc/nginx/sites-enabled/default > /dev/null <<'CONF'
 proxy_cache_path /var/lib/nginx/shop-cache keys_zone=shop:10m max_size=100m inactive=10m use_temp_path=off;
 

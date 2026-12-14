@@ -37,16 +37,22 @@ skills: [stop-the-stampede, ttl-and-invalidation, hit-ratio-math, choose-a-patte
 #   cache warm the edge's refill took milliseconds, too short a window for
 #   a herd, so the refusal was chance); stale-only 69 or 70 with no copy.
 # - app-traffic-within-budget (fewer than 15 a second): the reference 0
-#   every time; edge-only 179 to 287. The check warms with the catalog's own
-#   warm-up: warmed by the app's traffic at 400 a second, the cold run's
-#   refused requests (503s, not stored) left the reference at 20 to 24.
-# - price-change-shows: the catalog 0.4 to 0.8 s (limit 2), the edge 2.4 to
-#   4.5 s (limit 6); no-invalidation still old after 2 s every time.
-# - expiries-spread: the reference 60 to 90 s, at most 352 to 368 of 10,000
-#   in one second (limit 1,000); no-jitter 10,000 in one second.
+#   every time; edge-only (the catalog's cache left off) 179 to 287. The
+#   check warms with the catalog's own warm-up: warmed by the app's traffic
+#   at 400 a second, the cold run's refused requests (503s, not stored)
+#   left the reference at 20 to 24. For CI time (301 s before), edge-only
+#   names expiries-spread, which refuses it at once (the catalog refuses a
+#   warm-up with its cache off), so this slow check has no run of its own
+#   alone; the pristine lab, whose catalog cache is off, fails it.
+# - price-change-shows: the catalog 0.4 to 0.8 s (limit 2), the edge 2.4
+#   to 4.5 s (limit 6); no-invalidation still old after 2 s every time.
+# - expiries-spread: the reference 60 to 90 s, at most 352 to 368 of
+#   10,000 in one second (limit 1,000); no-jitter 10,000 in one second.
 # - edge-keeps-copies brackets the edge's lifetime between 2 and about 4
-#   seconds: a copy kept 4 s passes (cheat tried, accepted as close enough).
-# Cheats tried by hand: /account cached per customer (a cache key with the
-# session cookie) is refused by account-never-kept, which reads the
-# catalog's page counter on a second visit; a lock timeout cut to 100 ms is
-# refused by one-fetch-at-a-time.
+#   seconds: a copy kept 4 s passes (cheat tried, accepted as close
+#   enough).
+# Wrong fixes: the brief's eight less catalog-not-restarted and
+# short-ttl-instead (the plan's trims). Cheats tried by hand: /account
+# cached per customer (a cache key with the session cookie) is refused by
+# account-never-kept, which reads the catalog's page counter on a second
+# visit; a lock timeout cut to 100 ms is refused by one-fetch-at-a-time.

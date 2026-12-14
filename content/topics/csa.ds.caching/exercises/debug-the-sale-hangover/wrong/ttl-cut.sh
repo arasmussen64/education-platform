@@ -1,4 +1,4 @@
-# fails: catalog-ttl-kept
+# fails: cache-keeps-products
 # Fresh prices by keeping products only 5 seconds, against the database team's 5 minutes.
 on cache sed -i 's/^maxmemory .*/maxmemory 16mb/' /etc/valkey/valkey.conf
 sudo systemctl restart valkey@cache
