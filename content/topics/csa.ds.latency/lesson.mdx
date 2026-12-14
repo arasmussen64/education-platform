@@ -97,14 +97,6 @@ The lesson worth keeping: the average was fine and the service was not. The grap
 
 </Story>
 
-Marc Brooker, an engineer at AWS, wrote the short essay below about the same idea from the other side: what the slow 1 in 100 does when one request becomes many. Read it for its two shapes, parallel calls and serial chains; its charts aren't in this copy, and the paragraphs around them say what they show.
-
-</Intro>
-
-<Resource index={0} />
-
-<Recap>
-
 **Fan-out.** A request that sends many requests at once and waits for all of them is a **fan-out**, and it is slow whenever any one of them is. If each of n parts is slow with chance p, independently, all n are quick with chance (1 − p)ⁿ, so the share of slow pages is 1 − (1 − p)ⁿ. Ten parts each slow 2% of the time: 1 − 0.98¹⁰ = 18.3%. In the worked example the page's median hardly moved from a part's, but its 90th percentile was a slow part's time, about 210 ms. While n × p is small it is a good shortcut, a little high (20% against 18.3%). It breaks down past that: Dean and Barroso's paper "The Tail at Scale" takes a hundred servers each slow 1% of the time and finds 63% of requests slow, not 100%. A visit of forty requests is the same sum in time: a third of visits meet a request slower than the p99. Turned round, for 99 pages in 100 to be quick with twenty parts, each part may be slow only about once in 2,000: the page's 1% shared among twenty.
 
 <Check item="est-fanout-ten" />
@@ -123,6 +115,14 @@ Marc Brooker, an engineer at AWS, wrote the short essay below about the same ide
 - **Go parallel:** calls that don't need each other made at the same moment.
 
 Each is paid for somewhere. A replica can be behind its primary, so a read may miss the newest write (Consistency and Replication take that up). A kept connection holds memory at both ends. Parallel calls bring the fan-out's tail.
+
+Marc Brooker, an engineer at AWS, wrote the short essay below about the fan-out idea from another side: what the slow 1 in 100 does when one request becomes many, in parallel and in a chain. Read it for its two shapes, parallel calls and serial chains; its charts aren't in this copy, and the paragraphs around them say what they show.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
 
 **To carry away:**
 
