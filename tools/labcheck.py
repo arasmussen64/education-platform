@@ -1571,6 +1571,10 @@ def shard_of(
 def cmd_test(args: argparse.Namespace) -> int:
     if args.shard and not args.all:
         raise LabError("--shard goes with --all")
+    if args.all and args.shard and os.environ.get("GITHUB_ACTIONS"):
+        import spike_faketime  # SPIKE ONLY: never merged
+
+        return spike_faketime.run(args.shard)
     if args.all:
         targets = find_labs()
         if args.shard:
