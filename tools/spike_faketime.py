@@ -38,4 +38,12 @@ def run(shard: str) -> int:
         print(done.stderr)
     finally:
         labcheck.remove_container(name)
+    for host in (
+        "sudo aa-status 2>&1 | head -12",
+        "sudo aa-status 2>&1 | grep -E 'hostname|chrony|domainname|unshare|apache|java|postgres|psql|valkey|nginx|named|unbound|haproxy|frr|charon|tcpdump|dnsmasq|curl|python|sh$' ",
+        "ls /etc/apparmor.d | head -200 | tr '\\n' ' '",
+        "sudo dmesg | grep -i 'apparmor=\"DENIED\"' | sed -E 's/.*(operation=\\S+).*(profile=\\S+).*(name=\\S+).*(comm=\\S+).*/\\1 \\2 \\3 \\4/' | sort | uniq -c | sort -rn | head -40",
+    ):
+        done = subprocess.run(host, shell=True, capture_output=True, text=True)
+        print(f"host$ {host}\n{done.stdout}{done.stderr}")
     return 1
