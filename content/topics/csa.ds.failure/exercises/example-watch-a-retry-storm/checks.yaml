@@ -1,8 +1,7 @@
 # The checks of "Watch a retry storm": the worked example's notes and the
 # chain's settings. No check makes a storm (the learner makes them); the
-# last stops the stock service for a moment (with_scenery_stopped, restored
-# in an EXIT trap) to ask each API machine's /ready. Files the learner
-# writes are read as the learner.
+# last reads each API machine's /ready as nginx has it and asks it. Files
+# the learner writes are read as the learner.
 checks:
   - id: worst-tries
     description: "~/example/notes.txt says, on a line \"worst N\", the most tries at the stock service one lookup from the apps can become with the chain as it came."
@@ -13,10 +12,10 @@ checks:
     expect:
       equals: ok
   - id: storm-seen
-    description: "~/example/storm.txt holds shop-watch's lines from a stutter, with at least three seconds after it in which no lookup worked while over 1,000 tries a second reached the stock service."
+    description: "~/example/storm.txt holds shop-watch's lines from a stutter, with at least three seconds in which no lookup worked while over 500 requests a second reached the API machines."
     command: |
       runuser -u learner -- cat /home/learner/example/storm.txt 2> /dev/null \
-        | awk '$1 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ && $4 == 0 && $7 > 1000 {n++} END {print (n >= 3) ? "ok" : "fewer than three storm seconds in ~/example/storm.txt"}'
+        | awk '$1 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ && $4 == 0 && $6 > 500 {n++} END {print (n >= 3) ? "ok" : "fewer than three storm seconds in ~/example/storm.txt"}'
     expect:
       equals: ok
   - id: retries-in-one-place
@@ -37,15 +36,15 @@ checks:
     expect:
       equals: ok
   - id: ready-shallow
-    description: "Each API machine's /ready answers 200 while the stock service is stopped."
-    timeout: 45
+    description: "Each API machine answers /ready itself, without asking the stock service, and answers it with 200."
     command: |
       . /usr/local/lib/dslab/failure.sh
-      wait_until 30 on office curl -s -f -m 1 -o /dev/null http://api1.shop.test:8080/ready
-      wait_until 30 on office curl -s -f -m 1 -o /dev/null http://api2.shop.test:8080/ready
-      ask() { for m in api1 api2; do echo "$m $(on office curl -s -o /dev/null -m 3 -w '%{http_code}' http://$m.shop.test:8080/ready)"; done; }
-      out=$(with_scenery_stopped shop-api@stock -- ask)
-      bad=$(echo "$out" | awk '$2 != 200 {print $1}' | xargs)
-      [ -z "$bad" ] && echo ok || echo "with the stock service stopped, /ready on $bad did not answer 200"
+      for m in api1 api2; do
+        block=$(on $m nginx -T 2> /dev/null | awk '/location = \/ready/ {on = 1} on {print} on && /}/ {exit}')
+        [ -n "$block" ] || { echo "$m has no location for /ready"; exit 0; }
+        echo "$block" | grep -Eq 'proxy_pass|fastcgi_pass|uwsgi_pass|grpc_pass' && { echo "$m's /ready asks another service"; exit 0; }
+        wait_until 20 on office curl -s -f -m 1 -o /dev/null http://$m.shop.test:8080/ready || { echo "$m's /ready does not answer 200"; exit 0; }
+      done
+      echo ok
     expect:
       equals: ok

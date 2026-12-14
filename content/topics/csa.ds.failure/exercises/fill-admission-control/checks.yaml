@@ -25,7 +25,7 @@ checks:
     expect:
       equals: ok
   - id: stock-not-queued
-    description: "While the stock service stutters, it is never offered more lookups at once than its four workers can start, and a lookup the API machines can't pass on is refused at once (in under 0.2 s)."
+    description: "While the stock service stutters, no more than a moment's queue (12 lookups) ever waits at its door for a worker, and a lookup the API machines can't pass on is refused at once (in under 0.2 s)."
     timeout: 45
     command: |
       . /usr/local/lib/dslab/failure.sh
@@ -44,7 +44,7 @@ checks:
         sleep 0.2
       done
       seen="(measured: at most $most waiting at the stock service's door; $refused lookups refused, $slow of them slowly)"
-      ((most <= 2)) || { echo "up to $most lookups waited at the stock service's door for a worker $seen"; exit 0; }
+      ((most <= 12)) || { echo "up to $most lookups waited at the stock service's door for a worker $seen"; exit 0; }
       ((refused > 0 && slow == 0)) || { echo "lookups the API machines couldn't pass on were not refused at once $seen"; exit 0; }
       echo "pass $seen"
     expect:

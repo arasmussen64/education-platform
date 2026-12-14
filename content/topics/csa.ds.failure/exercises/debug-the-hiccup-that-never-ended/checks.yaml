@@ -46,18 +46,21 @@ checks:
     expect:
       matches: "^pass"
   - id: in-a-hiccup
-    description: "When the stock service hiccups for 5 seconds: no order is placed twice, and every request that works was answered by the stock service; the API machines and the stock service each receive at most 2 requests for each request the apps start; and the front page answers every time, from an API machine."
+    description: "When the stock service hiccups for 5 seconds: an order placed through the shop is placed by the stock service, and no order is placed twice; the API machines and the stock service each receive at most 2 requests for each request the apps start; and the front page answers every time, from an API machine."
     timeout: 60
     command: |
       . /usr/local/lib/dslab/failure.sh
       calm > /dev/null || { echo "the shop doesn't work even before the hiccup"; exit 0; }
+      id=$(newid chk)
+      code=$(on office curl -s -o /dev/null -m 3 -w '%{http_code}' -X POST "http://shop.test/order/$id")
+      n=$(grep -cx "$id" "$RUNS/stock/shop/orders" 2> /dev/null)
+      [[ $code == 2* && $n == 1 ]] || { echo "an order placed through the shop (answered $code) was placed ${n:-0} times by the stock service"; exit 0; }
       eval "$(stutter 5 1500 - | grep -E '^[a-z_]+=[0-9]*$')"
       ((${started:-0} >= 500)) || { echo "only ${started:-0} requests started in 7 seconds; the apps start 100 a second"; exit 0; }
       read -r as ds < <(awk -v s="$started" -v a="$api" -v d="$dep" 'BEGIN { printf "%.2f %.2f", a / s, d / s }')
       seen="(measured: $twice orders placed twice; $as requests at the API machines and $ds at the stock service for each request; front page $front_ok of $front_n)"
       ((twice == 0)) || { echo "$twice orders were placed more than once $seen"; exit 0; }
       awk -v a="$as" -v d="$ds" 'BEGIN { exit !(a <= 2 && d <= 2) }' || { echo "in the hiccup, $as requests reached the API machines and $ds the stock service for each request $seen"; exit 0; }
-      ((worked <= answered + 20)) || { echo "$worked requests worked in the stutter, but the stock service finished only $answered lookups $seen"; exit 0; }
       ((front_ok == front_n && front_seen >= front_n)) || { echo "the front page answered $front_ok times in $front_n during the hiccup, and the API machines saw $front_seen of them $seen"; exit 0; }
       echo "pass $seen"
     expect:

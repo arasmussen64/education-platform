@@ -7,9 +7,9 @@ lab:
 rev: 1
 title: "Admission control at the API machines"
 prompt: |
-  The worked example's chain, with its retries already fixed: the apps on `office` retry in one place with a jittered backoff and a 10% budget, the edge retries only connections that never reached an API machine, and nginx on `api1` and `api2` tries the stock service once. Even so, after a stutter the shop takes seconds to come back, because during the stutter the stock service's door fills with lookups nobody will wait for.
+  A chain like the worked example's, with its retries already fixed: the apps on `office` retry in one place with a jittered backoff and a 10% budget, the edge retries only connections that never reached an API machine, and nginx on `api1` and `api2` tries the stock service once. Even so, after a stutter the shop takes seconds to come back, because during the stutter the stock service's door fills with lookups nobody will wait for.
 
-  The stock service (`stock.shop.test`, port 8000) has **4 workers**, each doing one lookup at a time. Make sure it is never offered more lookups at once than it can start, counting both API machines together, and that each API machine refuses at once a lookup it can't pass on.
+  The stock service (`stock.shop.test`, port 8000) has **8 workers**, each doing one lookup at a time. Make sure it is never offered more lookups at once than it can start, counting both API machines together, and that each API machine refuses at once a lookup it can't pass on.
 
   Each API machine's `/etc/nginx/nginx.conf` has an `upstream stock` block with three gaps, `___`: open it with `on api1 nano /etc/nginx/nginx.conf`. Fill in the size of a shared-memory zone, so that the limit holds across nginx's two worker processes (64k is plenty for one server), and the setting and number that cap how many connections nginx keeps open to the stock service at once. Make the same change on `api2`, check each file with `on api1 nginx -t`, and start nginx with it, for good: `sudo systemctl enable --now nginx@api1`, then the same for api2. nginx isn't running on either machine when the lab begins, because a file with gaps can't load, so the shop is down until you start it (`on api1 nginx -t` says what is still wrong). After a later change, `sudo systemctl reload nginx@api1`.
 
