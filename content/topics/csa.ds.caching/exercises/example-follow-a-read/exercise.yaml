@@ -41,7 +41,7 @@ steps:
     note: "The hit ratio is hits ÷ (hits + misses). `tr -d '\\r'` takes out the carriage returns Valkey ends its lines with, and `awk -F:` splits each line at the colon, keeps the two numbers and prints 100 × hits ÷ (hits + misses) with one decimal: `90.2`. That is the warm run's ratio, saved in `~/hit-ratio.txt`. Ten requests in a hundred still reach the database; at 99% it would be one."
   - label: "Memory"
     lines: "15"
-    note: "`INFO memory`: `used_memory_human:1.61M` against `maxmemory_human:64.00M`, the limit in Valkey's file. About 550 products, each about 0.8 KB as Valkey stores it, and about 0.9 MB that an empty Valkey uses itself. The working set (the products actually being asked for) fits many times over."
+    note: "`INFO memory`: `used_memory_human:1.61M` against `maxmemory_human:64.00M`, the limit in Valkey's file. About 550 products, each about 0.9 KB as Valkey stores it, and about 1.1 MB that Valkey uses itself with nothing stored and the catalog's connections open. The working set (the products actually being asked for) fits many times over."
   - label: "A price changes, and the copy doesn't"
     lines: "16-19"
     note: "`shop-admin price 42 99.99` changes the price in the database. The next read still says `159.99`: it is a hit, from the copy stored before the change. `TTL` says how long the old price will last, here 38 seconds; the journal says `write product=42 price=99.99 on_write=none`. With no invalidation, the TTL is the most a copy can be out of date: in this lab a minute, in a real shop maybe an hour."
