@@ -1,0 +1,57 @@
+id: est-mbit-to-mbyte
+type: estimate
+rev: 1
+prompt: |
+  An office's internet link carries 200 Mbit/s flat out. How many megabytes (MB) a second is that? Exactly.
+unit: MB a second
+answer: 25
+tolerance: { absolute: 0 }
+given: { mbit: 200 }
+working: mbit / 8
+mistakes:
+  - id: times-eight
+    value: 1600
+    working: mbit * 8
+    why: |
+      That multiplies by 8. A byte is 8 bits, so there are fewer bytes than bits: divide by 8.
+  - id: same
+    value: 200
+    working: mbit
+    why: |
+      That reads megabits as megabytes. Links are sold in bits a second and files are sized in bytes, and a byte is 8 bits.
+explanation: |
+  A byte is 8 bits, so 200 megabits a second is 200 ÷ 8 = 25 megabytes a second. Links are sold in bits (Mbit/s, Gbit/s) and files are measured in bytes, so this factor of 8 goes missing in design reviews more than any other.
+skills: [powers-and-units]
+variants:
+  - id: b
+    prompt: |
+      A server's network card carries 1,000 Mbit/s flat out. How many megabytes (MB) a second is that? Exactly.
+    given: { mbit: 1000 }
+    answer: 125
+    mistakes:
+      - id: times-eight
+        value: 8000
+        why: |
+          That multiplies by 8. A byte is 8 bits, so there are fewer bytes than bits: divide by 8.
+      - id: same
+        value: 1000
+        why: |
+          That reads megabits as megabytes. Links are sold in bits a second and files are sized in bytes, and a byte is 8 bits.
+    explanation: |
+      A byte is 8 bits, so 1,000 megabits a second is 1,000 ÷ 8 = 125 megabytes a second. Links are sold in bits (Mbit/s, Gbit/s) and files are measured in bytes, so this factor of 8 goes missing in design reviews more than any other.
+  - id: c
+    prompt: |
+      A home broadband line carries 40 Mbit/s flat out. How many megabytes (MB) a second is that? Exactly.
+    given: { mbit: 40 }
+    answer: 5
+    mistakes:
+      - id: times-eight
+        value: 320
+        why: |
+          That multiplies by 8. A byte is 8 bits, so there are fewer bytes than bits: divide by 8.
+      - id: same
+        value: 40
+        why: |
+          That reads megabits as megabytes. Links are sold in bits a second and files are sized in bytes, and a byte is 8 bits.
+    explanation: |
+      A byte is 8 bits, so 40 megabits a second is 40 ÷ 8 = 5 megabytes a second. Links are sold in bits (Mbit/s, Gbit/s) and files are measured in bytes, so this factor of 8 goes missing in design reviews more than any other.

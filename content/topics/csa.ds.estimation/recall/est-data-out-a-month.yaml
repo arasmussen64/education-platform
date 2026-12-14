@@ -1,0 +1,57 @@
+id: est-data-out-a-month
+type: estimate
+rev: 1
+prompt: |
+  A news site serves 2,000,000 page views a day, each 1.5 MB with its pictures. How many GB go out to visitors in a 30-day month? Use 1 GB = 1,000 MB. Within 5%.
+unit: GB
+answer: 90000
+tolerance: { percent: 5 }
+given: { views: 2000000, size: 1.5 }
+working: views * size * 30 / 1000
+mistakes:
+  - id: one-day
+    value: 3000
+    working: views * size / 1000
+    why: |
+      That's one day's data out. The month has 30 days.
+  - id: times-eight
+    value: 720000
+    working: views * size * 30 * 8 / 1000
+    why: |
+      That multiplies by 8, which turns bytes into bits. A bill counts GB, bytes, so no 8 is needed here.
+explanation: |
+  A day sends 2,000,000 × 1.5 MB = 3e+06 MB, which is 3,000 GB. A 30-day month is 90,000 GB. This is a different number from the bandwidth: the bandwidth is the busiest second's rate in bits, and sizes the link; this is the month's total in bytes, and goes on the bill.
+skills: [bandwidth]
+variants:
+  - id: b
+    prompt: |
+      A travel blog serves 300,000 page views a day, each 4 MB with its pictures. How many GB go out to visitors in a 30-day month? Use 1 GB = 1,000 MB. Within 5%.
+    given: { views: 300000, size: 4 }
+    answer: 36000
+    mistakes:
+      - id: one-day
+        value: 1200
+        why: |
+          That's one day's data out. The month has 30 days.
+      - id: times-eight
+        value: 288000
+        why: |
+          That multiplies by 8, which turns bytes into bits. A bill counts GB, bytes, so no 8 is needed here.
+    explanation: |
+      A day sends 300,000 × 4 MB = 1.2e+06 MB, which is 1,200 GB. A 30-day month is 36,000 GB. This is a different number from the bandwidth: the bandwidth is the busiest second's rate in bits, and sizes the link; this is the month's total in bytes, and goes on the bill.
+  - id: c
+    prompt: |
+      A council's website serves 50,000 page views a day, each 0.8 MB with its pictures. How many GB go out to visitors in a 30-day month? Use 1 GB = 1,000 MB. Within 5%.
+    given: { views: 50000, size: 0.8 }
+    answer: 1200
+    mistakes:
+      - id: one-day
+        value: 40
+        why: |
+          That's one day's data out. The month has 30 days.
+      - id: times-eight
+        value: 9600
+        why: |
+          That multiplies by 8, which turns bytes into bits. A bill counts GB, bytes, so no 8 is needed here.
+    explanation: |
+      A day sends 50,000 × 0.8 MB = 40,000 MB, which is 40 GB. A 30-day month is 1,200 GB. This is a different number from the bandwidth: the bandwidth is the busiest second's rate in bits, and sizes the link; this is the month's total in bytes, and goes on the bill.

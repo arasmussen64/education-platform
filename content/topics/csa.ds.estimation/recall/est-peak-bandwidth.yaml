@@ -1,0 +1,57 @@
+id: est-peak-bandwidth
+type: estimate
+rev: 1
+prompt: |
+  At its busiest, a shop's API answers 500 requests a second, and each response is 200 KB. What bandwidth do the responses need, in Mbit/s? Use 1 MB = 1,000 KB. Exactly.
+unit: Mbit/s
+answer: 800
+tolerance: { absolute: 0 }
+given: { rate: 500, size: 200 }
+working: rate * size * 8 / 1000
+mistakes:
+  - id: megabytes
+    value: 100
+    working: rate * size / 1000
+    why: |
+      That's megabytes a second. A link is sized in megabits, and a byte is 8 bits.
+  - id: kilobytes
+    value: 100000
+    working: rate * size
+    why: |
+      That's kilobytes a second: no conversion at all. Divide by 1,000 for MB and multiply by 8 for megabits.
+explanation: |
+  500 × 200 KB = 100,000 KB a second, which is 100 MB a second. A byte is 8 bits: 800 Mbit/s. Size the link for the busiest hour, not the average, or it is full exactly when it matters.
+skills: [bandwidth]
+variants:
+  - id: b
+    prompt: |
+      At its busiest, a maps service answers 1,200 requests a second, and each response is 50 KB. What bandwidth do the responses need, in Mbit/s? Use 1 MB = 1,000 KB. Exactly.
+    given: { rate: 1200, size: 50 }
+    answer: 480
+    mistakes:
+      - id: megabytes
+        value: 60
+        why: |
+          That's megabytes a second. A link is sized in megabits, and a byte is 8 bits.
+      - id: kilobytes
+        value: 60000
+        why: |
+          That's kilobytes a second: no conversion at all. Divide by 1,000 for MB and multiply by 8 for megabits.
+    explanation: |
+      1,200 × 50 KB = 60,000 KB a second, which is 60 MB a second. A byte is 8 bits: 480 Mbit/s. Size the link for the busiest hour, not the average, or it is full exactly when it matters.
+  - id: c
+    prompt: |
+      At its busiest, a photo service answers 80 requests a second, and each response is 2,000 KB. What bandwidth do the responses need, in Mbit/s? Use 1 MB = 1,000 KB. Exactly.
+    given: { rate: 80, size: 2000 }
+    answer: 1280
+    mistakes:
+      - id: megabytes
+        value: 160
+        why: |
+          That's megabytes a second. A link is sized in megabits, and a byte is 8 bits.
+      - id: kilobytes
+        value: 160000
+        why: |
+          That's kilobytes a second: no conversion at all. Divide by 1,000 for MB and multiply by 8 for megabits.
+    explanation: |
+      80 × 2,000 KB = 160,000 KB a second, which is 160 MB a second. A byte is 8 bits: 1,280 Mbit/s. Size the link for the busiest hour, not the average, or it is full exactly when it matters.

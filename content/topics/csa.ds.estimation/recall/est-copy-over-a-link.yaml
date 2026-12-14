@@ -1,0 +1,57 @@
+id: est-copy-over-a-link
+type: estimate
+rev: 1
+prompt: |
+  You copy 10 TB of backups to another region over a link of 1 Gbit/s, running flat out. About how many hours does it take? Use 1 TB = 1,000 GB. Within 10%.
+unit: hours
+answer: 22.22
+tolerance: { percent: 10 }
+given: { tb: 10, gbit: 1 }
+working: tb * 1000 * 8 / gbit / 3600
+mistakes:
+  - id: bytes-as-bits
+    value: 2.78
+    working: tb * 1000 / gbit / 3600
+    why: |
+      That divides gigabytes by gigabits a second. The data is in bytes and the link in bits: multiply the GB by 8 first.
+  - id: minutes
+    value: 1333.33
+    working: tb * 1000 * 8 / gbit / 60
+    why: |
+      That's minutes: the seconds divided by 60. An hour is 3,600 seconds.
+explanation: |
+  10 TB is 10,000 GB, which is 80,000 Gbit. At 1 Gbit/s that takes 80,000 seconds, and ÷ 3,600 is 22.22 hours. A big copy over a link takes hours or days, which is why clouds also sell a box of disks sent by courier.
+skills: [bandwidth]
+variants:
+  - id: b
+    prompt: |
+      You copy 50 TB of a database's files to another region over a link of 10 Gbit/s, running flat out. About how many hours does it take? Use 1 TB = 1,000 GB. Within 10%.
+    given: { tb: 50, gbit: 10 }
+    answer: 11.11
+    mistakes:
+      - id: bytes-as-bits
+        value: 1.39
+        why: |
+          That divides gigabytes by gigabits a second. The data is in bytes and the link in bits: multiply the GB by 8 first.
+      - id: minutes
+        value: 666.67
+        why: |
+          That's minutes: the seconds divided by 60. An hour is 3,600 seconds.
+    explanation: |
+      50 TB is 50,000 GB, which is 400,000 Gbit. At 10 Gbit/s that takes 40,000 seconds, and ÷ 3,600 is 11.11 hours. A big copy over a link takes hours or days, which is why clouds also sell a box of disks sent by courier.
+  - id: c
+    prompt: |
+      You copy 4 TB of photos to another region over a link of 0.1 Gbit/s, running flat out. About how many hours does it take? Use 1 TB = 1,000 GB. Within 10%.
+    given: { tb: 4, gbit: 0.1 }
+    answer: 88.89
+    mistakes:
+      - id: bytes-as-bits
+        value: 11.11
+        why: |
+          That divides gigabytes by gigabits a second. The data is in bytes and the link in bits: multiply the GB by 8 first.
+      - id: minutes
+        value: 5333.33
+        why: |
+          That's minutes: the seconds divided by 60. An hour is 3,600 seconds.
+    explanation: |
+      4 TB is 4,000 GB, which is 32,000 Gbit. At 0.1 Gbit/s that takes 320,000 seconds, and ÷ 3,600 is 88.89 hours. A big copy over a link takes hours or days, which is why clouds also sell a box of disks sent by courier.

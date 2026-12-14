@@ -1,0 +1,57 @@
+id: est-users-to-rps
+type: estimate
+rev: 1
+prompt: |
+  A photo app has 2,000,000 daily active users, and each makes 30 requests to its API in a day. What is the average rate, in requests a second? Within 15%.
+unit: requests a second
+answer: 694.44
+tolerance: { percent: 15 }
+given: { users: 2000000, each: 30 }
+working: users * each / 86400
+mistakes:
+  - id: per-hour
+    value: 2500000
+    working: users * each / 24
+    why: |
+      That divides the day's requests by 24, so it's requests an hour. Divide by the 86,400 seconds in a day.
+  - id: one-each
+    value: 23.15
+    working: users / 86400
+    why: |
+      That counts one request a user. Each user makes 30 in a day, so multiply by 30 first.
+explanation: |
+  A day's requests are 2,000,000 × 30 = 60,000,000. Spread over 86,400 seconds that is 694.44 a second on average. The units say the same: users a day × requests a user ÷ seconds a day leaves requests a second. The busiest hour will be several times the average.
+skills: [request-rate]
+variants:
+  - id: b
+    prompt: |
+      A banking app has 600,000 daily active users, and each makes 50 requests to its API in a day. What is the average rate, in requests a second? Within 15%.
+    given: { users: 600000, each: 50 }
+    answer: 347.22
+    mistakes:
+      - id: per-hour
+        value: 1250000
+        why: |
+          That divides the day's requests by 24, so it's requests an hour. Divide by the 86,400 seconds in a day.
+      - id: one-each
+        value: 6.94
+        why: |
+          That counts one request a user. Each user makes 50 in a day, so multiply by 50 first.
+    explanation: |
+      A day's requests are 600,000 × 50 = 30,000,000. Spread over 86,400 seconds that is 347.22 a second on average. The units say the same: users a day × requests a user ÷ seconds a day leaves requests a second. The busiest hour will be several times the average.
+  - id: c
+    prompt: |
+      A weather app has 12,000,000 daily active users, and each makes 8 requests to its API in a day. What is the average rate, in requests a second? Within 15%.
+    given: { users: 12000000, each: 8 }
+    answer: 1111.11
+    mistakes:
+      - id: per-hour
+        value: 4000000
+        why: |
+          That divides the day's requests by 24, so it's requests an hour. Divide by the 86,400 seconds in a day.
+      - id: one-each
+        value: 138.89
+        why: |
+          That counts one request a user. Each user makes 8 in a day, so multiply by 8 first.
+    explanation: |
+      A day's requests are 12,000,000 × 8 = 96,000,000. Spread over 86,400 seconds that is 1,111.11 a second on average. The units say the same: users a day × requests a user ÷ seconds a day leaves requests a second. The busiest hour will be several times the average.

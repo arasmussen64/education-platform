@@ -1,0 +1,57 @@
+id: est-rows-to-gb
+type: estimate
+rev: 1
+prompt: |
+  A table of orders holds 2 billion rows of 150 bytes each. How many GB is that, with 1 GB = 1,000,000,000 bytes? Exactly.
+unit: GB
+answer: 300
+tolerance: { absolute: 0 }
+given: { billions: 2, bytes: 150 }
+working: billions * bytes
+mistakes:
+  - id: in-mb
+    value: 300000
+    working: billions * bytes * 1000
+    why: |
+      That's in MB. A billion bytes is a GB, so 2 billion rows of 150 bytes are 2 × 150 GB.
+  - id: bits
+    value: 37.5
+    working: billions * bytes / 8
+    why: |
+      That divides by 8 as if the size were in bits. The rows are measured in bytes, and so is a GB.
+explanation: |
+  2 billion rows × 150 bytes = 2 × 150 billion bytes, and a billion bytes is a GB: 300 GB. When the count is in billions and the size in bytes, the answer is in GB straight away; in millions, it is in MB.
+skills: [storage-sizing]
+variants:
+  - id: b
+    prompt: |
+      A table of customer profiles holds 0.5 billion rows of 400 bytes each. How many GB is that, with 1 GB = 1,000,000,000 bytes? Exactly.
+    given: { billions: 0.5, bytes: 400 }
+    answer: 200
+    mistakes:
+      - id: in-mb
+        value: 200000
+        why: |
+          That's in MB. A billion bytes is a GB, so 0.5 billion rows of 400 bytes are 0.5 × 400 GB.
+      - id: bits
+        value: 25
+        why: |
+          That divides by 8 as if the size were in bits. The rows are measured in bytes, and so is a GB.
+    explanation: |
+      0.5 billion rows × 400 bytes = 0.5 × 400 billion bytes, and a billion bytes is a GB: 200 GB. When the count is in billions and the size in bytes, the answer is in GB straight away; in millions, it is in MB.
+  - id: c
+    prompt: |
+      A table of clicks holds 12 billion rows of 60 bytes each. How many GB is that, with 1 GB = 1,000,000,000 bytes? Exactly.
+    given: { billions: 12, bytes: 60 }
+    answer: 720
+    mistakes:
+      - id: in-mb
+        value: 720000
+        why: |
+          That's in MB. A billion bytes is a GB, so 12 billion rows of 60 bytes are 12 × 60 GB.
+      - id: bits
+        value: 90
+        why: |
+          That divides by 8 as if the size were in bits. The rows are measured in bytes, and so is a GB.
+    explanation: |
+      12 billion rows × 60 bytes = 12 × 60 billion bytes, and a billion bytes is a GB: 720 GB. When the count is in billions and the size in bytes, the answer is in GB straight away; in millions, it is in MB.

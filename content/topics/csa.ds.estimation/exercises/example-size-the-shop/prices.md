@@ -1,0 +1,9 @@
+# Northwind Cloud price sheet (made up for this lab; the shapes are real clouds')
+
+| What | Price |
+| --- | --- |
+| Object storage | $0.02 for each GB stored, each month |
+| API gateway | $1.00 for each million calls |
+| Data out to the internet | $0.09 for each GB |
+
+A month is billed as 730 hours.

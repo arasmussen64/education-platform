@@ -1,0 +1,57 @@
+id: est-million-a-day
+type: estimate
+rev: 1
+prompt: |
+  A payment service handles 5 million requests a day. If they arrived evenly through the day, about how many would that be each second? Within 20%.
+unit: requests a second
+answer: 57.87
+tolerance: { percent: 20 }
+given: { millions: 5 }
+working: millions * 1000000 / 86400
+mistakes:
+  - id: per-minute
+    value: 3472.22
+    working: millions * 1000000 / 1440
+    why: |
+      That divides by the minutes in a day, 1,440, so it's requests a minute. A day has 24 × 60 × 60 = 86,400 seconds.
+  - id: per-hour
+    value: 208333.33
+    working: millions * 1000000 / 24
+    why: |
+      That divides by the 24 hours, so it's requests an hour. Each hour has 3,600 seconds more to divide by.
+explanation: |
+  A day has 24 × 60 × 60 = 86,400 seconds, so 5,000,000 ÷ 86,400 = 57.87 a second. On a napkin, 86,400 is about 100,000 (10⁵), which gives 5 × 10 = about 50 and is within 20%: a million a day is about 12 a second. The real traffic won't be even, so the busiest hour will be several times this.
+skills: [powers-and-units]
+variants:
+  - id: b
+    prompt: |
+      A search box answers 30 million requests a day. If they arrived evenly through the day, about how many would that be each second? Within 20%.
+    given: { millions: 30 }
+    answer: 347.22
+    mistakes:
+      - id: per-minute
+        value: 20833.33
+        why: |
+          That divides by the minutes in a day, 1,440, so it's requests a minute. A day has 24 × 60 × 60 = 86,400 seconds.
+      - id: per-hour
+        value: 1250000
+        why: |
+          That divides by the 24 hours, so it's requests an hour. Each hour has 3,600 seconds more to divide by.
+    explanation: |
+      A day has 24 × 60 × 60 = 86,400 seconds, so 30,000,000 ÷ 86,400 = 347.22 a second. On a napkin, 86,400 is about 100,000 (10⁵), which gives 30 × 10 = about 300 and is within 20%: a million a day is about 12 a second. The real traffic won't be even, so the busiest hour will be several times this.
+  - id: c
+    prompt: |
+      A game's leaderboard takes 250 million requests a day. If they arrived evenly through the day, about how many would that be each second? Within 20%.
+    given: { millions: 250 }
+    answer: 2893.52
+    mistakes:
+      - id: per-minute
+        value: 173611.11
+        why: |
+          That divides by the minutes in a day, 1,440, so it's requests a minute. A day has 24 × 60 × 60 = 86,400 seconds.
+      - id: per-hour
+        value: 10416666.67
+        why: |
+          That divides by the 24 hours, so it's requests an hour. Each hour has 3,600 seconds more to divide by.
+    explanation: |
+      A day has 24 × 60 × 60 = 86,400 seconds, so 250,000,000 ÷ 86,400 = 2,893.52 a second. On a napkin, 86,400 is about 100,000 (10⁵), which gives 250 × 10 = about 2,500 and is within 20%: a million a day is about 12 a second. The real traffic won't be even, so the busiest hour will be several times this.

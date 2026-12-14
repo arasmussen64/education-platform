@@ -1,0 +1,16 @@
+id: mcq-billed-on-queue
+type: mcq
+rev: 1
+prompt: |
+  A managed queue's price sheet says "$0.40 per million". A million what, most likely?
+choices:
+  - "Requests: each send, receive or delete is one"
+  - "GB of messages held in the queue for each month"
+  - "Hours the queue exists, counted across the month"
+  - "Clients connected to the queue at the same time"
+answer: 0
+explanation: |
+  A managed queue is billed on **requests**: sending a message, receiving it and deleting it are each a call, so one message handled once is often three requests. A rate a second becomes a month's bill as rate × 3,600 × 730 ÷ 1,000,000 × the price.
+
+  Storage is billed in GB-months, servers in hours; a queue's price per million counts calls. Connected clients are how some real-time services price, not queues.
+skills: [cost-from-prices]

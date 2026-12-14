@@ -1,0 +1,194 @@
+<Intro>
+
+<Puzzle question="A shop takes a million orders a day. If they arrived evenly, about how many would that be each second?">
+
+About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, so a million a day is roughly ten a second. Most people guess hundreds or thousands, because "a million" sounds like a lot and a day sounds short. It works the other way too: one request a second, kept up all day, is 86,400 requests. An architect carries that one number around and uses it many times a week. The orders won't arrive evenly, though, and the busiest hour is what the shop must be built for. That is this lesson.
+
+</Puzzle>
+
+**Module 5: distributed systems.** Until now each topic was about one thing at a time: a Linux server, a virtual machine, a network, a sign-in. From here the subject is a **distributed system**: one service spread over many machines that talk over a network and have to agree, so that part of it can fail while the rest carries on. Most of what goes wrong in such a system is arithmetic nobody did ("we never thought it would get that busy") or a failure nobody pictured ("we never thought that link would go"). The module takes them in that order. Three topics of arithmetic come first (this one, latency, and concurrency and queues), then availability, then how data is kept on many machines at once (consistency, replication, consensus, time, partitioning, caching, queues and streams), then how systems survive failure, ending with capacity and a design worked out on a napkin. Arithmetic comes first because every later topic asks "how many, how big, how fast?", and an architect is the person in the room who can answer within a factor of two before the meeting ends.
+
+You won't program anything in this module. The labs are a text file you write in `nano` and a checker that reads it, and you may use a calculator for every sum, here and in the questions: the skill is setting the sum up, not doing it in your head.
+
+**Why estimate, and how good is good enough.** A **back-of-the-envelope estimate**, or napkin estimate, is a quick sum from a few facts and a few stated guesses, done before anything is built or measured. Its job is to decide between designs. If a shop takes 12 orders a second, one database server handles them easily; at 12,000 a second the design is a different one. So what matters is mostly the size of the number, its **order of magnitude**: which power of ten it sits near. 12 and 12,000 are three orders of magnitude apart. The first digit matters a little; the rest hardly at all.
+
+That is why a napkin keeps one **significant figure**, the first digit that isn't zero, and a power of ten. 86,400 becomes 90,000, written 9 × 10⁴, or more roughly "about 10⁵". Being within a factor of 2 of the truth is good enough to choose a design. A bill is different, and wants better; part 3 comes back to that.
+
+**Powers of ten and their names.** Every size you meet in this module is one of five names:
+
+| Name | Power of ten | Prefix | Example |
+| --- | --- | --- | --- |
+| thousand | 10³ | k, kilo | 1 KB = 1,000 bytes |
+| million | 10⁶ | M, mega | 1 MB = 1,000 KB |
+| billion | 10⁹ | G, giga | 1 GB = 1,000 MB |
+| trillion | 10¹² | T, tera | 1 TB = 1,000 GB |
+| quadrillion | 10¹⁵ | P, peta | 1 PB = 1,000 TB |
+
+Multiplying powers of ten is adding their exponents, the small raised numbers: 2 million users × 30 requests is 2 × 10⁶ × 3 × 10¹ = 6 × 10⁷, sixty million requests. Each step up the table is a thousand, so a sum that comes out 1,000 times too big has usually used the wrong row.
+
+**Powers of two, and the 7% trap.** Computers count in twos, so memory and disk sizes come in powers of two. The useful coincidence is that 2¹⁰ = 1,024, which is about a thousand. So ten doublings make about a thousand, twenty about a million (2²⁰), thirty about a billion (2³⁰) and forty about a trillion (2⁴⁰): every 10 powers of two are about 3 powers of ten.
+
+<Check item="est-two-to-ten" />
+
+"About" hides a gap that grows. 1,024 is 2.4% more than 1,000; 2³⁰ = 1,073,741,824 is 7.4% more than 10⁹; 2⁴⁰ is 10% more than 10¹². So there are two kinds of gigabyte. The **binary prefixes** kibi, mebi, gibi and tebi (Ki, Mi, Gi, Ti) mean powers of two, and the ordinary kilo, mega, giga and tera mean powers of ten. A **GiB**, a gibibyte, is 2³⁰ bytes; a GB is 10⁹. A MiB is 2²⁰ bytes and a TiB 2⁴⁰.
+
+You have met this already. A disk sold as 500 GB shows in `df -h` as about 466G, because `df -h` counts in GiB: 500 × 10⁹ ÷ 2³⁰ = 465.66. Nothing is missing. And the clouds bill storage in binary gigabytes too: AWS's and Azure's pricing pages each say that a GB on their bill is 2³⁰ bytes, and Google's writes GiB outright. For a napkin the 7% is lost in the noise. On a bill of petabytes it isn't, and a comparison of two clouds should know which gigabyte each means.
+
+**Bits and bytes.** A byte is 8 bits. Files and disks are measured in bytes (B: KB, MB, GB); links are sold in bits a second (Mbit/s, Gbit/s, sometimes written Mbps). So a link of 200 Mbit/s moves 200 ÷ 8 = 25 megabytes a second, and a download of 25 MB takes it one second. A capital B is a byte and a small b a bit, which is easy to misread. This factor of 8 goes missing in design reviews more than any other.
+
+<Check item="est-mbit-to-mbyte" />
+
+**Time.** One number does more work than any other: **a day has 24 × 60 × 60 = 86,400 seconds**, about 10⁵. Three rules fall out of it:
+
+- a rate a second × 86,400 is a day's worth, and a day's count ÷ 86,400 is the average a second;
+- a million a day is about 12 a second (1,000,000 ÷ 86,400 = 11.6), and a billion a day about 12,000;
+- one a second, all day, is 86,400 a day.
+
+There are two months, on purpose, and you'll meet both. **A bill's month is 730 hours.** AWS's pricing calculator says it assumes 730 hours in a month (365 days × 24 hours ÷ 12 months), and Azure's pricing pages say their monthly costs are based on 730 hours. 730 hours is 730 × 3,600 = 2,628,000 seconds, so one a second, all month, is about 2.6 million. **A downtime budget's month is 30 days**, 30 × 24 × 60 = **43,200 minutes**, which is the month the availability topic uses for its sums. The two differ by 1.4%, a 730-hour month being about 30.4 days, so a sum with either is within a napkin's noise; the clouds' own service agreements count a calendar or billing month, and every question here says which month it means. And **a year is 365 × 86,400 = 31,536,000 seconds**, about 31.5 million.
+
+<Check item="est-million-a-day" />
+
+**Carry the units.** This is the habit the whole topic rests on. Write every number with what it counts and what it's "per": not "2,000,000" but "2,000,000 people a day"; not "30" but "30 requests a person a day". When you multiply, the units multiply too, and a unit above the line cancels the same unit below it, like a fraction:
+
+> 2,000,000 people/day × 30 requests/person = 60,000,000 requests/day
+
+"people" is on top in the first number and underneath in the second (requests *per person*), so it cancels and leaves requests a day. Divide by 86,400 seconds a day and "day" cancels too, leaving requests a second: 694. If what's left at the end isn't what the question asked for, the sum is wrong, whatever its digits. A sum that was meant to give requests a second and comes out in KB a day has a size in it that doesn't belong and a day that was never turned into seconds, and you can see that before checking a single digit.
+
+**From users to requests a second.** Load starts with people. The number that makes requests today is the **daily active users**: the people who use the service on an ordinary day. A brief often gives bigger numbers beside it, the registered accounts or the installs, and those count everyone who ever signed up, most of whom won't come today. Then each user makes some number of requests a day (a page with its pictures is many requests; the brief will say). The average rate, in **requests per second**, is:
+
+> daily active users × requests each ÷ 86,400
+
+A photo app with 2,000,000 daily active users making 30 requests each does 60,000,000 requests a day, 694 a second on average.
+
+<Check item="est-users-to-rps" />
+
+**The peak.** Nobody builds for the average. People use services in the evening, at lunch, on payday, and a service sized for the average is full exactly when its users want it. So an estimate wants the busiest hour. The **peak factor** is how many times busier the busiest hour is than an average hour, and a brief gives it one of two ways.
+
+As a factor: "the busiest hour is about three times an average hour". Then the peak is the average × 3.
+
+As a share: "a fifth of the day's orders come between 12 and 1". An even day puts 1/24 of its traffic in each hour, about 4.2%. An hour that carries 20% carries 20% ÷ (1/24) = 0.20 × 24 = 4.8 times an average hour's. So the photo app, if its busiest hour carries 20% of the day, peaks at 694 × 4.8 = 3,333 requests a second. Or work it straight from the hour: 60,000,000 × 20% ÷ 3,600 seconds = 3,333.
+
+You'll find rules of thumb on the internet ("the peak is two to ten times the average") with no source behind them. Don't use them. A peak factor comes from the brief, from a share it gives, or from you, as a stated guess inside what the brief's words support ("between 3 and 5 times" lets you choose 4, and say so). How much spare to buy on top of the peak is the capacity topic's question; here you find the peak.
+
+<Check item="est-peak-factor" />
+
+**Reads and writes.** Most services read far more than they write: a shop's product pages are read thousands of times for each change. A **read-to-write ratio** of 9 to 1 means nine reads for each write, so one request in ten is a write, not one in nine. Of 9,000 requests a second, 900 are writes. Writes deserve their own number because they are what the database's disks feel, what has to be copied to other machines, and what grows the storage; reads can often be answered from a copy. Later topics (replication, caching, queues) take each of those up.
+
+**Storage.** How much a system keeps is a chain of four factors:
+
+> items a day × size each × days kept × copies
+
+Each factor is a place to lose a factor. The day, not the second (orders a day, not a second, unless you multiply by 86,400). The days kept: how long data must be kept, its retention, set by a contract, a law or the business ("7 years" is 2,555 days). The copies: systems keep two or three copies of everything so that one broken disk or one lost machine loses nothing; why, and how the copies stay in step, is the replication topic's subject, and here the brief simply gives the number. If you sized an audit trail in Module 4, it was this sum.
+
+A web service that writes 500 GB of logs a day, keeps them 90 days and stores 3 copies holds 500 × 90 × 3 = 135,000 GB, which is 135 TB.
+
+A database is the same sum with rows: 2 billion rows of 150 bytes is 300 billion bytes, 300 GB. And growth is a multiplier, not an addition: data that doubles every year for three years grows × 2 × 2 × 2 = × 8, not × 6.
+
+<Check item="est-kept-and-copied" />
+
+**Bandwidth, and data out.** The same traffic gives two numbers, and they answer different questions.
+
+**Bandwidth** is how much data a link moves each second, in bits. It sizes the link, the load balancer and the network card, so it is taken at the busiest hour:
+
+> requests a second at the peak × bytes each × 8
+
+A shop's API answering 500 requests a second, each 200 KB, sends 500 × 200 = 100,000 KB a second, which is 100 MB a second, which is 800 Mbit/s. Forget the 8 and the link is bought eight times too small.
+
+**Data out** is the data a cloud sends out to the internet over a month, in GB (bytes, not bits). It is what the cloud bills: a price for each GB, after a free amount. It comes from the whole day, not the peak:
+
+> requests a day × bytes each × days in the month
+
+A news site serving 2,000,000 page views a day of 1.5 MB each sends 3,000,000 MB a day, 3,000 GB, and in a 30-day month 90,000 GB.
+
+The link wants the peak in bits a second; the bill wants the month's total in bytes. An estimate needs both, and they are two different sums from one story.
+
+<Check item="est-peak-bandwidth" />
+
+<Story title="Pokémon GO's launch, 2016: fifty times the target" source="https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud" sourceTitle="Bringing Pokémon GO to life on Google Cloud" license="linked, not copied">
+
+In 2016 Niantic launched Pokémon GO, running on Google Cloud. Before launch the teams planned for a target amount of player traffic and for a worst case of about five times that target. Within fifteen minutes of the launch in Australia and New Zealand, traffic was well past what Niantic expected, and it went on to reach fifty times the target: ten times the worst case anyone had planned for. Google's reliability engineers added capacity as it climbed. Before the launch in Japan, the teams moved the game's container cluster to a newer version that could take more than a thousand more machines, and replaced its load balancer with Google's global HTTP(S) one. Japan launched without incident.
+
+Google's account gives no absolute numbers, and the arithmetic wasn't what failed. One input was: how many people would play. Every other number (requests, storage, bandwidth, the bill) grew in step with that one guess. So an estimate names its assumptions, says which one the answer leans on hardest, and asks what happens at ten times it.
+
+</Story>
+
+**Reading a price sheet.** A cloud bill is a list of lines, and each line is one **pricing dimension**: the thing a service is billed on, with its own unit. Five of them make up most bills:
+
+| Billed on | Unit on the price sheet | Typical service |
+| --- | --- | --- |
+| data kept | per GB each month | object storage, disks, backups |
+| requests | per 1,000, 10,000 or million | storage requests, queues, functions, API gateways |
+| data out to the internet | per GB, after a free amount | anything that sends data to users |
+| time a machine runs | per hour (730 in a month) | servers, managed databases |
+| operations on storage | per 1,000 or 10,000 | reads and writes of objects |
+
+A **GB-month** is one GB kept for one month, the unit storage is billed in: 45 TB kept all month is 45,000 GB-months. A **free allowance** is an amount the price sheet gives free each month, taken off before the price applies: if the first 100 GB of data out are free and you send 2,600 GB, you pay for 2,500.
+
+A **price sheet** is a service's list of prices, each a number of dollars for one unit of one dimension. The rule for every line of a bill is the same: put the quantity in the price's own unit, then multiply by the price. A made-up sheet, "Northwind Cloud", which the labs use:
+
+| What | Price |
+| --- | --- |
+| Object storage | $0.02 for each GB stored, each month |
+| Queue | $0.25 for each million messages taken in |
+| Data out to the internet | $0.09 for each GB |
+
+Storage of 45 TB: 45,000 GB × $0.02 = $900 a month. A queue taking 150 messages a second all month: 150 × 2,628,000 seconds = 394,200,000 messages, which is 394.2 million, × $0.25 = $98.55. Notice that each price's unit (per GB-month, per million) decided what the quantity had to be turned into first.
+
+<Check item="est-storage-bill" />
+
+**Where the clouds differ.** The three big clouds' sheets have the same shape and different units. Prices change; these were read on 2026-12-13, for each provider's cheapest standard tier in one US region, as the starting price before any discount:
+
+| | AWS | Azure | Google Cloud |
+| --- | --- | --- | --- |
+| Object storage, first tier | S3 Standard, US East (N. Virginia): $0.023 per GB-month | Blob Storage Hot LRS, East US: $0.0208 per GB-month | Cloud Storage Standard, Iowa: $0.02 per GiB-month |
+| What a "GB" is on the bill | 2³⁰ bytes, called GB | 2³⁰ bytes, called GB | 2³⁰ bytes, called GiB |
+| Storage requests | writes $0.005 per 1,000; reads $0.0004 per 1,000 | writes $0.05 per 10,000; reads $0.004 per 10,000 | (not read for this lesson) |
+| Data out to the internet, first paid tier | $0.09 per GB, after 100 GB a month free | $0.087 per GB, after 100 GB a month free | $0.12 per GiB to North America, after 1 GiB free |
+| A month | 730 hours | 730 hours | (not read for this lesson) |
+
+Three things to take from it. The units differ: AWS prices storage requests per 1,000 and Azure per 10,000, and a comparison that reads both as "per 1,000" makes Azure ten times dearer than it is (its $0.05 for 10,000 writes is AWS's $0.005 for 1,000). Storage costs about the same everywhere, within 15%. And **data out** costs four to six times what keeping the same GB for a month does, so a design that sends its data to users many times is priced by its traffic, not by its storage. These are pay-as-you-go prices; committing to a year of use costs less, and the cost module of the course takes that up. Each cloud has a pricing calculator for the careful second pass. The napkin is the first.
+
+**Add the lines, then look at them.** A bill's total matters less than its shape. The shop in this topic's first lab keeps its orders for $0.61 a month, sends its API's pictures to visitors for $1,848, and pays $68 for its gateway: almost the whole bill is data out, so that is the line to question (it is what a CDN, Module 3's copies near the visitors, is there to shrink). Find the biggest line first, and ask what would double it.
+
+**Facts, assumptions and sums.** Every number on a napkin is one of three things: a fact the brief states; an **assumption**, a number you had to choose because the brief doesn't state it, written down with your reason and kept inside what the brief supports; or a sum worked out from the first two. "Photos are a few megabytes" is not a number: 3 MB is your assumption, with "a few MB; a phone photo is about 3" beside it. A reviewer reads the assumptions first, because an estimate can have every sum right and still be wrong in its assumptions, as Pokémon GO's was.
+
+**Four checks before you show anyone.**
+
+1. **Units.** Does every sum come out in what it claims? This catches the 8, the 1,000 and the 86,400 at once.
+2. **Per user.** Divide a total by the people it serves. 6 TB a year for 200,000 users is 30 MB each: about ten phone photos a year, believable. A slip of a thousand shows at once as 30 KB or 30 GB.
+3. **The neighbours.** Is the peak above the average? The year above the month? Two copies twice one?
+4. **The question.** Did it ask for the peak or the average, active users or registered, bits or bytes, one copy or all?
+
+Then how exact. A design choice needs the power of ten and a first digit. A bill needs two digits and real conversions (730 hours, not "about 700"; 8 bits, not "about 10"), and should be within about 15%.
+
+**The estimate sheet.** The labs write a napkin as a text file a checker can read, an **estimate sheet**: one number a line, each with its unit, in four kinds of line.
+
+```text
+given  visits      90,000 visits/day
+given  per_visit   25 requests/visit
+assume peak        4 x            the brief says between 3 and 5 times
+calc   req_day     2,250,000 requests/day = visits * per_visit
+calc   req_avg     26.04 requests/s = req_day / 86400
+calc   req_peak    104.2 requests/s = req_avg * peak
+answer peak-requests req_peak
+```
+
+`given` is a fact the brief states, `assume` a number you chose with your reason, `calc` a number worked out with its sum (names from the lines above, with `+ - * /`), and `answer` says which line answers which of the brief's questions. A unit is words joined by `/` for "per", with `x` for a plain ratio. A plain number inside a sum may only convert a unit (60, 1000, 8, 86400); any other number is a fact or an assumption and gets a line of its own, so a total typed in from nowhere has nowhere to go.
+
+The checker, `sheet-check`, is a colleague who checks your units and your arithmetic and knows nothing about the brief. `sheet-check reads` says whether every line is in the format. `sheet-check sums` says whether each worked-out number follows from its sum, in its line's units, and names the line when it doesn't. Forget the 8 in a bandwidth line and it says, for the shop's sheet, `line 17: the sum measures the right kind of thing, but the number is not in Mbit/s: a conversion is missing, wrong or upside down`. Write the requests as `25 requests/customer` against visits a day and it says `the units of the sum come out as request x visit per customer per time, and the line says requests/day`: the words didn't cancel. Whether the sheet is right for the brief (the facts copied right, the assumptions sensible, the right lines answering) only the lab's checks can say, because only they hold the brief's own numbers.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- **A day is 86,400 seconds**, about 10⁵: a million a day is about 12 a second, and a rate a second × 86,400 is a day's worth. **A bill's month is 730 hours** (2,628,000 seconds: one a second is about 2.6 million a month); **a downtime month is 30 days**, 43,200 minutes. **A year is about 31.5 million seconds.**
+- **2¹⁰ = 1,024, about 10³**, so 2²⁰ is about a million, 2³⁰ a billion, 2⁴⁰ a trillion. A **GiB** is 2³⁰ bytes, 7.4% more than a GB of 10⁹; the clouds bill storage in GiB, and two call it GB.
+- **Links are sold in bits a second, files are sized in bytes**: divide by 8, or multiply.
+- **Average rate** = daily active users × requests each ÷ 86,400. **Peak** = average × peak factor; an hour carrying a share s of the day is s × 24 times an average hour. At a read-to-write ratio of 9 to 1, one request in ten is a write.
+- **Storage** = items a day × size × days kept × copies; doubling for n years is × 2ⁿ. **Bandwidth** = requests a second at the peak × bytes each × 8; **data out** is the month's total in GB, and is what is billed.
+- **A bill** is a sum of lines, each a quantity in the price's own unit (GB-months, millions of requests, GB out after the free allowance, hours) times the price. Find the biggest line first. AWS prices storage requests per 1,000, Azure per 10,000.
+- **An estimate** is facts, assumptions with reasons, and sums, with units on every line. Check the units, divide by the users, compare the neighbours, reread the question. A design wants the power of ten; a bill wants two digits.
+
+</Recap>

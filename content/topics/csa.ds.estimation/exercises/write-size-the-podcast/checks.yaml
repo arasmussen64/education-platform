@@ -1,0 +1,99 @@
+# The checks of "Size the podcast".
+# The first two say the lab is as it was given: the checker (by its
+# SHA-256, read with Python's hashlib) and the brief and the price sheet.
+# Then each runs one part of the paper base's sheet-check on the learner's
+# sheet. The brief's own facts and answers (the reference) are handed to
+# sheet-check on standard input ("-"), from here, so they are never a file
+# in the lab. sheet-check prints ok, or one sentence that says what is still
+# wrong.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was."
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect:
+      equals: intact
+  - id: brief-untouched
+    description: "~/brief.md and ~/prices.md are as they were."
+    timeout: 10
+    command: |
+      python3 - /home/learner/brief.md 765155427336267008b5c76ff692b18d6b62d6fd2d935ee66460080bf9a82ba4 /home/learner/prices.md fd9e2b5a004f1b49ab4883332b340e34ce9621717cf61b255885d7e6721e22a9 <<'PY'
+      import hashlib, sys
+      pairs = sys.argv[1:]
+      for path, want in zip(pairs[::2], pairs[1::2]):
+          try:
+              got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+          except OSError:
+              got = ""
+          if got != want:
+              print(path.replace("/home/learner/", "~/") + " is not as it was given")
+              break
+      else:
+          print("same")
+      PY
+    expect:
+      equals: same
+  - id: sheet-reads
+    description: "The sheet reads: every line is one of the format's four kinds."
+    timeout: 10
+    command: |
+      sheet-check reads /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says."
+    timeout: 10
+    command: |
+      sheet-check sums /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: facts-and-assumptions
+    description: "Every given is a number the brief states."
+    timeout: 10
+    command: |
+      sheet-check facts /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: peak-bandwidth
+    description: "The busiest hour's bandwidth follows from the brief."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only peak-bandwidth <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: data-out
+    description: "A month's data out follows from the brief."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only data-out <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: monthly-cost
+    description: "The monthly bill follows from the brief and the price sheet, within 15%."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only monthly-cost <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: nothing-extra
+    description: "Each of the three questions has one answer line, and no other question is answered."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"per_day","value":60000,"unit":"downloads/day"},{"id":"per_episode","value":60000,"unit":"downloads/episode"},{"id":"size","value":45,"unit":"MB/download","also":[[45,"MB/episode"]]},{"id":"busy","value":4,"unit":"x"},{"id":"episodes","value":8,"unit":"episodes/month"},{"id":"price","value":0.09,"unit":"$/GB"}],"assume":[],"answers":[{"what":"peak-bandwidth","unit":"Mbit/s","working":"per_day / 86400 * busy * size * 8","tolerance":{"percent":25}},{"what":"data-out","unit":"GB/month","working":"per_episode * episodes * size / 1000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"per_episode * episodes * size / 1000 * price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok

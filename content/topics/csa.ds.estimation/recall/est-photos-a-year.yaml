@@ -1,0 +1,57 @@
+id: est-photos-a-year
+type: estimate
+rev: 1
+prompt: |
+  A club's members upload 40,000 photos a day, each 3 MB. How many GB do a year's photos take? Use 1 GB = 1,000 MB. Within 10%.
+unit: GB
+answer: 43800
+tolerance: { percent: 10 }
+given: { photos: 40000, size: 3 }
+working: photos * size * 365 / 1000
+mistakes:
+  - id: one-day
+    value: 120
+    working: photos * size / 1000
+    why: |
+      That's one day's photos. A year has 365 days of them.
+  - id: one-month
+    value: 3600
+    working: photos * size * 30 / 1000
+    why: |
+      That's a month of 30 days. The question asks for a year.
+explanation: |
+  A day's photos are 40,000 × 3 MB = 120,000 MB, which is 120 GB. A year is 365 of those days: 43,800 GB. Storage is items a day × size × days kept, and each factor is a place to lose a factor.
+skills: [storage-sizing]
+variants:
+  - id: b
+    prompt: |
+      An app's users upload 250,000 photos a day, each 2 MB. How many GB do a year's photos take? Use 1 GB = 1,000 MB. Within 10%.
+    given: { photos: 250000, size: 2 }
+    answer: 182500
+    mistakes:
+      - id: one-day
+        value: 500
+        why: |
+          That's one day's photos. A year has 365 days of them.
+      - id: one-month
+        value: 15000
+        why: |
+          That's a month of 30 days. The question asks for a year.
+    explanation: |
+      A day's photos are 250,000 × 2 MB = 500,000 MB, which is 500 GB. A year is 365 of those days: 182,500 GB. Storage is items a day × size × days kept, and each factor is a place to lose a factor.
+  - id: c
+    prompt: |
+      A school's teachers upload 6,000 scanned documents a day, each 8 MB. How many GB do a year's scanned documents take? Use 1 GB = 1,000 MB. Within 10%.
+    given: { photos: 6000, size: 8 }
+    answer: 17520
+    mistakes:
+      - id: one-day
+        value: 48
+        why: |
+          That's one day's scanned documents. A year has 365 days of them.
+      - id: one-month
+        value: 1440
+        why: |
+          That's a month of 30 days. The question asks for a year.
+    explanation: |
+      A day's scanned documents are 6,000 × 8 MB = 48,000 MB, which is 48 GB. A year is 365 of those days: 17,520 GB. Storage is items a day × size × days kept, and each factor is a place to lose a factor.

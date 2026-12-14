@@ -1,0 +1,58 @@
+id: est-requests-bill
+type: estimate
+rev: 1
+prompt: |
+  A serverless function is called 150 times a second, every second of a month billed as 730 hours. Its made-up price sheet charges $0.4 for each million calls. What does the month cost? Within 5%.
+unit: $ a month
+answer: 157.68
+tolerance: { percent: 5 }
+given: { rate: 150, price: 0.4 }
+working: rate * 3600 * 730 / 1000000 * price
+mistakes:
+  - id: one-day
+    value: 5.18
+    working: rate * 86400 / 1000000 * price
+    why: |
+      That's one day of calls. A month billed as 730 hours has 730 × 3,600 seconds.
+  - id: per-request
+    value: 157680000
+    working: rate * 3600 * 730 * price
+    why: |
+      That charges the price for every call. It is for each million calls, so divide the calls by 1,000,000 first.
+explanation: |
+  A month of 730 hours has 2,628,000 seconds, so the calls are 150 × 2,628,000 = 394,200,000, which is 394.2 million. At $0.4 a million that is $157.68.
+skills: [cost-from-prices]
+amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      An API gateway is called 2,000 times a second, every second of a month billed as 730 hours. Its made-up price sheet charges $0.2 for each million calls. What does the month cost? Within 5%.
+    given: { rate: 2000, price: 0.2 }
+    answer: 1051.2
+    mistakes:
+      - id: one-day
+        value: 34.56
+        why: |
+          That's one day of calls. A month billed as 730 hours has 730 × 3,600 seconds.
+      - id: per-request
+        value: 1051200000
+        why: |
+          That charges the price for every call. It is for each million calls, so divide the calls by 1,000,000 first.
+    explanation: |
+      A month of 730 hours has 2,628,000 seconds, so the calls are 2,000 × 2,628,000 = 5,256,000,000, which is 5,256 million. At $0.2 a million that is $1,051.2.
+  - id: c
+    prompt: |
+      A text-message service is called 35 times a second, every second of a month billed as 730 hours. Its made-up price sheet charges $1 for each million calls. What does the month cost? Within 5%.
+    given: { rate: 35, price: 1.0 }
+    answer: 91.98
+    mistakes:
+      - id: one-day
+        value: 3.02
+        why: |
+          That's one day of calls. A month billed as 730 hours has 730 × 3,600 seconds.
+      - id: per-request
+        value: 91980000
+        why: |
+          That charges the price for every call. It is for each million calls, so divide the calls by 1,000,000 first.
+    explanation: |
+      A month of 730 hours has 2,628,000 seconds, so the calls are 35 × 2,628,000 = 91,980,000, which is 91.98 million. At $1 a million that is $91.98.
