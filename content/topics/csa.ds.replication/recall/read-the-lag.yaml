@@ -3,7 +3,7 @@ type: predict_shell
 rev: 1
 # status.txt is real psql output, captured on 2026-12-14 in this topic's
 # build lab (PostgreSQL 16.16, the reference solution: db2 next door, db3
-# 40 ms away each way, ANY 1 (db2, db3)), with \x on.
+# 40 ms away each way, ANY 1 (db2, db3)), with \x on, ordered by name.
 prompt: |
   `status.txt` is a leader's `select application_name, sync_state, write_lag from pg_stat_replication` with `\x` on, so each column is a line of `name | value`. The command picks three of those lines and prints the value, the third word. What does it print?
 files:
@@ -11,20 +11,20 @@ files:
     -[ RECORD 1 ]----+----------------
     application_name | db2
     sync_state       | quorum
-    write_lag        | 00:00:00.000513
+    write_lag        | 00:00:00.000353
     -[ RECORD 2 ]----+----------------
     application_name | db3
     sync_state       | quorum
-    write_lag        | 00:00:00.080902
+    write_lag        | 00:00:00.080471
 command: |
   grep -E 'application_name|sync_state|write_lag' status.txt | awk '{print $3}'
 expected_output: |
   db2
   quorum
-  00:00:00.000513
+  00:00:00.000353
   db3
   quorum
-  00:00:00.080902
+  00:00:00.080471
 explanation: |
-  One block a standby: its name, `quorum` (it is one of the standbys an `ANY` setting may wait for), and how long the leader waited to hear it had written the newest change. db2, next door, answers in half a millisecond; db3, 40 ms away each way, in about 81 ms: the lag figure holds the trip there and the trip back, so it is twice what is really at risk.
+  One block a standby: its name, `quorum` (it is one of the standbys an `ANY` setting may wait for), and how long the leader waited to hear it had written the newest change. db2, next door, answers in a third of a millisecond; db3, 40 ms away each way, in about 80 ms: the lag figure holds the trip there and the trip back, so it is twice what is really at risk.
 skills: [lag-and-loss]
