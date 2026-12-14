@@ -54,6 +54,13 @@ builds such a lab; when nothing in the base has changed, Docker's cache makes
 that a second or two. A base may start from another base the same way (the
 identity base starts FROM lab-base-net), and that one is built before it.
 
+LABCHECK_NAMES=SUFFIX in the environment (lower-case letters, digits and
+dashes) adds SUFFIX to every image and container name this tool makes, the
+bases' included, and points each FROM lab-base-<name> at the suffixed base
+(docker build --build-context). Two copies of the repository on one machine,
+such as two agents' worktrees, can then build and test their own versions
+of a base at once without one running a lab on the other's.
+
 Each check gets 30 seconds, or what its `timeout:` in checks.yaml says (up
 to 300). A check that runs out of time is stopped inside the container,
 with what it started (ADR-0018 says what can escape), and fails saying so.
@@ -155,11 +162,11 @@ class Lab:
 
     @property
     def image(self) -> str:
-        return f"lab-{self.topic_id}-{self.exercise.id}:r{self.exercise.rev}"
+        return f"{self.container}:r{self.exercise.rev}"
 
     @property
     def container(self) -> str:
-        return f"lab-{self.topic_id}-{self.exercise.id}"
+        return f"lab-{self.topic_id}-{self.exercise.id}{names_suffix()}"
 
     @property
     def init(self) -> str:
@@ -232,6 +239,35 @@ ENGINE_DOWN = (
 
 def engine_is_down(message: str) -> bool:
     return any(says in message.lower() for says in ENGINE_DOWN_SAYS)
+
+
+NAMES_SUFFIX = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def names_suffix() -> str:
+    """ "-SUFFIX" from LABCHECK_NAMES, or "" when it isn't set (CI, a learner)."""
+    value = os.environ.get("LABCHECK_NAMES", "").strip()
+    if not value:
+        return ""
+    if not NAMES_SUFFIX.match(value):
+        raise LabError(
+            f"LABCHECK_NAMES={value!r}: use lower-case letters, digits and dashes"
+        )
+    return f"-{value}"
+
+
+def base_image(name: str) -> str:
+    """The image a base is built as: lab-base-<name>, with LABCHECK_NAMES's
+    suffix when it is set."""
+    return f"lab-base-{name}{names_suffix()}"
+
+
+def from_base_arguments(parent: str | None) -> list[str]:
+    """docker build arguments that point "FROM lab-base-<parent>" at this
+    copy's own base image, when LABCHECK_NAMES gives it one."""
+    if not parent or not names_suffix():
+        return []
+    return ["--build-context", f"lab-base-{parent}=docker-image://{base_image(parent)}"]
 
 
 def docker_environment() -> dict[str, str]:
@@ -329,7 +365,7 @@ def build_base(
     parent = base_named_in((folder / "Dockerfile").read_text(encoding="utf-8"))
     if parent:
         build_base(parent, bases, quiet, (*children, name))
-    args = ["build", "-t", f"lab-base-{name}", str(folder)]
+    args = ["build", "-t", base_image(name), *from_base_arguments(parent), str(folder)]
     if quiet:
         args.insert(1, "-q")
     docker(*args, timeout=BUILD_TIMEOUT_SECONDS)
@@ -341,7 +377,7 @@ def build_image(lab: Lab, quiet: bool = True) -> None:
     base = base_of(lab)
     if base:
         build_base(base, bases_of(lab), quiet)
-    args = ["build", "-t", lab.image, str(lab.folder)]
+    args = ["build", "-t", lab.image, *from_base_arguments(base), str(lab.folder)]
     if quiet:
         args.insert(1, "-q")
     docker(*args, timeout=BUILD_TIMEOUT_SECONDS)
