@@ -1,26 +1,26 @@
 id: est-in-progress
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  An API gets 300 requests a second. Each takes 40 ms, nearly all of it waiting for the database. On average, how many requests are in progress at once? Exactly.
+  An API gets 400 requests a second. Each takes 45 ms, nearly all of it waiting for the database. On average, how many requests are in progress at once? Exactly.
 unit: "requests"
-answer: 12
+answer: 18
 tolerance: { absolute: 0 }
-given: { rate: 300, ms: 40 }
+given: { rate: 400, ms: 45 }
 working: rate * ms / 1000
 mistakes:
   - id: divided
-    value: 7.5
+    value: 8.89
     working: rate / ms
     why: |
       Dividing the rate by the time gives no count of anything. Multiply: how many arrive a second, times how long each stays.
   - id: ms-as-seconds
-    value: 12000
+    value: 18000
     working: rate * ms
     why: |
-      40 ms is 0.04 of a second. Convert the time to seconds before multiplying by a rate a second.
+      45 ms is 0.045 of a second. Convert the time to seconds before multiplying by a rate a second.
 explanation: |
-  In progress = arrival rate × time each takes: 300 a second × 0.04 s = 12. Each request stays 0.04 s, and 300 arrive in each second, so about 12 overlap at any moment.
+  In progress = arrival rate × time each takes: 400 a second × 0.045 s = 18. Each request stays 0.045 s, and 400 arrive in each second, so about 18 overlap at any moment.
 skills: [workers-and-async]
 variants:
   - id: b

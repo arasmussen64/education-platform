@@ -4,11 +4,18 @@
 # the gaps they sit in: exercise.yaml.
 checks:
   - id: orders-answered
-    description: "100 orders a second for 5 seconds, from the office: every order is answered with a mean under 400 ms, and the orders reach the database through the pooler (the database sees the same few connections, at most 12)"
+    description: "100 orders a second for 5 seconds, from the office, with the stock service's 100 ms and the query's 50 ms: every order is answered with a mean under 400 ms, and the orders reach the database through the pooler (the database sees the same few connections, at most 12)"
     timeout: 45
     command: |
       . /usr/local/lib/dslab/concurrency.sh
       api_ready 10.0.9.10:8000 || { echo "the shop's API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      # The two waits are in the file the learner edits and stand for how
+      # long the stock service and the query really take: an API told they
+      # take no time passes the load straight at the database. Read the
+      # running API's own environment, which the launcher filled from it.
+      tr '\0' '\n' < "/proc/$(systemctl show shop-api@api -p MainPID --value)/environ" \
+        | awk -F= '$1 == "SHOP_WORK_MS" {w = $2 + 0} $1 == "SHOP_DB_MS" {d = $2 + 0} END {exit !(w == 100 && d == 50)}' \
+        || { echo "the running API doesn't take the stock service's 100 ms and the query's 50 ms"; exit 0; }
       wait_drained api 8000 || { echo "after 20 seconds $(listen_queue api 8000) connections still wait at the door of api's port 8000"; exit 0; }
       t=$(mktemp -d)
       loadtest 100 5 > "$t/load" &

@@ -32,7 +32,7 @@ checks:
       else echo "ok: $ok of $sent answered, mean $mean ms; the API used $seen connections; finance connected 5 times"; fi
     expect: { matches: "^ok" }
   - id: sizes
-    description: "The seat database allows exactly as many connections as its memory holds; the pooler runs the pool its file gives, sized by the brief's rules; and the API holds enough sales at once to be at most 70% busy at the peak"
+    description: "The seat database allows exactly as many connections as its memory holds; the pooler runs the pool its file gives, sized by the brief's rules; and the API, still taking the payment service's 100 ms and the query's 120 ms, holds enough sales at once to be at most 70% busy at the peak"
     timeout: 40
     command: |
       . /usr/local/lib/dslab/concurrency.sh
@@ -47,7 +47,14 @@ checks:
       limit=$(limit_in_effect seats)
       wait_drained front 8000 || { echo "after 20 seconds $(listen_queue front 8000) connections still wait at the door of front's port 8000"; exit 0; }
       held=$(at_once 10.0.9.10:8000 16)
-      if [ "$limit" != "25 f" ]; then echo "the seat database doesn't allow exactly the connections its memory holds, or a new limit is waiting for a restart"
+      # The two waits are in the file the learner edits and stand for how
+      # long the payment service and the query really take: an API told they
+      # take no time passes the peak straight at the database. Read the
+      # running API's own environment, which the launcher filled from it.
+      waits=$(tr '\0' '\n' < "/proc/$(systemctl show shop-api@front -p MainPID --value)/environ" \
+        | awk -F= '$1 == "SHOP_WORK_MS" {w = $2 + 0} $1 == "SHOP_DB_MS" {d = $2 + 0} END {print (w == 100 && d == 120) ? "kept" : "changed"}')
+      if [ "$waits" != kept ]; then echo "the running API doesn't take the payment service's 100 ms and the query's 120 ms"
+      elif [ "$limit" != "25 f" ]; then echo "the seat database doesn't allow exactly the connections its memory holds, or a new limit is waiting for a restart"
       elif [ "$running" != "$file" ]; then echo "the running pooler's pool is $running, and its file gives $file"
       elif [ "$running" -lt "$need" ] || [ "$running" -gt 17 ]; then echo "the pool doesn't keep to the brief's rules at the peak: at most 70% busy, and room for the finance team and the database's reserve"
       elif [ "$held" -lt 16 ]; then echo "the API doesn't hold enough sales at once to be at most 70% busy at the peak"

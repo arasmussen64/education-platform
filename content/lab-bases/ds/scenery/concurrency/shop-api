@@ -24,7 +24,17 @@ if [[ -r /etc/shop/api.conf ]]; then
   . /etc/shop/api.conf
 fi
 for v in $(compgen -v SHOP_); do export "${v?}"; done
+# How many connections a worker takes in at once. For an event loop
+# (gevent) that is how many it holds. A threaded worker (gthread) takes one
+# only when a thread is free, so the rest wait in the listen queue, where
+# ss -ltn shows them, as the lessons teach: with more (Gunicorn's own default
+# is 1000) it would take them in and queue them inside the process, out of
+# sight of Recv-Q.
+CONNS=2000
+if [[ $WORKER_CLASS != gevent ]] && [[ $WORKER_CLASS == gthread || $THREADS -gt 1 ]]; then
+  CONNS=$THREADS
+fi
 exec /usr/bin/gunicorn --chdir "$APP_DIR" --bind "0.0.0.0:$PORT" \
   --workers "$WORKERS" --threads "$THREADS" --worker-class "$WORKER_CLASS" \
-  --backlog "$BACKLOG" --worker-connections 2000 --log-level warning \
+  --backlog "$BACKLOG" --worker-connections "$CONNS" --log-level warning \
   --access-logfile - --access-logformat "%(h)s %(m)s %(U)s %(s)s %(M)s" "$APP"
