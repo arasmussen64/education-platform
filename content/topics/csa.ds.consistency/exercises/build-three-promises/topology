@@ -1,0 +1,34 @@
+# The ticket seller's two cities. Its database is in Madrid; a copy of it in
+# Singapore follows it over a line that takes 85 ms each way (tc netem), a
+# real Madrid-to-Singapore round trip of 170 ms. Every delay is distance
+# and is scenery.
+#
+#  Madrid                                            Singapore
+#  office 10.3.0.10 --madrid-- r-mad ===== r-sin --singapore-- booth 10.4.0.10
+#  db-mad 10.3.0.20 (primary)      85 ms each way        db-sin 10.4.0.20 (copy)
+machine office
+machine db-mad
+machine r-mad router
+machine r-sin router
+machine db-sin
+machine booth
+
+lan madrid r-mad:eth0=10.3.0.1/24 office:eth0=10.3.0.10/24 db-mad:eth0=10.3.0.20/24
+lan singapore r-sin:eth0=10.4.0.1/24 booth:eth0=10.4.0.10/24 db-sin:eth0=10.4.0.20/24
+link r-mad:eth1=192.0.2.5/30 r-sin:eth1=192.0.2.6/30
+
+netem r-mad eth1 delay 85ms
+netem r-sin eth1 delay 85ms
+
+route office default via 10.3.0.1
+route db-mad default via 10.3.0.1
+route booth default via 10.4.0.1
+route db-sin default via 10.4.0.1
+
+name 10.3.0.10 office.shop.test
+name 10.3.0.20 db-mad.shop.test
+name 10.4.0.10 booth.shop.test
+name 10.4.0.20 db-sin.shop.test
+
+run db-mad postgres
+run db-sin postgres

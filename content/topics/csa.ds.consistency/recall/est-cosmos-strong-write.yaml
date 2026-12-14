@@ -1,0 +1,62 @@
+id: est-cosmos-strong-write
+type: estimate
+rev: 1
+prompt: |
+  Azure Cosmos DB documents that with strong consistency in more than one region, a write's latency at the 99th percentile is two times the round trip between the two farthest regions, plus 10 ms. An account's two regions are 140 ms apart, there and back. What write latency does that give? Within 4 ms.
+unit: ms
+answer: 290
+tolerance:
+  absolute: 4
+given:
+  rtt: 140
+working: 2 * rtt + 10
+mistakes:
+- id: one-round-trip
+  value: 150
+  working: rtt + 10
+  why: |
+    The page says two times the round trip, not one.
+- id: left-out-ten
+  value: 280
+  working: 2 * rtt
+  why: |
+    The page adds 10 ms to the two round trips.
+explanation: |
+  Two round trips of 140 ms plus 10: 290 ms at the 99th percentile, for every strong write. That is why Cosmos DB blocks strong consistency by default for regions more than 5,000 miles (8,000 km) apart, and why session consistency, its default, is the level most accounts use.
+skills:
+- cloud-consistency-options
+variants:
+- id: b
+  prompt: |
+    Azure Cosmos DB documents that with strong consistency in more than one region, a write's latency at the 99th percentile is two times the round trip between the two farthest regions, plus 10 ms. An account's farthest two regions are 90 ms apart, there and back. What write latency does that give? Within 4 ms.
+  given:
+    rtt: 90
+  answer: 190
+  mistakes:
+  - id: one-round-trip
+    value: 100
+    why: |
+      The page says two times the round trip, not one.
+  - id: left-out-ten
+    value: 180
+    why: |
+      The page adds 10 ms to the two round trips.
+  explanation: |
+    Two round trips of 90 ms plus 10: 190 ms at the 99th percentile, for every strong write.
+- id: c
+  prompt: |
+    Azure Cosmos DB documents that with strong consistency in more than one region, a write's latency at the 99th percentile is two times the round trip between the two farthest regions, plus 10 ms. An account spans regions whose farthest pair is 210 ms apart, there and back. What write latency does that give? Within 4 ms.
+  given:
+    rtt: 210
+  answer: 430
+  mistakes:
+  - id: one-round-trip
+    value: 220
+    why: |
+      The page says two times the round trip, not one.
+  - id: left-out-ten
+    value: 420
+    why: |
+      The page adds 10 ms to the two round trips.
+  explanation: |
+    Two round trips of 210 ms plus 10: 430 ms at the 99th percentile, for every strong write.

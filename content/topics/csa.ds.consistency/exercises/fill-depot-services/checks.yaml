@@ -1,0 +1,28 @@
+# The fill-in's end state: the depot's service file has no gap left, and
+# each kind of work at the depot goes where the shop's promises need it.
+# Under ADR-0018's fifth amendment each named check also runs first and
+# alone on a fresh solved lab, so the end states are folded into two
+# checks. Each part is the topic's scenery, cons-check (scenery/cons-check,
+# the same in all four two-city labs), which stands alone: it waits for both
+# databases and the copy itself. The second holds Sydney's copy back for a
+# moment and then cuts the line; each puts things back.
+checks:
+  - id: depot-work-goes-right
+    description: "The depot's service file has no ___ left; a sale and a page view at the depot are confirmed by Lisbon's database; and the depot's stock counts come from Sydney's own database, in a few milliseconds"
+    timeout: 60
+    command: |
+      f=/etc/netns/depot/postgresql-common/pg_service.conf
+      [ -f "$f" ] || { echo "the depot has no service file"; exit 0; }
+      grep -q '___' "$f" && { echo "the depot's service file still has a ___ in it"; exit 0; }
+      r=$(/usr/local/lib/dslab/cons-check far-writes-reach-primary)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check reads-are-local
+    expect: { equals: ok }
+  - id: own-address-always
+    description: "A depot customer who saves an address is shown that address next, even while Sydney's copy is behind; and with the line between the cities cut, the depot still shows a customer's address and the stock"
+    timeout: 150
+    command: |
+      r=$(/usr/local/lib/dslab/cons-check own-address-always)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check line-cut
+    expect: { equals: ok }

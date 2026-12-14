@@ -1,0 +1,26 @@
+id: typed-commit-level
+type: typed
+rev: 1
+prompt: |
+  Which value of PostgreSQL's `synchronous_commit` makes a commit wait until the standby's readers can see the change? Type the value.
+kind: text
+answers:
+- remote_apply
+mistakes:
+- id: 'on'
+  answers:
+  - 'on'
+  why: That waits until the standby has stored the change on its disk, which is not yet visible to its readers.
+- id: remote-write
+  answers:
+  - remote_write
+  why: That waits until the standby has received the change and handed it to its operating system, not until its readers can see it.
+- id: local
+  answers:
+  - local
+  - 'off'
+  why: That waits for nothing on the standby at all.
+explanation: |
+  `remote_apply` waits until the standby has applied the change, "so that it has become visible to queries on the standby" (PostgreSQL 16's documentation). The five values from least to most: `off`, `local`, `remote_write`, `on`, `remote_apply`. Only `remote_apply` lets a reader on the standby see a sale the moment it is confirmed.
+skills:
+- choose-per-use-case

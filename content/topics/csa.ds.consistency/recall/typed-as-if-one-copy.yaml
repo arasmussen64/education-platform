@@ -1,0 +1,26 @@
+id: typed-as-if-one-copy
+type: typed
+rev: 1
+prompt: |
+  Name the consistency model in which, once a write is confirmed, every read anywhere returns it or something newer, as if the data had only one copy.
+kind: text
+answers:
+- strong consistency
+- strong
+- linearizability
+- linearizable
+mistakes:
+- id: eventual
+  answers:
+  - eventual
+  - eventual consistency
+  why: That one promises only that the copies agree once writes stop, with no promise about when.
+- id: ryw
+  answers:
+  - read-your-writes
+  - read your writes
+  why: That one protects only the writer's own reads; other readers may still see old data.
+explanation: |
+  Strong consistency (linearizability, in Gilbert and Lynch's words) makes many copies behave as one: no reader anywhere sees an older value once a newer one is confirmed. It is paid for by waiting for the far copy before confirming, or by reading where the write was made.
+skills:
+- name-the-model

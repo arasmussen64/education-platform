@@ -1,0 +1,15 @@
+id: mcq-backwards-refresh
+type: mcq
+rev: 1
+prompt: |
+  A match page shows the score 3-1. You refresh it, and it shows 2-1. No goal was taken back. Which promise was broken?
+choices:
+- Monotonic reads
+- Read-your-writes
+- Eventual consistency
+- Consistent prefix
+answer: 0
+explanation: |
+  Your second read came from a copy further behind than the first, so your view went backwards: monotonic reads is the promise that it never does, kept by staying on one copy or by carrying a token. Read-your-writes is about your own writes, and you wrote nothing. Eventual consistency allows exactly this: it promises only that the copies agree once writes stop. Consistent prefix promises that each copy shows the writes in order; both copies here did.
+skills:
+- name-the-model

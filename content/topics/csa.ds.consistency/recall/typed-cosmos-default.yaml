@@ -1,0 +1,28 @@
+id: typed-cosmos-default
+type: typed
+rev: 1
+prompt: |
+  Which of Azure Cosmos DB's five consistency levels gives one client read-your-writes through a token, and is the most widely used? Type the level.
+kind: text
+answers:
+- session
+- session consistency
+mistakes:
+- id: strong
+  answers:
+  - strong
+  - strong consistency
+  why: Strong gives every client the latest, not only the writer, and costs about twice the read units.
+- id: eventual
+  answers:
+  - eventual
+  - eventual consistency
+  why: Eventual promises nothing to one client about its own writes.
+- id: bounded
+  answers:
+  - bounded staleness
+  why: Bounded staleness limits how far behind any read may be, for everyone; it has no token.
+explanation: |
+  Session consistency: the client keeps the session token each write returns and sends it with its reads, so it sees its own writes and never goes backwards. Microsoft calls it "the most widely used consistency level". The five, strongest first: strong, bounded staleness, session, consistent prefix, eventual.
+skills:
+- cloud-consistency-options

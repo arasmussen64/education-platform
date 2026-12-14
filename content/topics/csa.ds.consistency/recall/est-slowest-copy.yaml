@@ -1,0 +1,68 @@
+id: est-slowest-copy
+type: estimate
+rev: 1
+prompt: |
+  A commit takes 3 ms on the database's own disk. It is told to confirm only once two copies can show the change, asked at the same time: one is 70 ms away there and back, the other 180 ms. How many milliseconds does each commit take? Within 5%.
+unit: ms
+answer: 183
+tolerance:
+  percent: 5
+given:
+  local: 3
+  near: 70
+  far: 180
+working: local + max(near, far)
+mistakes:
+- id: added
+  value: 253
+  working: local + near + far
+  why: |
+    The two copies are asked at the same time, so their round trips overlap. The commit waits for the slower one, not both one after the other.
+- id: nearest
+  value: 73
+  working: local + min(near, far)
+  why: |
+    That is the nearer copy's answer. The commit waits until both have answered, so the slower one sets the time.
+explanation: |
+  Both copies are asked at once, and the commit waits for the last "done": 3 ms plus the slower round trip, 180 ms, is 183 ms. Waiting for several copies costs the slowest one's round trip, which is why a strong write across regions is paid for by its farthest region.
+skills:
+- cap-and-pacelc
+variants:
+- id: b
+  prompt: |
+    A commit takes 2 ms on the database's own disk. It confirms only once two copies can show the change, asked at the same time: one is 30 ms away there and back, the other 140 ms. How many milliseconds does each commit take? Within 5%.
+  given:
+    local: 2
+    near: 30
+    far: 140
+  answer: 142
+  mistakes:
+  - id: added
+    value: 172
+    why: |
+      The two copies are asked at the same time, so their round trips overlap. The commit waits for the slower one, not both one after the other.
+  - id: nearest
+    value: 32
+    why: |
+      That is the nearer copy's answer. The commit waits until both have answered, so the slower one sets the time.
+  explanation: |
+    Both copies are asked at once, and the commit waits for the last "done": 2 ms plus the slower 140 ms round trip, 142 ms.
+- id: c
+  prompt: |
+    An order database commits in 4 ms on its own disk. It confirms only once two copies can show the change, asked at the same time: one is 90 ms away there and back, the other 210 ms. How many milliseconds does each commit take? Within 5%.
+  given:
+    local: 4
+    near: 90
+    far: 210
+  answer: 214
+  mistakes:
+  - id: added
+    value: 304
+    why: |
+      The two copies are asked at the same time, so their round trips overlap. The commit waits for the slower one, not both one after the other.
+  - id: nearest
+    value: 94
+    why: |
+      That is the nearer copy's answer. The commit waits until both have answered, so the slower one sets the time.
+  explanation: |
+    Both copies are asked at once, and the commit waits for the last "done": 4 ms plus the slower 210 ms round trip, 214 ms.

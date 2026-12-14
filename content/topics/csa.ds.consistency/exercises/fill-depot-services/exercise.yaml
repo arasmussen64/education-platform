@@ -1,0 +1,20 @@
+id: fill-depot-services
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Where the depot reads"
+prompt: |
+  The shop's two cities from the walkthrough, with step 5 already done: sales wait until Sydney can show them. Lisbon's database is `db-lis.shop.test`; Sydney's copy, which answers reads only, is `db-syd.shop.test`.
+
+  The depot's service file, `/etc/postgresql-common/pg_service.conf` on `depot`, has four gaps, each written `___`. Until every one is filled, every `shop` action at the depot stops with an error. Open it with `on depot nano /etc/postgresql-common/pg_service.conf` and fill each gap so that:
+
+  1. **`orders`** (a sale): goes to the database that takes writes.
+  2. **`accounts-read`** (a customer reading back their own address): the newest address when it can be had, and an address always. Its `host=` line lists two hosts, comma-separated, in the order they're tried.
+  3. **`connect_timeout`** under it: a whole number of seconds, how long the depot waits for the first host before it tries the second. Keep it short: 2 or 3.
+  4. **`stock`**: quick, from the copy beside the depot, even if it is a moment old.
+
+  Try it as you go: `on depot shop sell kettle`, `on depot shop stock kettle`, `on depot shop save ben "5 Pitt St, Sydney"` and `on depot shop address ben`. Each line says which database answered and in how long. To see your file keep its promise on a bad day, hold Sydney's copy back (`on db-syd psql -U postgres -c "select pg_wal_replay_pause()"`), save and read an address, and resume it (`pg_wal_replay_resume()`); and cut the line (`sudo netlab link r-lis eth1 cut`, then `restore`). The checks do both, and put things back.
+skills: [choose-per-use-case]

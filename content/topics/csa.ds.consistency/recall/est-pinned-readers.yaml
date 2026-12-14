@@ -1,0 +1,68 @@
+id: est-pinned-readers
+type: estimate
+rev: 1
+prompt: |
+  A social site sends each user's reads to the main database for 20 seconds after they write, so they see their own change, and to a nearby copy otherwise. 1500 users write each second, each a different user, and a user reads 0.2 times a second. How many extra reads a second does this put on the main database? Within 10%.
+unit: reads a second
+answer: 6000
+tolerance:
+  percent: 10
+given:
+  pin: 20
+  writes: 1500
+  reads: 0.2
+working: writes * pin * reads
+mistakes:
+- id: no-pin-time
+  value: 300
+  working: writes * reads
+  why: |
+    That is one second's writers. Each stays on the main database for 20 seconds, so at any moment 20 seconds' worth of writers are there.
+- id: users-not-reads
+  value: 30000
+  working: writes * pin
+  why: |
+    That is how many users are on the main database at once. Each reads only 0.2 times a second.
+explanation: |
+  Each second 1,500 new users join the main database for 20 seconds, so 1,500 × 20 = 30,000 are there at any moment, each reading 0.2 times a second: 6,000 reads a second. Read-your-writes by pinning is cheap per user and not free in all: size the main database for it.
+skills:
+- choose-per-use-case
+variants:
+- id: b
+  prompt: |
+    A shop sends each customer's reads to the main database for 20 seconds after they change their basket, and to a nearby copy otherwise. 400 customers change a basket each second, each a different customer, and a customer reads 0.5 times a second. How many extra reads a second does this put on the main database? Within 10%.
+  given:
+    pin: 20
+    writes: 400
+    reads: 0.5
+  answer: 4000
+  mistakes:
+  - id: no-pin-time
+    value: 200
+    why: |
+      That is one second's customers. Each stays on the main database for 20 seconds, so at any moment 20 seconds' worth of them are there.
+  - id: users-not-reads
+    value: 8000
+    why: |
+      That is how many customers are on the main database at once. Each reads only 0.5 times a second.
+  explanation: |
+    400 a second for 20 seconds is 8,000 customers on the main database at any moment, each reading 0.5 times a second: 4,000 reads a second.
+- id: c
+  prompt: |
+    A forum sends each member's reads to the main database for 10 seconds after they post, and to a nearby copy otherwise. 2500 members post each second, each a different member, and a member reads 0.1 times a second. How many extra reads a second does this put on the main database? Within 10%.
+  given:
+    pin: 10
+    writes: 2500
+    reads: 0.1
+  answer: 2500
+  mistakes:
+  - id: no-pin-time
+    value: 250
+    why: |
+      That is one second's posters. Each stays on the main database for 10 seconds, so at any moment 10 seconds' worth of them are there.
+  - id: users-not-reads
+    value: 25000
+    why: |
+      That is how many members are on the main database at once. Each reads only 0.1 times a second.
+  explanation: |
+    2,500 a second for 10 seconds is 25,000 members on the main database at any moment, each reading 0.1 times a second: 2,500 reads a second.

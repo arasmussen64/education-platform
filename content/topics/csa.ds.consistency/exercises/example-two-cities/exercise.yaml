@@ -1,0 +1,44 @@
+id: example-two-cities
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Two cities, one shop"
+prompt: |
+  **Before your first two-city lab.** This topic's labs (all but the review) are one pair of databases in two cities, as `netlab show` lists them:
+
+  - **Lisbon**: `office` (the shop's staff), `db-lis` (the shop's database, which every write goes to) and the router `r-lis`.
+  - **Sydney**: `depot` (the warehouse's staff), `db-syd` (a copy of Lisbon's database that follows it and answers reads only) and the router `r-syd`.
+  - Between the routers, a line that takes **150 ms each way**: a real Lisbon-to-Sydney round trip of 300 ms. Nothing is scaled. Each database is PostgreSQL 16 (`postgres@db-lis`, `postgres@db-syd`); its administrator's shell is `on db-lis psql -U postgres`.
+  - **`shop`** is the shop's programs as one command (ours, written for the labs; `on office shop` lists its actions). Each action connects by a **service name** from that machine's `/etc/postgresql-common/pg_service.conf`, as one database role, and prints what it got, which database answered, how long the database took, and the moment the answer came back: `shop sell ITEM` (service and role `orders`), `shop stock ITEM` (`stock`, role `catalog`), `shop save WHO ADDRESS` and `shop address WHO` (`accounts` and `accounts-read`, role `accounts`), `shop view` (`clicks`), and `shop watch ITEM SECONDS`, which reads the stock every 20 ms and prints each change.
+  - Two things the labs do on purpose. They **hold Sydney's copy back** for a moment (`select pg_wal_replay_pause()` on `db-syd`, and `pg_wal_replay_resume()` after), standing in for a copy that is busy, restarting or catching up. And they **cut the line** (`sudo netlab link r-lis eth1 cut`, then `restore`): a network partition.
+
+  **The walkthrough** watches one sale reach the copy; reads your own write on a good day and a bad one; sees time go backwards; measures what waiting for the copy costs; makes sales, and only sales, wait; cuts the line and sees which work goes on; and mends it. Type each line and read what it prints before the next. Your times will differ from the notes' by a little.
+steps:
+  - label: "Read the map"
+    lines: "1-2"
+    note: "`netlab show` lists the six machines and their addresses. Lisbon's `pg_stat_replication` shows its one copy: `sydney | streaming | sync`. `streaming` means Sydney is following; `sync` means it is the copy a commit may wait for (whether one does is each client's choice, below). Straight after the lab starts you may see `catchup` for a few seconds while Sydney connects."
+  - label: "One sale, two answers"
+    lines: "3"
+    note: "The depot watches its kettles for 2 seconds (`&` runs it in the background); half a second in, the office sells one. The watch prints `13:52:03.450  kettle left: 40`, the sale `sold one kettle; left: 39 (answered by db-lis in 15 ms, at 13:52:04.206)`, and the watch `13:52:04.285  kettle left: 39`. Lisbon confirmed at .206; Sydney showed it 79 ms later (and the change was on its way before that). Every read in Sydney inside that gap was a stale read. Nothing failed: Sydney hadn't heard yet."
+  - label: "Your own write, on a good day"
+    lines: "4-5"
+    note: "The depot saves Ben's address (`saved: 5 Pitt St, Sydney (answered by db-lis in 303 ms)`: the save crosses to Lisbon and back) and reads it back from Sydney's copy: `5 Pitt St, Sydney (answered by db-syd in 1 ms)`. Fresh, with nothing set to make it so: Lisbon's answer and the copy's update crossed the ocean together, so the copy had it before the next read."
+  - label: "A copy that falls behind"
+    lines: "6-13"
+    note: "Line 6 pauses Sydney's copy: it keeps receiving changes and stops showing them, as a busy or restarting copy does. A sale in Lisbon (`left: 38`), then the office reads 38 from `db-lis` and the depot 39 from `db-syd`: one person reading in both places sees time go backwards (monotonic reads broken). Then the bad day for Ben: `saved: 7 Kent St, Sydney (answered by db-lis in 303 ms)`, and at once `ben's address: 5 Pitt St, Sydney (answered by db-syd in 6 ms)`. He saved an address and was shown the old one: read-your-writes broken. Line 12 resumes the copy, and line 13 shows 7 Kent St."
+  - label: "What waiting costs"
+    lines: "14-17"
+    note: "`ping` from Lisbon to Sydney's database: 300 ms there and back. `pgbench`, PostgreSQL's load tool, repeats one page view (`/usr/share/shop/view.sql`, one `update`) for 3 seconds, one after another, as the role `clicks`. `>` saves each report. The first waits for nothing but Lisbon's own disk; the second sets `synchronous_commit=remote_apply` for its own session (`PGOPTIONS`), so each commit waits until Sydney can show it. `latency average = 2.500 ms` against `313.055 ms`: about 125 times as long, and the difference is one round trip."
+  - label: "Make sales wait, and only sales"
+    lines: "18-21"
+    note: "`alter role orders set synchronous_commit = remote_apply` keeps the setting with the role `orders`, so every new session of it, every sale, waits until Sydney can show the change. `\\drds` lists it: `orders | | synchronous_commit=remote_apply` (the empty column is the database: this one holds in all of them). The watch again: now Sydney shows the sale (`12:45:03.196 kettle left: 37`) before Lisbon confirms it (`answered by db-lis in 334 ms, at 12:45:03.450`). Strong, for sales, at the price of a round trip each. A page view still takes about 4 ms: it never waits."
+  - label: "Cut the line"
+    lines: "22-27"
+    note: "`cut` makes the line drop everything, both ways: a network partition, with both cities running. A page view is still counted (`page views: 2019 (answered by db-lis in 5 ms)`). The sale hangs: it won't be confirmed while Sydney can't show it. `timeout -s INT 3` presses Ctrl+C for you after 3 seconds, and PostgreSQL answers `WARNING: canceling wait for synchronous replication due to user request` and `DETAIL: The transaction has already committed locally, but might not have been replicated to the standby.` The client gave up, and the sale is in Lisbon anyway: the office reads 36 kettles, the depot 37 from Sydney's copy, which goes on answering with what it has, the depot's address read too. Views chose an answer; sales chose a right answer."
+  - label: "Mend it"
+    lines: "28-30"
+    note: "`restore` mends the line. The depot's watch shows the copy catching up: `kettle left: 37`, then a few seconds later `36`, the sale that was cancelled at the client. After a cut, Sydney's link to Lisbon needs a moment to notice the line is back and reconnect (the lab's databases try every second). `pg_stat_replication` reads `streaming` and `sync` again."
+skills: [name-the-model, see-the-anomaly, cap-and-pacelc, choose-per-use-case]

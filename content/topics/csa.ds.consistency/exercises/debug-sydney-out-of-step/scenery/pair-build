@@ -1,0 +1,98 @@
+#!/bin/bash
+# pair-build DEFAULT [EXTRA.sql]: builds the two-city pair's databases, at
+# image build, after "netlab enable" (csa.ds.consistency's scenery).
+#   DEFAULT    the primary's own synchronous_commit: "local" (the shop as
+#              the worked example meets it) or "default" (PostgreSQL's own,
+#              "on", as the build meets it)
+#   EXTRA.sql  SQL run on the primary after the seed and before the copy is
+#              taken (a lab's role settings)
+# pair-build --scenery prints the files it makes that are scenery, for
+# "netlab seal".
+#
+# The primary names its one standby (synchronous_standby_names): which
+# copy a commit may wait for is scenery here (csa.ds.replication teaches
+# it). Both databases notice a cut line in seconds and ask again every
+# second, so a mended line carries the copy again at once (the topic's
+# brief, C4). The lab has no certificates between the cities (ssl is off in
+# lab-base-ds's template); a real pair would use TLS.
+set -euo pipefail
+# shellcheck source=/dev/null
+. /usr/local/lib/dslab/consistency.story
+conf() { echo "/etc/netns/$1/postgresql/16/main"; }
+if [[ ${1:-} == --scenery ]]; then
+  for m in "$P" "$S"; do
+    echo "$(conf "$m")/conf.d/10-pair.conf" "$(conf "$m")/conf.d/20-role.conf" "$(conf "$m")/pg_hba.conf"
+  done
+  echo "/usr/local/bin/$APP /etc/netns/$NEAR/postgresql-common/pg_service.conf"
+  exit 0
+fi
+default=${1:?usage: pair-build local|default [EXTRA.sql]}
+extra=${2:-}
+put() { # put FILE: standard input into FILE, the database's own
+  cat > "$1"
+  chown postgres:postgres "$1"
+  chmod 644 "$1"
+}
+for m in "$P" "$S"; do
+  put "$(conf "$m")/conf.d/10-pair.conf" << 'EOF'
+# Scenery, on both databases: a cut line is noticed in seconds, and the copy
+# asks again every second, so a mended line carries it again at once.
+wal_keep_size = 256MB
+wal_sender_timeout = 5s
+wal_receiver_timeout = 5s
+wal_retrieve_retry_interval = 1s
+EOF
+  printf 'host shop %s 10.0.0.0/8 trust\nhost replication replicator 10.0.0.0/8 trust\n' "$ROLES" >> "$(conf "$m")/pg_hba.conf"
+done
+# The business's data and roles.
+{
+  echo "create role replicator replication login;"
+  for r in ${ROLES//,/ }; do echo "create role $r login;"; done
+  echo "create database shop;"
+  echo '\c shop'
+  if [[ $APP == shop ]]; then
+    cat << 'EOF'
+create table stock (item text primary key, qty int not null);
+insert into stock values ('kettle', 40), ('teapot', 12), ('mug', 50000);
+create table accounts (customer text primary key, address text not null);
+insert into accounts values ('ana', '1 Rua Augusta, Lisbon'), ('ben', '9 George St, Sydney');
+create table views (page text primary key, n bigint not null);
+insert into views values ('home', 0);
+grant select, update on stock to orders;
+grant select, update on accounts to accounts;
+grant select, update on views to clicks;
+grant select on all tables in schema public to catalog;
+EOF
+  else
+    cat << 'EOF'
+create table seats (show text primary key, free int not null);
+insert into seats values ('gala', 400), ('matinee', 120), ('festival', 50000);
+create table members (member text primary key, address text not null);
+insert into members values ('lola', '12 Calle Mayor, Madrid'), ('mei', '3 Orchard Rd, Singapore');
+create table views (page text primary key, n bigint not null);
+insert into views values ('home', 0);
+grant select, update on seats to sales;
+grant select, update on members to members;
+grant select, update on views to clicks;
+grant select on all tables in schema public to seating;
+EOF
+  fi
+} | ds-pg sql "$P"
+if [[ -n $extra ]]; then ds-pg sql "$P" < "$extra"; fi
+# Who is primary and who follows, written after the seed: with a copy to
+# wait for named and none running yet, a commit at the default level would
+# wait for ever.
+{
+  echo "# $CP is the primary. Its one copy, in $CS, calls itself \"$SB\"."
+  echo "synchronous_standby_names = '$SB'"
+  if [[ $default == local ]]; then
+    echo "# Unless a role or a session says otherwise, a commit waits for nothing but $CP's own disk."
+    echo "synchronous_commit = local"
+  fi
+} | put "$(conf "$P")/conf.d/20-role.conf"
+put "$(conf "$S")/conf.d/20-role.conf" << EOF
+# $CS follows $CP, and answers reads while it does.
+primary_conninfo = 'host=$P_IP user=replicator application_name=$SB connect_timeout=2'
+hot_standby = on
+EOF
+ds-pg standby "$S" "$P"

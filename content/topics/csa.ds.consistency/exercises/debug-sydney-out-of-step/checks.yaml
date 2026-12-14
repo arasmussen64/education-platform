@@ -1,0 +1,48 @@
+# The debug's end state, as a customer would see it: the build's promises
+# in the shop's names, and two more (sales confirm quickly; Sydney shows
+# Lisbon's changes as they arrive), folded into the sales check so that
+# fewer checks each need a fresh solved lab of their own (ADR-0018, fifth
+# amendment). Each check is one part of the topic's
+# scenery, cons-check (scenery/cons-check, the same in all four two-city
+# labs), which stands alone: it waits for both databases and for Sydney's
+# copy to be following and caught up before it measures (ADR-0018, fifth
+# amendment). Two checks hold Sydney's copy back for a moment
+# (pg_wal_replay_pause) and the last cuts the line; each puts things back.
+#
+# Thresholds (scenery/install, the story "shop"): a page view, a save or a
+# read from Sydney's own copy "doesn't wait" when the quickest of three
+# takes under 150 ms (one that waits, or reads across the line, can't take
+# less than the 300 ms round trip); a sale confirms within 1,800 ms (about
+# 310 to 390 right, about 3,300 with the 3 s delay left in). Measured: see
+# topic.yaml's notes.
+checks:
+  - id: scenery-intact
+    description: "The two cities, the line between them, both databases' own settings and the shop's command are as they were, and Sydney's database is still a copy that follows Lisbon's"
+    command: /usr/local/lib/dslab/cons-check scenery-intact
+    expect: { equals: ok }
+  - id: writes-never-wait
+    description: "Counting a page view or saving an address in Lisbon never waits for Sydney"
+    command: /usr/local/lib/dslab/cons-check writes-never-wait
+    expect: { equals: ok }
+  - id: sales-seen-everywhere
+    description: "Sydney's copy shows each change from Lisbon as soon as it arrives; a sale is confirmed within a second or two, and from that moment Sydney's own database shows it; while Sydney's copy can't show it yet, the sale isn't confirmed"
+    timeout: 60
+    command: |
+      r=$(/usr/local/lib/dslab/cons-check copy-keeps-up)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check sales-seen-everywhere
+    expect: { equals: ok }
+  - id: own-address-always
+    description: "A depot customer who saves an address is shown that address next, even while Sydney's copy is behind"
+    timeout: 60
+    command: /usr/local/lib/dslab/cons-check own-address-always
+    expect: { equals: ok }
+  - id: reads-are-local
+    description: "The depot's stock counts come from Sydney's own database, in a few milliseconds"
+    command: /usr/local/lib/dslab/cons-check reads-are-local
+    expect: { equals: ok }
+  - id: line-cut
+    description: "With the line between the cities cut, page views are still counted in Lisbon, no sale is confirmed, and the depot still shows a customer's address and the stock"
+    timeout: 90
+    command: /usr/local/lib/dslab/cons-check line-cut
+    expect: { equals: ok }

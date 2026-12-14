@@ -1,0 +1,65 @@
+id: est-three-reads-far
+type: estimate
+rev: 1
+prompt: |
+  To be sure of the latest data, a page makes 3 reads, one after another on a connection already open, from the main database 300 ms away there and back, instead of from a copy beside it. How many milliseconds do the crossings alone take? Within 5%.
+unit: ms
+answer: 900
+tolerance:
+  percent: 5
+given:
+  reads: 3
+  rtt: 300
+working: reads * rtt
+mistakes:
+- id: one-read
+  value: 300
+  working: rtt
+  why: |
+    That is one read. Each read waits for the last one's answer, so each pays its own round trip.
+- id: one-way
+  value: 450
+  working: reads * rtt / 2
+  why: |
+    That counts each read one way. A read goes there and its answer comes back: the whole round trip, each time.
+explanation: |
+  Each read crosses there and back, one after another: 3 × 300 = 900 ms. This is the other way to pay for the latest data: the writer doesn't wait, the reader travels. There is no third way that is both fresh and free.
+skills:
+- cap-and-pacelc
+variants:
+- id: b
+  prompt: |
+    To be sure of the latest data, a page makes 5 reads, one after another on a connection already open, from the main database 120 ms away there and back, instead of from a copy beside it. How many milliseconds do the crossings alone take? Within 5%.
+  given:
+    reads: 5
+    rtt: 120
+  answer: 600
+  mistakes:
+  - id: one-read
+    value: 120
+    why: |
+      That is one read. Each read waits for the last one's answer, so each pays its own round trip.
+  - id: one-way
+    value: 300
+    why: |
+      That counts each read one way. A read goes there and its answer comes back: the whole round trip, each time.
+  explanation: |
+    Each read crosses there and back, one after another: 5 × 120 = 600 ms. The reader travels so that the writer doesn't have to wait.
+- id: c
+  prompt: |
+    A checkout makes 4 reads, one after another on a connection already open, from the main database 250 ms away there and back, so that its prices are the latest. How many milliseconds do the crossings alone take? Within 5%.
+  given:
+    reads: 4
+    rtt: 250
+  answer: 1000
+  mistakes:
+  - id: one-read
+    value: 250
+    why: |
+      That is one read. Each read waits for the last one's answer, so each pays its own round trip.
+  - id: one-way
+    value: 500
+    why: |
+      That counts each read one way. A read goes there and its answer comes back: the whole round trip, each time.
+  explanation: |
+    Each read crosses there and back, one after another: 4 × 250 = 1000 ms, a whole second, for prices that are sure to be the latest.

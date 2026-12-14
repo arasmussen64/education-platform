@@ -98,6 +98,12 @@ SITES: dict[str, dict[str, str]] = {
     # Marc Brooker's blog: the post is div#post (its charts are drawn by script,
     # so they aren't in a copy).
     "brooker.co.za": {"select": "div#post", "drop": "p.meta"},
+    # Martin Kleppmann's blog: the post is div#content, with the comments and
+    # the newsletter box inside it.
+    "martin.kleppmann.com": {
+        "select": "div#content",
+        "drop": "#disqus_thread, .mailing-list-signup",
+    },
     "docs.cloud.google.com": {
         "select": "article.devsite-article",
         "drop": "devsite-toc, devsite-feedback, devsite-thumb-rating",

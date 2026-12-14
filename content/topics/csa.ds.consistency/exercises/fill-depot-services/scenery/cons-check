@@ -1,0 +1,194 @@
+#!/bin/bash
+# cons-check NAME: one check of csa.ds.consistency's labs on the two-city
+# pair (the topic's scenery; root's, mode 700). Run by checks.yaml as root
+# on the lab machine. It prints "ok" last when the end state holds;
+# otherwise one sentence about what it saw, and exits 0 either way
+# (content/README.md, "A check with several steps"). No sentence names a
+# setting or a file: the checks say what a customer would see.
+#
+# Every check stands alone (ADR-0018, fifth amendment): it waits for both
+# databases and for the copy to be following and caught up before it
+# measures anything, and gives up within 20 s of something that never comes.
+# The checks that hold the copy back (pg_wal_replay_pause) or cut the line
+# between the cities put things back in an EXIT trap, and wait until the
+# copy has caught up again.
+. /usr/local/lib/dslab/dslib.sh
+# The story: which machines, which command, which names (written by install).
+. /usr/local/lib/dslab/consistency.story
+
+no() {
+  echo "$*"
+  exit 0
+}
+# What the business's command printed: the time the database took, who
+# answered, and a count.
+ms_of() { sed -n 's/.*answered by [a-z0-9-]* in \([0-9]*\) ms.*/\1/p'; }
+by_of() { sed -n 's/.*answered by \([a-z0-9-]*\) in.*/\1/p'; }
+left_of() { sed -n 's/.*left: \([0-9]*\) .*/\1/p'; }
+
+streaming() { [[ $(pg "$P" "select count(*) from pg_stat_replication where application_name = '$SB' and state = 'streaming'") == 1 ]]; }
+# caught_up: the copy has applied (not only stored) everything the primary
+# has written so far.
+caught_up() {
+  local lsn
+  lsn=$(pg "$P" 'select pg_current_wal_lsn()')
+  [[ -n $lsn ]] && [[ $(pg "$S" "select pg_last_wal_replay_lsn() >= '$lsn'") == t ]]
+}
+pause() { pg "$S" 'select pg_wal_replay_pause()' > /dev/null; }
+resume() { pg "$S" 'select pg_wal_replay_resume()' > /dev/null; }
+line_cut() { on "$RP" nft list tables 2> /dev/null | grep -q netlab_silent || on "$RS" nft list tables 2> /dev/null | grep -q netlab_silent; }
+cut() { netlab link "$RP" eth1 cut > /dev/null 2>&1; }
+mend() { netlab link "$RP" eth1 restore > /dev/null 2>&1; }
+
+# ready: both databases answer, the copy follows the primary, and it has
+# caught up (a runner's boot is slower: wait for the data, not the service).
+ready() {
+  line_cut && no "the line between $CP and $CS is cut"
+  wait_until 30 pg_ready "$P" || no "$CP's database does not answer"
+  wait_until 30 pg_ready "$S" || no "$CS's database does not answer"
+  wait_until 30 streaming || no "$CS's database is not following $CP's"
+  wait_until 30 caught_up || no "$CS's copy has not caught up with $CP's"
+}
+# warm: one connection from each city first, so no measured call pays for
+# anything a first call after a boot pays for.
+warm() {
+  timeout 10 on "$NEAR" "$APP" "$STOCKV" "$ITEM" > /dev/null 2>&1
+  timeout 10 on "$FAR" psql -X -q -At "host=$S.shop.test user=$READER dbname=shop connect_timeout=5" -c 'select 1' > /dev/null 2>&1
+}
+# fresh: an address no run has used.
+fresh() { echo "Flat $(newid), $STREET"; }
+
+case ${1:-} in
+  scenery-intact)
+    netlab intact > /dev/null 2>&1 || no "part of the scenery was changed: $(netlab intact 2>&1 | head -n 1)"
+    changed=$(netem_as_built)
+    [[ -z $changed ]] || no "the line between $CP and $CS no longer takes the time the world gives it"
+    ready
+    [[ $(pg "$P" 'show synchronous_standby_names') == "$SB" ]] || no "$CP no longer names $CS as the copy it can wait for"
+    [[ $(pg "$S" 'select pg_is_in_recovery()') == t ]] || no "$CS's database is no longer a copy of $CP's"
+    echo ok
+    ;;
+  writes-never-wait)
+    # The quickest of three of each is read: a write that waits for the copy
+    # can never be quicker than the round trip, while one that doesn't is
+    # quick at least once even on a busy machine (measured: topic.yaml).
+    ready
+    warm
+    timeout 10 on "$NEAR" "$APP" view > /dev/null 2>&1
+    best=99999
+    for i in 1 2 3; do
+      r=$(timeout 10 on "$NEAR" "$APP" view) || no "a page view was not counted in $CP"
+      m=$(echo "$r" | ms_of)
+      [[ ${m:-99999} -lt $best ]] && best=${m:-99999}
+    done
+    [[ $best -lt $HALF ]] || no "counting a page view in $CP took $best ms at the quickest of three"
+    best=99999
+    for i in 1 2 3; do
+      r=$(timeout 10 on "$NEAR" "$APP" save "$OTHER" "$(fresh)") || no "an address saved in $CP was not saved"
+      m=$(echo "$r" | ms_of)
+      [[ ${m:-99999} -lt $best ]] && best=${m:-99999}
+    done
+    [[ $best -lt $HALF ]] || no "saving an address in $CP took $best ms at the quickest of three"
+    echo ok
+    ;;
+  sales-seen-everywhere)
+    ready
+    warm
+    for i in 1 2 3; do
+      r=$(timeout 10 on "$NEAR" "$APP" sell "$ITEM") || no "a sale in $CP was not confirmed within 10 seconds"
+      n=$(echo "$r" | left_of)
+      m=$(echo "$r" | ms_of)
+      s=$(pg "$S" -d shop "$COUNT_SQL")
+      [[ -n $n && $s == "$n" ]] || no "right after a sale was confirmed, $CS's own database still showed the old count"
+      [[ ${m:-99999} -lt $SALE_LIMIT ]] || no "a sale took $m ms to confirm"
+    done
+    trap resume EXIT
+    pause
+    timeout 3 on "$NEAR" "$APP" sell "$ITEM" > /dev/null 2>&1
+    rc=$?
+    resume
+    [[ $rc == 124 ]] || no "a sale was confirmed while $CS's copy could not show it yet"
+    wait_until 30 caught_up || no "$CS's copy did not catch up afterwards"
+    echo ok
+    ;;
+  own-address-always)
+    ready
+    warm
+    new=$(fresh)
+    trap resume EXIT
+    pause
+    timeout 6 on "$FAR" "$APP" save "$WHO" "$new" > /dev/null 2>&1 \
+      || no "with $CS's copy behind, saving an address in $CS did not finish within 6 seconds"
+    r=$(timeout 12 on "$FAR" "$APP" "$READV" "$WHO" 2>&1)
+    resume
+    echo "$r" | grep -qF "$new" || no "with $CS's copy behind, a customer in $CS saved an address and was then shown another"
+    wait_until 30 caught_up || no "$CS's copy did not catch up afterwards"
+    echo ok
+    ;;
+  far-writes-reach-primary)
+    ready
+    warm
+    r=$(timeout 10 on "$FAR" "$APP" sell "$ITEM") || no "a sale in $CS was not confirmed"
+    [[ $(echo "$r" | by_of) == "$P" ]] || no "a sale in $CS was not confirmed by $CP's database"
+    r=$(timeout 10 on "$FAR" "$APP" view) || no "a page view in $CS was not counted"
+    [[ $(echo "$r" | by_of) == "$P" ]] || no "a page view in $CS was not counted by $CP's database"
+    echo ok
+    ;;
+  reads-are-local)
+    ready
+    warm
+    timeout 10 on "$FAR" "$APP" "$STOCKV" "$ITEM" > /dev/null 2>&1
+    best=99999
+    for i in 1 2 3; do
+      r=$(timeout 10 on "$FAR" "$APP" "$STOCKV" "$ITEM") || no "$CS could not read $STOCKWORD"
+      [[ $(echo "$r" | by_of) == "$S" ]] || no "$CS's $STOCKWORD did not come from $CS's own database"
+      m=$(echo "$r" | ms_of)
+      [[ ${m:-99999} -lt $best ]] && best=${m:-99999}
+    done
+    [[ $best -lt $HALF ]] || no "$CS's $STOCKWORD took $best ms at the quickest of three"
+    echo ok
+    ;;
+  copy-keeps-up)
+    ready
+    [[ $(pg "$S" 'show recovery_min_apply_delay') == 0 ]] \
+      || no "$CS's copy holds each change back before it shows it"
+    n=$(pg "$P" -d shop "set synchronous_commit = local; update views set n = n + 1 where page = 'home' returning n")
+    seen=no
+    for i in $(seq 1 10); do
+      [[ $(pg "$S" -d shop "select n from views where page = 'home'") == "$n" ]] && { seen=yes; break; }
+      sleep 0.1
+    done
+    [[ $seen == yes ]] || no "a second after a change in $CP, $CS's copy did not show it"
+    echo ok
+    ;;
+  line-cut)
+    ready
+    warm
+    trap mend EXIT
+    cut
+    sleep 1
+    timeout 5 on "$NEAR" "$APP" view > /dev/null 2>&1 || no "with the line cut, $CP stopped counting page views"
+    timeout 3 on "$NEAR" "$APP" sell "$ITEM" > /dev/null 2>&1
+    rc=$?
+    timeout 15 on "$FAR" "$APP" "$READV" "$WHO" > /dev/null 2>&1
+    rc2=$?
+    timeout 5 on "$FAR" "$APP" "$STOCKV" "$ITEM" > /dev/null 2>&1
+    rc3=$?
+    mend
+    [[ $rc == 124 ]] || no "with the line cut, a sale was still confirmed"
+    [[ $rc2 == 0 ]] || no "with the line cut, a customer in $CS could not see an address at all"
+    [[ $rc3 == 0 ]] || no "with the line cut, $CS could not show $STOCKWORD"
+    wait_until 40 caught_up || no "once the line was mended, $CS's copy did not catch up within 20 seconds"
+    echo ok
+    ;;
+  line-mended)
+    line_cut && no "the line between $CP and $CS is still cut"
+    wait_until 30 streaming || no "$CS's database is not following $CP's"
+    wait_until 30 caught_up || no "$CS's copy has not caught up with $CP's"
+    echo ok
+    ;;
+  *)
+    echo "cons-check: no check called ${1:-} (which is not your doing)"
+    exit 2
+    ;;
+esac

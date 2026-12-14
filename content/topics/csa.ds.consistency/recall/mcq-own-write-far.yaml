@@ -1,0 +1,15 @@
+id: mcq-own-write-far
+type: mcq
+rev: 1
+prompt: |
+  At the depot, a customer's save goes to Lisbon (300 ms there and back) and their next read to Sydney's copy. With nothing set, the read showed the new address 8 times in 8. Why is that not a promise?
+choices:
+- The update races the reply home, and a copy behind loses
+- psql keeps the write and shows it back to its own user
+- Sydney passes reads it can't answer yet on to Lisbon
+- Eight tries is far too few to tell luck from a rule
+answer: 0
+explanation: |
+  Lisbon's "saved" and the copy's update leave Lisbon together and cross the same line, so the copy usually has the change before the customer's next read arrives. That is good odds, not a promise: a copy that is busy, restarting or paused falls behind, and the customer reads the old address after their own save. psql keeps nothing between commands, and a copy never forwards a read. More tries would show the same 8 in 8 on a good day; the bad day is what a promise covers.
+skills:
+- see-the-anomaly

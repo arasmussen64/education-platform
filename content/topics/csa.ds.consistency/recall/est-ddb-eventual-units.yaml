@@ -1,0 +1,68 @@
+id: est-ddb-eventual-units
+type: estimate
+rev: 1
+prompt: |
+  A DynamoDB table serves 800 eventually consistent reads a second of items 10 KB in size. One read capacity unit is one strongly consistent read a second of an item up to 4 KB, or two eventually consistent ones; a bigger item counts once for each 4 KB or part of it. How many read capacity units does it need? Exactly.
+unit: units
+answer: 1200
+tolerance:
+  absolute: 0
+given:
+  reads: 800
+  size: 10
+  block: 4
+working: reads * ceil(size / block) / 2
+mistakes:
+- id: strong-price
+  value: 2400
+  working: reads * ceil(size / block)
+  why: |
+    That is the strongly consistent price. An eventually consistent read costs half a unit per 4 KB.
+- id: not-rounded
+  value: 1000
+  working: reads * size / block / 2
+  why: |
+    A 10 KB item is two and a half blocks of 4 KB, and a part of a block counts as a whole one: 3 blocks.
+explanation: |
+  A 10 KB item takes three 4 KB blocks; an eventually consistent read costs half a unit per block: 800 × 3 / 2 = 1,200. DynamoDB reads are eventually consistent unless the request asks otherwise, so this is the default price.
+skills:
+- cloud-consistency-options
+variants:
+- id: b
+  prompt: |
+    A DynamoDB table serves 300 eventually consistent reads a second of items 5 KB in size. One read capacity unit is one strongly consistent read a second of an item up to 4 KB, or two eventually consistent ones; a bigger item counts once for each 4 KB or part of it. How many read capacity units does it need? Exactly.
+  given:
+    reads: 300
+    size: 5
+    block: 4
+  answer: 300
+  mistakes:
+  - id: strong-price
+    value: 600
+    why: |
+      That is the strongly consistent price. An eventually consistent read costs half a unit per 4 KB.
+  - id: not-rounded
+    value: 187.5
+    why: |
+      A 5 KB item is a block of 4 KB and a part, and a part of a block counts as a whole one: 2 blocks.
+  explanation: |
+    A 5 KB item takes two 4 KB blocks; an eventually consistent read costs half a unit per block: 300 × 2 / 2 = 300.
+- id: c
+  prompt: |
+    A DynamoDB table serves 2000 eventually consistent reads a second of items 13 KB in size. One read capacity unit is one strongly consistent read a second of an item up to 4 KB, or two eventually consistent ones; a bigger item counts once for each 4 KB or part of it. How many read capacity units does it need? Exactly.
+  given:
+    reads: 2000
+    size: 13
+    block: 4
+  answer: 4000
+  mistakes:
+  - id: strong-price
+    value: 8000
+    why: |
+      That is the strongly consistent price. An eventually consistent read costs half a unit per 4 KB.
+  - id: not-rounded
+    value: 3250
+    why: |
+      A 13 KB item is three blocks of 4 KB and a part, and a part of a block counts as a whole one: 4 blocks.
+  explanation: |
+    A 13 KB item takes four 4 KB blocks; an eventually consistent read costs half a unit per block: 2,000 × 4 / 2 = 4,000.

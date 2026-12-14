@@ -1,0 +1,58 @@
+#!/bin/bash
+# install STORY: puts csa.ds.consistency's scenery in place, at image build.
+# STORY is "shop" (Lisbon and Sydney: the worked example, the fill-in and the
+# debug) or "tickets" (Madrid and Singapore: the build). Run from each of the
+# topic's two-city labs' Dockerfiles; this folder is the same in all four
+# (tools/tests/test_consistency_scenery.py holds the copies equal).
+set -eu
+here=/usr/local/share/consistency
+story=${1:?usage: install shop|tickets}
+lib=/usr/local/lib/dslab
+case $story in
+  shop)
+    cat > "$lib/consistency.story" << 'EOF'
+# The shop: its database in Lisbon, a copy in Sydney, 150 ms each way.
+APP=shop P=db-lis S=db-syd P_IP=10.1.0.20 NEAR=office FAR=depot RP=r-lis RS=r-syd
+SB=sydney CP=Lisbon CS=Sydney
+ITEM=mug WHO=ben OTHER=ana STREET="Kent St" READV=address STOCKV=stock STOCKWORD="stock count"
+READER=catalog ROLES=orders,clicks,accounts,catalog
+COUNT_SQL="select qty from stock where item = 'mug'"
+# A write or a local read "doesn't wait" when the quickest of three takes
+# under HALF ms. Waiting for the copy, or reading across the line, can't
+# take less than the 300 ms round trip (measured 301 to 336); the quickest
+# right one took 1 to 10 ms with other labs running (topic.yaml's notes):
+# 150 is about the middle.
+HALF=150 SALE_LIMIT=1800
+EOF
+    ;;
+  tickets)
+    cat > "$lib/consistency.story" << 'EOF'
+# The ticket seller: its database in Madrid, a copy in Singapore, 85 ms each way.
+APP=tickets P=db-mad S=db-sin P_IP=10.3.0.20 NEAR=office FAR=booth RP=r-mad RS=r-sin
+SB=singapore CP=Madrid CS=Singapore
+ITEM=festival WHO=mei OTHER=lola STREET="Orchard Rd" READV=profile STOCKV=seats STOCKWORD="seat count"
+READER=seating ROLES=sales,clicks,members,seating
+COUNT_SQL="select free from seats where show = 'festival'"
+# A write or a local read "doesn't wait" when the quickest of three takes
+# under HALF ms. Waiting for the copy, or reading across the line, can't
+# take less than the 170 ms round trip (measured 170 to 187); the quickest
+# right one took 1 to 12 ms with other labs running (topic.yaml's notes):
+# 100 is about the middle.
+HALF=100 SALE_LIMIT=1800
+EOF
+    ;;
+  *)
+    echo "install: the story is shop or tickets" >&2
+    exit 2
+    ;;
+esac
+chmod 600 "$lib/consistency.story"
+# The business's command, under the story's name.
+install -m 755 "$here/pairapp" "/usr/local/bin/$story"
+# One page view, as SQL, for pgbench to repeat (the worked example).
+install -d -m 755 "/usr/share/$story"
+printf "update views set n = n + 1 where page = 'home';\n" > "/usr/share/$story/view.sql"
+chmod 644 "/usr/share/$story/view.sql"
+# The checks and the build-time helper: root's, and only root's.
+install -m 700 "$here/cons-check" "$here/pair-build" "$lib/"
+rm -rf "$here"
