@@ -284,7 +284,9 @@ def test_sources_names_every_data_file() -> None:
 
 
 def first_run(dockerfile: Path) -> str:
-    text = dockerfile.read_text(encoding="utf-8")
+    # The image's own stage: a throwaway build stage before it (the network
+    # base compiles the clock kit's libraries in one) is no layer of it.
+    text = re.split(r"^FROM ", dockerfile.read_text(encoding="utf-8"), flags=re.M)[-1]
     found = re.search(r"^RUN .*?(?=^\S|\Z)", text, re.MULTILINE | re.DOTALL)
     return re.sub(r"\n\s*\n.*", "", found.group(0), flags=re.DOTALL).strip()
 

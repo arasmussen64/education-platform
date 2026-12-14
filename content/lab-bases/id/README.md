@@ -8,8 +8,8 @@ Read this before writing an identity lab. The plan behind it is [docs/plans/clou
 
 | Layer | What | Notes |
 | --- | --- | --- |
-| 0 | `FROM lab-base-net` | The network base, unchanged: 659 MB as Docker Desktop reports it. |
-| 1 | Java 21 (headless), Apache 2.4 with mod_auth_openidc, mod_auth_mellon and mod_oauth2, xmlsec1, jq, libfaketime, chrony, python3-fido2, oathtool, ca-certificates | All from Ubuntu 24.04's archive. Apache's and chrony's own services are switched off and replaced by units that say what to type (below). |
+| 0 | `FROM lab-base-net` | The network base, unchanged; it brings the clock kit (libfaketime, chrony, `chrony@`, `machine-clocks.service`: "Clocks", below). |
+| 1 | Java 21 (headless), Apache 2.4 with mod_auth_openidc, mod_auth_mellon and mod_oauth2, xmlsec1, jq, python3-fido2, oathtool, ca-certificates | All from Ubuntu 24.04's archive. Apache's own service is switched off and replaced by a unit that says what to type (below). |
 | 2 | Keycloak, unpacked in `/opt/keycloak` | The one download from outside the archive, pinned (below). |
 | 3 | The base's files; Keycloak built for its file database and started once, so the image holds its master realm and an administrator | The administrator's password is made at this build (`/etc/idlab/admin.env`, readable by root only), so it is in no repository and differs in every build. |
 
@@ -36,11 +36,11 @@ Move the pin only on purpose. A new Keycloak can rename a form that `signin` rea
 | libapache2-mod-oauth2 | 3.3.1 (liboauth2 1.6.0) | AGPL-3.0+ | an API that checks access tokens, where the learner builds or repairs the API (run once here, below) |
 | xmlsec1 | 1.2.39 | MIT (upstream's; the package's file isn't in the form that names one) | checking a SAML signature by hand |
 | jq | 1.7.1 | MIT | reading JSON, for learners (Module 1 taught it) |
-| faketime, libfaketime | 0.9.10 | GPL-2 | a machine's own clock; certificates dated two days back |
-| chrony | 4.5 | GPL-2 | a lab's time server, always with `-x` |
 | python3-fido2 | 1.1.2 | BSD-2-Clause | the software security key in `signin`; it brings python3-cryptography (Apache-2.0 or BSD), which `mint-token` and `make-key` use |
 | oathtool | 2.6.11 | GPL-3+ | one-time codes on the command line |
 | ca-certificates | 20260816 | MPL-2.0 | the download; and the bundle the lab's own CA joins |
+
+libfaketime 0.9.10 (GPL-2: a machine's own clock; the `faketime` command, for certificates dated two days back) and chrony 4.5 (GPL-2: a lab's time server, always with `-x`) come with the network base since December 2026.
 
 `jq` is here for learners. Checks still read JSON with `python3`, through the network base's `json`, and `predict_shell` items never use it.
 
@@ -258,7 +258,7 @@ What the lab proves is what the **server** enforces: challenge, origin, relying-
 
 ## Clocks
 
-Every machine in a lab is a network namespace in one container, and all of them share the kernel's one clock. In a privileged container that clock is the real clock of Docker's whole machine. So **nothing in a lab ever sets it** (the network base's `date` refuses `-s`; chrony only ever runs with `-x`), and a machine that needs a time of day of its own gets one made of three small parts:
+Every machine in a lab is a network namespace in one container, and all of them share the kernel's one clock. In a privileged container that clock is the real clock of Docker's whole machine. So **nothing in a lab ever sets it** (the network base's `date` refuses `-s`; chrony only ever runs with `-x`), and a machine that needs a time of day of its own gets one made of three small parts. The first two, and the time server, are the network base's clock kit ([its README](../net/README.md#a-machine-with-a-clock-of-its-own), "A machine with a clock of its own"), shared with `lab-base-ds`; the third, `timesync`, is this base's own:
 
 - **The machine's clock is an offset.** A machine whose topology line says `run app timesync` has its own `/etc/faketimerc`, holding how far its clock is from the real time, in seconds (`+480`). `lab-enter`, the one door every command and daemon on a machine comes through, gives everything started there libfaketime, which adds that offset and reads the file again every second. So `on app date`, Apache's log times and its token checks all read app's clock, and a daemon already running takes a correction within a second, with no restart.
 - **Its hardware clock is scenery.** `/etc/clock/hwclock` (`machines/app/clock/hwclock` in the lab's folder; sealed) holds how far off the machine's hardware clock is: `+480`, `-1200`, or `+8m`. At every boot, `machine-clocks.service` sets each such machine's clock from it, as a server's is before its time sync has spoken.
@@ -269,7 +269,7 @@ Every machine in a lab is a network namespace in one container, and all of them 
   synchronized to time server 10.0.5.40:123 (time.shop.test): clock stepped by -480.0 s
   ```
 
-  The server is real: `run ntp chrony` runs `chronyd` on a machine, as `chrony@ntp`, from the machine's own `/etc/chrony/chrony.conf` (two lines: `local stratum 8` and `allow 10.0.5.0/24`). The `-x` that stops it setting a clock is written in the unit, never left to the lab's file.
+  The server is real: `run ntp chrony` runs `chronyd` on a machine, as `chrony@ntp`, from the machine's own `/etc/chrony/chrony.conf` (two lines: `local stratum 8` and `allow 10.0.5.0/24`). The `-x` that stops it setting a clock is written in the network base's `chronyd-machine`, never left to the lab's file. `chrony@` is the network base's one unit for chrony, a time server or (on `lab-base-ds`) a machine's real time sync; on a time server, which has no clock of its own, it runs exactly `chronyd -x -d -f /etc/chrony/chrony.conf`, the command this base's own unit ran until December 2026.
 
 So a clock fault has a cause to find (a server name that no longer resolves, a time server that won't answer this network, a time sync that isn't enabled), it lasts across the restart trial (the hardware clock is still wrong at the next boot), and the fix is at the cause: mend the file, `sudo systemctl restart timesync@app`. Setting the clock right by hand (writing `+0` into the machine's `faketimerc`) is lost at the next boot, and `clock_synced` fails it at once. `timesync@M` counts as started once it has had its chance (up to ten seconds for a server that is still starting, no wait when its file names none that resolves), so the boot covers the clock, and `systemctl restart timesync@app` returns with the clock set.
 
@@ -291,7 +291,7 @@ The lesson says once that this time sync is a stand-in, because the lab's machin
 
 - **Python's `time.sleep` fails** on a machine with a clock of its own: `OSError: [Errno 22] Invalid argument` (found building this base: Python sleeps until a time on the steady clock, and 0.9.10 moves that time though it was told to leave the steady clock alone; upstream fixed it later, and 0.9.13 has the fix). A Python program there that only reads the time, waits on a socket or serves requests is fine: `signin`, `jwt` and `stock-api` all are. The base's own `timesync` steps outside libfaketime for this reason. So: no lab runs a Python program that sleeps on a machine that runs `timesync`; a shell script's `sleep` works.
 - **Go programs read the real time** (they don't use the C library's clock: libfaketime's own README, not tried here), so oauth2-proxy can't be skewed.
-- **It is kept away from `/dev/shm`.** Left alone, libfaketime 0.9.10 makes a semaphore and a shared-memory file in `/dev/shm` for the first program of every command (named after its process number, mode 600, never removed: 8 kB a command), names them in `FAKETIME_SHARED`, and every program started from there must open them or make its own; one that can do neither exits (`ft_shm_init`: `sem_open failed and recreation attempts failed`). On GitHub's runner every command on `app` exited that way, with `Permission denied`, which Docker Desktop never showed; why the runner refuses was not found. The files only let one command's processes agree on when it began, which a fixed offset doesn't need, and the library carries on without them where it can't make its semaphore. So `lib/faketime-noshm.c`, twenty lines of C built in the `Dockerfile` and preloaded just before the library, fails that one call (`sem_open` for a name starting `/faketime_sem_`): no file is made, no program is told to open one, and nothing piles up. Every other semaphore goes through untouched: Apache with mod_auth_openidc makes its own in `/dev/shm`, so that folder must stay writable.
+- **It is kept away from `/dev/shm`.** Left alone, libfaketime 0.9.10 makes a semaphore and a shared-memory file in `/dev/shm` for the first program of every command (named after its process number, mode 600, never removed: 8 kB a command), names them in `FAKETIME_SHARED`, and every program started from there must open them or make its own; one that can do neither exits (`ft_shm_init`: `sem_open failed and recreation attempts failed`). On GitHub's runner every command on `app` exited that way, with `Permission denied`, which Docker Desktop never showed; why the runner refuses was not found. The files only let one command's processes agree on when it began, which a fixed offset doesn't need, and the library carries on without them where it can't make its semaphore. So `faketime-noshm.c` (the network base's `c/`), twenty lines of C built in its `Dockerfile` and preloaded just before the library, fails that one call (`sem_open` for a name starting `/faketime_sem_`): no file is made, no program is told to open one, and nothing piles up. Every other semaphore goes through untouched: Apache with mod_auth_openidc makes its own in `/dev/shm`, so that folder must stay writable.
 - **`timesync` itself never loads it.** Its unit sets `NETLAB_REAL_CLOCK=1`, which makes `lab-enter` leave libfaketime out, and `clock_synced` asks the same way.
 
 ## Check helpers
@@ -372,16 +372,14 @@ Each is small, and belongs to the first writer who needs it (Module 4 brief, sec
 | `lib/jwtlib.py` | reading and checking tokens, RS256 only, standard library only (`tools/tests/test_idlab_jwtlib.py`) |
 | `lib/idlib.sh` | the check helpers |
 | `lib/timesync` | the time sync client (`tools/tests/test_idlab_helpers.py`) |
-| `lib/machine-clock` | each machine's clock from its hardware clock at boot; `clock_offset` |
 | `lib/make-key` | a security key made at image build, or for a check's person |
 | `lib/kc-build-run`, `lib/first-start`, `lib/kc-wait` | Keycloak inside an image build; its first start; the wait that makes "started" mean "answering", and that keeps a realm file that can't be applied from failing the start (`tools/tests/test_idlab_helpers.py`) |
-| `lib/faketime-noshm.c` | keeps libfaketime from making a semaphore and shared memory in `/dev/shm`; the `Dockerfile` compiles it in a stage of its own |
 | `lib/apache2-run` | Apache inside a machine, whose `/run` starts empty |
-| `lib/plain-units` | the plain `apache2` and `chrony` units, replaced by ones that say what to type |
-| `units/` | `keycloak@`, `apache2@`, `stock-api@`, `timesync@`, `chrony@` and `machine-clocks.service` |
+| `lib/plain-units` | the plain `apache2` unit, replaced by one that says what to type |
+| `units/` | `keycloak@`, `apache2@`, `stock-api@` and `timesync@` |
 | `.dockerignore` | keeps a stray `__pycache__` out of the image |
 
-Three things this base needs live in the network base, because they are shared plumbing: `netlab` knows the five services above, `lab-enter` gives a machine its own Apache and chrony folders and its own clock, and `date` refuses to set one.
+Four things this base needs live in the network base, because they are shared plumbing: `netlab` knows the four services above and chrony, `lab-enter` gives a machine its own Apache and chrony folders and its own clock, `date` refuses to set one, and the clock kit (libfaketime, `faketime-noshm`, `machine-clock`, `machine-clocks.service`, chrony and `chrony@`) makes a machine's own clock and its time server.
 
 ## Size and time
 

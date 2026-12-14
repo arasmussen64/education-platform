@@ -9,8 +9,9 @@ Read this before writing a network lab. The plan behind it is [docs/plans/cloud-
 | Layer | What | Notes |
 | --- | --- | --- |
 | 1 | The systemd labs' first `RUN`, byte for byte | Shared with every systemd lab, so Docker builds it once. Change it only with all of them. |
-| 2 | FRRouting 8.4, strongSwan 5.9 (`swanctl`, standard plugins only), BIND 9.18, Unbound 1.19, nginx 1.24, HAProxy 2.8, radvd, ipcalc, sipcalc, tshark, iperf3, mtr, tracepath, arping, ethtool, socat, openssl, rdisc6 | All from Ubuntu 24.04's archive. Each package's own service is switched off. |
-| 3 | `netlab` and its helpers, `on`, the per-machine units, the check helpers, and the helpers a learner runs | Small; rebuilt in a moment when one of these files changes. |
+| (stage) | `gcc` builds the clock kit's `faketime-noshm.so` and `daemon-timestamps.so` | A stage of its own, thrown away: the compiler never reaches the image. `c/` says what each does. |
+| 2 | FRRouting 8.4, strongSwan 5.9 (`swanctl`, standard plugins only), BIND 9.18, Unbound 1.19, nginx 1.24, HAProxy 2.8, radvd, ipcalc, sipcalc, tshark, iperf3, mtr, tracepath, arping, ethtool, socat, openssl, rdisc6, and the clock kit's chrony 4.5 and libfaketime 0.9.10 | All from Ubuntu 24.04's archive. Each package's own service is switched off. |
+| 3 | `netlab` and its helpers, `on`, the per-machine units, the check helpers, the helpers a learner runs, and the clock kit's parts | Small; rebuilt in a moment when one of these files changes. |
 
 Not in it: `jq` (checks read JSON with `python3`, through `json` below), `gawk` (`awk` is Ubuntu's mawk in every lab), and anything from outside Ubuntu's archive. A topic that needs one more package (congestion's Caddy, certificates' certbot) adds a second `RUN` after `FROM lab-base-net`, identical in all that topic's labs so Docker shares it. ShellCheck isn't in the base either: a network lab whose learner writes a script lints it in its first check (`shellcheck --norc`, and no `# shellcheck disable` line), and installs ShellCheck with a `RUN` of its own straight after `FROM lab-base-net`, the same line in every such lab so Docker builds it once (`csa.net.layers`' write lab is the pattern; in a topic with a `RUN` of its own, it follows that one).
 
@@ -103,10 +104,11 @@ Each daemon runs as a systemd unit per machine on the lab machine, all after `ne
 | `nftables@M` | `nft -f /etc/nftables.conf`, before the machine's other services | the machine's firewall, exactly as Module 1 taught for one server: `systemctl enable nftables@gw` |
 | `radvd@M` | radvd, after `radvd --configtest` | `/etc/radvd.conf` |
 | `web-svc@M` | the base's test server, `web-svc` (8080 answers with the caller's address, 9000 counts the bytes sent) | none |
+| `chrony@M` | `chronyd -x -d -f /etc/chrony/chrony.conf` (through `chronyd-machine`): a time server, or a machine's time sync; below, "A machine with a clock of its own" | `/etc/chrony/chrony.conf`, state in `/var/lib/chrony` |
 
 So prompts say `sudo systemctl restart frr@r2`, `systemctl reload nginx@web`, `journalctl -u haproxy@lb`.
 
-`netlab` also knows five services whose programs and units are not in this image: `keycloak`, `apache2`, `stock-api`, `timesync` and `chrony`. They belong to the identity-lab base, [`content/lab-bases/id/`](../id/README.md), which starts `FROM lab-base-net` and brings them. A topology here that names one is accepted, and then fails at boot, because the unit doesn't exist.
+`netlab` also knows four services whose programs and units are not in this image: `keycloak`, `apache2`, `stock-api` and `timesync`. They belong to the identity-lab base, [`content/lab-bases/id/`](../id/README.md), which starts `FROM lab-base-net` and brings them. A topology here that names one is accepted, and then fails at boot, because the unit doesn't exist.
 
 A unit's journal lines carry its name and machine (`unbound@resolver[812]: ...`), set by `SyslogIdentifier=`; a daemon that logs to syslog itself still uses its own name (`bgpd`, `named`).
 
@@ -220,7 +222,7 @@ From the Module 3 brief, sections 3.5 and 4.4.
 - **A daemon that looks names up while it loads** (nginx's OCSP responder) starts after the machine's resolver, with an `After=` drop-in and a wait, or it loads without them until it is reloaded.
 - **TLS in a lab:** the base has no `ca-certificates` package, and `/etc/ssl` is shared by every machine, so a lab's trust store is the lab machine's `/etc/ssl/certs/ca-certificates.crt`, which curl and openssl read by default. `openssl s_client` prints `Verify return code: 0 (ok)` even when no certificate arrived, so a check also requires a PEM block; `openssl s_server` applies `-alpn` to its first certificate only; openssl's OCSP index refuses a repeated subject unless `index.txt.attr` says `unique_subject = no`.
 - **A lab that downloads at build installs `ca-certificates` first,** in the same `RUN` (`apt-get install -y --no-install-recommends ca-certificates`), or `curl` can't verify the server it downloads from. The package's bundle then replaces the shared file above, so the lab's own root is added to it afterwards (`update-ca-certificates`, as the identity-lab base does). Every download is pinned by version and SHA-256 (the identity-lab base's README has the pattern).
-- **Nothing sets the clock.** A lab's container is privileged, so its clock is the real clock of Docker's whole machine: `date -s` in a lab would move the time for every other container on the computer, or on the CI runner. The base's `date` (`/usr/local/bin/date`, found first by the learner, by `sudo` and by `on M`) refuses `-s` and `--set` and says why; every other use goes straight to `/usr/bin/date`. It guards a habit and is not a wall (`/usr/bin/date -s` still works for root), so no prompt, solution or check ever sets a date, and no lab runs a time daemon that could (chrony without `-x`, `systemd-timesyncd`, `timedatectl set-time`). A lab that needs a machine whose clock is wrong uses the identity-lab base, where a machine can have a clock of its own.
+- **Nothing sets the clock.** A lab's container is privileged, so its clock is the real clock of Docker's whole machine: `date -s` in a lab would move the time for every other container on the computer, or on the CI runner. The base's `date` (`/usr/local/bin/date`, found first by the learner, by `sudo` and by `on M`) refuses `-s` and `--set` and says why; every other use goes straight to `/usr/bin/date`. It guards a habit and is not a wall (`/usr/bin/date -s` still works for root), so no prompt, solution or check ever sets a date, and no lab runs a time daemon that could (chrony without `-x`, `systemd-timesyncd`, `timedatectl set-time`). A lab that needs a machine whose clock is wrong gives it a clock of its own ("A machine with a clock of its own", below).
 - **HAProxy 2.8's check timing** (`csa.net.load-balancing`, measured): the next health check starts `inter` after the previous one ends, so a refused server is out after about fall × inter and a hung one after about fall × (inter + timeout). `httpchk` sends `GET ... HTTP/1.0` with no headers.
 - **iperf3 and the journal** (`csa.net.congestion`): iperf3's server closes its listener between tests, so a test started the moment another ends can be refused (wait a second between them); `iperf3 -s` under journald needs `--forceflush`; `journalctl --since @SECONDS` includes the same second, so a check that reads only what came after its run takes a cursor first (`-n 1 --show-cursor`, then `--after-cursor`).
 - **Caddy as a lab unit** (`csa.net.congestion`): `Type=notify` works through lab-enter; `ExecReload` must also run inside the machine, since the admin endpoint is the machine's 127.0.0.1:2019; `caddy adapt` gives the JSON the admin endpoint serves, so "the running site equals its file" is one comparison. aioquic's connect has no deadline of its own (wrap it in `asyncio.wait_for`).
@@ -240,6 +242,17 @@ From the Module 3 brief, sections 3.5 and 4.4.
 - **Addresses:** public ones from RFC 5737 (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) and `2001:db8::/32`, sites in `10.0.0.0/8`, tunnel inside addresses as `/30`s from `169.254.0.0/16`, names under `.test`, private AS numbers (64512 to 65534).
 - **The route-based VPN is a VTI** with `keyingtries = 0` in the learner's connection and the provider's `strongswan@` ordered to start first (a drop-in with `Before=`), or the tunnel doesn't come back after a restart.
 - **Windows line endings:** netlab strips carriage returns from the topology and network files; other files in `machines/` are committed with LF (`.gitattributes`).
+
+## A machine with a clock of its own
+
+Every machine of a lab shares the kernel's one clock, which is the real clock of Docker's whole machine, so nothing here ever sets it ("Nothing sets the clock", above). A machine that needs a time of day of its own gets one from the base's clock kit, moved here from the identity-lab base in December 2026 so that the identity base and `lab-base-ds` use one copy (the Module 5 plan, [section 4.1](../../../docs/plans/cloud-module-5/MODULE-5-BRIEF.md), PR N2):
+
+- **Its clock is an offset.** A machine with its own `/etc/faketimerc` (a lab's `machines/M/faketimerc`; on the identity base, every machine that runs `timesync`) holds how far its clock is from the real time, in seconds. `lab-enter` preloads libfaketime for everything started there, behind `faketime-noshm.so`, which keeps it out of `/dev/shm`. What libfaketime can't do (Python's `time.sleep`, Go) is in the identity base's README, ["Clocks"](../id/README.md#clocks).
+- **Its hardware clock is scenery.** `machines/M/clock/hwclock` (sealed) says how far off it is (`+480`, `-5`, `+8m`); `machine-clocks.service` sets each such clock from it at every boot (`machine-clock boot`). `machine-clock offset M` and `machine-clock show` read them.
+- **One `chrony@` for every base.** `run M chrony` starts `chrony@M`, which runs `chronyd-machine`: `chronyd -x -d -f /etc/chrony/chrony.conf`, with `-x` written there and never left to a lab's file (without it chronyd would set the real clock). On a machine without a `faketimerc` that is all it does, so a time server is the command the identity base's own unit ran. On a machine with one it also preloads `daemon-timestamps.so` (chronyd then stamps packets with the machine's clock, not the kernel's) and `FAKETIME_NO_CACHE=1`, and `chrony@M` wants `clock-follow@M`, which applies the correction `chronyd -x` works out to the machine's offset; on any other machine `clock-follow@` is skipped by its condition and the system stays `running`.
+- **Honest time servers run on the real clock**: a time server gets no `faketimerc` unless it is meant to be wrong (the time brief's L8: one boot in six once left a libfaketime time server 8 ms off, cause unknown).
+
+On a lab with no `faketimerc` (every Module 3 lab) none of this does anything: `machine-clocks.service` finds no clock to set and `lab-enter` preloads nothing.
 
 ## Kernel needs
 
@@ -262,16 +275,18 @@ The base asks Docker's machine's kernel for these. Each loads on demand when a p
 
 | File | What it is |
 | --- | --- |
-| `Dockerfile` | the image, three layers |
+| `Dockerfile` | the image, three layers after a throwaway compiling stage |
 | `netlab` | the engine: the topology's words, `up`, `down`, `restart`, `show`, `link`, `verify`, `enable`, `seal`, `intact` |
 | `network-up` | runs a machine's `/etc/network/up` and names the line that fails |
 | `machine-state` | a machine's network configuration, normalised, for `netlab verify` |
-| `lab-enter` | what makes a namespace a machine: its `/run`, state folders, hostname and no domain name (so FRR never writes `domainname localdomain`); and, only for a machine with its own `/etc/faketimerc` in an image that has libfaketime (the identity-lab base's clock labs), its own clock (libfaketime, behind the identity base's `faketime-noshm`); `NETLAB_REAL_CLOCK=1` leaves the clock out for one program |
+| `lab-enter` | what makes a namespace a machine: its `/run`, state folders, hostname and no domain name (so FRR never writes `domainname localdomain`); and, only for a machine with its own `/etc/faketimerc`, its own clock (libfaketime, behind `faketime-noshm`); `NETLAB_REAL_CLOCK=1` leaves the clock out for one program |
 | `on` | `on MACHINE [COMMAND...]` |
 | `checklib.sh` | the check helpers |
 | `cors-verdict` | the Fetch standard's CORS check and preflight rules, for checks (its cases are `tools/tests/test_cors_verdict.py`; `csa.net.http-semantics`' write lab keeps an identical copy) |
 | `not-here`, `plain-units` | the plain daemon units that say what to type |
-| `units/` | `netlab.service` and the per-machine units |
+| `units/` | `netlab.service`, the per-machine units (`chrony@` and `clock-follow@` among them) and `machine-clocks.service` |
+| `machine-clock`, `chronyd-machine`, `clock-follow` | the clock kit's scripts: each machine's clock from its hardware clock at boot; chronyd always with `-x`; the correction applied |
+| `c/` | the clock kit's two preloads, `faketime-noshm.c` and `daemon-timestamps.c`, compiled in the `Dockerfile`'s throwaway stage |
 | `strongswan.d/` | charon's settings for every machine that runs strongSwan, and swanctl's plugin list |
 | `sysctl.d-README` | the note in every machine's `/etc/sysctl.d/` |
 | `looking-glass`, `holdconns`, `holdserver`, `web-svc` | helpers in `/usr/local/bin` |

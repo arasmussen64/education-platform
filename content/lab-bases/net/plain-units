@@ -8,10 +8,18 @@
 # in "Job for frr.service failed ... See systemctl status frr.service", and
 # that shows the advice. (A masked unit would refuse too, but its message,
 # "Unit frr.service is masked", doesn't say what to type.)
+#
+# For chrony this is more than a courtesy. Its own service runs chronyd
+# without -x, which sets the clock, and a lab container's clock is the real
+# clock of Docker's whole machine. (chronyd.service is the package's other
+# name for the same unit; the file is removed first, in case it is still
+# the package's link, which writing would write through.)
 set -euo pipefail
-for unit in frr strongswan named bind9 unbound nginx haproxy radvd nftables; do
+for unit in frr strongswan named bind9 unbound nginx haproxy radvd nftables chrony chronyd; do
   daemon=$unit
   if [[ $unit == bind9 ]]; then daemon=named; fi
+  if [[ $unit == chronyd ]]; then daemon=chrony; fi
+  rm -f "/etc/systemd/system/$unit.service"
   cat > "/etc/systemd/system/$unit.service" << EOF
 # Written by netlab's plain-units at image build (content/lab-bases/net).
 [Unit]

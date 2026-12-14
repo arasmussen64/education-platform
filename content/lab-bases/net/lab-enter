@@ -62,19 +62,18 @@ done
 exec 9>&-
 
 # The machine's clock. Every machine shares the kernel's one real clock, so
-# a machine that needs a time of day of its own (the identity-lab base's
-# clock labs: the topology runs timesync on it, which gives it its own
-# /etc/faketimerc) gets libfaketime: every program started here reads the
-# real time moved by the seconds that file holds, read again every second.
-# It works on programs that ask the C library for the time (Apache, curl,
-# openssl, date, the shell's sleep), not on Go programs, and it breaks
-# Python's time.sleep (the identity-lab base's README, "Clocks"). A machine
-# without the file, or an image without the library, is left exactly as it
-# was: that is every lab on this base alone.
+# a machine that needs a time of day of its own (one with its own
+# /etc/faketimerc: README.md, "A machine with a clock of its own") gets
+# libfaketime: every program started here reads the real time moved by the
+# seconds that file holds, read again every second. It works on programs
+# that ask the C library for the time (Apache, curl, openssl, date, chronyd,
+# the shell's sleep), not on Go programs, and it breaks Python's time.sleep
+# (the identity-lab base's README, "Clocks"). A machine without the file is
+# left exactly as it was: that is every Module 3 lab.
 #
-# A program that must read the real time even there (the identity base's
-# time sync, which is what sets the machine's clock) is started with
-# NETLAB_REAL_CLOCK=1 and gets no libfaketime at all.
+# A program that must read the real time even there (clock-follow and the
+# identity base's timesync, which are what set the machine's clock) is
+# started with NETLAB_REAL_CLOCK=1 and gets no libfaketime at all.
 faketime=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1
 unset FAKETIME_SHARED
 if [[ -n ${NETLAB_REAL_CLOCK:-} ]]; then unset LD_PRELOAD; fi
@@ -84,15 +83,9 @@ if [[ -e /etc/netns/$m/faketimerc && -e $faketime && -z ${NETLAB_REAL_CLOCK:-} ]
   # above, in case this was started from a program that had one) and stop
   # any program that can neither open them nor make its own. On GitHub's
   # runner that stopped every command on such a machine. A fixed offset
-  # doesn't need them, so the identity base's faketime-noshm, loaded just
-  # before the library, makes it do without (its source says how).
-  noshm=/usr/local/lib/netlab/faketime-noshm.so
-  [[ -e $noshm ]] || noshm=/usr/local/lib/idlab/faketime-noshm.so
-  if [[ -e $noshm ]]; then
-    export LD_PRELOAD="$noshm $faketime"
-  else
-    export LD_PRELOAD=$faketime
-  fi
+  # doesn't need them, so faketime-noshm, loaded just before the library,
+  # makes it do without (c/faketime-noshm.c says how).
+  export LD_PRELOAD="/usr/local/lib/netlab/faketime-noshm.so $faketime"
   export FAKETIME_CACHE_DURATION=1 DONT_FAKE_MONOTONIC=1 FAKETIME_DONT_FAKE_MONOTONIC=1
 fi
 
