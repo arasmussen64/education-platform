@@ -25,7 +25,7 @@ checks:
     description: "A new connection from app arrives at dr still offering window scaling, and will after a reboot as well."
     command: |
       . /usr/local/lib/netlab/checklib.sh
-      syn=$(capture dr eth0 'tcp[tcpflags] & tcp-syn != 0 and dst port 9' 3 -- on app nc -z -w 2 10.0.6.20 9)
+      syn=$(capture dr eth0 'tcp[tcpflags] & tcp-syn != 0 and dst port 9' 3 -- on app nc -z -w 2 10.0.6.20 9) || { echo "the lab couldn't capture on dr, which is not your doing"; exit 0; }
       echo "$syn" | grep 'Flags \[S\],' > /dev/null || { echo "no connection from app reached dr"; exit 0; }
       echo "$syn" | grep 'wscale' > /dev/null || { echo "a new connection from app arrives at dr without window scaling"; exit 0; }
       [ "$(systemctl is-enabled nftables@edge 2> /dev/null)" = enabled ] || { echo "edge's firewall isn't loaded at boot"; exit 0; }

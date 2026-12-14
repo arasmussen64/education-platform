@@ -53,30 +53,63 @@ tcp_state() {
   if ((ms >= 1500)); then echo dropped; else echo refused; fi
 }
 
+# The checks' tcpdump: the same program as /usr/bin/tcpdump under a second
+# name, a hard link the Dockerfile makes. AppArmor picks a program's profile
+# by the path it is started from, even inside a privileged container, and
+# GitHub's ubuntu-26.04 runner enforces a profile for /usr/bin/tcpdump that
+# lets it write and read only some files (one whose name ends in .pcap, say).
+# A capture it can't write comes out empty, and an empty capture reads as
+# "nothing forbidden crossed": a check would pass whatever the learner did
+# (2026-12-14, the latency labs, #446). Started from this path, no profile
+# applies. Docker Desktop has no AppArmor, which is why it never showed there.
+NETLAB_TCPDUMP=/usr/local/lib/netlab/tcpdump
+
 # pcap MACHINE IFACE FILTER SECONDS -- COMMAND...: captures on one machine's
 # interface for SECONDS while COMMAND runs (usually "on OTHER ..."), and
-# prints the path of the capture file; the caller reads it (tcpdump -r,
-# tshark -r) and removes it. -Z root: Ubuntu's tcpdump otherwise switches to
-# its own user and can't write the file a check made.
+# prints the path of the capture file; the caller reads it (pcap_count, or
+# $NETLAB_TCPDUMP -r) and removes it. -Z root: Ubuntu's tcpdump otherwise
+# switches to its own user and can't write the file a check made. COMMAND
+# starts once tcpdump says it is listening. Exits 1 (still printing the
+# path) when tcpdump never listened or left no capture it can read back, so
+# a check can tell a capture that couldn't run from one that saw nothing.
 pcap() {
-  local m=$1 dev=$2 filter=$3 secs=$4 file pid
+  local m=$1 dev=$2 filter=$3 secs=$4 file pid i ok=0
   shift 5
   file=$(mktemp /tmp/check-XXXXXX.pcap)
-  on "$m" timeout "$secs" tcpdump -Z root -nn -U -i "$dev" -w "$file" "$filter" > /dev/null 2>&1 &
+  on "$m" timeout "$secs" "$NETLAB_TCPDUMP" -Z root -nn -U -i "$dev" -w "$file" "$filter" > /dev/null 2> "$file.log" &
   pid=$!
-  sleep 1
+  for ((i = 0; i < 20; i++)); do
+    grep -q 'listening on' "$file.log" 2> /dev/null && break
+    sleep 0.1
+  done
   "$@" > /dev/null 2>&1 || true
   wait "$pid" 2> /dev/null || true
+  grep -q 'listening on' "$file.log" 2> /dev/null && "$NETLAB_TCPDUMP" -r "$file" > /dev/null 2>&1 && ok=1
+  rm -f "$file.log"
   echo "$file"
+  ((ok))
+}
+
+# pcap_count FILE [FILTER]: how many packets the capture file holds (those
+# FILTER matches, if given). A check that expects some traffic refuses a
+# total of 0: a capture that saw nothing can't vouch for anything.
+pcap_count() {
+  local file=$1
+  shift
+  "$NETLAB_TCPDUMP" -nn -r "$file" "$@" 2> /dev/null | wc -l
 }
 
 # capture ...: as pcap, but prints the packets as tcpdump reads them back
-# (-nn, one packet a line) and removes the file.
+# (-nn, one packet a line) and removes the file. Exits 1, printing nothing,
+# when the capture couldn't run (pcap's exit), so a check that expects no
+# packets writes: seen=$(capture ...) || { echo "the lab couldn't capture
+# ..., which is not your doing"; exit 0; }
 capture() {
-  local file
-  file=$(pcap "$@")
-  tcpdump -nn -r "$file" 2> /dev/null
+  local file status=0
+  file=$(pcap "$@") || status=1
+  ((status)) || "$NETLAB_TCPDUMP" -nn -r "$file" 2> /dev/null
   rm -f "$file"
+  return "$status"
 }
 
 # frr_saved MACHINE: exit 0 when FRR's running configuration is the one in
