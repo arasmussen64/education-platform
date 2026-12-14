@@ -1,16 +1,16 @@
 id: mcq-range-newest
 type: mcq
-rev: 1
+rev: 2
 prompt: |
-  A shop's orders are range-partitioned by the month they were placed, one month on each of 12 machines. Where do today's new orders go?
+  A ride app's trips are range-partitioned by the week each trip started, one week on each of 10 machines. Where do today's new trips go?
 choices:
-  - "All to one machine, the one that holds this month"
-  - "Spread over all 12, about a twelfth on each machine"
-  - "Over two machines, this month's and next month's"
-  - "Nowhere, until this month's partition is split"
+  - "All to one machine, the one that holds this week"
+  - "Spread over all 10, about a tenth on each machine"
+  - "Over two machines, this week's and next week's"
+  - "Nowhere, until this week's partition is split"
 answer: 0
 explanation: |
-  Under range partitioning a record goes to the partition whose range holds its key, and every new order has today's date. So all of today's writes land on this month's partition, on one machine, while the eleven holding past months take none. The cut is even by data and badly uneven by work: the newest range is always the hot one.
+  Under range partitioning a record goes to the partition whose range holds its key, and every new trip starts today. So all of today's writes land on this week's partition, on one machine, while the nine holding past weeks take none. The cut is even by data and badly uneven by work: the newest range is always the hot one.
 
-  Next month's partition takes nothing until next month. Writes don't wait for a split; a managed database splits a range as it grows, and the new writes then crowd onto whichever half holds the newest dates.
+  Next week's partition takes nothing until next week. Writes don't wait for a split; a managed database splits a range as it grows, and the new writes then crowd onto whichever half holds the newest times.
 skills: [choose-the-strategy]
