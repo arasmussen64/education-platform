@@ -1,0 +1,18 @@
+id: typed-stale-parameter
+type: typed
+rev: 1
+prompt: |
+  Which parameter of nginx's `proxy_cache_use_stale` lets it hand out an expired copy while one request fetches the new one? Type the parameter.
+kind: text
+answers:
+  - "updating"
+mistakes:
+  - id: error
+    answers: ["error"]
+    why: "That hands out a stale copy only when the origin can't be reached, not while a fresh copy is being fetched."
+  - id: timeout
+    answers: ["timeout"]
+    why: "That hands out a stale copy only when the origin is too slow to answer."
+explanation: |
+  `proxy_cache_use_stale updating;` serves the old copy to everyone while one request updates it, and `proxy_cache_background_update on;` makes that update a background request, so no customer waits for it. With `proxy_cache_lock on;` for pages the edge has never had, one request reaches the origin each time.
+skills: [stop-the-stampede]

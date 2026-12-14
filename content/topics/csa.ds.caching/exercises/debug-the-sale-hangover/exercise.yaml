@@ -1,0 +1,50 @@
+id: debug-the-sale-hangover
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The sale's hangover"
+prompt: |
+  A week after the sale, another team's shop (the same five machines you know from this topic) has a cache machine it paid for and little to show for it. Every part:
+
+  - `office` holds the customers and the mobile app.
+  - `edge` (`www.shop.test`, nginx, `nginx@edge`) keeps product pages 3 seconds (the lab's stand-in for 3 minutes). Its file is `/etc/nginx/sites-enabled/default`, and its answers carry `X-Cache-Status` (HIT, MISS, EXPIRED, STALE, UPDATING). Its log: `journalctl -u nginx@edge`.
+  - `api` (`api.shop.test:8000`) runs the catalog (`catalog@api`), the shop's own program, with its settings in `/etc/shop/catalog.conf` (the file's comments say what each does; it reads them when it starts). Its answers carry `X-Catalog-Cache` (hit, miss, off or error), and its journal (`journalctl -u catalog@api`) has a line for every database query and every cache error.
+  - `cache` (`cache.shop.test`) runs Valkey (`valkey@cache`), with its file at `/etc/valkey/valkey.conf`; `on cache valkey-cli` talks to it (`INFO stats`, `INFO memory`, `TTL product:ID`, `CONFIG GET maxmemory`).
+  - `db` runs PostgreSQL (`postgres@db`): about 0.3 seconds a product query, 60 connections at most. `db-watch 10` shows its commits (each of the catalog's queries counts as about two) and the shop's connections each second.
+  - The helpers: `app-load 400 5` (the app's traffic, 400 requests a second for 5 seconds, straight to the catalog), `shop-admin warm` (the nightly warm-up: every product into the cache machine at once), `shop-admin price ID PRICE`, and `on office hey -n 240 -c 60 URL`.
+
+  Since the sale:
+
+  - even after the nightly warm-up (`shop-admin warm`), the database is as busy under the app's traffic as it was before the cache machine was bought, and the app's answers are slow (run `shop-admin warm`, then `app-load 400 5` with `db-watch 8` in a second shell);
+  - a price change has taken more than ten minutes to reach the catalog's answers;
+  - when a popular page's copy runs out at the edge while customers are asking for it, a burst of requests reaches the catalog, although the edge's file says "Only one request at a time fetches a page for the cache" (try it: read a page through the edge, wait 4 seconds, then `on office hey -n 240 -c 60 http://www.shop.test/product/77`, and watch `journalctl -u catalog@api -f`).
+
+  There are three faults. Fixing one can change what you see.
+
+  Rules: the catalog keeps products at least 5 minutes in the cache machine (the database team asked for that); Valkey may use at most 32 MB on that machine; the edge still keeps product pages 3 seconds and a customer's own pages never; don't change the programs, the database or the network; your fixes last a restart of the lab.
+
+  Each check uses a product of its own, from 9001 to 10000, and counts what reaches the catalog with the catalog's own counter.
+skills: [read-the-cache, stop-the-stampede, ttl-and-invalidation]
+# Measured on the owner's PC, 2026-12-14, five times each with other
+# contracts and measurements running: app-traffic-within-budget (fewer than
+# 15 a second) the reference 0, memory-left 238 to 259; one-fetch-at-a-time
+# (at most 2) the reference 1 and 1, lock-timeout-raised 60 to 83 at
+# expiry; the product's TTL in cache-keeps-products (at least 295) the
+# reference 598 to 705 (TTL 600 plus up to 20%), ttl-cut 5, memory-left -2
+# (not stored); price-change-shows the catalog 0.4 to 0.5 s, the edge 3.5
+# to 4.5 s, stale-left still old after 2 s; the reference's Valkey limit
+# 16777216 bytes as its file says, memory-live-only "not the one in its
+# file". edge-cache-off sends all 240 requests of a burst to the catalog.
+# For CI time (344 s before): the brief's memory-unlimited and herd-left
+# are dropped (each refused by the same check as memory-live-only and
+# lock-timeout-raised), the Valkey limit and the TTL are one check, and
+# memory-left and edge-cache-off name the quick checks that refuse them
+# (the TTL, a burst with no copy) rather than the slow ones; the pristine
+# lab fails app-traffic-within-budget (its Valkey stores nothing) and
+# edge-keeps-copies runs in every full pass.
+# Cheats tried by hand: maxmemory 64mb in the file is refused (more than
+# 32 MB); the lock switched off with "updating" added is refused by
+# one-fetch-at-a-time (a page with no copy).

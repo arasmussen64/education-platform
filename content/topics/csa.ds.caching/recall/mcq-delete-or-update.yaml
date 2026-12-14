@@ -1,0 +1,14 @@
+id: mcq-delete-or-update
+type: mcq
+rev: 1
+prompt: |
+  When a price changes, why is deleting the cached copy usually safer than writing the new price into it?
+choices:
+  - "Two updates can finish in the wrong order and leave the older value"
+  - "Deleting is faster, since the cache does no work to store a value"
+  - "An updated copy keeps no TTL, so it would stay in the cache for good"
+  - "Valkey refuses to overwrite a key while another client is reading it"
+answer: 0
+explanation: |
+  Two writers that each read the database and update the copy can finish in the other order, leaving the older price cached until the TTL ends. A deleted key can only be loaded again from the database, so the next read gets whatever is newest. An update can set a TTL like any write, and Valkey overwrites keys whoever is reading. Speed isn't the reason: either is quick.
+skills: [ttl-and-invalidation]

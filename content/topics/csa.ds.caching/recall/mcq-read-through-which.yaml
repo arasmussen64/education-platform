@@ -1,0 +1,14 @@
+id: mcq-read-through-which
+type: mcq
+rev: 1
+prompt: |
+  In this topic's shop, customers reach the edge (nginx), the edge asks the catalog, and the catalog keeps products in Valkey on the cache machine. Which of its caches is read-through?
+choices:
+  - "The edge: customers ask only it, and it fetches what it lacks"
+  - "Valkey: it reads the database itself when a product is missing"
+  - "Both: each one fetches from the layer behind it when it misses"
+  - "Neither: both leave the fetching to the program that asks them"
+answer: 0
+explanation: |
+  A read-through cache fetches what it lacks itself: customers only ever ask the edge, and nginx goes to the catalog on a miss. Valkey never fetches anything: the catalog looks in it, reads the database on a miss and stores the answer, which is cache-aside. So the shop has one of each.
+skills: [choose-a-pattern]

@@ -91,5 +91,17 @@ COPY --chmod=644 scenery/concurrency/shop-api@.service /etc/systemd/system/
 COPY --chmod=644 scenery/concurrency/shop_api.py /usr/local/share/dslab/
 COPY --chmod=644 scenery/concurrency/concurrency.sh /usr/local/lib/dslab/
 RUN install -d -m 755 /etc/shop
+# csa.ds.caching: the shop's catalog API (cache-aside on Valkey) and its unit,
+# the app's traffic (app-load), shop-admin, the catalog's database and its
+# checks' helpers (db-watch is concurrency's, above). The app's list of paths is made here with
+# arithmetic: 8 requests in 10 go to 200 popular products, the rest spread
+# over all 10,000. A lab seeds its db with "ds-pg sql db < .../catalog.sql".
+COPY --chmod=755 scenery/caching/catalog scenery/caching/app-load scenery/caching/shop-admin /usr/local/bin/
+COPY --chmod=644 scenery/caching/catalog@.service /etc/systemd/system/
+COPY --chmod=644 scenery/caching/caching.sh /usr/local/lib/dslab/
+RUN install -d -m 755 /usr/local/share/shop
+COPY --chmod=644 scenery/caching/catalog.sql /usr/local/share/shop/
+RUN awk 'BEGIN { for (i = 0; i < 10000; i++) printf "/product/%d%c", (i % 10 < 8) ? (i * 7) % 200 + 1 : (i * 7919) % 10000 + 1, 0 }' > /usr/local/share/shop/browse.uris \
+ && chmod 644 /usr/local/share/shop/browse.uris
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

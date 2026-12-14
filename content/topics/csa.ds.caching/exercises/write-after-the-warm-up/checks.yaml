@@ -1,0 +1,40 @@
+# The write lab's policy, lab-scaled: no product's copy older than 150 s, each
+# product read from the database at most once in 120 s, no second with more
+# than a twentieth of the products expiring, and a price change in the
+# catalog's answers within 2 s. Counted at the catalog's own answers and
+# Valkey's TTLs.
+checks:
+  - id: expiries-spread
+    description: After a warm-up, every product stays in the cache machine at least 120 and at most 150 seconds, and no one second sees more than a twentieth of them expire
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      w=$(on office curl -s -m 30 -X POST "$API/admin/warm")
+      case $w in warmed*) ;; *) echo "the warm-up did not run: ${w:-no answer}"; exit 0 ;; esac
+      ttls | awk 'NF { n++; c[$1]++; if (min == "" || $1 < min) min = $1; if ($1 > max) max = $1 }
+           END { for (t in c) if (c[t] > top) top = c[t]
+                 if (n < 9000) print "only " n " products were in the cache after the warm-up"
+                 else if (min < 118) print "some products are kept only " min " seconds"
+                 else if (max > 150) print "some products are kept " max " seconds"
+                 else if (top * 20 > n) print top " of " n " products expire in the same second"
+                 else print "ok: " n " products, " min " to " max " s, at most " top " in one second" }'
+    expect: { matches: "^ok" }
+  - id: price-change-shows
+    description: A price change shows in the catalog's answers within 2 seconds, and the catalog still keeps products in the cache machine
+    timeout: 25
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      p=$(pick); api_get "$p" > /dev/null; c=$(api_get "$p")
+      [ "$c" = hit ] || { echo "a product read twice was not answered from the cache the second time (X-Catalog-Cache: ${c:-nothing})"; exit 0; }
+      new=$(new_price); shop-admin price "$p" "$new" > /dev/null
+      for i in $(seq 1 8); do [ "$(price_at "$API/product/$p")" = "$new" ] && { echo ok; exit 0; }; sleep 0.25; done
+      echo "2 seconds after a price change the catalog still answered with the old price"
+    expect: { equals: ok }
+  - id: scenery-intact
+    description: The shop's programs, database settings and network are as they were delivered
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      intact
+    expect: { equals: intact }

@@ -1,0 +1,153 @@
+<Intro>
+
+<Puzzle question="A shop's edge keeps a copy of a popular product page for 3 seconds, and 60 customers are asking for that page at every moment. Each time the copy runs out, how many requests reach the database: one, or sixty?">
+
+Sixty, unless the cache is told otherwise. When the copy runs out, every request that arrives before the first new answer comes back finds nothing, and goes to the database itself. In this topic's lab, with nginx in front of a database whose query takes 0.3 seconds, every expiry sent 57 to 60 queries at once, used up the database's 60 connections, and got some customers an error page. Three more lines of nginx's settings cut it to one query an expiry, with no errors. That burst is a cache stampede, and stopping one is the third idea of this topic.
+
+</Puzzle>
+
+A **cache** is a copy of answers kept somewhere closer or cheaper than where they come from, so a question asked again is answered without asking the source. You have met several already. The processor's caches in the memory hierarchy keep copies of memory. Linux's page cache keeps copies of files read from disk. A DNS resolver keeps answers for their TTL. And Module 3's edge kept copies of pages, under the rules the origin's `Cache-Control` headers set. This topic is about caches that architects choose and size: a store such as Valkey (the open-source key-value store from Latency's labs, the continuation of Redis) beside an application, and an edge in front of it.
+
+Two words go with every cache. A **cache hit** is a request the cache answers from its own copy. A **cache miss** is one it has no copy for, so the source answers it, and usually the cache keeps that answer for next time. The **hit ratio** (also called hit rate) is the share of requests that are hits: hits ÷ (hits + misses).
+
+This topic's labs are one shop of five machines: customers in `office`, an nginx edge, the catalog API on `api`, Valkey on `cache` and PostgreSQL on `db`. In the worked example, the first read of a product took 0.35 seconds: the catalog looked in Valkey, missed, asked the database and stored the answer. The second read of the same product took 0.004 seconds, a hundred times quicker. Speed is the first thing a cache buys. The second, and usually the reason one is bought, is **load taken off the database**: the hit never reached it.
+
+**The arithmetic.** If a share h of requests are hits, each taking the hit's time, and the rest take the miss's time, the mean is the two times weighted by their shares:
+
+mean response time = h × hit time + (1 − h) × miss time
+
+With 95% hits at 2 ms and misses at 50 ms: 0.95 × 2 + 0.05 × 50 = 1.9 + 2.5 = 4.4 ms. Notice where the time goes: the misses are 5 requests in 100, and more than half of the total.
+
+<Check item="est-effective-latency" />
+
+The database sees only the misses, so its load is the rate times the miss ratio:
+
+database reads a second = requests a second × (1 − h)
+
+2,000 requests a second at a 96% hit ratio is 2,000 × 0.04 = 80 queries a second. Here is the part that surprises people: **the miss ratio is what the database feels.** Going from 97% to 99% looks like two points. To the database it is 3 misses in 100 becoming 1: three times fewer reads. The last few points of a hit ratio are worth far more than the first.
+
+<Check item="est-db-reads-saved" />
+
+**The working set.** A cache can only hit on what it holds. The **working set** is the data actually being asked for in a period: not every product the shop sells, but the ones viewed today. The lab's app asks for 2,120 different products in 10,000 requests, and 8 requests in 10 go to just 200 of them. That skew is normal (a few things are popular, most are not), and it is why a cache much smaller than the database can answer nearly everything. In Valkey a product page of 0.75 KB takes about 0.8 KB, so the lab's whole catalogue of 10,000 fits in under 10 MB. The sum to size a cache is the working set's count times each item's size, with room on top. The same skew has a darker side, which comes later: one very popular key.
+
+**Reading a cache's own numbers.** Valkey reports itself through `INFO`, in sections. `valkey-cli INFO stats` holds `keyspace_hits`, `keyspace_misses` and `evicted_keys` (items thrown out to make room). `INFO memory` holds `used_memory_human` and `maxmemory_human`, the memory in use and the limit. `TTL product:42` gives one key's seconds left. The counters run from the moment the server started, so a ratio read from them is an average over its whole life: reset them first with `CONFIG RESETSTAT`, or take the difference between two readings. With `keyspace_hits:9000` and `keyspace_misses:1000` since a reset, the hit ratio is 9,000 ÷ 10,000 = 90%.
+
+<Check item="info-hit-ratio" />
+
+**Who loads the cache.** The patterns differ in who reads the source and who writes to it. Start with reads.
+
+In **cache-aside** (AWS calls it **lazy loading**), the cache sits beside the application, and the application does all the work: it looks in the cache, and on a miss it reads the database itself and stores the answer. Only what is asked for is loaded, and if the cache dies, nothing is lost: the application reads the database until the cache fills again. The shop's catalog does this with Valkey.
+
+In **read-through**, the application asks only the cache, and the cache fetches whatever it lacks from the source by itself. A CDN is read-through, and so is nginx's proxy cache: customers ask only the edge, and the edge goes to the catalog on a miss. So the shop has one of each.
+
+**Refresh-ahead** reloads a popular item shortly before it expires, so readers never find it missing. It comes back below as one way to stop a stampede.
+
+One honest note about the labs. A real application's cache-aside is code, or a library's options. In these labs the catalog is a small program written for them, and its caching is four settings in `/etc/shop/catalog.conf` (`CACHE`, `TTL`, `TTL_JITTER`, `ON_WRITE`), so you can choose them without programming. Everything else in the labs (nginx, Valkey, PostgreSQL, `hey`, `httperf`) is the real software.
+
+**Who writes.** When data changes, something has to deal with the cached copy.
+
+- **Write-through:** every write goes to the database and the cache together, as one operation. Reads see a change at once, and AWS's guide says the data in the cache is never stale. The costs: every write is slower, and the cache fills with items written but never read (AWS calls it "cache churn").
+- **Write-around:** a write goes only to the database, and the cached copy is deleted, so the next read loads the new value. This is cache-aside's usual write.
+- **Write-behind** (also called **write-back**): a write goes to the cache, and the cache passes it to the database later, often in batches. Writes are fast, and the database sees fewer of them. But anything the database hasn't received yet is lost if the cache dies. Use it only for what may be lost, such as a page-view counter; never for an order or a price.
+
+| Pattern | Who reads the source | Who writes | Stale after a write? | A lost cache node costs |
+| --- | --- | --- | --- | --- |
+| Cache-aside | the application | the application, to the database | until invalidated or expired | speed, while it refills |
+| Read-through | the cache | (a read pattern; pairs with one below) | until it expires | speed, while it refills |
+| Write-through | | database and cache together | no | speed |
+| Write-around | | the database; the copy is deleted | no, the next read reloads | speed |
+| Write-behind | | the cache, the database later | no, but the database lags | the writes not yet in the database |
+
+<Check item="mcq-pick-a-pattern" />
+
+**TTL: how stale is allowed.** A cached item's TTL is how long it may be served without asking the source again, as with a DNS answer. When it runs out, the item is deleted and the next read misses. So with nothing else done, **the TTL is the upper bound on how stale a copy can be**. The worked example shows it: a price changed in the database, and the catalog kept answering with the old one until the key's TTL ran out.
+
+**Invalidation** is removing or replacing a cached copy when its source changes, so readers don't wait for the TTL. On a write, either delete the copy (the next read loads the new value) or update it with the new one. Deleting is the safer default. Two writers that each update the copy can finish in the other order and leave the older value cached until the TTL ends; a deleted key can only be loaded again from the database, so it gets whatever is newest. The order of the two steps matters too: update the database first, then delete the copy. Delete first, and a read that arrives between the two steps loads the old value from the database and caches it for a whole TTL. Microsoft's cache-aside guide gives the same order.
+
+<Check item="mcq-delete-or-update" />
+
+**Layers add up.** Put two caches in a row and their TTLs add. Say the edge keeps a page 30 seconds, and the catalog behind it keeps the product 600 seconds and isn't invalidated. Just before the catalog's old copy runs out, the edge can fetch the page from it and keep it 30 seconds more: a customer can see the old price for up to 630 seconds. Invalidate the inner layer on every write, and the worst case shrinks to the outer layer's TTL.
+
+There is one more way to be stale on purpose. **Stale-while-revalidate** means handing out an expired copy while one request fetches the new one, so nobody waits and the source sees one request. HTTP has it as a `Cache-Control` extension (RFC 5861, from 2010: `stale-while-revalidate=60` lets a cache serve a response for up to 60 seconds after it goes stale), and nginx has its own setting for it, below. Its window adds to the staleness too.
+
+<Check item="est-worst-stale-layers" />
+
+**Choosing a TTL.** A TTL sits between two numbers. One is the staleness the business accepts: seconds for a price at a sale, an hour for a product's description. The other is what the database can take, because every expiry of a key costs at least one read. A key read 100 times a second with a 60-second TTL costs the database 60 reads an hour instead of 360,000. Invalidating on writes lets the TTL be long, since changes no longer wait for it. (A cache's staleness is a number you choose. A database replica, which later topics build, is stale by however far it happens to be behind, which you can only watch.)
+
+When many keys are loaded at once, give them different lifetimes. **TTL jitter** gives each key a TTL from a range rather than one fixed number (60 seconds plus up to 50% more, say), so keys loaded together don't all expire in the same second. Why that matters is the last idea.
+
+**The cache stampede.** A **cache stampede** (also called a **thundering herd**, or **dog-piling**) is many requests missing the same cached item at the same moment, each one going to the source. The article below, from Wikipedia, is the classic description, with its three families of cure. Its two boxes of pseudocode sketch a program; you don't need to read them.
+
+A stampede starts in one of three ways.
+
+1. **A hot key expires.** Every request that arrives in the time the refill takes misses too. Concurrency and queues gave the sum: requests in progress at once = rate × time each takes. A page asked for 500 times a second whose refill takes 0.3 seconds becomes 150 queries at once the moment its copy runs out, against a database that allows 60 connections.
+2. **A cold cache.** A **cold cache** is empty or nearly so: after a restart, a deploy, or a new node replacing a failed one. Every key misses at once. AWS's guide says that with lazy loading a new, empty node lets the application "continue to function, though with increased latency". With enough traffic it is worse than latency: in one of the worked example's cold runs, the database ran short of connections and turned away 16 of the app's 1,000 requests.
+3. **Mass expiry.** A job loads 10,000 keys at 03:00 with the same TTL, and they all run out in the same second. Every one of them is a small herd.
+
+<Check item="est-herd-size" />
+
+**Errors feed a herd.** In the lab, a request the database turned away got a 503 error from the catalog, and nobody keeps an error page. So the same customer asked again at once, missed again, and added another query. A herd that causes errors grows.
+
+<Story title="Facebook's 2.5 hours, 2010" source="https://engineering.fb.com/2010/09/23/uncategorized/more-details-on-today-s-outage/" sourceTitle="More Details on Today's Outage" license="linked, not copied">
+
+On 23 September 2010 Facebook was down or unreachable for about two and a half hours, its worst outage in four years. Its systems cached configuration values, and an automated check replaced any cached value that looked invalid with the copy from a database cluster. That day an engineer changed the database's copy of one value to something every client read as invalid. So every client dropped its cached value and asked the cluster at once: hundreds of thousands of queries a second, far more than it could answer. Worse, a client whose query failed took the failure as another invalid value and deleted its cache key again, so it asked again. Fixing the value didn't stop the stream, because the failures themselves were making new queries. The only way out was to stop all traffic to that cluster, which meant turning off the site, then let people back in slowly. The lesson for this topic: a cache's miss path is load on the database, and errors must never turn into more misses.
+
+</Story>
+
+**The defences.** Each has a cost.
+
+- **Request coalescing** (also called request collapsing): one request fetches a missing item, and the others asking for it wait for that one answer. The source sees one request. The cost: the others wait for the slow fetch.
+- **Serve the stale copy while one request refreshes it** (stale-while-revalidate). Nobody waits and the source sees one request. The cost: a few customers see the old copy for a moment.
+- **Refresh-ahead:** reload a popular key before it expires, from a scheduled job or by the readers themselves. The article below describes **probabilistic early expiration**, in which each reader may refresh a little early, with a chance that grows as the expiry nears, so one of them usually does it first. The cost: reloads of keys that nobody would have asked for.
+- **TTL jitter**, against mass expiry. The cost: an item's lifetime is less predictable.
+- **Cache warming:** load the cache with what will be asked for before the traffic arrives, instead of letting the first requests miss. Or, if it can't be warmed, let it fill behind coalescing. The cost: a job to run, and loading items that may not be needed.
+
+**nginx, for real.** The lab's edge is nginx, and four of its settings decide what happens to a herd:
+
+```nginx
+location /product/ {
+    proxy_pass http://10.0.5.20:8000;
+    proxy_cache shop;
+    proxy_cache_valid 200 3s;
+    proxy_cache_lock on;
+    proxy_cache_use_stale updating;
+    proxy_cache_background_update on;
+}
+```
+
+`proxy_cache_valid 200 3s` keeps a page's copy 3 seconds (the catalog sends no `Cache-Control` for product pages, so the edge's own setting decides). `proxy_cache_lock on` is request coalescing, but with a catch that is easy to miss. nginx's documentation says the lock lets only one request at a time "populate a new cache element". A page whose copy has expired isn't new: nginx still has its old copy. So the lock does nothing at expiry. In the lab, with the lock alone, a page the edge had never seen took one query, and then every expiry sent 58 to 60.
+
+`proxy_cache_use_stale updating` is the other half: while one request is updating an expired copy, the others get the old copy. `proxy_cache_background_update on` makes that update a background request, so not even the first customer waits for it. With `updating` but no lock, every expiry took one query, but the first fetch of a page the edge had never had sent about 60. With all three, every expiry and every first fetch took exactly one query, with no errors.
+
+One more number: `proxy_cache_lock_timeout`, 5 seconds by default. A request that has waited that long for the lock goes to the origin itself, and nginx's documentation adds that "the response will not be cached". A refill slower than the timeout brings the herd back.
+
+<Check item="mcq-lock-and-expiry" />
+
+**Memory and eviction.** A cache has a memory limit, `maxmemory` in Valkey's file, and a rule for what happens when it is reached. **Eviction** is the cache removing an item to make room for a new one. The usual rule is **LRU** (least recently used): throw out the item used longest ago. Valkey's `allkeys-lru` does it (approximately, by sampling, which its documentation explains), and Valkey's guide recommends it when a few keys get most requests. Ubuntu's Valkey ships with `noeviction`, which refuses new writes instead, right for a store that must not lose data and wrong for a cache. Other rules (least frequently used, only keys with a TTL, random) exist; choosing among them is Module 13's.
+
+Two mistakes with the limit show up in the numbers. A limit smaller than the working set makes the cache evict what it will soon need: `evicted_keys` climbs and the hit ratio falls. And a limit below what Valkey already uses (about 0.9 MB when empty) leaves no room at all, even after evicting everything, so every new key is refused. The application's log then fills with `OOM command not allowed when used memory > 'maxmemory'` ("out of memory", Valkey's own limit, not the machine's), and the hit ratio is 0. `INFO memory` shows `used_memory_human` above `maxmemory_human`.
+
+**The clouds' caches.** Every cloud sells the store and the CDN; the pattern, the TTL and the miss path are still yours to choose.
+
+| | AWS | Azure | Google Cloud |
+| --- | --- | --- | --- |
+| Managed store | ElastiCache (Valkey, Redis OSS, Memcached); MemoryDB, a durable Valkey-compatible database | Azure Managed Redis (Azure Cache for Redis is retiring: its Enterprise tiers on 31 March 2027, Basic, Standard and Premium on 30 September 2028) | Memorystore (for Valkey, Redis, Redis Cluster, Memcached) |
+| Availability promised | 99.99% for Serverless and Multi-AZ, 99.9% Cross-AZ, 99.5% in one zone | an SLA on every tier (its percentage is in Microsoft's SLA document) | 99.99% for multi-zone Memorystore for Valkey with high availability, 99.9% in one zone |
+| CDN | CloudFront | Front Door | Cloud CDN |
+| Does the CDN coalesce a herd? | yes, for objects missing or expired ("request collapsing") | its caching page doesn't say | yes, by default ("request coalescing") |
+
+(Read on 14 December 2026. An SLA is a provider's written promise of a level of service and what it pays back when the promise is missed; Availability math reads them.) Two rows deserve a sentence each. MemoryDB writes every change to a log kept in several zones, so it can be the only copy of data (AWS calls it a primary database); ElastiCache is a cache, and a lost node loses whatever only it held. And on ElastiCache, Redis OSS 4 and 5 left standard support on 31 January 2026 and version 6 leaves it on 31 January 2027.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- A cache is a copy, closer or cheaper. Mean response time = h × hit + (1 − h) × miss, and the database feels only the miss ratio: rate × (1 − h). From 97% to 99% is three times fewer reads.
+- Cache-aside: the application loads on a miss; read-through: the cache loads itself. Write-through costs every write, write-around deletes the copy, write-behind loses unsent writes when the cache dies.
+- The TTL bounds staleness and costs one read an expiry. Invalidate on a write (update the database, then delete the copy). Caches in a row add their TTLs unless the inner one is invalidated.
+- A stampede is many misses on one key at once, each a query: a hot key expiring (rate × refill time at once), a cold cache, a mass expiry. Coalesce, serve stale while one request refreshes, jitter, warm. nginx's lock alone covers only pages it has no copy of; add `proxy_cache_use_stale updating`. Errors must not make more misses.
+- Read the cache's own numbers: `INFO stats` (hits, misses, evictions), `INFO memory` (used against `maxmemory`), `TTL`, and the database's queries a second. The clouds sell the store (ElastiCache or MemoryDB, Azure Managed Redis, Memorystore) and the CDN; CloudFront and Cloud CDN coalesce for you.
+
+</Recap>

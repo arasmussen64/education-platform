@@ -1,0 +1,57 @@
+id: est-worst-stale-layers
+type: estimate
+rev: 1
+prompt: |
+  The edge keeps a product page 60 seconds. Behind it, the catalog keeps each product in its cache 300 seconds and does nothing to that copy when a price changes. After a price change, what is the longest a customer can still be shown the old price, in seconds? Exactly.
+unit: s
+answer: 360
+tolerance: { absolute: 0 }
+given: { edge: 60, inner: 300 }
+working: edge + inner
+mistakes:
+  - id: inner-only
+    value: 300
+    working: "inner"
+    why: |
+      That is the catalog's copy alone. The edge can fetch a page from that copy just before it runs out, and keep it 60 seconds more.
+  - id: edge-only
+    value: 60
+    working: "edge"
+    why: |
+      That would hold if the catalog deleted its copy on a write. It doesn't, so its old copy can feed the edge for up to 300 seconds.
+explanation: |
+  Worst case: the catalog loaded the product just before the change and keeps the old copy 300 seconds; just before that copy runs out, the edge fetches the page and keeps it 60 seconds more. 300 + 60 = 360. Two caches in a row add their TTLs, unless the inner one is invalidated on a write, and then the worst is the outer TTL.
+skills: [ttl-and-invalidation]
+variants:
+  - id: b
+    prompt: |
+      A news site's CDN keeps an article 120 seconds. Behind it, the site's own cache keeps it 600 seconds and nothing removes that copy when an editor fixes a typo. What is the longest a reader can still see the typo after the fix, in seconds? Exactly.
+    given: { edge: 120, inner: 600 }
+    answer: 720
+    mistakes:
+      - id: inner-only
+        value: 600
+        why: |
+          That is the inner cache alone. The CDN can fetch the article from that copy just before it runs out, and keep it 120 seconds more.
+      - id: edge-only
+        value: 120
+        why: |
+          That would hold if the inner cache were invalidated on a write. It isn't, so its old copy can feed the CDN for up to 600 seconds.
+    explanation: |
+      The inner copy can be 600 seconds old when the CDN fetches it, and the CDN keeps it 120 more: 600 + 120 = 720.
+  - id: c
+    prompt: |
+      A ticket site's edge keeps an event page 30 seconds, and the API behind it caches the event 90 seconds without removing the copy when the event changes. What is the longest a visitor can see an old start time, in seconds? Exactly.
+    given: { edge: 30, inner: 90 }
+    answer: 120
+    mistakes:
+      - id: inner-only
+        value: 90
+        why: |
+          That is the API's copy alone. The edge can fetch the page from that copy just before it runs out, and keep it 30 seconds more.
+      - id: edge-only
+        value: 30
+        why: |
+          That would hold if the API's copy were invalidated on a write. It isn't, so it can feed the edge for up to 90 seconds.
+    explanation: |
+      The API's copy can be 90 seconds old when the edge fetches it, and the edge keeps it 30 more: 90 + 30 = 120.

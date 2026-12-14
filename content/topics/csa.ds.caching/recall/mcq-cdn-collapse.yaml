@@ -1,0 +1,14 @@
+id: mcq-cdn-collapse
+type: mcq
+rev: 1
+prompt: |
+  As each is set up here, which edge sends many requests to the origin when a popular object's cached copy expires?
+choices:
+  - "An nginx edge with only `proxy_cache_lock on`"
+  - "CloudFront, with its default caching behaviour"
+  - "Google's Cloud CDN, with its default settings"
+  - "An nginx edge with `proxy_cache_use_stale updating`"
+answer: 0
+explanation: |
+  nginx's lock covers only a page it has no copy of, so an expiry still sends every waiting request through. CloudFront collapses requests for an object that "isn't in the cache or the cached object is expired" (its documentation), and Cloud CDN's request coalescing is on by default. nginx with `updating` hands out the expired copy while one request refreshes it, so one request reaches the origin.
+skills: [stop-the-stampede]

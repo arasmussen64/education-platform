@@ -1,0 +1,14 @@
+id: mcq-order-of-steps
+type: mcq
+rev: 1
+prompt: |
+  A program changes a price by deleting the cached copy first, and then updating the database. What can go wrong?
+choices:
+  - "A read between the two steps caches the old price for a whole TTL"
+  - "Nothing: the two steps give the same result in either order"
+  - "The update is lost, since the cache no longer holds the product"
+  - "The next read fails, because the key no longer exists anywhere"
+answer: 0
+explanation: |
+  Between the delete and the update, a read misses, loads the old price from the database (not yet updated) and caches it, where it stays until the TTL ends. Update the database first, then delete the copy (Microsoft's cache-aside pattern says the same). The update goes to the database, so nothing is lost, and a missing key is an ordinary miss, not a failure.
+skills: [ttl-and-invalidation]

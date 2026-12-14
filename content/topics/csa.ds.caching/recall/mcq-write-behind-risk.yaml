@@ -1,0 +1,14 @@
+id: mcq-write-behind-risk
+type: mcq
+rev: 1
+prompt: |
+  A page-view counter is written to the cache, and the cache writes the totals to the database once a minute (write-behind). The cache node dies. What is lost?
+choices:
+  - "Up to a minute of views: fine for a counter, never for an order"
+  - "Nothing: the next read is slower while the empty cache refills"
+  - "Nothing: the views are counted again once the node comes back"
+  - "Nothing lost: the database is behind by one TTL, then catches up"
+answer: 0
+explanation: |
+  Under write-behind the cache holds writes the database hasn't seen yet, so losing the node loses them: up to a minute of views here. That is acceptable for a counter and never for an order or a price. "Nothing lost, only slower" is what losing a cache-aside node costs, since there the database holds everything. A dead node can't count anything again, and a TTL has nothing to do with writes that never reached the database.
+skills: [choose-a-pattern]

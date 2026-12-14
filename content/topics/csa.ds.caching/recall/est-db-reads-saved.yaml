@@ -1,0 +1,57 @@
+id: est-db-reads-saved
+type: estimate
+rev: 1
+prompt: |
+  The catalog serves 3000 product reads a second, and its cache's hit ratio is 94%. How many queries a second reach the database? Exactly.
+unit: queries a second
+answer: 180
+tolerance: { absolute: 0 }
+given: { rate: 3000, hr: 94 }
+working: rate * (100 - hr) / 100
+mistakes:
+  - id: the-hits
+    value: 2820
+    working: rate * hr / 100
+    why: |
+      That is the hits: the reads the cache answers itself. The database answers the misses, the other 6%.
+  - id: no-cache
+    value: 3000
+    working: "rate"
+    why: |
+      That is every read, as if there were no cache. Only the misses reach the database.
+explanation: |
+  The database sees only the misses: rate × (1 − hit ratio) = 3000 × 0.06 = 180 queries a second. The miss ratio is what the database feels.
+skills: [hit-ratio-math]
+variants:
+  - id: b
+    prompt: |
+      A news site's article service handles 5000 reads a second, and its cache answers 98% of them. How many queries a second reach the database? Exactly.
+    given: { rate: 5000, hr: 98 }
+    answer: 100
+    mistakes:
+      - id: the-hits
+        value: 4900
+        why: |
+          That is the hits: the reads the cache answers itself. The database answers the misses, the other 2%.
+      - id: no-cache
+        value: 5000
+        why: |
+          That is every read, as if there were no cache. Only the misses reach the database.
+    explanation: |
+      The database sees only the misses: 5000 × (1 − 0.98) = 5000 × 0.02 = 100 queries a second.
+  - id: c
+    prompt: |
+      A ticket site's event pages get 1200 reads a second, and their cache's hit ratio is 90%. How many queries a second reach the database? Exactly.
+    given: { rate: 1200, hr: 90 }
+    answer: 120
+    mistakes:
+      - id: the-hits
+        value: 1080
+        why: |
+          That is the hits: the reads the cache answers itself. The database answers the misses, the other 10%.
+      - id: no-cache
+        value: 1200
+        why: |
+          That is every read, as if there were no cache. Only the misses reach the database.
+    explanation: |
+      The database sees only the misses: 1200 × (1 − 0.9) = 1200 × 0.1 = 120 queries a second.

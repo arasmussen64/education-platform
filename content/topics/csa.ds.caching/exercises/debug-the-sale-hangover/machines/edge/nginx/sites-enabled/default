@@ -1,0 +1,23 @@
+# www.shop.test: the shop's edge. Product pages are kept here for 3 seconds
+# (the lab's stand-in for 3 minutes); everything else is passed straight on.
+proxy_cache_path /var/lib/nginx/shop-cache keys_zone=shop:10m max_size=100m inactive=10m use_temp_path=off;
+
+server {
+    listen 80 default_server;
+    server_name www.shop.test;
+
+    location /product/ {
+        proxy_pass http://10.0.5.20:8000;
+        proxy_cache shop;
+        proxy_cache_valid 200 3s;
+        # Only one request at a time fetches a page for the cache.
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout http_500 http_502 http_503;
+        proxy_cache_background_update on;
+        add_header X-Cache-Status $upstream_cache_status always;
+    }
+
+    location / {
+        proxy_pass http://10.0.5.20:8000;
+    }
+}

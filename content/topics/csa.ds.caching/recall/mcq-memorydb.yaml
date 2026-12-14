@@ -1,0 +1,14 @@
+id: mcq-memorydb
+type: mcq
+rev: 1
+prompt: |
+  A team keeps customers' shopping sessions in Valkey, with no other database behind it, and can't accept losing a session's write. Which AWS service fits?
+choices:
+  - "Amazon MemoryDB, which keeps every write durable across its zones"
+  - "ElastiCache with a TTL on every session, and no database behind it"
+  - "ElastiCache with write-behind to S3, flushed once every minute"
+  - "CloudFront, keeping each session's page at the customer's edge"
+answer: 0
+explanation: |
+  MemoryDB is a Valkey-compatible database that writes every change to a log kept in several zones, so it can be the only copy (AWS calls it a primary database). ElastiCache is a cache: with no database behind it, a lost node loses sessions, TTL or not, and a minute's write-behind still loses up to a minute. A CDN keeps copies of pages, not data you write.
+skills: [choose-a-pattern]

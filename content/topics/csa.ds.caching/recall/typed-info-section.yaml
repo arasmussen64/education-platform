@@ -1,0 +1,18 @@
+id: typed-info-section
+type: typed
+rev: 1
+prompt: |
+  Valkey's `INFO` command prints its numbers in sections. Which section holds `keyspace_hits`, `keyspace_misses` and `evicted_keys`? Type the section's name.
+kind: text
+answers:
+  - "stats"
+mistakes:
+  - id: memory
+    answers: ["memory"]
+    why: "That section holds the memory used and the limit (`used_memory_human`, `maxmemory_human`), not hits."
+  - id: keyspace
+    answers: ["keyspace"]
+    why: "That section lists how many keys each database holds, not how often they were found."
+explanation: |
+  `valkey-cli INFO stats` prints the counters since the server started (or since `CONFIG RESETSTAT`): hits, misses and evictions among them. The hit ratio is hits ÷ (hits + misses). `INFO memory` is the other one to read, for the memory used against `maxmemory`.
+skills: [read-the-cache]

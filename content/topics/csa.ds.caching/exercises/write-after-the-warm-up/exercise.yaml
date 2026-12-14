@@ -1,0 +1,30 @@
+id: write-after-the-warm-up
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "After the warm-up"
+prompt: |
+  The shop from the walkthrough. Every night `shop-admin warm` loads all 10,000 products into the cache machine at once, and a little later the database has a burst: every product the warm-up loaded runs out in the same second, and the next requests for them all miss together.
+
+  Write the catalog's settings, `/etc/shop/catalog.conf` (`on api nano /etc/shop/catalog.conf`; its comments say what each setting does), to meet the shop's policy. The lab's clock runs fast: its seconds stand for a real shop's minutes.
+
+  1. No product's copy in the cache machine is ever older than 150 seconds.
+  2. Each product is read from the database at most once in 120 seconds, however popular it is.
+  3. After a warm-up, no single second sees more than a twentieth of the products expire.
+  4. A price change shows in the catalog's answers within 2 seconds, and the catalog keeps using the cache machine.
+
+  Then `sudo systemctl restart catalog@api` (the catalog reads its file only when it starts) and `shop-admin warm`. To see what you made, `on cache valkey-cli TTL product:42` gives one product's seconds left; the check reads all 10,000 the same way. A calculator is fine.
+
+  Your settings must last a restart of the lab. Don't change the programs, the database or the network.
+skills: [ttl-and-invalidation, stop-the-stampede]
+# Measured on the owner's PC, 2026-12-14, five times each with other
+# contracts and measurements running: expiries-spread (no second above a
+# twentieth, 500 of 10,000) the reference 120 to 150 s with at most 348 to
+# 362 in a second; jitter-too-small (10%) 803 to 841; no-jitter 10,000;
+# ttl-150-jitter-20 up to 180 s; not-restarted 60 s. The lower bound is
+# 118, not 120, because TTLs are read a second or two after the warm-up:
+# a TTL of 119 (cheat tried) passes, one of 100 with 50% jitter (cheat
+# tried) is refused.

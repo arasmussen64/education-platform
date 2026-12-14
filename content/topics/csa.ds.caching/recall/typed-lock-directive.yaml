@@ -1,0 +1,19 @@
+id: typed-lock-directive
+type: typed
+rev: 1
+prompt: |
+  Type the nginx line, ending in its semicolon, that lets only one request at a time fetch a page the cache has no copy of, while the others wait for it.
+kind: command
+answers:
+  - "proxy_cache_lock on;"
+  - "proxy_cache_lock on"
+mistakes:
+  - id: lock-timeout
+    answers: ["proxy_cache_lock_timeout 5s;", "proxy_cache_lock_timeout 5s", "proxy_cache_lock_timeout"]
+    why: "That sets how long the other requests wait before going to the origin themselves; it doesn't turn the lock on."
+  - id: background
+    answers: ["proxy_cache_background_update on;", "proxy_cache_background_update on"]
+    why: "That makes the update of an expired copy a background request; the lock is a separate line."
+explanation: |
+  `proxy_cache_lock on;` makes one request fill a new page while the others wait (up to `proxy_cache_lock_timeout`, 5 seconds by default; a request that waits longer goes to the origin and its answer is not cached). It covers only a page the cache has no copy of, so an expired copy also needs `proxy_cache_use_stale updating;`.
+skills: [stop-the-stampede]

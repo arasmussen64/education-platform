@@ -1,0 +1,70 @@
+id: est-effective-latency
+type: estimate
+rev: 1
+prompt: |
+  The catalog answers a cache hit in 1 ms. A miss (looking in the cache, reading the database, then storing the answer) takes 40 ms. 90% of requests are hits. What is the mean response time, in milliseconds? Within 5%.
+unit: ms
+answer: 4.9
+tolerance: { percent: 5 }
+given: { hit: 1, miss: 40, hr: 90 }
+working: hit * hr / 100 + miss * (100 - hr) / 100
+mistakes:
+  - id: misses-only
+    value: 4
+    working: miss * (100 - hr) / 100
+    why: |
+      That counts only the misses' time. The 90 hits in every 100 take 1 ms each, and they add to the mean too.
+  - id: shares-swapped
+    value: 36.1
+    working: hit * (100 - hr) / 100 + miss * hr / 100
+    why: |
+      The shares are the wrong way round: 90% of requests take the hit's time, and only 10% the miss's.
+  - id: plain-average
+    value: 20.5
+    working: (hit + miss) / 2
+    why: |
+      That is the middle of the two times, as if hits and misses were equally common. Weight each time by its share of requests.
+explanation: |
+  A share h of requests take the hit's time and the rest the miss's, so the mean is h × hit + (1 − h) × miss: 0.9 × 1 + 0.1 × 40 = 0.9 + 4 = 4.9 ms. The misses are a tenth of the requests and more than four fifths of the time, which is why raising the hit ratio pays.
+skills: [hit-ratio-math]
+variants:
+  - id: b
+    prompt: |
+      A store's product API answers a cache hit in 0.5 ms, and a miss, which reads the database, in 60 ms. 95% of requests are hits. What is the mean response time, in milliseconds? Within 5%.
+    given: { hit: 0.5, miss: 60, hr: 95 }
+    answer: 3.475
+    mistakes:
+      - id: misses-only
+        value: 3
+        why: |
+          That counts only the misses' time. The 95 hits in every 100 take 0.5 ms each, and they add to the mean too.
+      - id: shares-swapped
+        value: 57.025
+        why: |
+          The shares are the wrong way round: 95% of requests take the hit's time, and only 5% the miss's.
+      - id: plain-average
+        value: 30.25
+        why: |
+          That is the middle of the two times, as if hits and misses were equally common. Weight each time by its share of requests.
+    explanation: |
+      The mean is h × hit + (1 − h) × miss: 0.95 × 0.5 + 0.05 × 60 = 0.475 + 3 = 3.475 ms. The misses are 5 requests in 100 and nearly nine tenths of the time.
+  - id: c
+    prompt: |
+      A booking site's search answers from its cache in 2 ms, and from the database in 25 ms. 80% of searches are hits. What is the mean response time, in milliseconds? Within 5%.
+    given: { hit: 2, miss: 25, hr: 80 }
+    answer: 6.6
+    mistakes:
+      - id: misses-only
+        value: 5
+        why: |
+          That counts only the misses' time. The 80 hits in every 100 take 2 ms each, and they add to the mean too.
+      - id: shares-swapped
+        value: 20.4
+        why: |
+          The shares are the wrong way round: 80% of searches take the hit's time, and only 20% the miss's.
+      - id: plain-average
+        value: 13.5
+        why: |
+          That is the middle of the two times, as if hits and misses were equally common. Weight each time by its share of searches.
+    explanation: |
+      The mean is h × hit + (1 − h) × miss: 0.8 × 2 + 0.2 × 25 = 1.6 + 5 = 6.6 ms. Three quarters of the time is spent on a fifth of the searches.

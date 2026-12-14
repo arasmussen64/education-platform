@@ -1,0 +1,57 @@
+id: est-95-to-99
+type: estimate
+rev: 1
+prompt: |
+  With the same traffic, a cache's hit ratio rises from 95% to 99%. By what factor do the database's reads fall? Exactly.
+unit: times fewer
+answer: 5
+tolerance: { absolute: 0 }
+given: { before: 95, after: 99 }
+working: (100 - before) / (100 - after)
+mistakes:
+  - id: hits-ratio
+    value: 1.04
+    working: after / before
+    why: |
+      That compares the hits, which barely change. The database feels the misses: 5 in 100 before, 1 in 100 after.
+  - id: points
+    value: 4
+    working: after - before
+    why: |
+      That is the rise in percentage points. Compare the misses before and after: 5% and 1%.
+explanation: |
+  The database reads the misses. At 95% that is 5 reads in every 100 requests; at 99%, 1. Five times fewer reads, from a change that looks like four points. That is why the last few points of a hit ratio matter so much more than the first.
+skills: [hit-ratio-math]
+variants:
+  - id: b
+    prompt: |
+      A cache is made bigger, and its hit ratio rises from 90% to 99% with the same traffic. By what factor do the database's reads fall? Exactly.
+    given: { before: 90, after: 99 }
+    answer: 10
+    mistakes:
+      - id: hits-ratio
+        value: 1.1
+        why: |
+          That compares the hits, which barely change. The database feels the misses: 10 in 100 before, 1 in 100 after.
+      - id: points
+        value: 9
+        why: |
+          That is the rise in percentage points. Compare the misses before and after: 10% and 1%.
+    explanation: |
+      At 90% the database reads 10 in every 100 requests; at 99%, 1. Ten times fewer reads.
+  - id: c
+    prompt: |
+      After a longer TTL, a cache's hit ratio goes from 96% to 99%, with the traffic unchanged. By what factor do the database's reads fall? Exactly.
+    given: { before: 96, after: 99 }
+    answer: 4
+    mistakes:
+      - id: hits-ratio
+        value: 1.03
+        why: |
+          That compares the hits, which barely change. The database feels the misses: 4 in 100 before, 1 in 100 after.
+      - id: points
+        value: 3
+        why: |
+          That is the rise in percentage points. Compare the misses before and after: 4% and 1%.
+    explanation: |
+      At 96% the database reads 4 in every 100 requests; at 99%, 1. Four times fewer reads, from three points.

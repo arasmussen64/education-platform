@@ -1,0 +1,57 @@
+id: est-worst-stale-swr
+type: estimate
+rev: 1
+prompt: |
+  The catalog deletes its cached copy whenever a price changes. The edge keeps product pages 60 seconds, and may hand out an expired copy for up to 30 seconds more while it fetches a new one. After a price change, what is the longest a customer can be shown the old price, in seconds? Exactly.
+unit: s
+answer: 90
+tolerance: { absolute: 0 }
+given: { edge: 60, swr: 30 }
+working: edge + swr
+mistakes:
+  - id: forgot-window
+    value: 60
+    working: "edge"
+    why: |
+      That is the edge's TTL alone. Its stale window lets it keep handing out the expired copy for 30 seconds more.
+  - id: window-only
+    value: 30
+    working: "swr"
+    why: |
+      That is only the window after expiry. The copy was already up to 60 seconds old when it expired.
+explanation: |
+  The catalog is invalidated, so only the edge can hold the old price: 60 seconds fresh, then up to 30 seconds stale while one request fetches the new page. 60 + 30 = 90. Serving stale while revalidating costs staleness, which is why the window is kept short.
+skills: [ttl-and-invalidation]
+variants:
+  - id: b
+    prompt: |
+      A shop's API deletes its cached copy on every write. Its CDN keeps pages 300 seconds and, with `stale-while-revalidate=60`, may serve an expired page for up to 60 seconds while it fetches a new one. What is the longest a customer can see an old price, in seconds? Exactly.
+    given: { edge: 300, swr: 60 }
+    answer: 360
+    mistakes:
+      - id: forgot-window
+        value: 300
+        why: |
+          That is the CDN's TTL alone. Its stale window adds up to 60 seconds more.
+      - id: window-only
+        value: 60
+        why: |
+          That is only the window after expiry. The page was already up to 300 seconds old when it expired.
+    explanation: |
+      Only the CDN can hold the old price: 300 seconds fresh plus up to 60 stale, 360.
+  - id: c
+    prompt: |
+      A game's leaderboard service deletes its cached copy on every new score. The edge keeps the board 10 seconds, and may hand out an expired board for up to 5 seconds more while it fetches a new one. What is the longest a player can see an old board, in seconds? Exactly.
+    given: { edge: 10, swr: 5 }
+    answer: 15
+    mistakes:
+      - id: forgot-window
+        value: 10
+        why: |
+          That is the edge's TTL alone. Its stale window adds up to 5 seconds more.
+      - id: window-only
+        value: 5
+        why: |
+          That is only the window after expiry. The board was already up to 10 seconds old when it expired.
+    explanation: |
+      Only the edge can hold the old board: 10 seconds fresh plus up to 5 stale, 15.

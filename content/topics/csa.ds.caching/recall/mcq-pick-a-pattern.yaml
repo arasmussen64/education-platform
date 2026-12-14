@@ -1,0 +1,14 @@
+id: mcq-pick-a-pattern
+type: mcq
+rev: 1
+prompt: |
+  A shop's product pages are read about 500 times for each time one changes, and a few seconds of staleness after a change is fine. Which caching pattern fits them best?
+choices:
+  - "Cache-aside, with a product's cached copy deleted whenever it changes"
+  - "Write-behind, writing each change to the cache and later the database"
+  - "Write-through, writing each change to the database and cache together"
+  - "No cache: read replicas of the database answer every page instead"
+answer: 0
+explanation: |
+  Reads far outnumber writes, so load only what is asked for (cache-aside) and delete the copy on a write, so the next read loads the new value. Write-behind risks losing the price itself if the cache dies before the database hears of it. Write-through on every product fills the cache with products nobody reads and slows every write. Read replicas spread the load but every read is still a query; they are a database's answer, not a cache pattern.
+skills: [choose-a-pattern]

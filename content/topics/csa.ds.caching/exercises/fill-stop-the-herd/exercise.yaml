@@ -1,0 +1,39 @@
+id: fill-stop-the-herd
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Stop the herd at the edge"
+prompt: |
+  The shop from the walkthrough, with one change: the catalog's own cache is off here (`CACHE=off` in its settings, which you leave alone), so every request that reaches the catalog is a query on the database, and `db-watch` shows each one.
+
+  The edge's file, `/etc/nginx/sites-enabled/default`, keeps product pages in a cache called `shop`, and has four lines marked `FILL IN`. Each one is switched off with a `#` and has a gap, `...`, in place of its value. Until you finish them the edge keeps nothing.
+
+  **See the herd first.** In a second shell run `db-watch 15`, and in the first, 60 customers at once asking for one product for 10 seconds:
+
+  ```
+  on office hey -z 10s -c 60 http://www.shop.test/product/7
+  ```
+
+  Every request reaches the database: about 200 queries a second of 0.3 seconds each (`db-watch` shows about 400 commits, since each of the catalog's queries counts as about two), and close to 60 connections at once, the database's limit.
+
+  **Fill in the four lines** (`on edge nano /etc/nginx/sites-enabled/default`), taking away each `#`:
+
+  1. `proxy_cache_valid 200 ...;` keeps a page's copy 3 seconds (write it as nginx writes times: a number and `s`). The lab's 3 seconds stand for a real edge's 3 minutes.
+  2. `proxy_cache_lock ...;` lets only one request at a time fetch a page the edge has no copy of.
+  3. `proxy_cache_use_stale ...;` hands out the expired copy while one request fetches the new one.
+  4. `proxy_cache_background_update ...;` makes that one fetch a background request, so no customer waits for it.
+
+  Leave the file's other lines as they are (the checks read the `X-Cache-Status` header its `add_header` line adds). Then `on edge nginx -t` (it names the line of any mistake) and `sudo systemctl reload nginx@edge`, and run the same two commands again. Now the database sees one query each time a copy runs out. `curl -s -D - -o /dev/null http://www.shop.test/product/7` from `office` shows `X-Cache-Status` (HIT, EXPIRED, STALE, UPDATING) changing as the copy ages.
+
+  The checks count what reaches the catalog with the catalog's own counter, and each check uses a product of its own, from 9001 to 10000.
+skills: [stop-the-stampede, read-the-cache]
+# Measured on the owner's PC, 2026-12-14, five times each with other
+# contracts running: one-fetch-at-a-time the reference 1 and 1, lock-only
+# and error-not-updating 60 to 69 at expiry; edge-keeps-copies' first
+# request after expiry is STALE for the reference and EXPIRED for
+# no-background every time (a timing threshold of 0.15 s was tried first and
+# failed the reference at 0.22 s under load, so the check reads nginx's own
+# X-Cache-Status instead).

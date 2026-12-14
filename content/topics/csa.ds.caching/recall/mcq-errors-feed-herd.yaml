@@ -1,0 +1,14 @@
+id: mcq-errors-feed-herd
+type: mcq
+rev: 1
+prompt: |
+  In this topic's lab, when a herd ran the database out of connections, the refused requests made the herd bigger. Why?
+choices:
+  - "A refused request's 503 isn't cached, so it asks again and misses"
+  - "nginx retries each refused request three times on its own"
+  - "PostgreSQL keeps refused connections and runs them all later"
+  - "The catalog retries each failed query until one succeeds"
+answer: 0
+explanation: |
+  An error answer isn't kept, so the customer (here, the load tool) asks again at once, misses again and adds another query: errors make more misses. Facebook's 2010 outage was this loop at scale. nginx doesn't retry a 503 by default, PostgreSQL turns a connection away for good, and this topic's catalog tries each query once.
+skills: [stop-the-stampede]
