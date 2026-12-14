@@ -1,0 +1,61 @@
+id: est-measured-month
+type: estimate
+rev: 1
+prompt: |
+  Last month (30 days) the API was down three times: for 12, 25 and 8 minutes. What was its measured availability for the month? To within 0.005 percentage points.
+unit: "%"
+answer: 99.896
+tolerance: { absolute: 0.005 }
+given: { first: 12, second: 25, third: 8, days: 30 }
+working: 100 - (first + second + third) / (days * 24 * 60) * 100
+mistakes:
+  - id: outages-as-minutes
+    value: 99.9931
+    working: 100 - 3 / (days * 24 * 60) * 100
+    why: "That counts each outage as one minute. Add up the minutes the outages lasted: 45 of them."
+  - id: hours
+    value: 93.75
+    working: 100 - (first + second + third) / (days * 24) * 100
+    why: "That divides the minutes down by the hours in the month. Divide minutes by minutes: 30 × 24 × 60 = 43,200."
+  - id: longest-only
+    value: 99.9421
+    working: 100 - second / (days * 24 * 60) * 100
+    why: "That counts only the longest outage. Every minute down counts: all three add up."
+explanation: |
+  Measured by the clock: minutes down over minutes in the month. The outages add up to 45 minutes; the month has 30 × 24 × 60 = 43,200. 45 ÷ 43,200 is 0.1042% of the time, so the service was up 100 − 0.1042 = **99.896%**.
+skills: [downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      In a 30-day month the payments page went down three times: for 6, 40 and 19 minutes. What was its measured availability for the month? To within 0.005 percentage points.
+    given: { first: 6, second: 40, third: 19, days: 30 }
+    answer: 99.85
+    mistakes:
+      - id: outages-as-minutes
+        value: 99.9931
+        why: "That counts each outage as one minute. Add up the minutes the outages lasted: 65 of them."
+      - id: hours
+        value: 90.972
+        why: "That divides the minutes down by the hours in the month. Divide minutes by minutes: 30 × 24 × 60 = 43,200."
+      - id: longest-only
+        value: 99.9074
+        why: "That counts only the longest outage. Every minute down counts: all three add up."
+    explanation: |
+      Measured by the clock: minutes down over minutes in the month. The outages add up to 65 minutes; the month has 30 × 24 × 60 = 43,200. 65 ÷ 43,200 is 0.1505% of the time, so the service was up 100 − 0.1505 = **99.85%**.
+  - id: c
+    prompt: |
+      In a 31-day month the search service had three outages: of 3, 90 and 15 minutes. What was its measured availability for the month? To within 0.005 percentage points.
+    given: { first: 3, second: 90, third: 15, days: 31 }
+    answer: 99.758
+    mistakes:
+      - id: outages-as-minutes
+        value: 99.9933
+        why: "That counts each outage as one minute. Add up the minutes the outages lasted: 108 of them."
+      - id: hours
+        value: 85.484
+        why: "That divides the minutes down by the hours in the month. Divide minutes by minutes: 31 × 24 × 60 = 44,640."
+      - id: longest-only
+        value: 99.7984
+        why: "That counts only the longest outage. Every minute down counts: all three add up."
+    explanation: |
+      Measured by the clock: minutes down over minutes in the month. The outages add up to 108 minutes; the month has 31 × 24 × 60 = 44,640. 108 ÷ 44,640 is 0.2419% of the time, so the service was up 100 − 0.2419 = **99.758%**.

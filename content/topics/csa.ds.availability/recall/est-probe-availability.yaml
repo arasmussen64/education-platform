@@ -1,0 +1,41 @@
+id: est-probe-availability
+type: estimate
+rev: 1
+prompt: |
+  A probe sent 600 requests to the shop over one minute, and 34 of them got no answer in time. What was the shop's availability over that minute, counted by requests? To within 0.05 percentage points.
+unit: "%"
+answer: 94.33
+tolerance: { absolute: 0.05 }
+given: { sent: 600, failed: 34 }
+working: (sent - failed) / sent * 100
+mistakes:
+  - id: failures-share
+    value: 5.67
+    working: failed / sent * 100
+    why: "That is the share that failed. Availability by the count is the share that was answered: 100% minus this."
+explanation: |
+  By the count: requests answered over requests sent. 566 of 600 were answered, so **94.33%**. Over that short window the service lost requests, though by the clock it may never have been "down" for a whole minute: which way a number was measured, and over what period, decides what it means.
+skills: [downtime-from-nines, failover-cost]
+variants:
+  - id: b
+    prompt: |
+      A probe sent 1,200 requests to a booking site over two minutes, and 110 of them got no answer in time. What was the site's availability over those two minutes, counted by requests? To within 0.05 percentage points.
+    given: { sent: 1200, failed: 110 }
+    answer: 90.83
+    mistakes:
+      - id: failures-share
+        value: 9.17
+        why: "That is the share that failed. Availability by the count is the share that was answered: 100% minus this."
+    explanation: |
+      By the count: requests answered over requests sent. 1,090 of 1,200 were answered, so **90.83%**. Over that short window the service lost requests, though by the clock it may never have been "down" for a whole minute: which way a number was measured, and over what period, decides what it means.
+  - id: c
+    prompt: |
+      A probe sent 300 requests to an API over half a minute while a server was switched, and 30 of them got no answer in time. What was the API's availability over that half minute, counted by requests? To within 0.05 percentage points.
+    given: { sent: 300, failed: 30 }
+    answer: 90
+    mistakes:
+      - id: failures-share
+        value: 10
+        why: "That is the share that failed. Availability by the count is the share that was answered: 100% minus this."
+    explanation: |
+      By the count: requests answered over requests sent. 270 of 300 were answered, so **90%**. Over that short window the service lost requests, though by the clock it may never have been "down" for a whole minute: which way a number was measured, and over what period, decides what it means.

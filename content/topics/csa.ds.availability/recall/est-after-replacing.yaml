@@ -1,0 +1,51 @@
+id: est-after-replacing
+type: estimate
+rev: 1
+prompt: |
+  A shop needs five services, all of them: DNS 99.99%, a load balancer 99.95%, the app 99.9%, the database 99.9% and a payment provider 99.5%. The payment provider is replaced by one at 99.95%. What is the shop's availability now? To within 0.01 percentage points.
+unit: "%"
+answer: 99.69
+tolerance: { absolute: 0.01 }
+given: { dns: 99.99, lb: 99.95, app: 99.9, db: 99.9, pay: 99.5, better: 99.95 }
+working: dns * lb * app * db * better / 100 ** 4
+mistakes:
+  - id: unchanged
+    value: 99.242
+    working: dns * lb * app * db * pay / 100 ** 4
+    why: "That is the composite before the change. Put the new part's 99.95% in place of 99.5%."
+  - id: new-part-alone
+    value: 99.95
+    working: better
+    why: "That is the new part's own number. The other four are still in series with it."
+explanation: |
+  Multiply the five again with the new part: 99.99 × 99.95 × 99.9 × 99.9 × 99.95 ÷ 100⁴ = **99.69%**. The weakest part's gap was most of the downtime, so replacing it gives back most of the loss.
+skills: [replace-first]
+variants:
+  - id: b
+    prompt: |
+      A ticket sale needs five services, all of them: DNS 99.99%, a load balancer 99.99%, the app 99.5%, the database 99.95% and a seat-map service 99.0%. The seat-map service is replaced by one at 99.9%. What is the sale's availability now? To within 0.01 percentage points.
+    given: { dns: 99.99, lb: 99.99, app: 99.5, db: 99.95, pay: 99.0, better: 99.9 }
+    answer: 99.33
+    mistakes:
+      - id: unchanged
+        value: 98.436
+        why: "That is the composite before the change. Put the new part's 99.9% in place of 99.0%."
+      - id: new-part-alone
+        value: 99.9
+        why: "That is the new part's own number. The other four are still in series with it."
+    explanation: |
+      Multiply the five again with the new part: 99.99 × 99.99 × 99.5 × 99.95 × 99.9 ÷ 100⁴ = **99.33%**. The weakest part's gap was most of the downtime, so replacing it gives back most of the loss.
+  - id: c
+    prompt: |
+      A booking needs five services, all of them: DNS 99.95%, a load balancer 99.99%, the app 99.9%, the database 99.5% and an SMS provider 99.5%. The SMS provider is replaced by one at 99.95%. What is the booking's availability now? To within 0.01 percentage points.
+    given: { dns: 99.95, lb: 99.99, app: 99.9, db: 99.5, pay: 99.5, better: 99.95 }
+    answer: 99.29
+    mistakes:
+      - id: unchanged
+        value: 98.844
+        why: "That is the composite before the change. Put the new part's 99.95% in place of 99.5%."
+      - id: new-part-alone
+        value: 99.95
+        why: "That is the new part's own number. The other four are still in series with it."
+    explanation: |
+      Multiply the five again with the new part: 99.95 × 99.99 × 99.9 × 99.5 × 99.95 ÷ 100⁴ = **99.29%**. The weakest part's gap was most of the downtime, so replacing it gives back most of the loss.

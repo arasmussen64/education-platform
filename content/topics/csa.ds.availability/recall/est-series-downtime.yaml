@@ -1,0 +1,51 @@
+id: est-series-downtime
+type: estimate
+rev: 1
+prompt: |
+  Three services are all needed: one up 99.9% of the time, one 99.95% and one 99.99%. They fail independently. How many minutes a 30-day month will the whole be down, on average? Within 2%.
+unit: "minutes"
+answer: 69.1
+tolerance: { percent: 2 }
+given: { first: 99.9, second: 99.95, third: 99.99, days: 30 }
+working: (1 - first * second * third / 100 ** 3) * days * 24 * 60
+mistakes:
+  - id: weakest-only
+    value: 43.2
+    working: (100 - min(first, second, third)) / 100 * days * 24 * 60
+    why: "That is the weakest service's downtime alone. All three are needed, so every one's downtime counts."
+  - id: average-gap
+    value: 23.04
+    working: ((100 - first) + (100 - second) + (100 - third)) / 3 / 100 * days * 24 * 60
+    why: "That averages the gaps. In series the gaps add (or the availabilities multiply): don't divide by three."
+explanation: |
+  Multiply to get the whole: 99.8401%. The gap times 43,200 minutes is **69.1 minutes** a month. Adding the gaps gets the same within the tolerance.
+skills: [series, downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      A report needs three services, all of them: one up 99.5% of the time and two up 99.9%. They fail independently. How many minutes a 30-day month will the report be unavailable, on average? Within 2%.
+    given: { first: 99.5, second: 99.9, third: 99.9, days: 30 }
+    answer: 301.9
+    mistakes:
+      - id: weakest-only
+        value: 216
+        why: "That is the weakest service's downtime alone. All three are needed, so every one's downtime counts."
+      - id: average-gap
+        value: 100.8
+        why: "That averages the gaps. In series the gaps add (or the availabilities multiply): don't divide by three."
+    explanation: |
+      Multiply to get the whole: 99.3011%. The gap times 43,200 minutes is **301.9 minutes** a month. Adding the gaps gets the same within the tolerance.
+  - id: c
+    prompt: |
+      A login needs three services, all of them: two up 99.95% of the time and one up 99.99%. They fail independently. How many minutes a 30-day month will logins fail, on average? Within 2%.
+    given: { first: 99.95, second: 99.95, third: 99.99, days: 30 }
+    answer: 47.5
+    mistakes:
+      - id: weakest-only
+        value: 21.6
+        why: "That is the weakest service's downtime alone. All three are needed, so every one's downtime counts."
+      - id: average-gap
+        value: 15.84
+        why: "That averages the gaps. In series the gaps add (or the availabilities multiply): don't divide by three."
+    explanation: |
+      Multiply to get the whole: 99.89%. The gap times 43,200 minutes is **47.5 minutes** a month. Adding the gaps gets the same within the tolerance.

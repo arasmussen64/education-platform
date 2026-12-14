@@ -1,0 +1,34 @@
+id: debug-four-nines-on-paper
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Four nines on paper"
+prompt: |
+  A courier's parcel-tracking page runs on the pair you know: the office (10.0.9.2), the balancer `lb` (HAProxy, `haproxy@lb`, 10.0.9.1 for the office), `app1` (10.0.1.11) answering and `app2` (10.0.1.12) standing by, each running `shop-app@app1` and `shop-app@app2` on port 8080 with `/livez` as their health check. The page also needs the parcel store, which both servers read; it isn't in the lab. `~/design.md` is the design sheet: every part's number, what the page needs, how often it switches servers, and the contract.
+
+  The engineer who built it left a budget, `~/budget.av`, which says the page is up about 99.99%. Last Tuesday the active server hung during a deploy, and the page was down for several minutes until someone restarted app1 by hand.
+
+  To repeat that drill: `on office avprobe http://10.0.9.1/ 60` in one terminal; in another, `sudo systemctl kill -s SIGSTOP shop-app@app1` hangs the server and `sudo systemctl kill -s SIGCONT shop-app@app1` wakes it. `echo "show stat" | on lb socat stdio /run/haproxy/admin.sock | cut -d, -f1,2,18` shows what HAProxy thinks of each server.
+
+  There are **five faults**, in the running system, in the budget, or both. Fixing one can change what you see. When you're done:
+
+  - the page meets the contract on the design sheet, as a real switch behaves;
+  - `app2` stays a standby: it answers nothing while `app1` is healthy;
+  - one failed health check never causes a switch;
+  - everything you fix lasts a reboot;
+  - `~/budget.av` describes the system as you leave it and the design sheet as it is, with nothing left out, and with a switch's longest time on your settings;
+  - the servers' program and the design sheet are unchanged.
+
+  The walkthrough's commands are all you need: `on lb nano /etc/haproxy/haproxy.cfg`, `on lb haproxy -c -f /etc/haproxy/haproxy.cfg`, `sudo systemctl reload haproxy@lb`, `systemctl status`, `nano ~/budget.av`, and `av-check reads`, `sums` and `first` on your budget. Three of the checks disturb `app1` for a few seconds and put it back.
+skills: [failover-cost, redundancy, replace-first]
+# The checks hang app1 and measure how long HAProxy takes to mark it DOWN,
+# from the last health check app1 answered. Measured on the owner's PC
+# (Docker Desktop 29.10.1), 2026-12-13: the reference's settings (inter 2s
+# fall 2, timeout check 1s; bound 6 s) 6.1, 6.0, 5.9, 6.0, 6.0, 6.0, 6.1 s,
+# and again 5.9, 5.9, 5.9, 6.1, 6.0 s, each set while another contract ran; the seeded ones (inter
+# 10s fall 3; bound 60 s) never within the 11 s drill-passes waits, so its
+# line, 10.4 s (the design's), sits between 6 and 60. A check that waits
+# gives up 11 s after app1's last good check.

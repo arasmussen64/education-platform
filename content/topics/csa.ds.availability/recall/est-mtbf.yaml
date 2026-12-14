@@ -1,0 +1,51 @@
+id: est-mtbf
+type: estimate
+rev: 1
+prompt: |
+  A server fails on average once every 30 days (720 hours of running between failures) and takes 2 hours to put right each time. What is its availability? To within 0.01 percentage points.
+unit: "%"
+answer: 99.723
+tolerance: { absolute: 0.01 }
+given: { days: 30, between: 720, repair: 2 }
+working: between / (between + repair) * 100
+mistakes:
+  - id: upside-down
+    value: 0.277
+    working: repair / (between + repair) * 100
+    why: "That is the share of the time it is down. Availability is the share it is up."
+  - id: days-and-hours
+    value: 93.75
+    working: days / (days + repair) * 100
+    why: "That mixes days with hours. Put both in hours: 720 hours running, 2 recovering."
+explanation: |
+  Availability is the time between failures over that time plus the time to recover: 720 ÷ (720 + 2) = **99.723%**. Two levers: fail less often, or recover faster. The second is usually cheaper, and is what a standby buys.
+skills: [failover-cost]
+variants:
+  - id: b
+    prompt: |
+      A build machine fails on average once every 10 days (240 hours between failures) and takes 1 hour to recover each time. What is its availability? To within 0.01 percentage points.
+    given: { days: 10, between: 240, repair: 1 }
+    answer: 99.585
+    mistakes:
+      - id: upside-down
+        value: 0.415
+        why: "That is the share of the time it is down. Availability is the share it is up."
+      - id: days-and-hours
+        value: 90.909
+        why: "That mixes days with hours. Put both in hours: 240 hours running, 1 recovering."
+    explanation: |
+      Availability is the time between failures over that time plus the time to recover: 240 ÷ (240 + 1) = **99.585%**. Two levers: fail less often, or recover faster. The second is usually cheaper, and is what a standby buys.
+  - id: c
+    prompt: |
+      A storage array fails on average once every 90 days (2160 hours between failures) and takes 12 hours to rebuild each time. What is its availability? To within 0.01 percentage points.
+    given: { days: 90, between: 2160, repair: 12 }
+    answer: 99.448
+    mistakes:
+      - id: upside-down
+        value: 0.552
+        why: "That is the share of the time it is down. Availability is the share it is up."
+      - id: days-and-hours
+        value: 88.235
+        why: "That mixes days with hours. Put both in hours: 2160 hours running, 12 recovering."
+    explanation: |
+      Availability is the time between failures over that time plus the time to recover: 2160 ÷ (2160 + 12) = **99.448%**. Two levers: fail less often, or recover faster. The second is usually cheaper, and is what a standby buys.

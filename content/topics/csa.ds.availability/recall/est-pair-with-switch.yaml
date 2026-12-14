@@ -1,0 +1,61 @@
+id: est-pair-with-switch
+type: estimate
+rev: 1
+prompt: |
+  Two servers, each up 99.9% of the time, independent: one serves, the other stands by. In a 365-day year they switch 6 times, and each switch leaves nobody served for 90 seconds. What is the pair's availability? To within 0.0005 percentage points.
+unit: "%"
+answer: 99.9982
+tolerance: { absolute: 0.0005 }
+given: { server: 99.9, switches: 6, seconds: 90 }
+working: 100 - (100 - server) ** 2 / 100 - switches * seconds / (365 * 24 * 3600) * 100
+mistakes:
+  - id: switch-free
+    value: 99.9999
+    working: 100 - (100 - server) ** 2 / 100
+    why: "That takes the switch as free. Every switch leaves nobody served for 90 seconds: take 6 of them off a 365-day year."
+  - id: one-server
+    value: 99.9
+    working: server
+    why: "That is one server's own number. The standby covers its failures, except while it switches."
+  - id: minutes-not-seconds
+    value: 99.89716
+    working: 100 - (100 - server) ** 2 / 100 - switches * seconds * 60 / (365 * 24 * 3600) * 100
+    why: "That counts each switch's 90 as minutes. It is seconds: divide by the 31,536,000 seconds in a year."
+explanation: |
+  Both down at once: (100 − 99.9)² ÷ 100 = 0.0001 points. The switches: 6 × 90 = 540 seconds of 31,536,000, another 0.001712 points. The pair is 100 minus both: **99.9982%**. The switch term is the bigger one: in a redundant pair, the switch is usually the number.
+skills: [failover-cost]
+variants:
+  - id: b
+    prompt: |
+      Two database servers, each up 99.9% of the time, independent: one is the primary, the other a standby. In a 365-day year they fail over 50 times, each leaving nobody served for 120 seconds. What is the pair's availability? To within 0.0005 percentage points.
+    given: { server: 99.9, switches: 50, seconds: 120 }
+    answer: 99.9809
+    mistakes:
+      - id: switch-free
+        value: 99.9999
+        why: "That takes the switch as free. Every switch leaves nobody served for 120 seconds: take 50 of them off a 365-day year."
+      - id: one-server
+        value: 99.9
+        why: "That is one server's own number. The standby covers its failures, except while it switches."
+      - id: minutes-not-seconds
+        value: 98.85835
+        why: "That counts each switch's 120 as minutes. It is seconds: divide by the 31,536,000 seconds in a year."
+    explanation: |
+      Both down at once: (100 − 99.9)² ÷ 100 = 0.0001 points. The switches: 50 × 120 = 6,000 seconds of 31,536,000, another 0.019026 points. The pair is 100 minus both: **99.9809%**. The switch term is the bigger one: in a redundant pair, the switch is usually the number.
+  - id: c
+    prompt: |
+      Two old servers, each up 99.5% of the time, independent: one serves, the other stands by. In a 365-day year they switch 12 times, each leaving nobody served for 300 seconds. What is the pair's availability? To within 0.0005 percentage points.
+    given: { server: 99.5, switches: 12, seconds: 300 }
+    answer: 99.9861
+    mistakes:
+      - id: switch-free
+        value: 99.9975
+        why: "That takes the switch as free. Every switch leaves nobody served for 300 seconds: take 12 of them off a 365-day year."
+      - id: one-server
+        value: 99.5
+        why: "That is one server's own number. The standby covers its failures, except while it switches."
+      - id: minutes-not-seconds
+        value: 99.31257
+        why: "That counts each switch's 300 as minutes. It is seconds: divide by the 31,536,000 seconds in a year."
+    explanation: |
+      Both down at once: (100 − 99.5)² ÷ 100 = 0.0025 points. The switches: 12 × 300 = 3,600 seconds of 31,536,000, another 0.011416 points. The pair is 100 minus both: **99.9861%**. The switch term is the bigger one: in a redundant pair, the switch is usually the number.

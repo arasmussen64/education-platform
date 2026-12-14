@@ -1,0 +1,83 @@
+# The walkthrough's checks: the faster settings are running, the two probe
+# logs show the slow switch and the fast one, the budget adds up with the
+# switch no quicker than the fast log showed, and both servers are back.
+# Each stands alone and waits for HAProxy itself. switch-is-cheaper hangs
+# app1 for a few seconds and wakes it again. A check that finds something
+# wrong prints what it found and exits 0.
+checks:
+  - id: balancer-runs-its-file
+    description: "HAProxy on lb accepts its configuration file, runs what the file says now, and starts at every boot."
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      haproxy_ready || { echo "HAProxy on lb doesn't answer its runtime API"; exit 0; }
+      on lb haproxy -c -q -f /etc/haproxy/haproxy.cfg > /dev/null 2>&1 || { echo "haproxy -c refuses lb's /etc/haproxy/haproxy.cfg"; exit 0; }
+      [ "$(systemctl is-enabled haproxy@lb)" = enabled ] || { echo "haproxy@lb doesn't start at boot"; exit 0; }
+      running_is_saved || { echo "the file has changed since haproxy@lb last loaded it, so HAProxy isn't running what it says"; exit 0; }
+      echo running
+    expect:
+      equals: running
+  - id: switch-is-cheaper
+    description: "When app1 hangs, HAProxy sends the office to app2 within 5 seconds of the last health check app1 answered."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      out=$(switch_test 6) || { echo "$out"; exit 0; }
+      set -- $out
+      [ "$1" != over ] || { echo "with app1 hung, HAProxy still hadn't taken it out 6 seconds after its last good health check"; exit 0; }
+      [ "$2" = app2 ] || { echo "with app1 hung and out, the office's request was answered by: $2"; exit 0; }
+      awk -v s="$1" 'BEGIN { exit !(s <= 5) }' || { echo "with app1 hung, HAProxy took $1 s to take it out, more than 5"; exit 0; }
+      echo cheaper
+    expect:
+      equals: cheaper
+  - id: logs-kept
+    description: "~/example/slow.log and ~/example/fast.log are the two probes' logs: the slow settings' switch longer than 8 seconds, the fast ones' shorter than 5."
+    command: |
+      longest() { awk '$2 != 200 { if (s == "") s = $1; l = $1 } $2 == 200 && s != "" { if (l - s + 0.1 > m) m = l - s + 0.1; s = "" } END { if (s != "") { if (l - s + 0.1 > m) m = l - s + 0.1 }; printf "%.1f", m + 0 }' "$1"; }
+      for f in slow fast; do
+        p=/home/learner/example/$f.log
+        [ -s "$p" ] || { echo "there is no ~/example/$f.log yet"; exit 0; }
+        n=$(grep -c -E '^ *[0-9]+\.[0-9]+  [0-9]{3}  [0-9]+$' "$p")
+        [ "$n" -ge 60 ] && [ "$n" -eq "$(wc -l < "$p")" ] || { echo "~/example/$f.log isn't a probe's log of 6 seconds or more"; exit 0; }
+      done
+      s=$(longest /home/learner/example/slow.log); f=$(longest /home/learner/example/fast.log)
+      awk -v s="$s" 'BEGIN { exit !(s > 8) }' || { echo "the longest outage in ~/example/slow.log is $s s; with the slow settings a hung server costs more than 8"; exit 0; }
+      awk -v f="$f" 'BEGIN { exit !(f >= 1 && f < 5) }' || { echo "the longest outage in ~/example/fast.log is $f s; with the fast settings a hang costs between 1 and 5"; exit 0; }
+      echo kept
+    expect:
+      equals: kept
+  - id: budget-adds-up
+    description: "~/example/budget.av's sums follow from its lines, and its pair is a failover whose switch is no quicker than the fast log's outage."
+    command: |
+      b=/home/learner/example/budget.av
+      out=$(av-check sums "$b")
+      [ "$out" = ok ] || { echo "av-check sums ~/example/budget.av: $out"; exit 0; }
+      secs=$(awk '$1 == "failover" { print $7; exit }' "$b")
+      [ -n "$secs" ] || { echo "~/example/budget.av has no failover line, so its pair switches for free"; exit 0; }
+      f=$(awk '$2 != 200 { if (s == "") s = $1; l = $1 } $2 == 200 && s != "" { if (l - s + 0.1 > m) m = l - s + 0.1; s = "" } END { if (s != "") { if (l - s + 0.1 > m) m = l - s + 0.1 }; printf "%.1f", m + 0 }' /home/learner/example/fast.log 2> /dev/null)
+      awk -v b="$secs" -v f="${f:-0}" 'BEGIN { exit !(b >= f) }' || { echo "the failover line says a switch costs $secs s, and ~/example/fast.log showed one of $f s"; exit 0; }
+      echo adds-up
+    expect:
+      equals: adds-up
+  - id: both-servers-back
+    description: "Both servers are running, neither is frozen or stopped, and HAProxy sees both up."
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      for m in app1 app2; do
+        [ "$(systemctl is-active shop-app@$m)" = active ] || { echo "shop-app@$m isn't running"; exit 0; }
+        pid=$(systemctl show -p MainPID --value shop-app@$m)
+        case $(ps -o stat= -p "$pid" 2> /dev/null; for c in $(pgrep -P "$pid"); do ps -o stat= -p "$c"; done) in
+          *T*) echo "shop-app@$m is frozen (stopped by a signal)"; exit 0 ;;
+        esac
+      done
+      haproxy_ready || { echo "HAProxy on lb isn't running"; exit 0; }
+      wait_up 15 "$APP1" "$APP2" || { echo "HAProxy doesn't see both servers up: app1 $(status $APP1), app2 $(status $APP2)"; exit 0; }
+      echo back
+    expect:
+      equals: back
+  - id: scenery-intact
+    description: "The network, the servers' program, the probe and av-check are as the lab shipped them."
+    command: |
+      netlab intact
+    expect:
+      equals: intact

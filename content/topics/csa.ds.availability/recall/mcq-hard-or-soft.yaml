@@ -1,0 +1,14 @@
+id: mcq-hard-or-soft
+type: mcq
+rev: 1
+prompt: |
+  A checkout calls three services: payments, stock, and a "people also bought" panel. The page is built to show without the panel. Which of them leaves the checkout's availability sum?
+choices:
+  - "The panel, since the page can show without it"
+  - "Stock, since the checkout only ever reads from it"
+  - "Payments, since the provider has its own SLA"
+  - "None of them, since every call the page makes counts"
+answer: 0
+explanation: |
+  The panel. A **soft dependency**, one the page can do without, leaves the series sum: when it fails, the page shows without it. Payments and stock are hard dependencies: without them the order fails. Reading is still needing (a stock check that fails stops the order), and a provider's own SLA doesn't take it out of the sum; it only gives its number. Making a hard dependency soft is the cheapest nine there is.
+skills: [series]

@@ -1,0 +1,97 @@
+# The debug's checks. Each stands alone (it may be the first command after a
+# boot) and gives up within 20 seconds of what it waits for. Two of them
+# hang app1 for a few seconds and wake it again; one makes app1 fail one
+# health check in four for a few seconds. A check that finds something
+# wrong says what, never which fault it is, and exits 0.
+#
+# drill-passes' 10.4 s is what the contract leaves a switch: with the
+# balancer (99.99%) and the parcel store (99.95%) in series, the pair must
+# reach 0.9993 / (0.9999 x 0.9995) = 99.98999%, so 300 switches of s
+# seconds may cost at most 31,536,000 x (1 - 0.9998999 - 0.001^2) = 3,125 s
+# a year, 10.42 s each. It is the design's number, never printed.
+# Measured values are in exercise.yaml.
+checks:
+  - id: balancer-runs-its-file
+    description: "HAProxy on lb accepts its configuration file, runs what the file says now, and starts at every boot."
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      haproxy_ready || { echo "HAProxy on lb doesn't answer its runtime API"; exit 0; }
+      on lb haproxy -c -q -f /etc/haproxy/haproxy.cfg > /dev/null 2>&1 || { echo "haproxy -c refuses lb's /etc/haproxy/haproxy.cfg"; exit 0; }
+      [ "$(systemctl is-enabled haproxy@lb)" = enabled ] || { echo "haproxy@lb doesn't start at boot"; exit 0; }
+      running_is_saved || { echo "the file has changed since haproxy@lb last loaded it, so HAProxy isn't running what it says"; exit 0; }
+      echo running
+    expect:
+      equals: running
+  - id: standby-ready
+    description: "The standby, app2, is running, starts at every boot, and HAProxy health-checks it and sees it up."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      wait_until 10 running shop-app@app2 || { echo "shop-app@app2 is $(systemctl is-active shop-app@app2) and $(systemctl is-enabled shop-app@app2 2> /dev/null)"; exit 0; }
+      haproxy_ready || { echo "HAProxy on lb isn't running"; exit 0; }
+      seen=$(checks_seen app2)
+      for i in $(seq 1 48); do
+        [ "$(checks_seen app2)" -gt "$seen" ] && break
+        sleep 0.25
+      done
+      [ "$(checks_seen app2)" -gt "$seen" ] || { echo "in 12 seconds app2's program counted no health check from HAProxy"; exit 0; }
+      wait_up 15 "$APP2" || { echo "HAProxy shows app2 as: $(status $APP2 | tr '-' ' ')"; exit 0; }
+      echo ready
+    expect:
+      equals: ready
+  - id: app1-keeps-the-traffic
+    description: "While app1 is healthy, even when it fails one health check now and then, it answers every request and app2 answers none, by the servers' own counts."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      steady_test
+    expect:
+      equals: steady
+  - id: drill-passes
+    description: "The drill: when app1 hangs, app2 is answering the office soon enough for the contract, counted from the last health check app1 answered."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      out=$(switch_test 11) || { echo "$out"; exit 0; }
+      set -- $out
+      [ "$1" != over ] || { echo "with app1 hung, the page wasn't being answered again when the contract's time for a switch had run out"; exit 0; }
+      [ "$2" = app2 ] || { echo "with app1 hung and out of service, the office's request was answered by: $2"; exit 0; }
+      awk -v s="$1" 'BEGIN { exit !(s <= 10.4) }' || { echo "with app1 hung, the page came back later than the contract can pay for"; exit 0; }
+      echo passed
+    expect:
+      equals: passed
+  - id: budget-is-this-system
+    description: "~/budget.av describes this system and the design sheet, with nothing left out, and the switch as long as it really is now."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/availability.sh
+      out=$(switch_test 15) || { echo "$out"; exit 0; }
+      set -- $out
+      low=$(awk -v s="$1" 'BEGIN { if (s == "over") print 15; else printf "%.1f", (s > 1 ? s - 1 : 0) }')
+      av_ref design '{"parts": {"lb": 99.99, "app1": 99.9, "app2": 99.9, "store": 99.95}, "alternatives": [["app1", "app2"]], "switch": [{"pair": ["app1", "app2"], "per_year": 300, "seconds": ['"$low"', 120]}], "target": 99.93}' --quiet
+    expect:
+      equals: ok
+  - id: budget-sums
+    description: "~/budget.av's own sums follow from its lines (av-check sums)."
+    command: |
+      av-check sums /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: budget-first
+    description: "~/budget.av names the part whose failures cost the page most as the one to replace first."
+    command: |
+      av-check first /home/learner/budget.av --quiet
+    expect:
+      equals: ok
+  - id: budget-meets-target
+    description: "~/budget.av shows the page meeting the contract's 99.93% a year."
+    command: |
+      echo '{"parts": {"lb": 99.99, "app1": 99.9, "app2": 99.9, "store": 99.95}, "target": 99.93}' | av-check target /home/learner/budget.av - --quiet
+    expect:
+      equals: ok
+  - id: scenery-intact
+    description: "The network, the servers' program, the probe, av-check and the design sheet are as the lab shipped them."
+    command: |
+      netlab intact
+    expect:
+      equals: intact

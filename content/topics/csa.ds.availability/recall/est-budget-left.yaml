@@ -1,0 +1,51 @@
+id: est-budget-left
+type: estimate
+rev: 1
+prompt: |
+  A team's SLO is 99.9% availability over a 30-day month. Halfway through the month, outages have already used 31 minutes. How many minutes of downtime are left in the month's budget? To within 0.1 minutes.
+unit: "minutes"
+answer: 12.2
+tolerance: { absolute: 0.1 }
+given: { slo: 99.9, days: 30, used: 31 }
+working: (100 - slo) / 100 * days * 24 * 60 - used
+mistakes:
+  - id: whole-budget
+    value: 43.2
+    working: (100 - slo) / 100 * days * 24 * 60
+    why: "That is the month's whole downtime budget. 31 minutes of it are already spent: take them off."
+  - id: a-year
+    value: 494.6
+    working: (100 - slo) / 100 * 365 * 24 * 60 - used
+    why: "That works the budget out for a 365-day year. The target is for a 30-day month: 43,200 minutes."
+explanation: |
+  The budget is the gap times the month: (100 − 99.9) ÷ 100 × 43,200 = 43.2 minutes. 31 are spent, so **12.2 minutes** are left. A downtime budget is a number you spend: once it's gone, risky changes wait for next month.
+skills: [downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      The checkout team's SLO is 99.95% over a 30-day month. One bad deploy has already cost 9 minutes. How many minutes of downtime are left in the month's budget? To within 0.1 minutes.
+    given: { slo: 99.95, days: 30, used: 9 }
+    answer: 12.6
+    mistakes:
+      - id: whole-budget
+        value: 21.6
+        why: "That is the month's whole downtime budget. 9 minutes of it are already spent: take them off."
+      - id: a-year
+        value: 253.8
+        why: "That works the budget out for a 365-day year. The target is for a 30-day month: 43,200 minutes."
+    explanation: |
+      The budget is the gap times the month: (100 − 99.95) ÷ 100 × 43,200 = 21.6 minutes. 9 are spent, so **12.6 minutes** are left. A downtime budget is a number you spend: once it's gone, risky changes wait for next month.
+  - id: c
+    prompt: |
+      An internal reporting tool's SLO is 99.5% over a 30-day month. Two outages have used 150 minutes so far. How many minutes of downtime are left in the month's budget? To within 0.1 minutes.
+    given: { slo: 99.5, days: 30, used: 150 }
+    answer: 66
+    mistakes:
+      - id: whole-budget
+        value: 216
+        why: "That is the month's whole downtime budget. 150 minutes of it are already spent: take them off."
+      - id: a-year
+        value: 2478
+        why: "That works the budget out for a 365-day year. The target is for a 30-day month: 43,200 minutes."
+    explanation: |
+      The budget is the gap times the month: (100 − 99.5) ÷ 100 × 43,200 = 216 minutes. 150 are spent, so **66 minutes** are left. A downtime budget is a number you spend: once it's gone, risky changes wait for next month.

@@ -95,6 +95,10 @@ SITES: dict[str, dict[str, str]] = {
         "drop": ".headerlink, .language-selection",
     },
     "docs.strongswan.org": {"select": "article.doc", "drop": ""},
+    "docs.cloud.google.com": {
+        "select": "article.devsite-article",
+        "drop": "devsite-toc, devsite-feedback, devsite-thumb-rating",
+    },
     "wiki.archlinux.org": {
         "select": "div.mw-parser-output",
         "drop": ".mw-editsection, .archwiki-template-meta, .noprint, .toc, .catlinks",
