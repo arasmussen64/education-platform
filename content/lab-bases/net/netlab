@@ -31,6 +31,10 @@
 #   mtu r1 eth1 1400                an interface's MTU
 #   tunnel vpn-b vti0 vti local 203.0.113.2 remote 198.51.100.2 key 42 addr 169.254.10.2/30
 #                                   a tunnel interface that is scenery
+#   name 10.0.9.1 www.shop.test     a name every machine's /etc/hosts holds
+#                                   (written when the image is built, into
+#                                   each machine's hosts file that the lab
+#                                   doesn't give itself)
 #   run r1 frr                      the services a machine runs: frr,
 #                                   strongswan, named, unbound, nginx,
 #                                   haproxy, nftables, radvd, web-svc; and
@@ -58,12 +62,18 @@
 #                    are up (the kernel adds placeholder tunnel interfaces,
 #                    gre0, sit0 and the like, to every machine once those
 #                    tunnel types are in use; they stay down)
-#   netlab link M IF down|up|silent|restore
+#   netlab link M IF down|up|silent|cut|restore
 #                    cut or restore M's cable on interface IF. down: the
-#                    cable is unplugged and both ends see it. silent: the
-#                    cable stays plugged in, but whatever M sends over it
-#                    vanishes at the far end, so nothing notices at once.
-#                    restore: plugged in and passing traffic again
+#                    cable is unplugged and both ends see it (M's routes over
+#                    it come back with up or restore, as after an unplugged
+#                    cable). silent: the cable stays plugged in, but whatever
+#                    M sends over it vanishes at the far end, so nothing
+#                    notices at once. cut: silent both ways, a network
+#                    partition. restore: plugged in and passing traffic again
+#   netlab power M off|on
+#                    pull M's plug: every cable down at once, then its
+#                    services killed as a power cut would; on: cables up,
+#                    routes back, its enabled services started
 #   netlab verify [M...] [-- COMMAND...]
 #                    build a throwaway copy of every machine (chk-r1 and so
 #                    on) from its files, without services, and compare each
@@ -126,6 +136,16 @@ declare -A STATE_OF=(
   [timesync]=""
   [chrony]="/var/lib/chrony /var/log/chrony"
 )
+# Services a base built on this one adds (lab-base-ds: postgres, valkey,
+# etcd, nats ...). Each file in services.d sets ETC_OF[name] and
+# STATE_OF[name] as above, and may define seed_NAME MACHINE, which
+# "netlab enable" runs after copying, to give a machine what the package's
+# defaults can't (a database cluster of its own, say). lab-enter reads the
+# same files for the machine's own state folders.
+for f in "$LIB"/services.d/*.sh; do
+  # shellcheck source=/dev/null
+  [[ -e $f ]] && source "$f"
+done
 
 say() { echo "netlab: $*" >&2; }
 die() {
@@ -142,6 +162,7 @@ die() {
 BUILD=""
 PREFIX=""
 MACHINES=()
+NAMES=()
 declare -A ROLE=() RUNS=() FAR_END=()
 
 load_topology() {
@@ -150,6 +171,7 @@ load_topology() {
   [[ $BUILD == copy ]] && PREFIX=$COPY_PREFIX
   MACHINES=()
   ROLE=() RUNS=() FAR_END=()
+  NAMES=()
   [[ -f $TOPOLOGY ]] || die "no topology at $TOPOLOGY"
   # Read without carriage returns: a topology saved on Windows with CRLF
   # line endings would otherwise fail on its first line.
@@ -373,6 +395,14 @@ tunnel() {
   ip -n "$(ns "$m")" link set "$name" up
 }
 
+# name ADDRESS NAME...: a line every machine's /etc/hosts holds, as a
+# network's DNS would answer it. Written by "netlab enable" (at image build)
+# into each machine's own hosts file, except one the lab gives a machine.
+name() {
+  [[ $# -ge 2 ]] || die "name: an address and at least one name"
+  NAMES+=("$*")
+}
+
 run() {
   local m=$1 svc
   shift
@@ -490,6 +520,7 @@ bring_up() {
     fi
   done
   for m in "${MACHINES[@]}"; do mkdir -p "$RUN_DIR/$m"; done
+  rm -rf "$LINK_DIR"
   build up
   say "network up: ${#MACHINES[@]} machines (${MACHINES[*]})"
 }
@@ -599,6 +630,41 @@ verify() {
 # The nftables table that silences arrivals on one interface of the far end.
 silent_table() { echo "netlab_silent_${1//[^a-zA-Z0-9]/_}"; }
 
+# Routes a cable takes with it. Setting an interface down makes the kernel
+# drop every route through it, which an unplugged cable doesn't: a server's
+# default route is still there when the cable goes back in. So "down" keeps
+# the machine's own routes through the cable (the topology's and its network
+# file's, protocol boot; FRR puts back its own), and "up" or "restore" puts
+# them back.
+LINK_DIR=/run/netlab/links
+save_routes() { # machine interface
+  local m=$1 dev=$2 f=$LINK_DIR/$1.$2
+  mkdir -p "$LINK_DIR"
+  {
+    ip -n "$m" -4 route show dev "$dev" proto boot | sed 's/^/-4 /'
+    ip -n "$m" -6 route show dev "$dev" proto boot | sed 's/^/-6 /'
+  } >> "$f"
+}
+restore_routes() { # machine interface
+  local m=$1 dev=$2 f=$LINK_DIR/$1.$2 fam rest
+  [[ -f $f ]] || return 0
+  while read -r fam rest; do
+    [[ -n $rest ]] || continue
+    # What "show" prints, as words "replace" takes: no flags, the device again.
+    rest=$(echo "$rest" | sed -E 's/ (linkdown|dead|offload|trap)\b//g; s/ dev [^ ]+//')
+    # shellcheck disable=SC2086 # the route's words are separate arguments
+    ip -n "$m" "$fam" route replace $rest dev "$dev" proto boot 2> /dev/null \
+      || say "$m: couldn't put back the route '$rest' on $dev"
+  done < "$f"
+  rm -f "$f"
+}
+
+silence() { # namespace interface: drop everything arriving on it
+  printf 'table netdev %s {\n  chain arriving {\n    type filter hook ingress device "%s" priority -500; policy drop;\n  }\n}\n' \
+    "$(silent_table "$2")" "$2" | ip netns exec "$1" nft -f -
+}
+unsilence() { ip netns exec "$1" nft delete table netdev "$(silent_table "$2")" 2> /dev/null || true; }
+
 link_command() {
   local m=$1 dev=$2 action=$3 far far_ns far_dev
   load_topology ""
@@ -608,24 +674,72 @@ link_command() {
   far_ns=${far%%:*}
   far_dev=${far#*:}
   case $action in
-    down | up)
-      ip -n "$m" link set "$dev" "$action"
+    down)
+      if ip -n "$m" link show "$dev" | grep -q ',UP'; then save_routes "$m" "$dev"; fi
+      ip -n "$m" link set "$dev" down
       ;;
-    silent)
+    up)
+      ip -n "$m" link set "$dev" up
+      restore_routes "$m" "$dev"
+      ;;
+    silent | cut)
       [[ -n $far ]] || die "link: $m's $dev isn't a cable or a switch port in the topology, so it has no far end to go silent"
       # Everything arriving at the far end from this cable is dropped as it
       # arrives, before anything else sees it; the cable itself stays up.
-      printf 'table netdev %s {\n  chain arriving {\n    type filter hook ingress device "%s" priority -500; policy drop;\n  }\n}\n' \
-        "$(silent_table "$far_dev")" "$far_dev" | ip netns exec "$far_ns" nft -f -
+      silence "$far_ns" "$far_dev"
+      # cut: and everything arriving at M over it, both ways at once.
+      if [[ $action == cut ]]; then silence "$m" "$dev"; fi
       ;;
     restore)
       ip -n "$m" link set "$dev" up
-      if [[ -n $far ]]; then
-        ip netns exec "$far_ns" nft delete table netdev "$(silent_table "$far_dev")" 2> /dev/null || true
-      fi
+      restore_routes "$m" "$dev"
+      if [[ -n $far ]]; then unsilence "$far_ns" "$far_dev"; fi
+      unsilence "$m" "$dev"
       ;;
     *)
-      die "link: the action is down, up, silent or restore, not $action"
+      die "link: the action is down, up, silent, cut or restore, not $action"
+      ;;
+  esac
+}
+
+# --- netlab power: pull a machine's plug, and put it back ---------------------
+
+# The machine's cables, by name (its veths: eth0, wan ...), not lo or a
+# tunnel's placeholder.
+cables_of() { ip -n "$1" -o link show type veth | awk -F': ' '{sub(/@.*/, "", $2); print $2}'; }
+
+power_command() {
+  local m=$1 action=$2 dev unit
+  load_topology ""
+  [[ -n ${ROLE[$m]:-} ]] || die "power: there is no machine called $m (netlab show lists them)"
+  case $action in
+    off)
+      # Cables first, all at once, so nothing it had queued leaves; then its
+      # services die as a power cut kills them, with no chance to tidy up.
+      for dev in $(cables_of "$m"); do
+        if ip -n "$m" link show "$dev" | grep -q ',UP'; then save_routes "$m" "$dev"; fi
+        ip -n "$m" link set "$dev" down
+      done
+      for unit in $(systemctl list-units --all --plain --no-legend "*@$m.service" | awk '{print $1}'); do
+        systemctl kill -s SIGKILL "$unit" 2> /dev/null || true
+        systemctl stop "$unit" 2> /dev/null || true
+      done
+      say "$m is off"
+      ;;
+    on)
+      for dev in $(cables_of "$m"); do
+        ip -n "$m" link set "$dev" up
+        restore_routes "$m" "$dev"
+      done
+      # Its enabled services: the links "systemctl enable NAME@M" made.
+      for unit in $(find /etc/systemd/system/*.target.wants -name "*@$m.service" -printf '%f\n' 2> /dev/null | sort -u); do
+        systemctl reset-failed "$unit" 2> /dev/null || true
+        systemctl start "$unit" || say "$m: $unit didn't start (journalctl -u $unit says why)"
+      done
+      say "$m is on"
+      ;;
+    *)
+      die "power: off or on, not $action"
       ;;
   esac
 }
@@ -636,7 +750,10 @@ seed_machine_files() {
   local m=$1 svc e d
   mkdir -p "/etc/netns/$m" "$STATE_DIR/$m"
   if [[ ! -e /etc/netns/$m/hosts ]]; then
-    printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$m" > "/etc/netns/$m/hosts"
+    {
+      printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$m"
+      if [[ ${#NAMES[@]} -gt 0 ]]; then printf '%s\n' "${NAMES[@]}"; fi
+    } > "/etc/netns/$m/hosts"
   fi
   # Every machine has its own folders for lasting settings, so a file made
   # in one of them on a machine stays that machine's.
@@ -665,6 +782,10 @@ seed_machine_files() {
         chmod --reference="$d" "$STATE_DIR/$m$d"
       fi
     done
+  done
+  # A service's own seeding, from services.d (a database cluster, say).
+  for svc in ${RUNS[$m]:-}; do
+    if declare -F "seed_${svc//-/_}" > /dev/null; then "seed_${svc//-/_}" "$m"; fi
   done
   # Files a learner edits on the machine stay theirs: FRR writes its config
   # as frr:frr, and the config folder must be the frr user's to write in.
@@ -729,8 +850,12 @@ case $action in
     show_machines
     ;;
   link)
-    [[ $# -eq 4 ]] || die "usage: netlab link MACHINE INTERFACE down|up|silent|restore"
+    [[ $# -eq 4 ]] || die "usage: netlab link MACHINE INTERFACE down|up|silent|cut|restore"
     link_command "$2" "$3" "$4"
+    ;;
+  power)
+    [[ $# -eq 3 ]] || die "usage: netlab power MACHINE off|on"
+    power_command "$2" "$3"
     ;;
   verify)
     shift

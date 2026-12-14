@@ -49,7 +49,7 @@ RUN cd /usr/local/lib/netlab \
  && chmod 755 /usr/local/bin/on /usr/local/bin/looking-glass /usr/local/bin/holdconns /usr/local/bin/holdserver /usr/local/bin/web-svc /usr/local/bin/date \
  && ln -s /usr/local/lib/netlab/netlab /usr/local/bin/netlab \
  && ./plain-units \
- && mkdir -p /etc/netlab /etc/netns /var/lib/netlab/machines \
+ && mkdir -p /etc/netlab /etc/netns /var/lib/netlab/machines /usr/local/lib/netlab/services.d \
  && mkdir -p /etc/network && touch /etc/radvd.conf \
  && systemctl enable netlab.service
 # (/etc/network and /etc/radvd.conf are made empty on the lab machine
