@@ -1,0 +1,22 @@
+#!/bin/bash
+# lab-rule last-writer-wins on|off: switches the two-leaders lab's conflict
+# rule (csa.ds.replication's scenery: ours, not PostgreSQL's, which has no
+# such rule). With it on, east and west each keep a stock row's later change
+# by its time stamp (the "changed" column) and throw away an arriving change
+# that is older than the row they hold. Run with sudo.
+set -euo pipefail
+if [[ ${1:-} != last-writer-wins || ! ${2:-} =~ ^(on|off)$ ]]; then
+  echo "usage: sudo lab-rule last-writer-wins on|off" >&2
+  exit 2
+fi
+[[ $(id -u) == 0 ]] || { echo "lab-rule: run it with sudo" >&2; exit 1; }
+if [[ $2 == on ]]; then
+  sql="alter table stock enable replica trigger keep_later"
+else
+  sql="alter table stock disable trigger keep_later"
+fi
+for m in east west; do
+  ip netns exec "$m" /usr/local/lib/netlab/lab-enter "$m" \
+    runuser -u postgres -- psql -X -At -q -d shop -c "$sql"
+done
+echo "last-writer-wins: $2 (east and west)"

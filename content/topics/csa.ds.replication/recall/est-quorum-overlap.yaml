@@ -1,0 +1,65 @@
+id: est-quorum-overlap
+type: estimate
+rev: 1
+prompt: |
+  A store keeps 7 copies of every record, and a write counts as done once 4 copies have it. What is the fewest copies a read must ask to be sure one of them has the latest write? Exactly.
+unit: copies
+answer: 4
+tolerance:
+  absolute: 0
+given:
+  n: 7
+  w: 4
+working: n - w + 1
+mistakes:
+- id: just-the-rest
+  value: 3
+  working: n - w
+  why: |
+    3 copies could be exactly the 3 the write didn't reach. The read and the write must share at least one copy: W + R must be greater than N, not equal to it.
+- id: all-of-them
+  value: 7
+  working: n
+  why: |
+    Asking all 7 is safe, but more than needed: any 4 must include one of the 4 the write reached, since 4 + 4 is more than 7.
+explanation: |
+  The write reached 4 of 7; the 3 it missed could all be the ones a read asks. A 4th copy must then be one the write reached. W + R > N: 4 + 4 = 8 > 7. Smallest R = N − W + 1.
+skills:
+- quorums
+variants:
+- id: b
+  prompt: |
+    A store keeps 6 copies of every record, and a write counts as done once 5 have it. What is the fewest copies a read must ask to be sure of meeting the latest write? Exactly.
+  given:
+    n: 6
+    w: 5
+  answer: 2
+  mistakes:
+  - id: just-the-rest
+    value: 1
+    why: |
+      The one copy asked could be the one the write missed. W + R must be greater than N.
+  - id: all-of-them
+    value: 6
+    why: |
+      Any 2 must include one of the 5 the write reached, since 5 + 2 is more than 6.
+  explanation: |
+    The write missed only 1 copy, so any 2 copies include one it reached: 5 + 2 = 7 > 6.
+- id: c
+  prompt: |
+    A store keeps 9 copies of every record, and a write counts as done once 3 have it. What is the fewest copies a read must ask to be sure of meeting the latest write? Exactly.
+  given:
+    n: 9
+    w: 3
+  answer: 7
+  mistakes:
+  - id: just-the-rest
+    value: 6
+    why: |
+      6 copies could be exactly the 6 the write missed. W + R must be greater than N.
+  - id: all-of-them
+    value: 9
+    why: |
+      Any 7 must include one of the 3 the write reached, since 3 + 7 is more than 9.
+  explanation: |
+    The write missed 6 copies; a 7th is sure to be one it reached: 3 + 7 = 10 > 9. Cheap writes make expensive reads.

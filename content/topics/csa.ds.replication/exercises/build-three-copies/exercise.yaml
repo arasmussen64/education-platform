@@ -1,0 +1,27 @@
+id: build-three-copies
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Three copies of the appointment book"
+prompt: |
+  A clinic keeps its appointment book in one PostgreSQL database, `clinic`, on **db1**. The booking desk on `app` (ours, as in the topic's other labs) makes 100 bookings a second over 20 connections, as the role `desk`, each a row in the table `bookings`; its receipts are in `/var/lib/shop/acked` and its line a second in `sudo journalctl -u orders@app`. The clinic wants two copies:
+
+  - **db2**, in the same building, on the clinic's network: it reaches db1 at `10.0.1.10`, and db1 sees it as `10.0.1.20`.
+  - **db3**, in another region, over db1's second cable, which takes 40 ms each way: it reaches db1 at `10.0.2.1`, and db1 sees it as `10.0.2.2`.
+
+  db2 and db3 have PostgreSQL 16 installed and nothing else: each one's data folder, `/var/lib/postgresql/16/main`, is empty, and its unit (`postgres@db2`, `postgres@db3`) is switched off. On a machine, `sudo -u postgres COMMAND` runs a command as the database's own user, as on a server. db1's files are `/etc/postgresql/16/main/postgresql.conf` (with a `conf.d/` folder) and `pg_hba.conf`; its administrator shell is `on db1 psql -U postgres`. Each database machine calls itself by its own name (`cluster_name`).
+
+  Make all of this true:
+
+  1. db2 and db3 each hold a full copy of db1's data and keep following it, each under its own name.
+  2. The copying signs in as an account that can do nothing else, and db1 accepts it from those two machines only, with a password.
+  3. A booking db1 confirms survives the loss of any one machine.
+  4. Losing either standby, or its line, never keeps a booking waiting more than 3 seconds.
+  5. A booking's commit normally waits under 40 ms for its copies.
+  6. All of it is still true after a reboot.
+
+  Leave the desk, its settings and the network as they are. The checks cut the lines to db2 and db3 for a moment (`sudo netlab link db1 eth1 cut` is db3's, `sudo netlab link db2 eth0 cut` db2's; `restore` mends each), and mend them afterwards.
+skills: [build-a-standby, sync-or-async, quorums]

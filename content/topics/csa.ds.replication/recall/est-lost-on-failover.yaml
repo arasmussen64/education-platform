@@ -1,0 +1,65 @@
+id: est-lost-on-failover
+type: estimate
+rev: 1
+prompt: |
+  A booking site's database confirms 400 bookings a second to its customers, each as soon as its own disk has it, and copies them to a standby 80 ms away (one way). The leader's building loses power and the standby is promoted. About how many bookings that customers were told were confirmed are gone? Within 10%.
+unit: bookings
+answer: 32
+tolerance:
+  percent: 10
+given:
+  rate: 400
+  delay_ms: 80
+working: rate * delay_ms / 1000
+mistakes:
+- id: round-trip
+  value: 64
+  working: rate * 2 * delay_ms / 1000
+  why: |
+    That counts a round trip. A booking is safe the moment it lands on the standby; the standby's reply coming back doesn't matter to what is lost. One way, 80 ms, is the window.
+- id: none
+  value: 0
+  working: "0"
+  why: |
+    "Confirmed" here means the leader's own disk had it, not the standby. With asynchronous copying, every booking still on its way when the power goes is lost.
+explanation: |
+  Asynchronous: a booking is confirmed before it leaves, and is safe only once it lands on the standby, 80 ms later. So at any moment the last 80 ms of bookings are on their way: 400 a second × 0.08 s = 32. Pull the plug and those never arrive. Lost ≈ rate × one-way delay.
+skills:
+- lag-and-loss
+variants:
+- id: b
+  prompt: |
+    A parcel firm's database confirms 250 parcel scans a second as soon as its own disk has each, and copies them to a standby 40 ms away (one way). The leader dies and the standby is promoted. About how many confirmed scans are gone? Within 10%.
+  given:
+    rate: 250
+    delay_ms: 40
+  answer: 10
+  mistakes:
+  - id: round-trip
+    value: 20
+    why: |
+      That counts a round trip. A scan is safe the moment it lands on the standby; the reply coming back doesn't matter. One way, 40 ms, is the window.
+  - id: none
+    value: 0
+    why: |
+      "Confirmed" meant the leader's own disk, not the standby. Every scan still on its way when the leader dies is lost.
+  explanation: |
+    The last 40 ms of scans are always on their way: 250 a second × 0.04 s = 10. Lost ≈ rate × one-way delay.
+- id: c
+  prompt: |
+    A clinic's database confirms 60 appointments a second as soon as its own disk has each, and copies them to a standby on another continent, 200 ms away (one way). The clinic's data centre floods and the standby is promoted. About how many confirmed appointments are gone? Within 10%.
+  given:
+    rate: 60
+    delay_ms: 200
+  answer: 12
+  mistakes:
+  - id: round-trip
+    value: 24
+    why: |
+      That counts a round trip. An appointment is safe once it lands on the standby; the reply doesn't matter. One way, 200 ms, is the window.
+  - id: none
+    value: 0
+    why: |
+      "Confirmed" meant the leader's own disk, not the standby. Every appointment still on its way is lost.
+  explanation: |
+    The last 200 ms of appointments are always on their way: 60 a second × 0.2 s = 12. A far standby keeps more on the road.

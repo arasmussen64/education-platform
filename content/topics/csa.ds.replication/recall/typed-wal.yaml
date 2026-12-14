@@ -1,0 +1,23 @@
+id: typed-wal
+type: typed
+rev: 1
+prompt: |
+  A database writes every change to one file of changes, in order, before anything else, and replication ships that file to the copies. What is it called? Type its name.
+kind: text
+answers:
+- write-ahead log
+- WAL
+- write ahead log
+mistakes:
+- id: backup
+  answers:
+  - backup
+  - base backup
+  why: A backup is a copy of the data at one moment. The log is every change, in order, which a standby replays to keep up.
+- id: transaction-log
+  answers:
+  - transaction log
+  why: Some databases call theirs that; PostgreSQL's is the write-ahead log, WAL.
+explanation: |
+  The write-ahead log (WAL): "committed" means the change's line in it is on disk. A standby receives the same log and replays it, so the log is the database as far as replication is concerned.
+skills: [sync-or-async]

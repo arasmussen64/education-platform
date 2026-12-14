@@ -1,0 +1,19 @@
+# Two leaders (csa.ds.replication's second worked example): a shop's stock
+# kept in two regions, each with its own database that takes writes, and
+# each sending its changes to the other over a line that takes 40 ms each
+# way (tc netem). The delay is distance and is scenery.
+#
+#  east 10.0.3.1 ======line====== west 10.0.3.2     40 ms each way
+machine east
+machine west
+
+link east:eth0=10.0.3.1/30 west:eth0=10.0.3.2/30
+
+netem east eth0 delay 40ms
+netem west eth0 delay 40ms
+
+name 10.0.3.1 east.shop.test
+name 10.0.3.2 west.shop.test
+
+run east postgres
+run west postgres

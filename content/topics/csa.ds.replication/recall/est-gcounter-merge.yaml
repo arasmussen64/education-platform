@@ -1,0 +1,71 @@
+id: est-gcounter-merge
+type: estimate
+rev: 1
+prompt: |
+  A like counter keeps one count for each site: site A's likes and site B's likes. One copy holds A = 12, B = 4; another holds A = 9, B = 10. They merge by taking, for each site, the larger of its two counts. How many likes is that? Exactly.
+unit: likes
+answer: 22
+tolerance:
+  absolute: 0
+given:
+  a1: 12
+  b1: 4
+  a2: 9
+  b2: 10
+working: max(a1, a2) + max(b1, b2)
+mistakes:
+- id: added-everything
+  value: 35
+  working: a1 + b1 + a2 + b2
+  why: |
+    Each copy's count for a site already includes what the other copy had seen of it: adding both counts likes twice.
+- id: one-copy
+  value: 19
+  working: a2 + b2
+  why: |
+    Keeping one copy's pair drops what the other copy knew: A's 12 likes there.
+explanation: |
+  For site A the larger count is 12, for site B 10: 22 likes. Each site only ever adds to its own count, so the larger one is the newer, and the merge loses nothing whatever order the copies meet in. That is a CRDT: a grow-only counter.
+skills:
+- conflicts
+variants:
+- id: b
+  prompt: |
+    A view counter keeps one count for each region. One copy holds A = 30, B = 18; another holds A = 21, B = 25. They merge by taking, for each region, the larger of its two counts. How many views is that? Exactly.
+  given:
+    a1: 30
+    b1: 18
+    a2: 21
+    b2: 25
+  answer: 55
+  mistakes:
+  - id: added-everything
+    value: 94
+    why: |
+      Adding all four counts counts views twice.
+  - id: one-copy
+    value: 46
+    why: |
+      Keeping one copy's pair drops what the other knew: A's 30.
+  explanation: |
+    The larger for A is 30, for B 25: 55 views.
+- id: c
+  prompt: |
+    A download counter keeps one count for each server. One copy holds A = 15, B = 2; another holds A = 6, B = 9. They merge by taking, for each server, the larger of its two counts. How many downloads is that? Exactly.
+  given:
+    a1: 15
+    b1: 2
+    a2: 6
+    b2: 9
+  answer: 24
+  mistakes:
+  - id: added-everything
+    value: 32
+    why: |
+      Adding all four counts counts downloads twice.
+  - id: one-copy
+    value: 15
+    why: |
+      Keeping one copy's pair drops what the other knew: A's 15.
+  explanation: |
+    The larger for A is 15, for B 9: 24 downloads.

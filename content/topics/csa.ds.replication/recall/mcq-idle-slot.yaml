@@ -1,0 +1,14 @@
+id: mcq-idle-slot
+type: mcq
+rev: 1
+prompt: |
+  A leader keeps a replication slot for a standby that was switched off months ago. What does the slot do?
+choices:
+- Keeps every change since then in the log, until the disk fills
+- Expires a day after its standby was last connected to it
+- Makes the leader wait for that standby before each commit
+- Nothing, since a slot does work only while a standby reads it
+answer: 0
+explanation: |
+  A slot promises its standby that the leader keeps the log until that standby has it. With nobody reading, the promise never ends: by default (`max_slot_wal_keep_size` = -1) the leader keeps every change, and its disk fills. `select * from pg_replication_slots` shows it `active` false; `pg_drop_replication_slot('NAME')` ends it. A slot doesn't make commits wait: that is `synchronous_standby_names`.
+skills: [build-a-standby]

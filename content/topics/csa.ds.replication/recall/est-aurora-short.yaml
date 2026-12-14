@@ -1,0 +1,28 @@
+id: est-aurora-short
+type: estimate
+rev: 1
+# Amazon Aurora's numbers, read as text on 2026-12-14 (AWS's blog "Amazon
+# Aurora under the hood: quorums and correlated failure"): six copies
+# across three Availability Zones, two in each; writes need four, reads
+# three. A real system's numbers, so no variants.
+prompt: |
+  Amazon Aurora keeps 6 copies of each piece of data, 2 in each of 3 zones, and a write needs 4 of them. A whole zone is lost, and then one more copy in another zone. How many copies short of a write quorum is it? Exactly.
+unit: copies
+answer: 1
+tolerance:
+  absolute: 0
+given:
+  copies: 6
+  per_zone: 2
+  write_q: 4
+working: write_q - (copies - per_zone - 1)
+mistakes:
+- id: reads-still-work
+  value: 0
+  working: "0"
+  why: |
+    3 copies are left, and 3 is Aurora's read quorum, so reads go on. Writes need 4.
+explanation: |
+  6 − 2 (the zone) − 1 (the other copy) = 3 left; a write needs 4, so it is 1 short, and writes stop until a copy is repaired. Reads, which need 3, go on. Aurora chose 4 and 3 of 6 so that it can write with a zone gone and still read with a zone and one more gone.
+skills:
+- quorums

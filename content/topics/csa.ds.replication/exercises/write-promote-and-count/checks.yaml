@@ -1,0 +1,43 @@
+# The write lab's end state, in one check (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab, so the end states are folded into one; it says which part is
+# missing). It stands alone: it waits for the databases itself. The desk
+# keeps its own copy of the receipts (/var/lib/lab-checks/acked, root's),
+# which the check counts from.
+checks:
+  - id: right-one
+    description: "Exactly one of db2 and db3 leads now, the one that holds every ticket the other holds; it takes the desk's tickets; db1's database is kept off, so a reboot can't bring back a second leader; and ~/lost.txt holds how many tickets the desk confirmed that the new leader doesn't have"
+    timeout: 80
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 20 pg_ready db2 || { echo "db2's database is not answering"; exit 0; }
+      wait_until 20 pg_ready db3 || { echo "db3's database is not answering"; exit 0; }
+      leaders=""
+      for m in db2 db3; do [ "$(in_recovery $m)" = f ] && leaders="$leaders $m"; done
+      set -- $leaders
+      [ $# = 1 ] || { echo "$# of db2 and db3 lead now; one should"; exit 0; }
+      lead=$1
+      other=$([ "$lead" = db2 ] && echo db3 || echo db2)
+      tmp=$(mktemp -d)
+      pg "$other" -d "$DB" "select id from $TABLE" | sort > "$tmp/other"
+      pg "$lead" -d "$DB" "select id from $TABLE" | sort > "$tmp/lead"
+      extra=$(comm -23 "$tmp/other" "$tmp/lead" | wc -l)
+      rm -r "$tmp"
+      [ "$extra" = 0 ] || { echo "$other holds $extra tickets that $lead, the new leader, doesn't"; exit 0; }
+      [ "$(systemctl is-enabled postgres@db1 2> /dev/null)" != enabled ] || { echo "postgres@db1 still starts at boot, so a reboot would bring db1 back as a second leader"; exit 0; }
+      sold=0
+      for i in $(seq 1 10); do [ "$(acks_in 1)" -ge 20 ] && { sold=1; break; }; done
+      [ $sold = 1 ] || { echo "the desk is not selling tickets"; exit 0; }
+      got=$(number_in /home/learner/lost.txt)
+      [ -n "$got" ] || { echo "there is no number in ~/lost.txt"; exit 0; }
+      lead=""
+      for i in $(seq 1 40); do
+        for m in db2 db3; do [ "$(in_recovery $m)" = f ] && lead=$m; done
+        [ -n "$lead" ] && break
+        sleep 0.5
+      done
+      [ -n "$lead" ] || { echo "neither db2 nor db3 leads"; exit 0; }
+      want=$(lost_on "$lead") || { echo "$lead's tickets couldn't be read"; exit 0; }
+      [ "$got" = "$want" ] || { echo "~/lost.txt says $got; count again, receipts first"; exit 0; }
+      echo ok
+    expect: { equals: ok }

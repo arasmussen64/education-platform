@@ -1,0 +1,14 @@
+# The two leaders subscribe to each other at boot, once (scenery).
+[Unit]
+Description=The two leaders subscribe to each other's changes
+After=postgres@east.service postgres@west.service
+Wants=postgres@east.service postgres@west.service
+PartOf=netlab.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/dslab/leaders-join
+
+[Install]
+WantedBy=multi-user.target

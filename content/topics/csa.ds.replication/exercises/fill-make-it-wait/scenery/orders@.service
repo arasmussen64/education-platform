@@ -1,0 +1,20 @@
+# A business's order desk on machine %i (csa.ds.replication's scenery):
+# "systemctl status orders@app", "journalctl -u orders@app". It writes each
+# order to the database and keeps every order the database acknowledged in
+# /var/lib/shop/acked, the receipts.
+[Unit]
+Description=The order desk on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=orders
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/orders
+Restart=always
+RestartSec=1
+KillMode=mixed
+TimeoutStopSec=3
+
+[Install]
+WantedBy=multi-user.target

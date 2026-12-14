@@ -1,0 +1,71 @@
+id: est-quorum-commit
+type: estimate
+rev: 1
+prompt: |
+  A leader has three standbys, 1 ms, 12 ms and 45 ms away (one way). A write is done once any 2 of the 3 have it, and the leader's own disk takes 2 ms. About how many milliseconds does a write take? Within 10%.
+unit: ms
+answer: 26
+tolerance:
+  percent: 10
+given:
+  local: 2
+  a: 1
+  b: 12
+  c: 45
+working: local + 2 * (a + b + c - min(a, b, c) - max(a, b, c))
+mistakes:
+- id: fastest
+  value: 4
+  working: local + 2 * min(a, b, c)
+  why: |
+    The fastest standby is only the first of the 2 that must answer. The write waits for the second: 12 ms away.
+- id: slowest
+  value: 92
+  working: local + 2 * max(a, b, c)
+  why: |
+    The write needs 2 answers, not all 3: the 45 ms standby is never waited for while the other two are up.
+explanation: |
+  The write is done when the 2nd fastest standby answers: the one 12 ms away, a 24 ms round trip, after 2 ms locally: 26 ms. A commit's time is the W-th fastest copy's round trip.
+skills:
+- quorums
+variants:
+- id: b
+  prompt: |
+    A leader has three standbys, 2 ms, 20 ms and 50 ms away (one way). A write is done once any 2 have it, and the leader's own disk takes 1 ms. About how many milliseconds does a write take? Within 10%.
+  given:
+    local: 1
+    a: 2
+    b: 20
+    c: 50
+  answer: 41
+  mistakes:
+  - id: fastest
+    value: 5
+    why: |
+      The write waits for the second of the 2 answers: the standby 20 ms away.
+  - id: slowest
+    value: 101
+    why: |
+      Only 2 of 3 must answer; the 50 ms standby isn't waited for.
+  explanation: |
+    1 ms plus the 20 ms standby's round trip, 40: 41 ms.
+- id: c
+  prompt: |
+    A leader has three standbys, 5 ms, 8 ms and 70 ms away (one way). A write is done once any 2 have it, and the leader's own disk takes 2 ms. About how many milliseconds does a write take? Within 10%.
+  given:
+    local: 2
+    a: 5
+    b: 8
+    c: 70
+  answer: 18
+  mistakes:
+  - id: fastest
+    value: 12
+    why: |
+      The write waits for the second of the 2 answers: the standby 8 ms away.
+  - id: slowest
+    value: 142
+    why: |
+      Only 2 of 3 must answer; the 70 ms standby isn't waited for.
+  explanation: |
+    2 ms plus the 8 ms standby's round trip, 16: 18 ms.

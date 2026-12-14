@@ -1,0 +1,43 @@
+- term: replication
+  definition: "Keeping copies of the same data on more than one machine, and keeping them up to date as the data changes: to survive losing a machine, to answer reads from more places, or to be near users."
+- term: replica
+  definition: "One of the copies replication keeps. A database's copy that follows the one taking writes is a replica of it."
+- term: leader
+  definition: "In replication, the copy every write goes to. It writes each change to its log and sends the log on to its followers. PostgreSQL and the clouds also call it the primary."
+- term: follower
+  definition: "A copy that receives the leader's log and replays it, so it holds the same data a moment later. It can answer reads and refuses writes. Seen as a spare, it is a standby."
+- term: write-ahead log
+  aliases: [WAL]
+  definition: "The file of every change a database writes, in order, before anything else. \"Committed\" means its line in the log is on disk; replication ships the log to the copies."
+- term: streaming replication
+  definition: "PostgreSQL's replication by sending the write-ahead log to each standby over a connection as it is written, so the standby replays it moments later."
+- term: asynchronous replication
+  definition: "The leader confirms a write as soon as its own disk has it, then sends it on. Quick, but a lost leader takes with it what hadn't reached a copy yet."
+- term: synchronous replication
+  definition: "The leader confirms a write only once a named copy has it on its own disk. Nothing confirmed is lost with one machine; each commit costs a round trip, and writes stop when the copy is gone."
+- term: replication lag
+  definition: "How far a copy is behind its leader, in time or in bytes of log. With asynchronous replication, what a failover loses."
+- term: promote
+  definition: "To turn a standby into a leader: it stops following, and takes writes. In PostgreSQL, select pg_promote()."
+- term: base backup
+  definition: "A copy of a whole database taken while it runs, from which a new standby starts before it follows the log. PostgreSQL's pg_basebackup takes one."
+- term: replication slot
+  definition: "A leader's promise to one standby to keep its log until that standby has it. One nobody reads keeps the log for ever, until the disk is full."
+- term: quorum
+  aliases: [majority quorum]
+  definition: "The least number of copies that must answer for an operation to count. A majority quorum is more than half of them. With N copies, writes to W and reads from R meet when W + R > N."
+- term: multi-leader replication
+  aliases: [multi-master replication, multi-master]
+  definition: "Replication with more than one copy that takes writes, each sending its changes to the others: writes near users in several regions, at the price of write conflicts."
+- term: leaderless replication
+  definition: "Replication with no leader: a write goes to all N copies and counts at W, a read asks R and takes the newest answer, as Dynamo-style stores such as Cassandra do."
+- term: write conflict
+  definition: "One record changed on two copies before either heard of the other's change, so the copies disagree about it. One leader never has one; two or more do."
+- term: last-writer-wins
+  aliases: [LWW, last write wins, last-write-wins]
+  definition: "Settling a write conflict by keeping the change with the later time stamp on every copy and throwing the other away, with no error. Whose clock is ahead decides."
+- term: CRDT
+  aliases: [conflict-free replicated data type]
+  definition: "Data kept in a form any two versions of which merge into one answer, whatever the order, so copies changed apart lose nothing: a count for each site, a set of events."
+- term: read repair
+  definition: "In leaderless replication, a read that finds a copy with an older version writes the newest one back to it."

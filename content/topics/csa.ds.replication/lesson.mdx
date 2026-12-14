@@ -1,0 +1,113 @@
+<Intro>
+
+<Puzzle question="A shop's database copies every order to a second machine in another city, 150 ms away. It takes 100 orders a second and tells each customer 'confirmed' the moment its own disk has the order. The first machine burns down. Roughly how many confirmed orders are gone?">
+
+About 15. A confirmed order still has to travel to the copy, and that takes 150 ms; at 100 orders a second, 15 are always on the way. Pull the plug and those never arrive. This topic's first lab does exactly this, and counts 14. To lose none, the shop must wait for the copy before saying "confirmed": then every order takes a round trip longer, and while the copy can't be reached, none is confirmed at all.
+
+</Puzzle>
+
+**Why copy a database at all.** Three reasons, and they pull different ways. To survive losing a machine, a building or a region: this topic's centre. To answer reads from more machines than one. And to be near users, so a page in Sydney doesn't wait for Lisbon. Keeping copies of the same data on several machines, and keeping them up to date as it changes, is **replication**, and each copy is a **replica**. A copy kept so nothing is lost must not fall behind; a copy kept for reads may. The Consistency topic asked what a reader of the copies may see. This one asks how the copies get that way, and what a machine's death costs in data.
+
+**The log is the database.** Before a database changes anything, it writes the change to the end of a file, the **write-ahead log** (WAL), and "committed" means that line of the log is on disk. Everything else (the tables, the indexes) can be rebuilt from the log. So replication is shipping the log. One copy, the **leader**, takes every write and writes it to its log; each **follower** receives the leader's log and replays it, so it holds the same data a moment later. A follower can answer reads, and refuses writes. Picture a ship's logbook and a clerk ashore copying it page by page: the clerk can tell you where the ship was, and can never write in the book. A follower kept as a spare to take over is the **standby** of the Availability topic: the same machine, named by its job. PostgreSQL (and the clouds) also call the leader the primary. PostgreSQL's way of shipping is **streaming replication**: each standby keeps a connection open to the leader, and the log flows down it as it is written.
+
+**Asynchronous: confirm, then send.** PostgreSQL's default, and the default of most databases, is **asynchronous replication**: the leader tells the client "committed" as soon as its own disk has the change, and sends it on afterwards. Quick: a commit costs only the leader's own disk. The price is the window between "confirmed" and "arrived": how far a follower is behind its leader is its **replication lag**, and PostgreSQL's documentation says what it means: if the leader crashes, the data lost "is proportional to the replication delay at the time of failover". In numbers:
+
+**confirmed writes lost ≈ confirmed writes a second × the seconds a write spends on its way.**
+
+The first worked example is the shop's pair: db1 leads and takes 100 orders a second, and db2 follows it over a line that takes 150 ms each way. The prediction: 100 × 0.15 = 15. The lab pulls db1's plug, promotes db2, and counts the confirmed orders db2 doesn't have: 14. Nothing failed that anyone saw. Each of those 14 customers was told "confirmed", and their order was on its way to a machine that took over without it.
+
+<Check item="est-lost-on-failover" />
+
+**Reading lag on a real leader.** On the leader, `select * from pg_stat_replication` gives one row a standby: its name (`application_name`), its `state` (`streaming` once it is following), its `sync_state` (whether the leader waits for it: `async` means no), four positions in the log (sent, written, flushed to disk, replayed) and three lags. Two things a beginner gets wrong:
+
+- **The lag columns hold the trip back.** `write_lag` is the time from the leader writing a change to the leader hearing that the standby has written it: there and back. On the lab's 150 ms line it reads 0.30 s, while what is really at risk is 0.15 s of orders. The leader's figure overstates the risk by up to the trip back.
+- **Bytes behind turn into writes by an order's size.** `pg_wal_lsn_diff(pg_current_wal_lsn(), write_lsn)` gives the bytes of log a standby hasn't written yet. Divide by what one order takes in the log (about 390 bytes in the lab) to get orders, and by the orders a second to get seconds.
+
+<Check item="read-the-lag" />
+
+**Lag that grows.** A steady delay gives a steady lag. A line that carries less than the leader writes gives a lag that grows for as long as that lasts, and then the loss on failover grows with it. The write lab's db2 is fed over a line that carries 100 kbit/s, while its leader writes more log than that. Measured from db1 a few seconds after the lab started, db2 was 166 KB behind, then 271 KB, then 380 KB, five seconds apart: about 21 KB further behind every second, for as long as tickets sell. Nightly imports, bulk deletes and rebuilt indexes do this to real systems every night. When the burst ends, the standby catches up at the speed the line carries beyond the new log: catching up takes **behind ÷ (line − new log)**, and until it has, a failover loses more than usual.
+
+<Check item="est-lag-grows" />
+
+<Story title="GitLab loses six hours of data, 2017" source="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/" sourceTitle="Postmortem of database outage of January 31" license="linked, not copied">
+
+On 31 January 2017, GitLab.com's database came under heavy load, from what GitLab suspected was spam. Its PostgreSQL standby fell further and further behind, until the log it needed had already been deleted from the primary: the standby could no longer catch up. GitLab kept no archive of the log, so the only way back was a new copy. An engineer wiped the standby's data folder and ran `pg_basebackup`, which printed nothing and seemed to hang; it waits quietly for the primary, as it does, though nothing in their runbook said so. Trying again, an engineer wiped the database folder once more, believing they were on the standby. They were on the primary. About 300 GB were gone before the command was stopped. The backups that should have saved them failed; the newest good copy was a snapshot taken about six hours earlier. Changes made between 17:20 and 00:00 UTC were lost, roughly 5,000 projects, 5,000 comments and 700 new accounts, and GitLab.com was down for about 18 hours. A standby is not a backup.
+
+</Story>
+
+<Figure name="replication-timeline" alt="Two timelines of one order on the shop's pair, db2 150 ms from db1. Asynchronous: on db1's disk at 0 ms, the customer told confirmed at 2 ms, on db2's disk at 150 ms; from 2 to 150 ms the confirmed order is on db1 alone. Synchronous: on db1's disk at 0, on db2's at 150, db2's done back at 300, the customer told confirmed at 302 ms." caption="One order on the lab's pair. Asynchronous confirms before the copy has it; synchronous waits for the copy's reply, a round trip." />
+
+**Synchronous: send, wait, then confirm.** The other choice is **synchronous replication**: the leader holds "committed" back until a named standby says the change is on *its* disk. PostgreSQL's setting for which standby that is, on the leader, is `synchronous_standby_names`: `synchronous_standby_names = 'db2'` waits for the standby that calls itself db2 (its `cluster_name`, unless its connection line names it otherwise). Nothing confirmed can now be lost with one machine. The fill-in lab makes the shop's pair wait, and its failovers lose none. Two prices:
+
+- **A round trip on every commit.** The pair's commits went from about 2 ms to 355 ms and more: the change crosses the line, and the standby's "done" crosses back, 300 ms, before the disks are counted. A program with a fixed number of connections, each waiting for its last order before sending the next, then confirms fewer orders a second: the desk's 20 connections can confirm at most 20 ÷ 0.3 s ≈ 66 a second (the lab's desk managed 44 to 60), and orders arriving at 100 a second queue up, until the desk turns customers away.
+- **A stop when the copy is gone.** If the named standby is down, or its line is cut, the leader doesn't fall back to confirming alone: every commit waits, for ever. The review lab's shop is in that state: `0 acknowledged`, and the orders waiting climb by about 100 a second. A system that prefers stopping to lying.
+
+<Check item="est-sync-throughput" />
+
+**Committed here, lost there.** The Consistency topic's `synchronous_commit` decides, commit by commit, how much of that waiting a client asks for, and so what a failover can lose. With a synchronous standby named: `on` (the default) and `remote_apply` lose nothing confirmed when the leader dies; `remote_write` loses nothing unless the standby's own machine also crashes before writing to its disk; `local` and `off` don't wait for the standby at all, so they lose what an asynchronous leader loses. And the setting can be kept for one role, one database or one session. A team that sets `synchronous_commit = local` for its busy order desk "for speed" has an asynchronous system with a synchronous diagram, and finds out at the first failover. The tell is physics: a commit that takes 2 ms can't have waited for a copy 60 ms away and back. A role's setting is read when a session signs in, so a program that keeps its connections open goes on using the old one until it reconnects.
+
+**Any one of two.** One named standby makes it a single point of failure for writes. Name two, and ask for any one: `synchronous_standby_names = 'ANY 1 (db2, db3)'`. A commit waits for whichever answers first, so with one standby next door and one far away, commits wait only for the near one: in the build's lab a commit waited 4 to 13 ms for its copies, against 80 to 110 ms when it waited for the far one, 40 ms away each way. Lose either standby and nothing stops: the other still answers. And nothing confirmed is on fewer than two machines. `FIRST 1 (db2, db3)` reads alike and isn't: it waits for db2 while db2 is connected, and db3 only when it isn't. A standby that has gone silent, its power or its line lost without a word, stays "connected" until the leader's `wal_sender_timeout` ends the connection, 60 seconds by default, and every order waits until then.
+
+<Check item="est-any-one-commit" />
+
+**Building a standby.** The build asks for two standbys from blank machines. Five parts, each with its command, all seen ready-made in the first worked example:
+
+1. **A role that may only replicate**, on the leader: `create role copier replication login password '...'`. Never the administrator's account, and never the application's.
+2. **Its access rule**, a line in the leader's `pg_hba.conf` naming the replication connection, the role, the standby's address (`/32`: that one machine) and a password check: `host replication copier 10.0.1.20/32 scram-sha-256`. Then `sudo systemctl reload postgres@db1`, or the leader doesn't read it.
+3. **A base backup**, on the standby, into its empty data folder: a **base backup** is a copy of the whole database taken while it runs. `sudo -u postgres env PGPASSWORD=... pg_basebackup -h LEADER -U copier -D /var/lib/postgresql/16/main -R -C -S db2 -c fast`. `-R` writes the standby's connection line into its data folder and marks it a standby; `-C -S db2` makes a **replication slot** called db2 on the leader: a promise to keep the log until that standby has it; `-c fast` asks the leader to start the copy at once rather than spread its preparations over minutes. `pg_basebackup` prints nothing while it works, as GitLab found; in the labs it takes up to half a minute.
+4. **Start it, and enable it**: `sudo systemctl enable --now postgres@db2`, so it follows now and after every reboot.
+5. **Check it**: `pg_stat_replication` on the leader shows it `streaming`, and `select pg_is_in_recovery()` on it says `t`.
+
+A slot is also a trap. Its promise has no end: a slot whose standby is gone keeps every change from then on, and the leader's disk fills until the database stops. `select slot_name, active from pg_replication_slots` shows each; `active` false for long means nobody reads it, and `select pg_drop_replication_slot('NAME')` ends it.
+
+**Failover: promote the right one.** To **promote** a standby is to make it a leader: `select pg_promote()`, about a second in the labs; it stops following, starts a new history of its own, and takes writes. Three things promotion doesn't do. It doesn't move the clients: the labs' desk lists every machine and asks for "the one that takes writes", and a real system changes a name or an address (the Availability topic's switch). It doesn't stop the old leader coming back: powered on again, db1 would start as a second leader taking orders of its own, which the Consensus topic calls split brain, so keep it off, `sudo systemctl disable postgres@db1`, until it has been rebuilt as a standby. And it doesn't choose. With "any one of two", a confirmed order is on at least one standby, not necessarily both, so promote the one that received the most of the log: `select pg_last_wal_receive_lsn()` on each standby, and the higher wins. The nearer one usually, but not always: in the write lab the standby next door sits behind a slow line.
+
+**Quorums.** The same idea, with letters. Keep N copies; a write counts as done once W of them have it; a read asks R of them and takes the newest answer. A **quorum** is the least number of copies that must answer for an operation to count; a majority quorum is more than half. If **W + R > N**, the copies a write reached and the copies a read asks must share at least one, so every read meets the latest write: in a row of five seats, a write that takes three and a read that takes three must share one. Writes go on with N − W copies lost, reads with N − R, and a commit takes as long as the W-th fastest copy's round trip, not the slowest's. `ANY 1 (db2, db3)` is a write quorum: N = 3, W = 2, counting the leader. Amazon's Dynamo paper reports (3, 2, 2) as its common setting. Amazon Aurora keeps 6 copies, two in each of three zones, writes at 4 and reads at 3, so it can write with a zone gone and read with a zone and one more copy gone.
+
+<Check item="est-quorum-overlap" />
+
+**Leaderless, in outline.** Dynamo-style stores, Cassandra among them, drop the leader. That is **leaderless replication**: a client's write goes to all N copies and counts at W; a read asks R, takes the newest answer, and writes it back to any stale copy it met, which is **read repair**. Nobody is special, so there is no failover. The price is the conflicts of the next part. This topic has no leaderless lab: the clouds sell it as a service, and its sums are the quorums above.
+
+**More than one leader.** Why anyone wants two leaders: writes near users in two regions, a region that keeps selling while the link between regions is cut, a phone app that works offline. That is **multi-leader replication** (also called multi-master): more than one copy takes writes, and each sends its changes to the others. The price is a **write conflict**: one record changed in two places before either has heard of the other. One leader never has one, because it puts every write in one order.
+
+**What happens with no rule at all.** The second worked example has two PostgreSQL leaders, east and west, each sending its changes to the other. With the line between them cut, east sells one pen (50 → 49) and west sells five (50 → 45). Mended, each applies the other's change: east now says 45 and west 49. They swapped, they disagree for good, and no log line says so. Insert one new item on both sides instead, and replication **stops**: `duplicate key value violates unique constraint`, retried every second, and nothing later crosses until a person repairs it by hand.
+
+**Last-writer-wins.** Stamp every write with the time; on a conflict, keep the later stamp everywhere. That is **last-writer-wins** (LWW). In the lab (with a rule of ours, since PostgreSQL has none), both sides then agree on 45, and the pen east sold is gone from the count with no error anywhere. LWW agrees by throwing writes away. And "later" means by the writers' clocks: a site whose clock runs a minute fast wins every argument for a minute (the Time topic). It is the default in DynamoDB global tables and Cosmos DB, and Cassandra's only rule. Right when only the newest value matters (a profile's last-seen time); wrong for anything that adds up.
+
+<Check item="est-lww-lost-stock" />
+
+**CRDTs: data that merges.** Keep the record in a form where any two versions combine to one answer, whatever the order they meet in: a **CRDT** (conflict-free replicated data type). Two a beginner can hold. A **counter kept as one count a site**: copy 1 holds A = 7 and B = 3, copy 2 holds A = 5 and B = 6; merge by taking the larger of each (7 and 6) and adding: 13. Adding all four counts likes twice; keeping one copy's pair loses likes. A **set of events**: store "sale 8f3a, one pen" as a row of its own, never overwrite a total. Two sites' rows never collide, the merge is both sets of rows, and the stock is a sum; the lab's two leaders lose nothing that way (44 on both sides). The cost: only some data fits (a count, a set, a flag, a shared document), the bookkeeping grows with sites and deleted items, and a rule such as "stock never below zero" still can't be kept by two sides that can't talk.
+
+**The cheapest conflict is the one that can't happen.** Give each record one leader: each customer's data written in their home region and only read elsewhere. Most multi-region designs that work are this.
+
+**Where the clouds differ.** The architect's reading of each product page is the same three questions: does a commit wait for a copy, where is the copy, and what settles conflicts.
+
+| Kind | AWS | Azure | Google Cloud |
+| --- | --- | --- | --- |
+| One leader, a synchronous copy in another zone | RDS Multi-AZ: "a synchronous standby replica in a different Availability Zone" | Azure Database for PostgreSQL, zone-redundant high availability: replicates "synchronously" to its standby | Cloud SQL high availability: synchronous, to a disk in a second zone; a failover leaves the instance unavailable "for about sixty seconds", a figure Google says "might differ" |
+| Asynchronous copies, for reads or another region | RDS read replicas | read replicas | read replicas |
+| Quorum storage | Aurora: 6 copies, writes at 4, reads at 3 | | |
+| Many leaders | DynamoDB global tables: last-writer-wins by default; a strong mode refuses a conflicting write | Cosmos DB with writes in several regions: last-writer-wins on its `_ts` time stamp by default, or a rule of your own | |
+
+So a second zone buys zero loss, at a round trip a commit inside one region; a second region is asynchronous unless the page says otherwise, so its failover has a loss you can estimate: rate × lag.
+
+The reading below is Wikipedia's short section on database replication: a second voice on single-leader, multi-leader and leaderless replication, and on how changes are shipped. Its "WAL shipping" is PostgreSQL's streaming replication, and its "logical (row-based) replication" is what the two-leaders lab uses. Two of its words, before you meet them: "eager" means synchronous and "lazy" asynchronous; and its line on consistency models and service-level agreements is a looser use of the Consistency topic's words.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+The topic in a few lines:
+
+- **Asynchronous** confirms when the leader's disk has the write: quick, and a lost leader loses what was on its way, about **rate × one-way delay**. The leader's lag figures hold the trip back too.
+- Lag **grows** when the line carries less than the log, and shrinks at line − new log. A slot keeps the log for its standby; one nobody reads fills the disk.
+- **Synchronous** confirms when a named copy has it: nothing confirmed lost with one machine, a round trip on every commit, and a **stop** when the copy is gone. A role, database or session can still skip the wait (`synchronous_commit`).
+- **Any one of two** keeps both promises; after a failover, promote the standby that received the most, and keep the old leader off.
+- **W + R > N**: every read meets the latest write; writes survive N − W lost copies, reads N − R.
+- **Two leaders** conflict one day. With no rule, PostgreSQL's copies swap or stop; last-writer-wins agrees by dropping writes, decided by clocks; a structure that merges, or one leader a record, loses nothing.
+
+The SQL the topic used: `select * from pg_stat_replication;` · `select pg_is_in_recovery();` · `select pg_promote();` · `select pg_last_wal_receive_lsn();` · `select * from pg_replication_slots;` · `select pg_drop_replication_slot('NAME');` · `create role NAME replication login password '...';` · `alter system set SETTING = 'VALUE';` · `show SETTING;`, with `\x` and `\drds` in `psql`.
+
+</Recap>

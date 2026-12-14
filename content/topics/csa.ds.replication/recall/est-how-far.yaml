@@ -1,0 +1,68 @@
+id: est-how-far
+type: estimate
+rev: 1
+prompt: |
+  A commit may take at most 20 ms. 2 ms of it is the leader's own disk. A signal covers about 200 km a millisecond in fibre. How far away, in km, can a synchronous standby be? Within 5%.
+unit: km
+answer: 1800
+tolerance:
+  percent: 5
+given:
+  budget: 20
+  local: 2
+  km_per_ms: 200
+working: (budget - local) / 2 * km_per_ms
+mistakes:
+- id: one-way
+  value: 3600
+  working: (budget - local) * km_per_ms
+  why: |
+    The 18 ms left must hold the trip there and the reply back, so the standby can be only 9 ms away.
+- id: forgot-local
+  value: 2000
+  working: budget / 2 * km_per_ms
+  why: |
+    2 ms of the 20 are spent on the leader's own disk; only 18 are left for the round trip.
+explanation: |
+  20 − 2 = 18 ms for the round trip, so 9 ms each way, and 9 × 200 = 1,800 km. Real cables don't run straight and every hop adds a little, so a real limit is shorter: synchronous copies stay in one region.
+skills:
+- sync-or-async
+variants:
+- id: b
+  prompt: |
+    A commit may take at most 10 ms, of which 2 ms is the leader's own disk. A signal covers about 200 km a millisecond in fibre. How far away, in km, can a synchronous standby be? Within 5%.
+  given:
+    budget: 10
+    local: 2
+    km_per_ms: 200
+  answer: 800
+  mistakes:
+  - id: one-way
+    value: 1600
+    why: |
+      The 8 ms left must hold the trip there and back: 4 ms each way.
+  - id: forgot-local
+    value: 1000
+    why: |
+      2 ms of the 10 go on the leader's own disk.
+  explanation: |
+    8 ms for the round trip, 4 each way: 4 × 200 = 800 km.
+- id: c
+  prompt: |
+    A commit may take at most 50 ms, of which 5 ms is the leader's own disk. A signal covers about 200 km a millisecond in fibre. How far away, in km, can a synchronous standby be? Within 5%.
+  given:
+    budget: 50
+    local: 5
+    km_per_ms: 200
+  answer: 4500
+  mistakes:
+  - id: one-way
+    value: 9000
+    why: |
+      The 45 ms left must hold the trip there and back: 22.5 ms each way.
+  - id: forgot-local
+    value: 5000
+    why: |
+      5 ms of the 50 go on the leader's own disk.
+  explanation: |
+    45 ms for the round trip, 22.5 each way: 22.5 × 200 = 4,500 km.

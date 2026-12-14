@@ -1,0 +1,14 @@
+id: mcq-no-rule
+type: mcq
+rev: 1
+prompt: |
+  Two PostgreSQL leaders each send their changes to the other, with no conflict rule. Cut off from each other, both change the quantity in one stock row. The link comes back. What happens?
+choices:
+- Each takes the other's value; they disagree, with no error
+- Replication stops at once on both, with a conflict error
+- The later change wins on both, decided by its time stamp
+- The row is locked on both until someone chooses a value
+answer: 0
+explanation: |
+  Each leader applies the change it receives from the other, so they swap: in this topic's lab east ended with 45 and west with 49, for good, and no log line said so. Replication stops only when an insert meets a key that is already there (`duplicate key value violates unique constraint`). "The later wins" needs a rule, last-writer-wins, which PostgreSQL doesn't have.
+skills: [conflicts]

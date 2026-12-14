@@ -1,0 +1,14 @@
+id: mcq-lag-overstates
+type: mcq
+rev: 1
+prompt: |
+  A leader's standby is 150 ms away (one way), and asynchronous. On the leader, `pg_stat_replication` shows `write_lag` 0.30 s. If the leader dies now, about how much of its confirmed work is lost?
+choices:
+- About 0.15 s of it, since the figure counts the reply's trip too
+- About 0.30 s of it, which is just what the write_lag column says
+- About 0.60 s of it, the trip there and back made twice over
+- None of it, since lag is only about what reads on the standby see
+answer: 0
+explanation: |
+  `write_lag` is the time from the leader writing a change to hearing back that the standby wrote it: there and back. A change is safe once it lands, half way through that. So about 0.15 s of confirmed work is on its way at any moment. The leader's figure overstates what is at risk by up to the trip back. Lag isn't only about reads: an asynchronous standby's lag is exactly what a failover loses.
+skills: [lag-and-loss]

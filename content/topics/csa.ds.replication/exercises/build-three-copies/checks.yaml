@@ -1,0 +1,71 @@
+# The build's end state, in three checks (under ADR-0018's fifth amendment
+# each named check also runs first and alone on a fresh solved lab, so the
+# brief's seven are folded into three). Each stands alone: it waits for
+# both standbys itself. The last two cut lines with netlab link ... cut,
+# mend them in an EXIT trap and wait until both standbys have caught up
+# (mended), so they come last.
+#
+# never-stuck's threshold: waiting for the standbys adds under 40 ms to a
+# commit (median_wait_ms: the middle of 21 commits that wait, less the
+# middle of 21 that don't, the waiting ones at remote_write, so neither the
+# leader's busy disk nor a standby's counts). Measured on the owner's PC
+# with other agents' labs running, 2026-12-14: any one of the two, 3.7 to
+# 12.7 ms; db3 alone or first (40 ms each way), 79 to 110. 40 sits in the
+# gap; it is also the prompt's promise.
+checks:
+  - id: both-follow
+    description: "db2 and db3 each hold a copy of db1's appointment book and follow it, a booking made through db1 reaches both, db1 is still the leader, the desk's bookings are taken, and all three databases start at boot; the standbys copy as a role that can replicate and do nothing else, which db1 lets in from db2 and db3 only, with a password; the desk and its settings are as they were"
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      netlab intact > /dev/null || { netlab intact; exit 0; }
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both db2 and db3 following it"; exit 0; }
+      [ "$(in_recovery db1)" = f ] || { echo "db1 is no longer the leader"; exit 0; }
+      for m in db2 db3; do
+        [ "$(in_recovery $m)" = t ] || { echo "$m is not a standby"; exit 0; }
+      done
+      n=$(write_marker 5) || { echo "a booking through db1 was not taken"; exit 0; }
+      for m in db2 db3; do
+        wait_until 10 has_marker $m "$n" || { echo "a booking made through db1 did not reach $m"; exit 0; }
+      done
+      for m in db1 db2 db3; do
+        running postgres@$m || { echo "postgres@$m would not be running after a reboot"; exit 0; }
+      done
+      [ "$(acks_in 2)" -ge 150 ] || { echo "the clinic's desk is not having its bookings taken"; exit 0; }
+      bad=$(pg db1 -d "$DB" "select count(*) from pg_stat_replication s join pg_roles r on r.rolname = s.usename where r.rolsuper or not r.rolreplication or s.usename in ('postgres', '$ROLE') or has_table_privilege(r.oid, '$TABLE', 'select')")
+      [ "$bad" = 0 ] || { echo "a standby copies as a role that can do more than replicate"; exit 0; }
+      # A replication rule may not trust, send a password in clear or ask
+      # nobody; and none may cover a machine other than the two standbys
+      # (the desk's, 10.0.1.5, stands for every other).
+      open=$(pg db1 "select count(*) from pg_hba_file_rules where 'replication' = any(database) and type like 'host%' and (auth_method in ('trust', 'password', 'ident') or address in ('all', 'samehost', 'samenet') or (address ~ '^[0-9.]+$' and netmask ~ '^[0-9.]+$' and ('10.0.1.5'::inet & netmask::inet) = (address::inet & netmask::inet)) or (address like '%:%' and address <> '::1'))")
+      [ "$open" = 0 ] || { echo "db1 lets replication in more widely than from db2 and db3 with a password"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: no-acked-loss
+    description: "A booking db1 confirms is already on a second machine: with neither standby able to take a copy, db1 confirms no booking, the desk's included"
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both db2 and db3 following it"; exit 0; }
+      write_while_cut 4 db1:eth1 db2:eth0
+      rc=$?
+      mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
+      [ $rc != 0 ] || { echo "with neither standby able to take a copy, db1 still confirmed a booking"; exit 0; }
+      [ $rc = 124 ] || { echo "a booking through db1 failed, rather than waiting for a standby"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: never-stuck
+    description: "A booking's commit normally waits under 40 ms for the copies, and with either standby, or its line, gone a booking is still confirmed within 3 seconds"
+    timeout: 90
+    command: |
+      . /usr/local/lib/dslab/replication.sh
+      wait_until 30 streaming db1 db2 db3 || { echo "db1 does not show both db2 and db3 following it"; exit 0; }
+      ms=$(median_wait_ms)
+      [ -n "$ms" ] || { echo "bookings through db1 were not taken"; exit 0; }
+      awk -v m="$ms" 'BEGIN {exit !(m < 40)}' || { echo "a booking's commit waits $ms ms for the copies (the middle of 21); the limit is 40"; exit 0; }
+      write_while_cut 3 db1:eth1 || { mended db1 db2 db3; echo "with db3 out of reach, bookings stop being confirmed"; exit 0; }
+      mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
+      write_while_cut 3 db2:eth0 || { mended db1 db2 db3; echo "with db2 out of reach, bookings stop being confirmed"; exit 0; }
+      mended db1 db2 db3 || { echo "the standbys didn't catch up after the check's cut"; exit 0; }
+      echo ok
+    expect: { equals: ok }
