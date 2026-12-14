@@ -1,0 +1,14 @@
+id: mcq-hung-or-dead
+type: mcq
+rev: 1
+prompt: |
+  With the same health-check settings, the active server either hangs (accepts connections and never answers) or crashes (refuses them). Which costs more seconds before the standby serves, and why?
+choices:
+  - "A hang: each check waits out its timeout to fail"
+  - "A crash: the port must close before checks can see it"
+  - "Neither: fall alone decides how soon it is taken out"
+  - "A crash: clients hold on to their old connections first"
+answer: 0
+explanation: |
+  A hang. A refused connection fails a check at once, so a crashed server is out after about fall × inter. A hung one makes each check wait out its timeout, so it is out after up to fall × (inter + timeout): measured on this topic's pair, about 11 seconds against 5 with `inter 2s fall 3`. A crashed program's port is already closed. `fall` sets how many failures, not how long each takes. Clients of a dead server get refusals quickly; it is the hung one that holds them.
+skills: [failover-cost]

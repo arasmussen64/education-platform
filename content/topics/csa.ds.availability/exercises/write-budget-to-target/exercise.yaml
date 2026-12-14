@@ -1,0 +1,24 @@
+id: write-budget-to-target
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Budget the ticket shop to its target"
+prompt: |
+  The ticket shop from the fill-in, a year on. `~/design.md` (`less ~/design.md`) is its sheet: the same five parts, except that the database now has a standby, `db2`, which takes over about 4 times a year; a target of **99.9%** of a 30-day month; and a list of things the team may buy, up to 400 a month in all. Last month's failover drill was watched with the probe, and its log is `~/drill/probe.log`: one line a request, 10 a second (the seconds since the start, the status, the milliseconds; `000` is no answer in time).
+
+  Choose what to buy, if anything, so the shop meets its target within the money, and write the shop's budget, as you'd leave it after buying, in `~/budget.av` (empty; `nano ~/budget.av`). The format is the fill-in's, with one more line, the walkthrough's:
+
+  | Line | Shape | Meaning |
+  | --- | --- | --- |
+  | `failover` | `failover NAME PERCENT A B N SECONDS` | A serves and B stands by: N switches a year, each leaving nobody served for SECONDS |
+
+  `av-check --help` prints the whole format. Take a switch's seconds from the drill's log. A thing you buy goes in the budget by its name on the list, with its number; one that replaces a part goes in that part's place. Name the part to replace first in the budget as it now stands.
+
+  `av-check reads`, `av-check sums` and `av-check first` on your budget are yours to run as often as you like. Two things only the lab's checks know: whether your budget is the shop as the sheet describes it, and whether it meets the target within the money. A calculator is fine. Leave `~/design.md` and the log as they are.
+hints:
+  - "Start with the shop as it is: the database pair is a failover line (how long did nobody get an answer in the drill?), the rest are parts in series. Which part's gap is most of the total? That is where money helps first."
+  - "Two copies that stand in for each other at once, with no switch to wait for, are a parallel line. A part bought to replace another takes its place in the series; it doesn't join it."
+  - "If one purchase isn't enough, compare what each of the others adds against what is left to spend."
+skills: [replace-first, redundancy, failover-cost]

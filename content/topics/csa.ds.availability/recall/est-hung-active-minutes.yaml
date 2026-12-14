@@ -1,0 +1,61 @@
+id: est-hung-active-minutes
+type: estimate
+rev: 1
+prompt: |
+  HAProxy checks the active server every 2 seconds, waits 2 seconds for each answer, and takes the server out after 3 failed checks in a row; then the standby serves. The active server hangs (it accepts connections and never answers) once a day, 365 times a year. At the worst, how many minutes a year is nobody served? Within 2%.
+unit: "minutes"
+answer: 73
+tolerance: { percent: 2 }
+given: { inter: 2, wait: 2, fall: 3, switches: 365 }
+working: fall * (inter + wait) * switches / 60
+mistakes:
+  - id: refused-sum
+    value: 36.5
+    working: fall * inter * switches / 60
+    why: "That is the sum for a server that refuses at once. A hung server makes every check wait its whole 2 seconds too."
+  - id: one-check
+    value: 24.33
+    working: (inter + wait) * switches / 60
+    why: "That is one failed check. HAProxy takes the server out only after 3 in a row."
+  - id: one-switch
+    value: 0.2
+    working: fall * (inter + wait) / 60
+    why: "That is one switch. The server hangs 365 times a year."
+explanation: |
+  A hung server fails each check only when the check's wait runs out, and the next check starts the interval after that: 3 × (2 + 2) = 12 seconds at the worst. 365 times a year that is **73 minutes**.
+skills: [failover-cost]
+variants:
+  - id: b
+    prompt: |
+      A balancer checks the active server every 5 seconds, waits 5 seconds for each answer, and takes the server out after 3 failed checks in a row; then the standby serves. The active server hangs 100 times a year. At the worst, how many minutes a year is nobody served? Within 2%.
+    given: { inter: 5, wait: 5, fall: 3, switches: 100 }
+    answer: 50
+    mistakes:
+      - id: refused-sum
+        value: 25
+        why: "That is the sum for a server that refuses at once. A hung server makes every check wait its whole 5 seconds too."
+      - id: one-check
+        value: 16.67
+        why: "That is one failed check. HAProxy takes the server out only after 3 in a row."
+      - id: one-switch
+        value: 0.5
+        why: "That is one switch. The server hangs 100 times a year."
+    explanation: |
+      A hung server fails each check only when the check's wait runs out, and the next check starts the interval after that: 3 × (5 + 5) = 30 seconds at the worst. 100 times a year that is **50 minutes**.
+  - id: c
+    prompt: |
+      HAProxy checks the active server every 1 second, waits 1 second for each answer, and takes the server out after 3 failed checks in a row; then the standby serves. The active server hangs once a day, 365 times a year. At the worst, how many minutes a year is nobody served? Within 2%.
+    given: { inter: 1, wait: 1, fall: 3, switches: 365 }
+    answer: 36.5
+    mistakes:
+      - id: refused-sum
+        value: 18.25
+        why: "That is the sum for a server that refuses at once. A hung server makes every check wait its whole 1 seconds too."
+      - id: one-check
+        value: 12.17
+        why: "That is one failed check. HAProxy takes the server out only after 3 in a row."
+      - id: one-switch
+        value: 0.1
+        why: "That is one switch. The server hangs 365 times a year."
+    explanation: |
+      A hung server fails each check only when the check's wait runs out, and the next check starts the interval after that: 3 × (1 + 1) = 6 seconds at the worst. 365 times a year that is **36.5 minutes**.

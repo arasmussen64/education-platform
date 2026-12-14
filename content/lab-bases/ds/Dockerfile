@@ -72,5 +72,13 @@ RUN chmod 644 /usr/local/lib/netlab/services.d/* /etc/systemd/system/*@.service 
  && /usr/local/lib/dslab/plain-units \
  && printf 'ETCDCTL_API=3\n' >> /etc/environment \
  && systemctl enable ds-firstboot.service
+
+# Layer 4: scenery, one folder for each owner topic (README.md, "Scenery").
+# csa.ds.availability: the pair's app server and its unit, the probe, a
+# copy of the paper base's av-check (tools/tests/test_module5_bases.py
+# holds the two equal) and its checks' helpers.
+COPY --chmod=755 scenery/availability/shop-app scenery/availability/avprobe scenery/availability/av-check /usr/local/bin/
+COPY --chmod=644 scenery/availability/shop-app@.service /etc/systemd/system/
+COPY --chmod=644 scenery/availability/availability.sh /usr/local/lib/dslab/
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

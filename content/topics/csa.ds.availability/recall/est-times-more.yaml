@@ -1,0 +1,41 @@
+id: est-times-more
+type: estimate
+rev: 1
+prompt: |
+  Five services are all needed. Replacing the weakest lifts it from 99.5% to 99.95%; upgrading the best instead lifts it from 99.99% to 99.999%. How many times more downtime does the first change give back than the second? Within 2%.
+unit: "times"
+answer: 50
+tolerance: { percent: 2 }
+given: { weakest: 99.5, better: 99.95, best: 99.99, premium: 99.999 }
+working: (better - weakest) / (premium - best)
+mistakes:
+  - id: upside-down
+    value: 0.02
+    working: (premium - best) / (better - weakest)
+    why: "That is the ratio upside down: how much the second upgrade gives back for each point the first does."
+explanation: |
+  In series each part's gap is its downtime, so a change gives back the points it closes: 0.45 against 0.009. 0.45 ÷ 0.009 = **50 times**. The famous upgrade (another nine on the best part) is rarely the useful one.
+skills: [replace-first]
+variants:
+  - id: b
+    prompt: |
+      Several services are all needed. Replacing the weakest lifts it from 99.0% to 99.9%; upgrading the best instead lifts it from 99.95% to 99.99%. How many times more downtime does the first change give back than the second? Within 2%.
+    given: { weakest: 99.0, better: 99.9, best: 99.95, premium: 99.99 }
+    answer: 22.5
+    mistakes:
+      - id: upside-down
+        value: 0.0444
+        why: "That is the ratio upside down: how much the second upgrade gives back for each point the first does."
+    explanation: |
+      In series each part's gap is its downtime, so a change gives back the points it closes: 0.9 against 0.04. 0.9 ÷ 0.04 = **22.5 times**. The famous upgrade (another nine on the best part) is rarely the useful one.
+  - id: c
+    prompt: |
+      A chain of services are all needed. Replacing the weakest lifts it from 99.5% to 99.9%; upgrading DNS instead lifts it from 99.99% to 99.995%. How many times more downtime does the first change give back than the second? Within 2%.
+    given: { weakest: 99.5, better: 99.9, best: 99.99, premium: 99.995 }
+    answer: 80
+    mistakes:
+      - id: upside-down
+        value: 0.0125
+        why: "That is the ratio upside down: how much the second upgrade gives back for each point the first does."
+    explanation: |
+      In series each part's gap is its downtime, so a change gives back the points it closes: 0.4 against 0.005. 0.4 ÷ 0.005 = **80 times**. The famous upgrade (another nine on the best part) is rarely the useful one.

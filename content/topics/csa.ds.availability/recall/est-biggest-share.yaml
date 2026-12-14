@@ -1,0 +1,51 @@
+id: est-biggest-share
+type: estimate
+rev: 1
+prompt: |
+  Five services are all needed: DNS 99.99%, a load balancer 99.95%, the app 99.9%, the database 99.9% and a payment provider 99.5%. Adding the gaps, what share of the expected downtime is the payment provider's? To within 1 percentage point.
+unit: "%"
+answer: 65.8
+tolerance: { absolute: 1 }
+given: { dns: 99.99, lb: 99.95, app: 99.9, db: 99.9, pay: 99.5 }
+working: (100 - pay) / ((100 - dns) + (100 - lb) + (100 - app) + (100 - db) + (100 - pay)) * 100
+mistakes:
+  - id: equal-shares
+    value: 20
+    working: 100 / 5
+    why: "That gives every part an equal share. A part's share of the downtime is its gap over the sum of the gaps."
+  - id: its-own-gap
+    value: 0.5
+    working: 100 - pay
+    why: "That is the part's own gap, 0.5%. The question asks what share of the whole's downtime that is."
+explanation: |
+  The gaps add up to 0.76 points; this part's is 0.5. 0.5 ÷ 0.76 is **65.8%** of all the downtime. In a series, the part with the biggest share is the one to replace first: nothing else is worth touching until it is fixed.
+skills: [replace-first, series]
+variants:
+  - id: b
+    prompt: |
+      A ticket sale needs five services, all of them: DNS 99.99%, a load balancer 99.99%, the app 99.5%, the database 99.95% and a seat-map service 99.0%. Adding the gaps, what share of the expected downtime is the seat-map service's? To within 1 percentage point.
+    given: { dns: 99.99, lb: 99.99, app: 99.5, db: 99.95, pay: 99.0 }
+    answer: 63.7
+    mistakes:
+      - id: equal-shares
+        value: 20
+        why: "That gives every part an equal share. A part's share of the downtime is its gap over the sum of the gaps."
+      - id: its-own-gap
+        value: 1
+        why: "That is the part's own gap, 1%. The question asks what share of the whole's downtime that is."
+    explanation: |
+      The gaps add up to 1.57 points; this part's is 1. 1 ÷ 1.57 is **63.7%** of all the downtime. In a series, the part with the biggest share is the one to replace first: nothing else is worth touching until it is fixed.
+  - id: c
+    prompt: |
+      A booking needs five services, all of them: DNS 99.95%, a load balancer 99.99%, the app 99.9%, the database 99.5% and an SMS provider 99.5%. Adding the gaps, what share of the expected downtime is the SMS provider's? To within 1 percentage point.
+    given: { dns: 99.95, lb: 99.99, app: 99.9, db: 99.5, pay: 99.5 }
+    answer: 43.1
+    mistakes:
+      - id: equal-shares
+        value: 20
+        why: "That gives every part an equal share. A part's share of the downtime is its gap over the sum of the gaps."
+      - id: its-own-gap
+        value: 0.5
+        why: "That is the part's own gap, 0.5%. The question asks what share of the whole's downtime that is."
+    explanation: |
+      The gaps add up to 1.16 points; this part's is 0.5. 0.5 ÷ 1.16 is **43.1%** of all the downtime. In a series, the part with the biggest share is the one to replace first: nothing else is worth touching until it is fixed.

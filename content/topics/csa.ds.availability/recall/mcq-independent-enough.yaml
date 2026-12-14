@@ -1,0 +1,14 @@
+id: mcq-independent-enough
+type: mcq
+rev: 1
+prompt: |
+  Which pair of servers comes closest to failing independently of each other?
+choices:
+  - "Two in different zones of a region, deployed an hour apart"
+  - "Two containers on one host, restarted by the same supervisor"
+  - "Two VMs on different hosts in one zone, on one power feed"
+  - "Two in different zones, updated by one push at the same minute"
+answer: 0
+explanation: |
+  Different zones have separate buildings, power and cooling, and deploying an hour apart means one bad release can be caught before it reaches the second. Containers on one host share the host; VMs in one zone on one power feed share the feed; and one push at the same minute is a shared failure, however far apart the servers are. A failure domain is anything one event can take out: copies are only independent across them.
+skills: [redundancy]

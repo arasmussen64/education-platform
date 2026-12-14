@@ -1,0 +1,15 @@
+# One of the shop's two app servers: "systemctl status shop-app@app1".
+# csa.ds.availability's scenery (README.md, "Scenery").
+[Unit]
+Description=The shop's app server on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

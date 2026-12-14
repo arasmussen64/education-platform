@@ -1,0 +1,51 @@
+id: est-pair-behind-balancer
+type: estimate
+rev: 1
+prompt: |
+  Two servers, each up 99.9% of the time, independent, either enough, sit behind one load balancer that is up 99.99%. What is the whole's availability? To within 0.001 percentage points.
+unit: "%"
+answer: 99.9899
+tolerance: { absolute: 0.001 }
+given: { lb: 99.99, server: 99.9 }
+working: lb / 100 * (100 - (100 - server) ** 2 / 100)
+mistakes:
+  - id: balancer-left-out
+    value: 99.9999
+    working: 100 - (100 - server) ** 2 / 100
+    why: "That is the pair alone. The balancer that chooses between them is needed every time: it is in series with the pair."
+  - id: all-in-series
+    value: 99.7901
+    working: lb * server * server / 10000
+    why: "That multiplies all three as if both servers were needed. Either server is enough: work the pair out first (multiply the gaps), then put the balancer in series."
+explanation: |
+  The pair first: 100 − (100 − 99.9)² ÷ 100 = 99.9999%. Then the balancer in series: 99.99% × 99.9999% = **99.9899%**. A pair is never better than what chooses between its halves.
+skills: [redundancy]
+variants:
+  - id: b
+    prompt: |
+      Two app servers, each up 99% of the time, independent, either enough, sit behind one proxy that is up 99.95%. What is the whole's availability? To within 0.001 percentage points.
+    given: { lb: 99.95, server: 99 }
+    answer: 99.94
+    mistakes:
+      - id: balancer-left-out
+        value: 99.99
+        why: "That is the pair alone. The balancer that chooses between them is needed every time: it is in series with the pair."
+      - id: all-in-series
+        value: 97.961
+        why: "That multiplies all three as if both servers were needed. Either server is enough: work the pair out first (multiply the gaps), then put the balancer in series."
+    explanation: |
+      The pair first: 100 − (100 − 99)² ÷ 100 = 99.99%. Then the balancer in series: 99.95% × 99.99% = **99.94%**. A pair is never better than what chooses between its halves.
+  - id: c
+    prompt: |
+      Two API servers, each up 99.5% of the time, independent, either enough, sit behind one gateway that is up 99.9%. What is the whole's availability? To within 0.001 percentage points.
+    given: { lb: 99.9, server: 99.5 }
+    answer: 99.8975
+    mistakes:
+      - id: balancer-left-out
+        value: 99.9975
+        why: "That is the pair alone. The balancer that chooses between them is needed every time: it is in series with the pair."
+      - id: all-in-series
+        value: 98.9035
+        why: "That multiplies all three as if both servers were needed. Either server is enough: work the pair out first (multiply the gaps), then put the balancer in series."
+    explanation: |
+      The pair first: 100 − (100 − 99.5)² ÷ 100 = 99.9975%. Then the balancer in series: 99.9% × 99.9975% = **99.8975%**. A pair is never better than what chooses between its halves.
