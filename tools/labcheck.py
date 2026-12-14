@@ -844,13 +844,55 @@ def print_results(
     results: list[CheckResult],
     show_detail: bool,
     say: Callable[[str], None] = print,
+    show_output: bool = False,
 ) -> None:
     for result in results:
         mark = "PASS" if result.passed else "FAIL"
         line = f"  {mark}  {title_of(result)}"
         if show_detail and not result.passed:
             line += f"\n        {result.detail}"
+        elif show_output and result.output:
+            # Module 5's CI spike (P5): what a passing check read, so a CI
+            # log shows how far a measured value sat from its threshold.
+            line += f"\n        read: {result.output}"
         say(line)
+
+
+# Module 5's CI spike (P5): its probe labs also say what memory they hold.
+SPIKE_TOPIC = "csa.ds.base-probes"
+
+
+def memory_of(container: str) -> str:
+    try:
+        stats = docker(
+            "stats", "--no-stream", "--format", "{{.MemUsage}}", container, check=False
+        )
+        return stats.stdout.strip() or "(unknown)"
+    except Exception:  # noqa: BLE001 - a reading, never a reason to fail
+        return "(unknown)"
+
+
+def runner_resources() -> str:
+    """The machine's free disk and memory, for a CI log (P5)."""
+    total, _, free = shutil.disk_usage("/")
+    line = f"disk /: {free / 2**30:.1f} GiB free of {total / 2**30:.1f}"
+    meminfo = Path("/proc/meminfo")
+    if meminfo.exists():
+        fields = dict(
+            row.split(":", 1) for row in meminfo.read_text().splitlines() if ":" in row
+        )
+        line += (
+            f"; memory: {fields.get('MemAvailable', '?').strip()} available of "
+            f"{fields.get('MemTotal', '?').strip()}"
+        )
+    return line + f"; CPUs: {os.cpu_count()}"
+
+
+def start_timed(lab: Lab, name: str, say: Callable[[str], None]) -> None:
+    """start_container, saying how long the start and the boot took (P5)."""
+    began = time.monotonic()
+    start_container(lab, name)
+    say(f"    (started and booted in {time.monotonic() - began:.1f} s)")
 
 
 # --- The learner's shell ----------------------------------------------------------
@@ -1299,12 +1341,14 @@ def restart_trial(
     a learner's lab, and every check must pass again. Returns the problems:
     each check that fails now, which means the fix didn't last."""
     say("  restart trial: docker restart, then every check must pass again")
+    began = time.monotonic()
     docker("restart", container, timeout=RESTART_TIMEOUT_SECONDS)
     if lab.init == "systemd":
         wait_for_boot(container)
+    say(f"    (restarted and booted in {time.monotonic() - began:.1f} s)")
     again = run_checks(lab, container)
     if verbose:
-        print_results(again, show_detail=True, say=say)
+        print_results(again, show_detail=True, say=say, show_output=True)
     return [
         f"the fix didn't survive a restart: after docker restart, {result.id} "
         f"fails: {result.detail}"
@@ -1324,7 +1368,7 @@ def named_wrong_fix(
     applied to a fresh container, then only the named checks run, and each
     must refuse it by its own answer. Running out of time refuses nothing."""
     say(f"  {wrong.name}: must fail {', '.join(names)}")
-    start_container(lab, scratch)
+    start_timed(lab, scratch, say)
     apply_script(scratch, wrong)
     problems = []
     for check in [check for check in lab.checks if check.id in names]:
@@ -1340,7 +1384,7 @@ def named_wrong_fix(
                 f"it printed: {result.output or '(nothing)'}"
             )
         else:
-            say(f"    fails {check.id}")
+            say(f"    fails {check.id}: {result.output or result.detail}")
     return problems
 
 
@@ -1358,9 +1402,11 @@ def named_checks_stand_alone(
     problems = []
     for check in [check for check in lab.checks if check.id in wanted]:
         say(f"  {check.id}, first and alone on the solved lab: must pass")
-        start_container(lab, scratch)
+        start_timed(lab, scratch, say)
         apply_script(scratch, solution)
         result = run_check(scratch, check)
+        if result.passed and result.output:
+            say(f"    read: {result.output}")
         if not result.passed:
             problems.append(
                 f"after solution.sh, {check.id} fails when it runs first and "
@@ -1384,7 +1430,7 @@ def test_lab(
     scratch = f"{lab.container}-test"
     try:
         say("  pristine container: the checks must not all pass")
-        start_container(lab, scratch)
+        start_timed(lab, scratch, say)
         pristine = run_checks(lab, scratch)
         if all(result.passed for result in pristine):
             problems.append("every check passes before any work is done")
@@ -1397,7 +1443,7 @@ def test_lab(
             problems.append("solution.sh is missing")
         else:
             say("  solution.sh: every check must pass")
-            start_container(lab, scratch)
+            start_timed(lab, scratch, say)
             apply_script(scratch, solution)
             solved = run_checks(lab, scratch)
             for result in solved:
@@ -1406,8 +1452,10 @@ def test_lab(
                         f"after solution.sh, {result.id} fails: {result.detail}"
                     )
             if verbose:
-                print_results(solved, show_detail=True, say=say)
+                print_results(solved, show_detail=True, say=say, show_output=True)
             solved_passes = all(result.passed for result in solved)
+            if lab.topic_id == SPIKE_TOPIC:
+                say(f"    memory after the checks: {memory_of(scratch)}")
             if lab.restart_trial:
                 if solved_passes:
                     problems += restart_trial(lab, scratch, verbose, say)
@@ -1593,6 +1641,7 @@ def cmd_test(args: argparse.Namespace) -> int:
         # Docker runs the containers side by side; each lab's output is
         # printed whole when it finishes, so the runs don't interleave.
         warm_images(targets)
+        print(f"this machine before the run: {runner_resources()}")
         reports = []
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             for report in pool.map(lambda t: test_quietly(*t), targets):
@@ -1611,6 +1660,7 @@ def cmd_test(args: argparse.Namespace) -> int:
             print("\n".join(retried.log))
             reports[index] = retried
     broken = [report for report in reports if not report.ok]
+    print(f"\nthis machine after the run: {runner_resources()}")
     print()
     for report in reports:
         status = "ok" if report.ok else "BROKEN"
