@@ -185,6 +185,7 @@ prints a variant with its answer and every mistake's value worked out. Paste it 
 - The item is one of the topic's own recall items (multiple-choice, predict the output, predict the shell, Parsons, estimate, or any quick-question type added later). Exercises and labs can't be placed.
 - It stays in `topic.yaml`'s `practice:` list, where it counts towards the ladder's minimums and comes back like any other practice item. The page shows it once, in the lesson; the practice ladder leaves it out.
 - Place each item once. Pick questions that check the paragraph just read, one after each big idea, and leave the questions that pull several ideas together for the ladder.
+- **An estimate placed here has numbers of its own,** never the sum the paragraph above has just worked out: the app asks an estimate's own numbers on some days, and the learner would copy the answer from the page. Its variants differ from the lesson's numbers too. Module 5's cold reviews found thirteen that didn't (2026-12-14).
 - It's graded and saved exactly as in practice, as a practice answer.
 
 ### `<Puzzle>`: an opening puzzle
@@ -320,6 +321,32 @@ RUN apt-get update \
  && echo 'learner ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/learner \
  && chmod 440 /etc/sudoers.d/learner
 ```
+
+### Cloud Module 5's lab bases
+
+Cloud Module 5 (distributed systems) has no programming: its labs run real software, and its paper proofs are files a checker reads. Two more bases, built from [its plan](../docs/plans/cloud-module-5/MODULE-5-BRIEF.md) (section 4), carry them. **Read the base's README before writing a lab on it,** and the plan's [CI spike](../docs/plans/cloud-module-5/CI-SPIKE.md) before setting a measured threshold.
+
+| Base | For | What it holds | Read |
+| --- | --- | --- | --- |
+| `ds` | **Module 5 labs:** every lab that runs software | `FROM lab-base-net`: PostgreSQL 16 (`ds-pg`), PgBouncer, Valkey, etcd, NATS, nginx, HAProxy, flagd, load tools, a unit per service for each machine (`postgres@db1`), and `dslib.sh`'s check helpers | [lab-bases/ds/README.md](lab-bases/ds/README.md) |
+| `paper` | **Paper labs:** estimate sheets, design reviews, availability budgets, clock sums | `sheet-check`, `design-check`, `av-check` and `clock-check`, and no `sudo` | [lab-bases/paper/README.md](lab-bases/paper/README.md) |
+
+The rules these labs add ([the plan](../docs/plans/cloud-module-5/MODULE-5-BRIEF.md), section 3.3, says why):
+
+- **Every wrong fix names its check** (`# fails: CHECK-ID`, above), and that check refuses it by its answer every time: not by running out of time, and not by chance. A check whose verdict depends on which server takes a request sends until each has taken one.
+- **Every check stands alone.** It may be the first command after boot, so it waits for what it needs itself (`wait_until`), and it gives up within 20 seconds of something that never comes, saying what it saw. Under the amendment each named check also costs a fresh solved container, 15 to 20 seconds of boot: fold checks that a single wrong fix can't tell apart.
+- **A check may stop a scenery service** (`with_scenery_stopped`), last among the checks that need it; it never touches what the learner made.
+- **A cut is `netlab link M IF cut`, a pulled cable `down`, a machine that dies `netlab power M off`.**
+- **Paper labs' first check is `tool_intact`** on the checker and its words files. A proof's checks that would teach (`facts`, `answer`, a flaw's word) run `--quiet`; `reads` and `sums` speak plainly. A learner without `sudo` can't replace a checker, so no wrong fix "replaces the checker"; one that puts a fake checker first in `PATH` is refused by the checks, which run the real one.
+- **Measured thresholds sit in the middle of a measured gap,** measured at least five times with other labs running, and a threshold that is also a promise the learner reads (a latency target) moves the promise, not only the check. The contract caps are 5 minutes a proof lab (8 for a real cluster), 3 a worked example, fill-in or write, 1 a paper lab, and never more than 10.
+- **Name hosts under `shop.test`.**
+
+**Where GitHub's runners differ from Docker Desktop.** A lab that keeps its contract on the owner's PC broke on a runner in each of these ways (2026-12-13 and 14):
+
+- **The host's AppArmor applies inside our containers, by a program's path.** The ubuntu-26.04 runner enforces profiles for `hostname`, `/usr/sbin/chronyd`, `tcpdump`, `tshark`, `dig`, `nslookup`, `nc.openbsd`, `ssh-keyscan` and FRR's `bgpd`, `ospfd`, `ospf6d` and `staticd`. The network base names machines without `hostname`, starts chronyd and tcpdump through hard links, and its `pcap` fails when a capture couldn't start (#444, #452; [its README](lab-bases/net/README.md)). Capture through the base's helpers, refuse a capture that saw nothing (`pcap_count`), and on a machine with its own clock read a confined program's stdout only (`2> /dev/null`).
+- **The runner's own tools are newer.** Its `sort` is uutils, which reads `sort -t=` as an empty separator: write `sort -t '='`. This matters for `predict_shell` items, which CI runs on the runner itself.
+- **Boots are slower,** so a race Docker Desktop hides shows there: wait for the data a check reads (a replica's first copy), not only for the service.
+- **Checks run as root, the learner doesn't.** A file the learner must read is checked as the learner (`runuser -u learner -- cat FILE`): `COPY --chmod=644` once gave a folder mode 644 and the lab couldn't be done, and no contract noticed.
 
 ## Writing a checkpoint
 
