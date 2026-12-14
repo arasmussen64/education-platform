@@ -1,26 +1,26 @@
 id: est-peak-bandwidth
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  At its busiest, a shop's API answers 500 requests a second, and each response is 200 KB. What bandwidth do the responses need, in Mbit/s? Use 1 MB = 1,000 KB. Exactly.
+  At its busiest, a travel site's API answers 300 requests a second, and each response is 150 KB. What bandwidth do the responses need, in Mbit/s? Use 1 MB = 1,000 KB. Exactly.
 unit: Mbit/s
-answer: 800
+answer: 360
 tolerance: { absolute: 0 }
-given: { rate: 500, size: 200 }
+given: { rate: 300, size: 150 }
 working: rate * size * 8 / 1000
 mistakes:
   - id: megabytes
-    value: 100
+    value: 45
     working: rate * size / 1000
     why: |
       That's megabytes a second. A link is sized in megabits, and a byte is 8 bits.
   - id: kilobytes
-    value: 100000
+    value: 45000
     working: rate * size
     why: |
       That's kilobytes a second: no conversion at all. Divide by 1,000 for MB and multiply by 8 for megabits.
 explanation: |
-  500 × 200 KB = 100,000 KB a second, which is 100 MB a second. A byte is 8 bits: 800 Mbit/s. Size the link for the busiest hour, not the average, or it is full exactly when it matters.
+  300 × 150 KB = 45,000 KB a second, which is 45 MB a second. A byte is 8 bits: 360 Mbit/s. Size the link for the busiest hour, not the average, or it is full exactly when it matters.
 skills: [bandwidth]
 variants:
   - id: b

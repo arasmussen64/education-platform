@@ -6,13 +6,13 @@ About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, 
 
 </Puzzle>
 
-**Module 5: distributed systems.** Until now each topic was about one thing at a time: a Linux server, a virtual machine, a network, a sign-in. From here the subject is a **distributed system**: one service spread over many machines that talk over a network and have to agree, so that part of it can fail while the rest carries on. Most of what goes wrong in such a system is arithmetic nobody did ("we never thought it would get that busy") or a failure nobody pictured ("we never thought that link would go"). The module takes them in that order. Three topics of arithmetic come first (this one, latency, and concurrency and queues), then availability, then how data is kept on many machines at once (consistency, replication, consensus, time, partitioning, caching, queues and streams), then how systems survive failure, ending with capacity and a design worked out on a napkin. Arithmetic comes first because every later topic asks "how many, how big, how fast?", and an architect is the person in the room who can answer within a factor of two before the meeting ends.
+**Module 5: distributed systems.** Until now each topic was about one thing at a time: a Linux server, a virtual machine, a network, a sign-in. From here the subject is a **distributed system**: one service spread over many machines that talk over a network and have to agree, so that part of it can fail while the rest carries on. Most of what goes wrong in such a system is arithmetic nobody did ("we never thought it would get that busy") or a failure nobody pictured ("we never thought that link would go"). The module takes them in that order. Three topics of arithmetic come first (this one, latency, and concurrency and queues), then availability and the network's false promises (the fallacies of distributed computing), then how data is kept on many machines at once (consistency, replication, consensus, time, partitioning, caching, queues and streams), then how systems survive failure, ending with capacity and a design worked out on a napkin. Arithmetic comes first because every later topic asks "how many, how big, how fast?", and an architect is the person in the room who can answer within a factor of two before the meeting ends.
 
 You won't program anything in this module. The labs are a text file you write in `nano` and a checker that reads it, and you may use a calculator for every sum, here and in the questions: the skill is setting the sum up, not doing it in your head.
 
 **Why estimate, and how good is good enough.** A **back-of-the-envelope estimate**, or napkin estimate, is a quick sum from a few facts and a few stated guesses, done before anything is built or measured. Its job is to decide between designs. If a shop takes 12 orders a second, one database server handles them easily; at 12,000 a second the design is a different one. So what matters is mostly the size of the number, its **order of magnitude**: which power of ten it sits near. 12 and 12,000 are three orders of magnitude apart. The first digit matters a little; the rest hardly at all.
 
-That is why a napkin keeps one **significant figure**, the first digit that isn't zero, and a power of ten. 86,400 becomes 90,000, written 9 × 10⁴, or more roughly "about 10⁵". Being within a factor of 2 of the truth is good enough to choose a design. A bill is different, and wants better; part 3 comes back to that.
+That is why a napkin keeps one **significant figure**, the first digit that isn't zero, and a power of ten. 86,400 becomes 90,000, written 9 × 10⁴, or more roughly "about 10⁵". Being within a factor of 2 of the truth is good enough to choose a design. A bill is different, and wants better; the four checks near the end of this lesson come back to that.
 
 **Powers of ten and their names.** Every size you meet in this module is one of five names:
 
@@ -52,7 +52,7 @@ There are two months, on purpose, and you'll meet both. **A bill's month is 730 
 
 > 2,000,000 people/day × 30 requests/person = 60,000,000 requests/day
 
-"people" is on top in the first number and underneath in the second (requests *per person*), so it cancels and leaves requests a day. Divide by 86,400 seconds a day and "day" cancels too, leaving requests a second: 694. If what's left at the end isn't what the question asked for, the sum is wrong, whatever its digits. A sum that was meant to give requests a second and comes out in KB a day has a size in it that doesn't belong and a day that was never turned into seconds, and you can see that before checking a single digit.
+"people" is on top in the first number and underneath in the second (requests *per person*), so it cancels and leaves requests a day. Notice that "a day" is written once, on the people. Had it been written on the 30 as well (requests/person/day), the sum would come out "per day per day", which means nothing; and had the brief counted the people with no "a day", the 30 would carry it instead. Divide by 86,400 seconds a day and "day" cancels too, leaving requests a second: 694. If what's left at the end isn't what the question asked for, the sum is wrong, whatever its digits. A sum that was meant to give requests a second and comes out in KB a day has a size in it that doesn't belong and a day that was never turned into seconds, and you can see that before checking a single digit.
 
 **From users to requests a second.** Load starts with people. The number that makes requests today is the **daily active users**: the people who use the service on an ordinary day. A brief often gives bigger numbers beside it, the registered accounts or the installs, and those count everyone who ever signed up, most of whom won't come today. Then each user makes some number of requests a day (a page with its pictures is many requests; the brief will say). The average rate, in **requests per second**, is:
 
@@ -108,7 +108,7 @@ The link wants the peak in bits a second; the bill wants the month's total in by
 
 In 2016 Niantic launched Pokémon GO, running on Google Cloud. Before launch the teams planned for a target amount of player traffic and for a worst case of about five times that target. Within fifteen minutes of the launch in Australia and New Zealand, traffic was well past what Niantic expected, and it went on to reach fifty times the target: ten times the worst case anyone had planned for. Google's reliability engineers added capacity as it climbed. Before the launch in Japan, the teams moved the game's container cluster to a newer version that could take more than a thousand more machines, and replaced its load balancer with Google's global HTTP(S) one. Japan launched without incident.
 
-Google's account gives no absolute numbers, and the arithmetic wasn't what failed. One input was: how many people would play. Every other number (requests, storage, bandwidth, the bill) grew in step with that one guess. So an estimate names its assumptions, says which one the answer leans on hardest, and asks what happens at ten times it.
+Google's account gives no absolute numbers and blames no sum. What it shows going wrong is one input: how many people would play. Every other number (requests, storage, bandwidth, the bill) grew in step with that one guess. So an estimate names its assumptions, says which one the answer leans on hardest, and asks what happens at ten times it.
 
 </Story>
 
@@ -117,10 +117,10 @@ Google's account gives no absolute numbers, and the arithmetic wasn't what faile
 | Billed on | Unit on the price sheet | Typical service |
 | --- | --- | --- |
 | data kept | per GB each month | object storage, disks, backups |
-| requests | per 1,000, 10,000 or million | storage requests, queues, functions, API gateways |
+| requests or messages | per million | queues, functions, API gateways |
 | data out to the internet | per GB, after a free amount | anything that sends data to users |
 | time a machine runs | per hour (730 in a month) | servers, managed databases |
-| operations on storage | per 1,000 or 10,000 | reads and writes of objects |
+| requests to storage | per 1,000 or 10,000 | each read or write of an object in object storage |
 
 A **GB-month** is one GB kept for one month, the unit storage is billed in: 45 TB kept all month is 45,000 GB-months. A **free allowance** is an amount the price sheet gives free each month, taken off before the price applies: if the first 100 GB of data out are free and you send 2,600 GB, you pay for 2,500.
 

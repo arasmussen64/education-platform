@@ -1,26 +1,26 @@
 id: est-users-to-rps
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A photo app has 2,000,000 daily active users, and each makes 30 requests to its API in a day. What is the average rate, in requests a second? Within 15%.
+  A music app has 900,000 daily active users, and each makes 24 requests to its API in a day. What is the average rate, in requests a second? Within 15%.
 unit: requests a second
-answer: 694.44
+answer: 250
 tolerance: { percent: 15 }
-given: { users: 2000000, each: 30 }
+given: { users: 900000, each: 24 }
 working: users * each / 86400
 mistakes:
   - id: per-hour
-    value: 2500000
+    value: 900000
     working: users * each / 24
     why: |
       That divides the day's requests by 24, so it's requests an hour. Divide by the 86,400 seconds in a day.
   - id: one-each
-    value: 23.15
+    value: 10.42
     working: users / 86400
     why: |
-      That counts one request a user. Each user makes 30 in a day, so multiply by 30 first.
+      That counts one request a user. Each user makes 24 in a day, so multiply by 24 first.
 explanation: |
-  A day's requests are 2,000,000 × 30 = 60,000,000. Spread over 86,400 seconds that is 694.44 a second on average. The units say the same: users a day × requests a user ÷ seconds a day leaves requests a second. The busiest hour will be several times the average.
+  A day's requests are 900,000 × 24 = 21,600,000. Spread over 86,400 seconds that is 250 a second on average. The units say the same: users a day × requests a user ÷ seconds a day leaves requests a second. The busiest hour will be several times the average.
 skills: [request-rate]
 variants:
   - id: b
