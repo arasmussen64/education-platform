@@ -1,5 +1,5 @@
-# fails: edge-keeps-copies
-# The edge keeps pages an hour: no herd ever, and no fresh page either.
+# fails: price-change-shows
+# The edge keeps pages an hour: no herd ever, and a changed price never reaches customers either.
 on edge tee /etc/nginx/sites-enabled/default > /dev/null <<'CONF'
 proxy_cache_path /var/lib/nginx/shop-cache keys_zone=shop:10m max_size=100m inactive=10m use_temp_path=off;
 

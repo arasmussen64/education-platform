@@ -40,19 +40,22 @@ skills: [stop-the-stampede, ttl-and-invalidation, hit-ratio-math, choose-a-patte
 #   every time; edge-only (the catalog's cache left off) 179 to 287. The
 #   check warms with the catalog's own warm-up: warmed by the app's traffic
 #   at 400 a second, the cold run's refused requests (503s, not stored)
-#   left the reference at 20 to 24. For CI time (301 s before), edge-only
-#   names expiries-spread, which refuses it at once (the catalog refuses a
-#   warm-up with its cache off), so this slow check has no run of its own
-#   alone; the pristine lab, whose catalog cache is off, fails it.
+#   left the reference at 20 to 24. The pristine lab, whose catalog cache
+#   is off, fails it; edge-only was dropped for CI time (below).
 # - price-change-shows: the catalog 0.4 to 0.8 s (limit 2), the edge 2.4
 #   to 4.5 s (limit 6); no-invalidation still old after 2 s every time.
 # - expiries-spread: the reference 60 to 90 s, at most 352 to 368 of
 #   10,000 in one second (limit 1,000); no-jitter 10,000 in one second.
 # - edge-keeps-copies brackets the edge's lifetime between 2 and about 4
 #   seconds: a copy kept 4 s passes (cheat tried, accepted as close
-#   enough).
+#   enough). edge-for-an-hour fails it every time ("still answering from
+#   its first copy" at 5 s), and in the contract it names
+#   price-change-shows, which refuses it too (customers still see the old
+#   price at 6 s), so the slower check has no run of its own alone.
 # Wrong fixes: the brief's eight less catalog-not-restarted and
-# short-ttl-instead (the plan's trims). Cheats tried by hand: /account
-# cached per customer (a cache key with the session cookie) is refused by
-# account-never-kept, which reads the catalog's page counter on a second
-# visit; a lock timeout cut to 100 ms is refused by one-fetch-at-a-time.
+# short-ttl-instead (the plan's trims); the contract took 301 to 310 s
+# alone before edge-only was dropped and edge-for-an-hour renamed.
+# Cheats tried by hand: /account cached per customer (a cache key with
+# the session cookie) is refused by account-never-kept, which reads the
+# catalog's page counter on a second visit; a lock timeout cut to 100 ms
+# is refused by one-fetch-at-a-time.
