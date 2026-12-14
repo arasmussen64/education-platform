@@ -64,7 +64,7 @@ checks:
       . /usr/local/lib/dslab/availability.sh
       out=$(switch_test 15) || { echo "$out"; exit 0; }
       set -- $out
-      low=$(awk -v s="$1" 'BEGIN { if (s == "over") print 15; else printf "%.1f", (s > 1 ? s - 1 : 0) }')
+      low=$(awk -v s="$1" 'BEGIN { if (s == "over") print 15; else printf "%.1f", (s > 0.5 ? s - 0.5 : 0) }')
       av_ref design '{"parts": {"lb": 99.99, "app1": 99.9, "app2": 99.9, "db": 99.99}, "alternatives": [["app1", "app2"]], "switch": [{"pair": ["app1", "app2"], "per_year": 365, "seconds": ['"$low"', 120]}], "target": 99.97}' --quiet
     expect:
       equals: ok
