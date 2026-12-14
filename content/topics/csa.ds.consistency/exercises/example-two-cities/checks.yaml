@@ -1,0 +1,32 @@
+# The worked example's end state, in two checks (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab, so the four end states are folded into two): sales wait until
+# Sydney can show them while page views and saved addresses never wait;
+# and the walkthrough's two pgbench reports are saved and the line is
+# mended. Each part is the topic's scenery, cons-check (scenery/cons-check,
+# the same in all four two-city labs), which stands alone: it waits for
+# both databases and the copy itself.
+checks:
+  - id: only-sales-wait
+    description: "A sale is confirmed within a second or two, and from that moment Sydney's own database shows it; while Sydney's copy can't show it yet, the sale isn't confirmed; and counting a page view or saving an address in Lisbon never waits for Sydney"
+    timeout: 90
+    command: |
+      r=$(/usr/local/lib/dslab/cons-check writes-never-wait)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check sales-seen-everywhere
+    expect: { equals: ok }
+  - id: walkthrough-saved
+    description: "~/example/no-wait.txt and ~/example/wait.txt are the two pgbench reports (page views that wait for nothing, and the same that wait until Sydney can show them), and the line between the cities is mended, with Sydney's copy caught up"
+    command: |
+      f() { sed -n 's/^latency average = \([0-9.]*\) ms$/\1/p' "/home/learner/example/$1.txt" | head -n 1; }
+      for n in no-wait wait; do
+        [ -f "/home/learner/example/$n.txt" ] || { echo "there is no ~/example/$n.txt"; exit 0; }
+        grep -q '^transaction type: /usr/share/shop/view.sql' "/home/learner/example/$n.txt" \
+          && [ -n "$(f "$n")" ] || { echo "~/example/$n.txt is not a pgbench report of /usr/share/shop/view.sql"; exit 0; }
+      done
+      # Measured: about 2.5 ms without waiting, about 313 with (a round
+      # trip of 300); 150 is the middle of the gap.
+      awk -v a="$(f no-wait)" 'BEGIN {exit !(a < 150)}' || { echo "~/example/no-wait.txt is a run whose page views waited"; exit 0; }
+      awk -v b="$(f wait)" 'BEGIN {exit !(b >= 150)}' || { echo "~/example/wait.txt is a run whose page views did not wait for Sydney"; exit 0; }
+      /usr/local/lib/dslab/cons-check line-mended
+    expect: { equals: ok }

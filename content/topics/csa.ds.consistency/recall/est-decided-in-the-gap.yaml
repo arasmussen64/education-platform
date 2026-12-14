@@ -1,0 +1,65 @@
+id: est-decided-in-the-gap
+type: estimate
+rev: 1
+prompt: |
+  A cinema's app checks whether a seat is free by reading a copy that is 150 ms behind the main database. At the peak, 60 purchases a second arrive for one film. How many purchases are decided inside one 150 ms gap? Exactly.
+unit: purchases
+answer: 9
+tolerance:
+  absolute: 0
+given:
+  lag: 150
+  rate: 60
+working: rate * lag / 1000
+mistakes:
+- id: ms-as-seconds
+  value: 9000
+  working: rate * lag
+  why: |
+    That treats 150 ms as 150 seconds. Turn the gap into seconds first: 0.15 s.
+- id: a-whole-second
+  value: 60
+  working: rate
+  why: |
+    That is a whole second's purchases. The gap is 0.15 s of it.
+explanation: |
+  60 purchases a second for 0.15 s is 9 purchases, each deciding from a copy that may not yet know the seat was sold a moment ago. Nine buyers racing for one seat on a stale map is how a seat gets sold twice: the decision to sell must read the latest, where the sale is made.
+skills:
+- see-the-anomaly
+variants:
+- id: b
+  prompt: |
+    A concert app checks whether a ticket is left by reading a copy that is 400 ms behind the main database. At the peak, 25 purchases a second arrive for one concert. How many purchases are decided inside one 400 ms gap? Exactly.
+  given:
+    lag: 400
+    rate: 25
+  answer: 10
+  mistakes:
+  - id: ms-as-seconds
+    value: 10000
+    why: |
+      That treats 400 ms as 400 seconds. Turn the gap into seconds first: 0.4 s.
+  - id: a-whole-second
+    value: 25
+    why: |
+      That is a whole second's purchases. The gap is 0.4 s of it.
+  explanation: |
+    25 purchases a second for 0.4 s is 10 purchases, each deciding from a copy that may not yet know a ticket was sold a moment ago. The decision to sell must read the latest, where the sale is made.
+- id: c
+  prompt: |
+    A flight app checks whether a seat is free by reading a copy that is 50 ms behind the main database. At the peak, 80 bookings a second arrive for one flight. How many bookings are decided inside one 50 ms gap? Exactly.
+  given:
+    lag: 50
+    rate: 80
+  answer: 4
+  mistakes:
+  - id: ms-as-seconds
+    value: 4000
+    why: |
+      That treats 50 ms as 50 seconds. Turn the gap into seconds first: 0.05 s.
+  - id: a-whole-second
+    value: 80
+    why: |
+      That is a whole second's bookings. The gap is 0.05 s of it.
+  explanation: |
+    80 bookings a second for 0.05 s is 4 bookings, each deciding from a copy that may not yet know the seat was taken a moment ago. A short gap is still a gap.

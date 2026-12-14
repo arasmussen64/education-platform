@@ -1,0 +1,15 @@
+id: mcq-host-list
+type: mcq
+rev: 1
+prompt: |
+  A service in `pg_service.conf` reads `host=db-lis.shop.test,db-syd.shop.test` and `connect_timeout=3`. Where does a program using it connect?
+choices:
+- Lisbon; Sydney only if Lisbon doesn't answer within 3 s
+- Lisbon and Sydney in turn, one new connection each
+- Whichever of the two hosts answers the connection first
+- Sydney for its reads and Lisbon for its writes
+answer: 0
+explanation: |
+  libpq tries the hosts in the order written "until one succeeds", giving each `connect_timeout` seconds. So the list says "Lisbon, and Sydney when Lisbon can't be reached": the newest data when it can be had, an answer always. It never shares the load, races the two, or splits reads from writes.
+skills:
+- choose-per-use-case

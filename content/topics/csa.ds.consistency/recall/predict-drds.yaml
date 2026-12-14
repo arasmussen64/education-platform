@@ -1,0 +1,14 @@
+id: predict-drds
+type: mcq
+rev: 1
+prompt: "On a database whose server setting is `synchronous_commit = local`, `\\drds` in `psql` prints:\n\n```text\n                  List of settings\n  Role  | Database |            Settings             \n--------+----------+---------------------------------\n clicks | shop     | synchronous_commit=remote_apply\n clicks |          | synchronous_commit=local\n(2 rows)\n```\n\nA program connects as `clicks` to the database `shop` and commits. What does its commit wait for?\n"
+choices:
+- 'Until the standby can show it: the role-in-database row wins'
+- 'Nothing but its own disk: the role''s own row wins'
+- 'Nothing but its own disk: the server''s setting wins'
+- 'Until the standby has stored it: PostgreSQL''s default'
+answer: 0
+explanation: |
+  PostgreSQL takes the most specific setting it has: one kept for a role in one database, then one for the role in every database, then one for the database, then the server's. So `clicks` in `shop` gets `remote_apply`, and its commits wait until the standby can show them; in any other database it gets `local`.
+skills:
+- choose-per-use-case

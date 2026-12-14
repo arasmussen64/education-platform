@@ -1,0 +1,26 @@
+id: build-three-promises
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The ticket seller's promises"
+prompt: |
+  A concert-ticket seller keeps its database in **Madrid** and a copy of it in **Singapore**, built the way the shop's was in the walkthrough. 300 ms was the shop's round trip; this line takes 85 ms each way, a real Madrid-to-Singapore round trip of 170 ms.
+
+  - **`office`** (Madrid) and **`booth`** (the Singapore box office) run the ticket seller's programs, as one command, `tickets` (`on booth tickets` lists its actions). Each action connects by a **service name** from that machine's `/etc/postgresql-common/pg_service.conf`, as one database role: `tickets sell SHOW` (service `sales`, role `sales`), `tickets seats SHOW` (`seats`, `seating`), `tickets save WHO ADDRESS` (`members`, `members`), `tickets profile WHO` (`members-read`, `members`) and `tickets view` (`clicks`, `clicks`). The member at the booth is `mei`; the shows are `gala`, `matinee` and `festival`.
+  - **`db-mad`** is the database everybody writes to. **`db-sin`** is its copy: it follows Madrid and answers reads only. Madrid names it as the one copy a commit can wait for. The administrator's shell on either is `on db-mad psql -U postgres` (or `db-sin`).
+  - As delivered, no role has a setting of its own, so every commit waits as PostgreSQL's default does, and the booth's service file names no service at all, so nothing works at the booth yet. The office's file is done: everything there is in Madrid.
+
+  Make each of these true, and keep it true when the line between the cities is cut and after a restart:
+
+  1. **Page views** are counted in Madrid at once: they never wait for Singapore, and they're still counted when the line is down.
+  2. **A sale**, once confirmed, is what anyone sees in either city from that moment. A sale that Singapore can't show yet isn't confirmed.
+  3. **A member at the booth who saves an address** sees that address on their next page, even when Singapore's copy is behind. Saving never waits for Singapore, from either city. When the line is down, the member still sees an address, which may be an old one.
+  4. **Seat counts at the booth** come from Singapore's own database, in a few milliseconds.
+
+  Change nothing in the scenery: the line and its delay, the two databases' own settings and their roles as primary and copy, the office's service file and the `tickets` command. Your work is role settings on Madrid's database and the booth's service file (`on booth nano /etc/postgresql-common/pg_service.conf`).
+
+  To test your work as the checks do, hold Singapore's copy back for a moment with `on db-sin psql -U postgres -c "select pg_wal_replay_pause()"` (and `pg_wal_replay_resume()` afterwards), and cut the line with `sudo netlab link r-mad eth1 cut` (`restore` mends it). The checks do both, and put things back.
+skills: [choose-per-use-case, cap-and-pacelc, see-the-anomaly]

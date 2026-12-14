@@ -1,0 +1,68 @@
+id: est-reads-in-the-gap
+type: estimate
+rev: 1
+prompt: |
+  A shop changes a price in its main database. A copy far away shows the change 250 ms later. Over the next 2 s, 400 reads arrive at that copy, spread evenly. How many of the 400 see the old price? Exactly.
+unit: reads
+answer: 50
+tolerance:
+  absolute: 0
+given:
+  lag: 250
+  window: 2
+  reads: 400
+working: reads * lag / (window * 1000)
+mistakes:
+- id: the-fresh-ones
+  value: 350
+  working: reads - reads * lag / (window * 1000)
+  why: |
+    Those are the reads that came after the copy had the change: they see the new price. The question asks for the ones inside the gap.
+- id: all-of-them
+  value: 400
+  working: reads
+  why: |
+    Only the reads in the first 250 ms land before the copy has the change. After that every read is fresh.
+explanation: |
+  The reads are spread evenly, so the share that lands in the gap is the gap's share of the time: 250 ms of 2,000 ms, an eighth. An eighth of 400 is 50 stale reads. Nothing failed: each of those 50 was an honest answer from a copy that hadn't heard yet. A shorter gap catches fewer reads; only reading where the write was made, or waiting before confirming, catches none.
+skills:
+- see-the-anomaly
+variants:
+- id: b
+  prompt: |
+    A bus company changes a timetable in its main database. A copy in another city shows the change 100 ms later. Over the next 3 s, 900 reads arrive at that copy, spread evenly. How many of the 900 see the old timetable? Exactly.
+  given:
+    lag: 100
+    window: 3
+    reads: 900
+  answer: 30
+  mistakes:
+  - id: the-fresh-ones
+    value: 870
+    why: |
+      Those are the reads that came after the copy had the change: they see the new timetable. The question asks for the ones inside the gap.
+  - id: all-of-them
+    value: 900
+    why: |
+      Only the reads in the first 100 ms land before the copy has the change. After that every read is fresh.
+  explanation: |
+    The reads are spread evenly, so the share in the gap is the gap's share of the time: 100 ms of 3,000 ms, a thirtieth. A thirtieth of 900 is 30 stale reads, each an honest answer from a copy that hadn't heard yet.
+- id: c
+  prompt: |
+    A game changes a player's rank in its main database. A copy on another continent shows the change 500 ms later. Over the next 4 s, 1200 reads of the rank arrive at that copy, spread evenly. How many of the 1200 see the old rank? Exactly.
+  given:
+    lag: 500
+    window: 4
+    reads: 1200
+  answer: 150
+  mistakes:
+  - id: the-fresh-ones
+    value: 1050
+    why: |
+      Those are the reads that came after the copy had the change: they see the new rank. The question asks for the ones inside the gap.
+  - id: all-of-them
+    value: 1200
+    why: |
+      Only the reads in the first 500 ms land before the copy has the change. After that every read is fresh.
+  explanation: |
+    The reads are spread evenly, so the share in the gap is the gap's share of the time: 500 ms of 4,000 ms, an eighth. An eighth of 1,200 is 150 stale reads, each an honest answer from a copy that hadn't heard yet.

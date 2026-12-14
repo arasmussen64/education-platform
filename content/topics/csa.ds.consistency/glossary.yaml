@@ -1,0 +1,37 @@
+- term: consistency model
+  definition: A promise about what a read may return when data has more than one copy, such as "always the latest" or "the latest once writes stop". Each model is named by what a reader can and can't see.
+- term: stale read
+  definition: A read that returns an older value than one already confirmed somewhere else, because it was answered by a copy the change hadn't reached yet.
+- term: inconsistency window
+  definition: The time between a write being confirmed and the moment every copy shows it. On a line 150 ms each way it is at least 150 ms; a busy or restarting copy makes it longer.
+- term: strong consistency
+  aliases: [linearizability, linearizable]
+  definition: Once a write is confirmed, every read anywhere returns it or something newer, as if there were one copy. Paid for by waiting for the far copy, or by reading from where the write was made.
+- term: eventual consistency
+  definition: If writes stop, every copy ends up the same. It says nothing about how long that takes or what a reader sees meanwhile; DNS is the best-known example.
+- term: read-your-writes
+  aliases: [read-after-write]
+  definition: A promise to one client that its own reads always show its own confirmed writes, whatever other people may see for a while.
+- term: monotonic reads
+  definition: A promise that a client's reads never go backwards: once it has seen a value, it never again sees an older one. Broken when one person's reads land on copies at different points.
+- term: causal consistency
+  definition: A promise that anything written in response to something else (a reply to a comment) is never seen before the thing it responds to.
+- term: session consistency
+  definition: Azure Cosmos DB's name for read-your-writes and its neighbours within one client's session, kept by a session token the client sends back with each read. Cosmos DB's default level.
+- term: bounded staleness
+  definition: A promise that a read is at most so far behind the latest write, in seconds or in writes: a number put on "eventually". A Cosmos DB level, and a kind of Spanner read.
+- term: consistent prefix
+  definition: A promise that reads see the writes in the order they were made, perhaps not all of them yet, but never a later one without the ones before it. A Cosmos DB level.
+- term: session token
+  definition: A value a database hands back with each write that means "nothing older than this", which a client sends with its next read so that a copy that is behind waits or passes the read on.
+- term: network partition
+  definition: Machines that are all running but can't reach each other, because the network between them has failed. Each side must then refuse some requests or answer them from what it has.
+- term: CAP theorem
+  aliases: [CAP]
+  definition: Gilbert and Lynch's 2002 proof that during a network partition no system can both answer every request and keep every read linearizable. Each operation chooses an answer or a right answer.
+- term: PACELC
+  definition: Abadi's 2012 extension of CAP. If there is a partition, availability or consistency; else, when all is well, latency or consistency, since keeping copies in step costs a round trip.
+- term: tunable consistency
+  definition: A database that lets the consistency of each request, role or table be chosen, such as DynamoDB's ConsistentRead or PostgreSQL's synchronous_commit set per role.
+- term: service file
+  definition: PostgreSQL's pg_service.conf, where a machine's programs look up a service name to find the hosts and settings to connect with, so where each kind of work goes is one line to change.

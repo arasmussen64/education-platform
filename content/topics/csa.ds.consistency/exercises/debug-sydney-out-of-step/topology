@@ -1,0 +1,34 @@
+# The shop's two cities. The database is in Lisbon; a copy of it in Sydney
+# follows it over a line that takes 150 ms each way (tc netem), a real
+# Lisbon-to-Sydney round trip of 300 ms. Every delay is distance and is
+# scenery: nobody can make the world smaller.
+#
+#  Lisbon                                          Sydney
+#  office 10.1.0.10 --lisbon-- r-lis ===== r-syd --sydney-- depot 10.2.0.10
+#  db-lis 10.1.0.20 (primary)     150 ms each way     db-syd 10.2.0.20 (copy)
+machine office
+machine db-lis
+machine r-lis router
+machine r-syd router
+machine db-syd
+machine depot
+
+lan lisbon r-lis:eth0=10.1.0.1/24 office:eth0=10.1.0.10/24 db-lis:eth0=10.1.0.20/24
+lan sydney r-syd:eth0=10.2.0.1/24 depot:eth0=10.2.0.10/24 db-syd:eth0=10.2.0.20/24
+link r-lis:eth1=192.0.2.1/30 r-syd:eth1=192.0.2.2/30
+
+netem r-lis eth1 delay 150ms
+netem r-syd eth1 delay 150ms
+
+route office default via 10.1.0.1
+route db-lis default via 10.1.0.1
+route depot default via 10.2.0.1
+route db-syd default via 10.2.0.1
+
+name 10.1.0.10 office.shop.test
+name 10.1.0.20 db-lis.shop.test
+name 10.2.0.10 depot.shop.test
+name 10.2.0.20 db-syd.shop.test
+
+run db-lis postgres
+run db-syd postgres

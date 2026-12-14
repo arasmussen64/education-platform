@@ -1,0 +1,55 @@
+id: est-bounded-staleness
+type: estimate
+rev: 1
+prompt: |
+  An Azure Cosmos DB account in several regions uses bounded staleness at the least strict setting allowed for such accounts: a region may be up to 100000 writes or 300 seconds behind, whichever is reached first. The account takes 500 writes a second, steadily. How many seconds behind may a region fall? Exactly.
+unit: seconds
+answer: 200
+tolerance:
+  absolute: 0
+given:
+  writes: 100000
+  seconds: 300
+  rate: 500
+working: min(writes / rate, seconds)
+mistakes:
+- id: the-other-bound
+  value: 300
+  working: seconds
+  why: |
+    At 500 writes a second, 100,000 writes are reached after 200 seconds, before the 300-second bound: whichever comes first is the one that holds.
+explanation: |
+  100,000 writes at 500 a second take 200 seconds, which comes before 300 seconds, so a region is never more than 200 seconds behind. Bounded staleness puts a number on "eventually". For an account in one region the least strict setting is far tighter: 10 writes or 5 seconds.
+skills:
+- cloud-consistency-options
+variants:
+- id: b
+  prompt: |
+    An Azure Cosmos DB account in several regions uses bounded staleness at the least strict setting allowed for such accounts: a region may be up to 100000 writes or 300 seconds behind, whichever is reached first. The account takes 2000 writes a second, steadily. How many seconds behind may a region fall? Exactly.
+  given:
+    writes: 100000
+    seconds: 300
+    rate: 2000
+  answer: 50
+  mistakes:
+  - id: the-other-bound
+    value: 300
+    why: |
+      At 2,000 writes a second, 100,000 writes are reached after 50 seconds, before the 300-second bound: whichever comes first is the one that holds.
+  explanation: |
+    100,000 writes at 2,000 a second take 50 seconds, which comes before 300 seconds, so a region is never more than 50 seconds behind.
+- id: c
+  prompt: |
+    A game's Azure Cosmos DB account in several regions uses bounded staleness at the least strict setting allowed for such accounts: up to 100000 writes or 300 seconds behind, whichever is reached first. The game writes 1000 times a second, steadily. How many seconds behind may a region fall? Exactly.
+  given:
+    writes: 100000
+    seconds: 300
+    rate: 1000
+  answer: 100
+  mistakes:
+  - id: the-other-bound
+    value: 300
+    why: |
+      At 1,000 writes a second, 100,000 writes are reached after 100 seconds, before the 300-second bound: whichever comes first is the one that holds.
+  explanation: |
+    100,000 writes at 1,000 a second take 100 seconds, which comes before 300 seconds, so a region is never more than 100 seconds behind.

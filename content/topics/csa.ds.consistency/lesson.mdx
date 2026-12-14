@@ -1,0 +1,185 @@
+<Intro>
+
+<Puzzle question="You change your profile photo. The site says Saved. The next page shows your old photo. You refresh, and the new one appears. Nothing was broken. What happened?">
+
+Your save went to one copy of the site's data, and your next page was read from another copy that hadn't received it yet. Big sites keep several copies, so that reads are quick everywhere and one dead machine loses nothing, and copies take time to agree. This lesson is about what a site can promise you inside that gap, and what each promise costs it.
+
+</Puzzle>
+
+**Why there are copies at all.** The last two topics gave two reasons to keep more than one copy of a database. Availability: two copies in parallel survive the loss of one. Latency: a copy on the customer's continent answers in a millisecond where the original, across the world, takes a few hundred. Each copy is a **replica**, and the usual arrangement has one **primary**, the copy every write goes to, and one or more copies that follow it and answer reads only (the next topic, Replication, builds them). With two copies, a write reaches one before the other. Everything in this lesson follows from that.
+
+A word used throughout: a database **commits** a change when it says "saved". What it has done by then (written to its own disk, or also heard back from a copy) is the choice this topic is about.
+
+**What a reader sees: the lab's two cities.** This topic's labs are a shop with its database in Lisbon and a copy in Sydney. The copy follows Lisbon over a line that takes 150 ms each way, a real Lisbon-to-Sydney round trip of 300 ms; nothing in the lab is scaled. The office in Lisbon writes; a depot in Sydney reads from its own copy. In the worked example, the depot watches its stock count every 20 ms while the office sells a kettle:
+
+```text
+12:46:08.086  kettle left: 32   (db-syd)
+sold one kettle; left: 31   (answered by db-lis in 3 ms, at 12:46:08.653)
+12:46:08.761  kettle left: 31   (db-syd)
+```
+
+Lisbon confirmed the sale at 08.653. Sydney showed it at 08.761. For that tenth of a second, and for the moment before it while the change was on its way, anybody reading in Sydney was told 32 kettles when Lisbon knew there were 31. That answer is a **stale read**: an older value than one already confirmed somewhere else, from a copy the change hadn't reached yet. The time between a write being confirmed and every copy showing it is the **inconsistency window**. Nothing failed. Every copy was honest; one simply hadn't heard.
+
+**A consistency model is a promise.** A **consistency model** says which answers a read may give when data has more than one copy. Two sit at the ends.
+
+- **Strong consistency**: once a write is confirmed, every read anywhere returns it (or something newer), as if there were only one copy. The precise word, which the reading uses, is **linearizable**.
+- **Eventual consistency**: if writes stop, every copy ends up the same. That is all. It says nothing about how long that takes, and nothing about what you see meanwhile.
+
+You have lived with an eventually consistent system since Module 3: change a DNS record and resolvers go on serving the old address until their TTL runs out. Werner Vogels, Amazon's CTO, called DNS the most popular example there is. It works because an old address for a few minutes harms nobody much.
+
+**Three promises in between, named by who they protect.** Most data needs more than "eventually" and far less than "always the latest for everybody". Three promises describe what one reader notices:
+
+- **Read-your-writes** (also called read-after-write): you always see your own change. The puzzle's photo broke it.
+- **Monotonic reads**: your reads never go backwards. Once you have seen 31 kettles, you are never shown 32 again. It breaks when one person's reads land on copies at different points: in the lab, the office reads 31 from Lisbon and then the depot's screen says 32 from Sydney.
+- **Causal consistency**: nobody sees a reply before the comment it answers. It breaks when the two are read from two copies, each honest and each at a different moment.
+
+Each can be kept without making everything strong, in one of three ways. *Read from where you wrote*, for a while: Eric Brewer, who first stated the CAP theorem (below), reports that Facebook sent a user's reads to the master copy for 20 seconds after they changed their page, then back to the nearer copy. *Stay on one copy* (a "sticky" session), so your view can't jump between copies. Or *carry a token*: the database hands back a **session token** with each write, a value that means "nothing older than this", and the client sends it with its next read, so a copy that is behind waits or passes the read on. Azure Cosmos DB sells that as **session consistency**, its default. And one copy fed with changes in order never shows a reply before its comment: Cosmos DB calls that promise **consistent prefix**.
+
+<Check item="mcq-which-promise-photo" />
+
+**Why your own write usually looks fine from far away, and when it doesn't.** In the worked example, the depot in Sydney saves a customer's address (the save goes to Lisbon, 300 ms away) and then reads it back from Sydney's copy:
+
+```text
+saved: 5 Pitt St, Sydney   (answered by db-lis in 303 ms, at 12:44:46.478)
+ben's address: 5 Pitt St, Sydney   (answered by db-syd in 1 ms, at 12:44:46.647)
+```
+
+Fresh, though nothing promised it. Lisbon's "saved" and the copy's update left Lisbon together and crossed the same ocean, so the copy had the change before the customer's next read arrived. That is luck with good odds, not a promise. A copy that is busy, restarting, or catching up after a fault loses the race. The lab plays that bad day by pausing Sydney's copy for a moment with one real command (`select pg_wal_replay_pause()`), and then:
+
+```text
+saved: 7 Kent St, Sydney   (answered by db-lis in 303 ms, at 12:44:49.228)
+ben's address: 5 Pitt St, Sydney   (answered by db-syd in 6 ms, at 12:44:49.753)
+```
+
+The customer saved an address and was shown the old one. A promise is what still holds on the bad day.
+
+<Check item="est-reads-in-the-gap" />
+
+**Bounded staleness: a number on "eventually".** "At most 5 seconds old", or "at most 10 writes behind", is a promise an architect can design with: a price list may be a few seconds old; a stock count for browsing may be too. That promise is **bounded staleness**. Cosmos DB sells it under that name; Spanner lets a single read ask for data "no staler than" a bound.
+
+**What strong costs when nothing is broken.** To promise that Sydney shows a sale the moment it is confirmed, Lisbon must wait until Sydney can show it before it says "saved". The worked example measures it with `pgbench`, PostgreSQL's own load tool, counting page views one after another for a few seconds:
+
+```text
+no-wait.txt:latency average = 2.500 ms
+wait.txt:latency average = 313.055 ms
+```
+
+Waiting for nothing but Lisbon's own disk: 2.5 ms a view. Waiting until Sydney can show each one: 313 ms, about 125 times as long, because every commit now includes a round trip of 300 ms. The rule: **the commit's own time plus one round trip to the copy it waits for**; with several copies asked at once, the round trip to the slowest one it waits for.
+
+There is a second way to pay. Instead of making the writer wait, send the reader who needs the latest to Lisbon: then every such read pays the round trip. Either the writer waits, or the reader travels, or somebody may see old data. There is no fourth option.
+
+<Check item="est-commit-waits" />
+
+**When the line is cut.** A **network partition** is machines that are all running but can't reach each other, because the network between them has failed: a fibre dug up, a router misconfigured, a provider's bad day. (The fallacies topic's GitHub outage of 2018 began with 43 seconds of exactly that between two of its sites.) The worked example cuts the line between the cities (`sudo netlab link r-lis eth1 cut`) and tries three things. A page view in Lisbon is counted at once: it never waited for Sydney. A sale hangs: it won't be confirmed while Sydney can't show it. And the depot's screen still answers, from what Sydney had: older with every second. Each operation chose, between **an answer** and **a right answer**.
+
+**The CAP theorem, said correctly.** In 2000 Eric Brewer suggested that a shared-data system can't have all three of consistency, availability and partition tolerance; in 2002 Seth Gilbert and Nancy Lynch proved a precise version. Their words are narrow, and the theorem holds only with their meanings:
+
+- **Consistent** means linearizable: one order of operations, as if on a single copy.
+- **Available** means "every request received by a non-failing node in the system must result in a response". Every one, at every running node, not "the service is usually up".
+- **Partition-tolerant** means the network may lose any number of messages between nodes.
+
+The **CAP theorem**: no system can be both consistent and available in that sense on a network that can lose messages. The proof fits in four sentences. Take two nodes and cut the line between them. A write arrives at one; a read arrives at the other. The second can answer with what it has, and the answer is stale, so it isn't consistent; or it can refuse to answer, so it isn't available.
+
+What CAP is **not**, in Brewer's own words in 2012:
+
+- Not "pick two of three", which "was always misleading". Nobody picks a partition; it happens to you. A system that calls itself "CA" is saying "we hope it doesn't happen", and when it does, "the choice must revert to C or A".
+- Not about normal running: when there is no partition, nothing in CAP stops a system having both.
+- Not one choice for a whole system. It can be made per operation, per user, per piece of data: the lab's views chose an answer and its sales a right answer, on one database at one moment.
+
+And in practice nobody is told "there is a partition". A program sends a request and no answer comes: the choice is made at a **timeout**. The lab shows the sharpest edge of that. Press Ctrl+C on the hung sale, and PostgreSQL answers:
+
+```text
+WARNING:  canceling wait for synchronous replication due to user request
+DETAIL:  The transaction has already committed locally, but might not have been replicated to the standby.
+```
+
+The client gave up, but the sale is in Lisbon's database: Lisbon said 26 kettles a moment later, Sydney 27 until the line was mended. A timeout is not a no. Later topics (messaging, handling failure) build on that.
+
+<Check item="mcq-cap-said-right" />
+
+**PACELC.** CAP describes the rare bad day. In 2012 Daniel Abadi added the everyday one, in one sentence: "if there is a partition (P), how does the system trade off availability and consistency (A and C); else (E), when the system is running normally in the absence of partitions, how does the system trade off latency (L) and consistency (C)?" It is pronounced "pass-elk". Four letters describe an operation: the lab's sales are **PC/EC** (refuse when cut off; wait when not), its page views **PA/EL** (answer when cut off; never wait). Abadi filed the default setups of the databases of his day: Dynamo, Cassandra and Riak PA/EL; BigTable and HBase PC/EC; MongoDB PA/EC. A label belongs to a configuration and an operation, not to a product, and most products let you change it. The "else" half is the one you pay every day.
+
+<Check item="mcq-pacelc-letters" />
+
+The reading below is Martin Kleppmann's, a researcher who wrote the standard book on these systems. It goes over CAP's definitions once more, carefully, shows why many real databases are neither consistent nor available in CAP's sense (a primary with copies that aren't waited for gives stale reads, and refuses writes on the side cut off), and argues that "CP" and "AP" are labels best dropped. Read it now; the lesson goes on after it with how to choose.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+**Choosing per use case.** Three questions, for each piece of data:
+
+1. *Who must see a change at once?* Nobody, the person who made it, or everybody.
+2. *What breaks if a read is old?* Nothing, a confused person, or money.
+3. *If the other copy can't be reached, is "try again later" better than a guess?*
+
+| Data | Choice | Why |
+| --- | --- | --- |
+| like counts, view counters | eventual | an old count harms nobody |
+| a profile, a basket, a draft | read-your-writes for its owner | they must see their own change, or they do it again |
+| comments and their replies | causal | a reply without its comment makes no sense |
+| a catalogue, a price list | bounded staleness, a few seconds | slightly old is fine; very old is not |
+| the last seat, the last kettle, a balance, a revoked permission | strong, and refuse when cut off | two people must never both get it |
+
+Giving up consistency is not free either. Brewer warns that it means knowing every rule your data must obey and repairing it afterwards, which is "both challenging and prone to error". Amazon's Dynamo paper is the famous example: its shopping cart never loses an "add to cart", and in exchange "deleted items can resurface".
+
+<Check item="mcq-pick-for-seat" />
+
+**The knobs on a real pair.** A database that lets you choose per request, role or table offers **tunable consistency**. PostgreSQL does it with one setting, `synchronous_commit`, which a client chooses for itself. Its five values, from waiting least to waiting most:
+
+| Value | A commit is confirmed once… |
+| --- | --- |
+| `off` | it is queued for Lisbon's own disk (a crash can lose the last moment's commits) |
+| `local` | it is on Lisbon's own disk; the copy is not waited for |
+| `remote_write` | the copy has received it and handed it to its operating system |
+| `on` (the default) | the copy has stored it on its disk; its readers can't see it yet |
+| `remote_apply` | the copy has applied it, so its readers can see it |
+
+Only `remote_apply` makes "confirmed" mean "Sydney shows it"; PostgreSQL's documentation says it "allows for load balancing with causal consistency". `on` is the trap: the copy has the change safely stored, and a reader there still sees the old value. (The middle three wait only when the primary names a copy it may wait for; in the labs that is scenery, and the next topic teaches it, with what each level loses when the primary dies.)
+
+The setting can be kept for one role, so each kind of work chooses: `alter role orders set synchronous_commit = remote_apply` makes every new session of the role `orders` wait, and `alter role clicks set synchronous_commit = local` lets page views never wait. `\drds` in `psql` lists the settings kept for roles. A plain `set synchronous_commit = ...` lasts only for the session it is typed in. PostgreSQL takes the most specific setting: one kept for a role in one database, then for the role, then for the database, then the server's own.
+
+<Check item="typed-commit-level" />
+
+Where each kind of read goes is the other knob. A program connects by a service name, and the machine's **service file**, `/etc/postgresql-common/pg_service.conf` on Ubuntu, says where each service is:
+
+```ini
+[stock]
+host=db-syd.shop.test
+[accounts-read]
+host=db-lis.shop.test,db-syd.shop.test
+connect_timeout=2
+```
+
+`stock` reads the copy beside the depot: quick, maybe a moment old. `accounts-read` lists two hosts, tried in order "until one succeeds": Lisbon first, for the newest, and Sydney only when Lisbon doesn't answer within `connect_timeout` seconds. That is read-your-writes on a good day and an answer, perhaps old, on a bad one. A role's setting and a service's host list are every choice in the table above.
+
+**Where the clouds differ.** Each cloud database makes the choice its own way, and each default is the vendor's bet about your use case, not a fact about yours.
+
+- **DynamoDB** (AWS): reads are eventually consistent by default. `ConsistentRead` on a `GetItem`, `Query` or `Scan` makes one strongly consistent, at twice the price: one read capacity unit buys one strong read a second of an item up to 4 KB, or two eventual ones. Strong reads exist on tables and local secondary indexes only: "All reads from GSIs and streams are eventually consistent." Global tables, copies in several Regions, are eventually consistent across Regions (changes usually arrive within a second, and the last writer wins) unless created in the multi-Region strong mode, which waits for another Region before confirming and uses three Regions.
+- **Cosmos DB** (Azure): five levels, strongest first: strong, bounded staleness, session, consistent prefix, eventual. Session is the default and, in Microsoft's words, "the most widely used consistency level". Strong and bounded staleness reads cost about twice the request units. A strong write across regions takes "two times round-trip time (RTT) between any of the two farthest regions, plus 10 milliseconds at the 99th percentile", and strong is blocked by default for regions more than 5,000 miles (8,000 km) apart. Bounded staleness can be set no looser than 10 writes or 5 seconds in one region, and 100,000 writes or 300 seconds across regions.
+- **Spanner** (Google Cloud): strong by default. A stale read, bounded or at an exact time, must be asked for, and Google advises at least 10 seconds of staleness before it helps.
+- **Objects:** S3 has been strongly consistent for reading and listing objects since 1 December 2020, at no extra charge; a bucket's own settings (deleting a bucket, turning on versioning) are still eventually consistent. Cloud Storage is strongly consistent for objects and listings, even in buckets spread over regions.
+- **Relational read replicas** (Aurora, Cloud SQL, Azure SQL's geo-replication): asynchronous, so a read from one can be stale. Aurora's replica lag is "usually much less than 100 milliseconds", which is a typical day, not a promise.
+
+<Check item="mcq-dynamo-default" />
+
+<Story title="Netflix's jobs that read half a folder, 2014" source="https://netflixtechblog.com/s3mper-consistency-in-the-cloud-b6a1076aa4f8" sourceTitle="S3mper: Consistency in the Cloud" license="linked, not copied">
+
+In 2014 Netflix kept its data warehouse in S3, whose listings were then eventually consistent. Its reports were chains of jobs: one wrote its results into a folder in S3, and the next listed that folder and read what it found. Sometimes the listing came back short, because the newest files hadn't reached the copy that answered. The second job then went ahead on part of its data, and nothing said anything was wrong: the figures came out a little off. For years "sporadic inaccuracies" turned up in the figures, and only an extensive investigation traced them to the listing. Waiting a fixed time before each list was no answer, since nobody could say how long "eventually" lasted. Their fix, s3mper, kept a second record of every file in DynamoDB, which could read consistently, and when a listing came up short it held the job back until the files appeared, or failed it. In December 2020 S3 itself became strongly consistent for listings, and the problem went away for everybody. The lesson worth keeping: an eventually consistent read fails silently.
+
+</Story>
+
+**Two things this is not.** ACID's "consistency" (a transaction leaves the database's rules intact) is a different idea with the same word; in Brewer's words, "the C in CAP refers only to single-copy consistency". And, as the reading showed, many real systems are neither C nor A in CAP's sense, so "CP" and "AP" describe operations at best.
+
+The topic in a few lines:
+
+- Two copies and one write differ for a moment. A consistency model says what a reader may see then, from strong (as if one copy) to eventual (they agree once writes stop).
+- Read-your-writes, monotonic reads and causal consistency sit in between, kept by reading where you wrote, staying on one copy, or carrying a token.
+- CAP is a choice each operation makes during a network partition, at a timeout: an answer, or a right answer. "CA" is a hope. A timeout is not a no.
+- PACELC adds the everyday price: about one round trip to the copy you wait for.
+- Choose per operation, not per database: in PostgreSQL, a role's `synchronous_commit` and a service's host list.
+- DynamoDB defaults to eventual, Cosmos DB to session, Spanner to strong; S3 and Cloud Storage objects are strong.
+
+</Recap>

@@ -1,0 +1,65 @@
+id: est-commit-waits
+type: estimate
+rev: 1
+prompt: |
+  A database's commit takes 2 ms on its own disk. It is told to confirm a commit only once a copy 80 ms away (there and back) can show the change. How many milliseconds does each commit now take? Within 5%.
+unit: ms
+answer: 82
+tolerance:
+  percent: 5
+given:
+  local: 2
+  rtt: 80
+working: local + rtt
+mistakes:
+- id: one-way
+  value: 42
+  working: local + rtt / 2
+  why: |
+    That counts the change's trip to the copy, but not the copy's answer coming back. The database confirms only when it hears back: the whole round trip.
+- id: no-wait
+  value: 2
+  working: local
+  why: |
+    That is the commit without waiting. Waiting for the copy adds its round trip to every commit.
+explanation: |
+  The change crosses to the copy and the copy's "done" crosses back before the commit is confirmed: the local 2 ms plus one 80 ms round trip, 82 ms. That is PACELC's "else" price: paid on every write, on a good day.
+skills:
+- cap-and-pacelc
+variants:
+- id: b
+  prompt: |
+    A bank's ledger commits in 3 ms on its own disk. It must confirm each payment only once a copy on another continent, 300 ms there and back, can show it. How many milliseconds does each payment's commit take? Within 5%.
+  given:
+    local: 3
+    rtt: 300
+  answer: 303
+  mistakes:
+  - id: one-way
+    value: 153
+    why: |
+      That counts the change's trip to the copy, but not the copy's answer coming back. The ledger confirms only when it hears back: the whole round trip.
+  - id: no-wait
+    value: 3
+    why: |
+      That is the commit without waiting. Waiting for the copy adds its round trip to every commit.
+  explanation: |
+    The change crosses to the copy and its "done" crosses back: 3 ms plus a 300 ms round trip, 303 ms, on every payment, on a good day.
+- id: c
+  prompt: |
+    A stock-keeping database commits in 1 ms on its own disk. It must confirm each change only once a copy in the next zone, 24 ms there and back, can show it. How many milliseconds does each commit take? Within 5%.
+  given:
+    local: 1
+    rtt: 24
+  answer: 25
+  mistakes:
+  - id: one-way
+    value: 13
+    why: |
+      That counts the change's trip to the copy, but not the copy's answer coming back. The database confirms only when it hears back: the whole round trip.
+  - id: no-wait
+    value: 1
+    why: |
+      That is the commit without waiting. Waiting for the copy adds its round trip to every commit.
+  explanation: |
+    The change crosses to the copy and its "done" crosses back: 1 ms plus a 24 ms round trip, 25 ms. Near copies make waiting cheap; far ones make it dear.

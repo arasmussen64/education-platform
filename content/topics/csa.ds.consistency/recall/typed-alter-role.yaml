@@ -1,0 +1,28 @@
+id: typed-alter-role
+type: typed
+rev: 1
+prompt: |
+  In PostgreSQL, type the SQL that makes the role `clicks` wait for nothing but the primary's own disk when it commits, for every session it opens from now on.
+kind: command
+case: insensitive
+answers:
+- alter role clicks set synchronous_commit = local
+- alter role clicks set synchronous_commit to local
+- alter role clicks set synchronous_commit = local;
+- alter role clicks set synchronous_commit to local;
+mistakes:
+- id: session
+  answers:
+  - set synchronous_commit = local
+  - set synchronous_commit to local
+  - set synchronous_commit = local;
+  why: That changes the setting for the session you typed it in, and it is gone when that session ends.
+- id: system
+  answers:
+  - alter system set synchronous_commit = local
+  - alter system set synchronous_commit = local;
+  why: That changes it for every role on the server, not for clicks alone.
+explanation: |
+  `alter role clicks set synchronous_commit = local` stores the setting with the role, so every new session of `clicks` starts with it; `\drds` lists it. PostgreSQL takes the most specific setting: one for the role in one database, then for the role, then for the database, then the server's.
+skills:
+- choose-per-use-case

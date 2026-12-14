@@ -1,15 +1,230 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.consistency
 kind: topic
-status: planned
+status: draft
 title: Consistency
-summary: Explain strong, eventual, read-your-writes and causal consistency, and the CAP and PACELC theorems.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "What a reader may see when data has more than one copy: a stale read, time going backwards, your own change missing; the promises between \"always the latest\" and \"eventually\", and how each is kept; the CAP theorem said correctly and PACELC's everyday price, measured on a real database pair 300 ms apart; choosing per use case, and setting the choice on PostgreSQL and in each cloud's databases."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections
+# 2 to 5, 8, 9 and 11) and the designer's brief (csa.ds.consistency.md).
+# Prerequisites as the plan gives them: latency (the round trip as a
+# countable price, distance) and availability (nines, minutes in a year).
+# The fallacies topic is the module's order before this one and is named in
+# a sentence (its 2018 GitHub partition), never needed. Module 4 is not
+# assumed. This topic owns, for the module (the plan's 3.4): the
+# consistency models and their names, stale read, inconsistency window,
+# network partition (never the bare word "partition", which is
+# csa.ds.partitioning's), the CAP theorem, PACELC, session token, tunable
+# consistency, service file, and synchronous_commit's levels as a client's
+# consistency choice (csa.ds.replication teaches synchronous_standby_names,
+# building the pair and what each level loses on failover). Replica,
+# primary, standby, replication lag and quorum are said in plain sentences
+# (replication owns them).
+prerequisites: [csa.ds.latency, csa.ds.availability]
+# Worked out: the lesson about 27 minutes (about 3,500 words with its
+# tables, story and puzzle, at 130 a minute), the copied essay 22 (2,841
+# words), 24 practice quick questions at 1.5 each 36, then the worked
+# example 35, the fill-in 15, the write 30, the build 60, the debug 45 and
+# the explain 20: about 290, and the puzzle's guess a few more.
+estimated_minutes: 292
 rev: 1
 objectives:
-- Explain strong, eventual, read-your-writes and causal consistency, and the CAP and PACELC theorems.
-- Choose per use case.
+  - "Say what a consistency model is, and tell strong, eventual, read-your-writes, monotonic reads and causal consistency apart by what a reader sees; name session consistency, bounded staleness and consistent prefix as the clouds use them, and the three ways the promises in the middle are kept."
+  - "See each anomaly on a real PostgreSQL pair 300 ms apart (a stale read, time going backwards, a lost own write), read which copy answered and when, and count the reads that land in the inconsistency window."
+  - "State the CAP theorem as Gilbert and Lynch proved it and Brewer corrected its reading, and PACELC as Abadi wrote it; work out the price of consistency in milliseconds when the line is fine and in refusals when it is cut."
+  - "Choose a consistency per use case, and set the choice on real software: PostgreSQL's synchronous_commit per role, and where each kind of read goes in a service file, with a fallback."
+  - "Name each cloud's options, defaults and prices: DynamoDB, Cosmos DB, Spanner, S3 and Cloud Storage, and relational read replicas."
+# Facts the lesson and the items rely on, each read as the page's own text
+# on 2026-12-14 (curl, then the text searched) unless a line says otherwise:
+# - Cosmos DB: five levels; bounded staleness minimums "10 write operations
+#   or 5 seconds" in one region and "100,000 write operations or 300
+#   seconds" across regions; "Session consistency is the most widely used
+#   consistency level"; strong in more than one region: "two times
+#   round-trip time (RTT) between any of the two farthest regions, plus 10
+#   milliseconds at the 99th percentile"; strong "blocked by default" beyond
+#   5,000 miles (8,000 km): learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels.
+#   Strong and bounded staleness reads "consume approximately two times more
+#   RUs": learn.microsoft.com/en-us/azure/cosmos-db/request-units
+# - DynamoDB: tables and LSIs read "eventually consistent (default)" or
+#   strongly; "All reads from GSIs and streams are eventually consistent";
+#   "Eventually consistent reads are half the cost of strongly consistent
+#   reads": docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html.
+#   One RCU is "one strongly consistent read operation per second, or two
+#   eventually consistent read operations per second" for an item up to
+#   4 KB: .../provisioned-capacity-mode.html. Global tables: MREC "is the
+#   default"; MRSC "replicates each item change to at least one other
+#   participating Region before returning a successful write response" and
+#   "uses three participating Regions, configured as three replicas or two
+#   replicas and a witness": .../V2globaltables_HowItWorks.html (the brief's
+#   "exactly three Regions" reads "three participating Regions" today).
+# - S3: "strong read-after-write consistency for PUT and DELETE requests of
+#   objects ... in all AWS Regions"; "Bucket configurations have an eventual
+#   consistency model": docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html;
+#   the change of 1 December 2020 (Jeff Barr's post, as the designer read it
+#   on 2026-12-12).
+# - Cloud Storage: "strong global consistency" for object read-after-write
+#   and listing: docs.cloud.google.com/storage/docs/consistency
+# - Spanner: "Strong (the default): read the latest data. Bounded staleness
+#   ..."; "Use a minimum staleness of 10 seconds to get a benefit":
+#   docs.cloud.google.com/spanner/docs/timestamp-bounds
+# - Aurora: replica lag "usually much less than 100 milliseconds":
+#   docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html
+# - PostgreSQL 16: synchronous_commit "Valid values are remote_apply, on
+#   (the default), remote_write, local, and off"; remote_apply "allows for
+#   load balancing with causal consistency":
+#   postgresql.org/docs/16/runtime-config-wal.html, warm-standby.html
+# - Brewer, "CAP Twelve Years Later" (InfoQ's copy): "The '2 of 3'
+#   formulation was always misleading"; Facebook's reads to the master copy
+#   for 20 seconds after a user's update
+# - Abadi (2012): the PACELC sentence, "pass-elk"; Dynamo, Cassandra and
+#   Riak PA/EL by default (the PDF on cs.umd.edu, read as text)
+# - Kleppmann's post and its CC BY 3.0 footer (the resource below)
+# - The story: Netflix's "S3mper: Consistency in the Cloud" (2014), read at
+#   netflixtechblog.com (with ?gi=1) as text.
+# Tried in this topic's labs (lab-base-ds: PostgreSQL 16.16, Ubuntu 24.04),
+# 2026-12-14: every number the worked example's notes, the lesson's lab
+# figures and the captured items quote.
+resources:
+  - title: "Please stop calling databases CP or AP (Martin Kleppmann, 2015): what CAP's words really mean, why many systems are neither, and why the labels mislead"
+    url: https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html
+    type: reading
+    use: embed
+    license: "CC BY 3.0"
+    text:
+      file: readings/cp-or-ap.html
+      by: "Martin Kleppmann"
+      license_url: "https://creativecommons.org/licenses/by/3.0/"
+      retrieved: "2026-12-14"
+      words: 2841
+      changes: "The post's sections from \"CAP uses very narrow definitions\" to the end of \"CP/AP: a false dichotomy\", ZooKeeper's case study included, as on the page. Its opening paragraphs and its closing section, \"Learning to think for yourself\", are left out, with the blog's menus, sidebars, newsletter box and comments."
+  - title: "CAP Twelve Years Later: How the \"Rules\" Have Changed (Eric Brewer, 2012): the theorem's author on what it does and doesn't say"
+    url: https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/
+    type: reading
+    use: link
+    optional: true
+    license: "© IEEE and C4Media; linked, not copied"
+  - title: "Consistency Tradeoffs in Modern Distributed Database System Design (Daniel Abadi, 2012): where PACELC comes from"
+    url: https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "© IEEE; linked, not copied"
+  - title: "Eventually Consistent (Werner Vogels, 2008): the client-side promises named by Amazon's CTO"
+    url: https://www.allthingsdistributed.com/2008/12/eventually_consistent.html
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "Consistency levels in Azure Cosmos DB (Microsoft Learn): the five levels, their guarantees and their prices"
+    url: https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (as earlier topics recorded Microsoft's documentation); linked, not copied"
+  - title: "DynamoDB read consistency (AWS): eventually and strongly consistent reads, and where each is offered"
+    url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "S3mper: Consistency in the Cloud (Netflix, 2014): the lesson's story"
+    url: https://netflixtechblog.com/s3mper-consistency-in-the-cloud-b6a1076aa4f8
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+practice:
+  - example-two-cities
+  - mcq-which-promise-photo
+  - mcq-backwards-refresh
+  - mcq-reply-before-comment
+  - typed-as-if-one-copy
+  - mcq-eventual-says
+  - est-reads-in-the-gap
+  - mcq-who-answered
+  - mcq-own-write-far
+  - est-commit-waits
+  - est-slowest-copy
+  - mcq-cap-said-right
+  - mcq-ca-system
+  - mcq-pacelc-letters
+  - typed-else-letter
+  - mcq-timeout-not-no
+  - mcq-pick-for-seat
+  - mcq-pick-for-profile
+  - typed-commit-level
+  - mcq-host-list
+  - fill-depot-services
+  - mcq-dynamo-default
+  - est-ddb-strong-units
+  - est-cosmos-strong-write
+  - typed-cosmos-default
+  - mcq-s3-after-put
+  - write-review-seatly
+prove:
+  build: build-three-promises
+  debug: debug-sydney-out-of-step
+  explain:
+    prompt: |
+      A friend's team is putting a copy of their database on another continent so that pages load quickly there. Explain to them, in your own words: what a reader far away can see that a reader beside the original can't, with the names of three promises weaker than "always the latest"; what it costs to promise "always the latest", when the line between them is fine and when it is cut, and what the CAP theorem and PACELC each say about that; how you would choose for a view counter, a profile and the last seat at a concert; and how one cloud database lets you make that choice.
+    rubric:
+      - id: what-you-see
+        required: true
+        description: "Stale reads: the far copy answers with what it has, so for a while after a write it can show older data. At least three weaker promises, each by what the reader notices: eventual, read-your-writes, monotonic reads, causal, bounded staleness, session, consistent prefix."
+      - id: the-price
+        required: true
+        description: "Always the latest costs a round trip: the writer waits for the far copy before confirming, or the reader travels to where the write was made."
+      - id: cap
+        required: true
+        description: "When the line is cut, each operation must refuse (stay consistent) or answer with what it has (stay available); not \"pick two of three\", and the choice is per operation."
+      - id: pacelc
+        required: true
+        description: "PACELC: else, when nothing is broken, the trade is latency against consistency, paid every day."
+      - id: per-use-case
+        required: true
+        description: "Three different choices with a reason each: the counter eventual (an old count harms nobody), the profile read-your-writes for its owner, the last seat strong and refused when cut off."
+      - id: a-cloud
+        required: false
+        description: "One cloud's option correctly: DynamoDB's ConsistentRead (default eventual, twice the read units), Cosmos DB's five levels (default session), Spanner strong by default with stale reads on request, or S3 strong for objects."
+    model_answer: |
+      With a copy far away, a reader there is answered by the copy, which hears about each change a little later than the original: on another continent at least half a round trip, longer when it is busy. So for a moment after a write, the far reader gets the old value: a stale read. Nothing is broken; it is what copies do. Between "always the latest" and "only eventually the same" there are promises named by what a reader notices: read-your-writes (you always see your own change), monotonic reads (your reads never go backwards), causal consistency (a reply never shows before what it answers). Each is cheaper than the latest for everybody: read from where you wrote for a while, stay on one copy, or carry a token.
+
+      Promising the latest costs a round trip. Either every write waits for the far copy to have it before saying "done" (on another continent, about 300 ms on every write), or every reader who needs the latest goes to where the write was made. When the line between them is cut, it is worse: the CAP theorem says that while the network loses messages, an operation can't both answer and be sure it is right, so each operation must refuse or answer with what it has. It isn't "pick two of three": nobody chooses to have a partition, and the choice is made per operation. PACELC adds the part you pay every day: else, when nothing is broken, the trade is latency against consistency.
+
+      So I'd choose per kind of data. A view counter is eventual: an old count harms nobody, so it never waits and keeps counting when cut off. A profile is read-your-writes for its owner, so they see their edit at once, and eventual for everyone else. The last seat is strong: the sale reads and writes where it is decided and waits for the copy, and when the copy can't be reached it says "try again" rather than selling it twice. In DynamoDB that choice is made per read: reads are eventual by default, and ConsistentRead makes one strong at twice the read units.
+review_pool:
+  - typed-as-if-one-copy
+  - typed-eventual
+  - mcq-backwards-refresh
+  - mcq-how-ryw-kept
+  - est-reads-in-the-gap
+  - est-decided-in-the-gap
+  - mcq-own-write-far
+  - est-commit-waits
+  - est-slowest-copy
+  - est-three-reads-far
+  - est-partition-nines
+  - typed-else-letter
+  - mcq-ca-system
+  - est-pinned-readers
+  - typed-alter-role
+  - mcq-pick-for-likes
+  - predict-drds
+  - est-ddb-eventual-units
+  - est-bounded-staleness
+  - mcq-dynamo-gsi
+  - mcq-spanner-default
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - fill-depot-services
+  - write-review-seatly
+skills:
+  - id: name-the-model
+    description: "The models by what a reader sees: strong (linearizable), eventual, read-your-writes, monotonic reads, causal; session, bounded staleness and consistent prefix as the clouds name them; which model a sequence of reads and writes breaks; the three ways the promises in the middle are kept: read where you wrote, stay on one copy, carry a token."
+  - id: see-the-anomaly
+    description: "On a real pair: a stale read, a read that goes back in time and a lost own write; reading which copy answered and when; the inconsistency window as a number and how many reads land in it; why a writer far from the primary usually reads their own write anyway, and when they don't."
+  - id: cap-and-pacelc
+    description: "The CAP theorem as Gilbert and Lynch proved it (consistent, available, partition-tolerant as they define them) and Brewer's correction of \"pick two\"; PACELC; classifying an operation as PC or PA and EC or EL; the price of consistency in milliseconds (local plus the round trip to the slowest copy waited for) and in refusals; a timeout is not a no."
+  - id: choose-per-use-case
+    description: "The three questions (who must see a change at once, what breaks if a read is old, refuse or guess when cut off); choosing per operation; PostgreSQL's synchronous_commit per role (alter role ... set) and a service file's host list with connect_timeout; what each choice costs."
+  - id: cloud-consistency-options
+    description: "DynamoDB (eventual by default, ConsistentRead at twice the units, GSIs always eventual, global tables eventual unless multi-Region strong), Cosmos DB (five levels, session the default, strong at about twice the read units and two round trips a write), Spanner (strong by default, stale reads on request), S3 and Cloud Storage (strong for objects), relational read replicas (asynchronous)."

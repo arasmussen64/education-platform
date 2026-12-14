@@ -1,0 +1,65 @@
+id: est-partition-nines
+type: estimate
+rev: 1
+prompt: |
+  The line between a shop's two sites is cut 4 times a year, for 45 minutes each time, and the far site refuses every sale while it is cut. From this alone, what percentage of the year can the far site take sales? Use a 365-day year. Within 0.001.
+unit: '%'
+answer: 99.9658
+tolerance:
+  absolute: 0.001
+given:
+  cuts: 4
+  minutes: 45
+working: 100 - cuts * minutes / 525600 * 100
+mistakes:
+- id: one-cut
+  value: 99.9914
+  working: 100 - minutes / 525600 * 100
+  why: |
+    That is one cut. There are 4 a year, each 45 minutes: 180 minutes in all.
+- id: short-year
+  value: 99.6575
+  working: 100 - cuts * minutes / 52560 * 100
+  why: |
+    A 365-day year has 525,600 minutes (365 × 24 × 60); that sum used a tenth of it.
+explanation: |
+  4 cuts of 45 minutes is 180 minutes a year without sales at the far site. A year has 525,600 minutes, so it takes sales 1 − 180 / 525,600 of the time: 99.9658%. That is the price of choosing a right answer over an answer, in the availability topic's nines: about three and a half nines, from the partitions alone.
+skills:
+- cap-and-pacelc
+variants:
+- id: b
+  prompt: |
+    The link between a bank's two offices is cut 3 times a year, for 20 minutes each time, and the far office refuses every payment while it is cut. From this alone, what percentage of the year can the far office take payments? Use a 365-day year. Within 0.001.
+  given:
+    cuts: 3
+    minutes: 20
+  answer: 99.9886
+  mistakes:
+  - id: one-cut
+    value: 99.9962
+    why: |
+      That is one cut. There are 3 a year, each 20 minutes: 60 minutes in all.
+  - id: short-year
+    value: 99.8858
+    why: |
+      A 365-day year has 525,600 minutes (365 × 24 × 60); that sum used a tenth of it.
+  explanation: |
+    3 cuts of 20 minutes is 60 minutes a year without payments at the far office: 1 − 60 / 525,600 of the year is 99.9886%.
+- id: c
+  prompt: |
+    The line between a ticket seller's two cities is cut 2 times a year, for 120 minutes each time, and the far city refuses every sale while it is cut. From this alone, what percentage of the year can the far city sell? Use a 365-day year. Within 0.001.
+  given:
+    cuts: 2
+    minutes: 120
+  answer: 99.9543
+  mistakes:
+  - id: one-cut
+    value: 99.9772
+    why: |
+      That is one cut. There are 2 a year, each 120 minutes: 240 minutes in all.
+  - id: short-year
+    value: 99.5434
+    why: |
+      A 365-day year has 525,600 minutes (365 × 24 × 60); that sum used a tenth of it.
+  explanation: |
+    2 cuts of 120 minutes is 240 minutes a year without sales in the far city: 1 − 240 / 525,600 of the year is 99.9543%.

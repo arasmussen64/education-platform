@@ -1,0 +1,15 @@
+id: mcq-timeout-not-no
+type: mcq
+rev: 1
+prompt: |
+  A sale waits for Sydney, which can't be reached. The client gives up (Ctrl+C) and psql prints: `WARNING: canceling wait for synchronous replication due to user request` / `DETAIL: The transaction has already committed locally, but might not have been replicated to the standby.` Is the sale in Lisbon's database?
+choices:
+- 'Yes: it committed there, and only the wait was cancelled'
+- 'No: a cancelled transaction is always rolled back in full'
+- Only once Sydney sends its confirmation
+- It is in Sydney's database, not Lisbon's
+answer: 0
+explanation: |
+  The commit was written in Lisbon before the wait began; cancelling ends the wait, not the transaction, as the message says. Lisbon then shows the sale and Sydney doesn't until it catches up. A timeout is not a no: the client can't tell from giving up whether the write happened, which is why retries need care.
+skills:
+- cap-and-pacelc

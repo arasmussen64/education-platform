@@ -1,0 +1,154 @@
+#!/bin/bash
+# The business's programs, as one command (csa.ds.consistency's scenery).
+# Installed as /usr/local/bin/shop (the shop: Lisbon and Sydney) or as
+# /usr/local/bin/tickets (the ticket seller: Madrid and Singapore); its name
+# says which. Learners run it and never edit it.
+#
+# Each action connects the way the business's real programs do: by SERVICE
+# NAME, looked up in this machine's /etc/postgresql-common/pg_service.conf,
+# as the database ROLE that does that kind of work. It prints what it got,
+# which database answered, and how long the database took to answer on the
+# open connection (opening the connection is not timed).
+set -u
+me=$(basename "$0")
+# Ctrl+C reaches psql, which asks the database to cancel the wait and prints
+# what it answers; this script then carries on and shows it.
+trap ':' INT
+usage() {
+  if [[ $me == tickets ]]; then
+    cat << 'EOF'
+usage: tickets ACTION ...
+  tickets sell SHOW          sell one ticket for SHOW     service "sales"         role sales
+  tickets seats SHOW         seats left for SHOW          service "seats"         role seating
+  tickets save WHO ADDRESS   save WHO's postal address    service "members"       role members
+  tickets profile WHO        read WHO's postal address    service "members-read"  role members
+  tickets view               count one page view          service "clicks"        role clicks
+  tickets watch SHOW [SECS]  seats left for SHOW, read every 20 ms for SECS seconds (2 if not given),
+                             printed when it changes      service "seats"         role seating
+EOF
+  else
+    cat << 'EOF'
+usage: shop ACTION ...
+  shop sell ITEM           take one ITEM out of stock     service "orders"         role orders
+  shop stock ITEM          how many ITEM are left         service "stock"          role catalog
+  shop save WHO ADDRESS    save WHO's delivery address    service "accounts"       role accounts
+  shop address WHO         read WHO's delivery address    service "accounts-read"  role accounts
+  shop view                count one page view            service "clicks"         role clicks
+  shop watch ITEM [SECS]   how many ITEM are left, read every 20 ms for SECS seconds (2 if not
+                           given), printed when it changes service "stock"          role catalog
+EOF
+  fi
+  exit 2
+}
+
+# q SERVICE ROLE SQL: prints "VALUE|MACHINE|MS", or "no answer: ..." and
+# fails. The database's warnings (a commit whose wait was cancelled) are
+# passed on, as psql would show them.
+q() {
+  local out err val ms ip srv
+  trap ':' INT # a subshell starts with the default again
+  err=$(mktemp)
+  out=$(PGCONNECT_TIMEOUT=${PGCONNECT_TIMEOUT:-5} psql -X -q -At -v ON_ERROR_STOP=1 \
+    "service=$1 user=$2 dbname=shop" \
+    -c '\timing on' -c "$3" -c '\timing off' -c 'select host(inet_server_addr())' 2> "$err") || {
+    # Cancelled (Ctrl+C) while the commit waited: psql stops there, after
+    # the database's warning, without printing the statement's answer.
+    if grep -q '^WARNING:' "$err"; then
+      grep -E '^(WARNING|DETAIL):' "$err" >&2
+      echo '?|?|-'
+      rm -f "$err"
+      return 0
+    fi
+    echo "no answer: $(grep -v -e '^Time:' -e '^Cancel request sent' "$err" | head -n 1)"
+    rm -f "$err"
+    return 1
+  }
+  grep -E '^(WARNING|DETAIL):' "$err" >&2
+  rm -f "$err"
+  val=$(echo "$out" | sed -n 1p)
+  ms=$(echo "$out" | sed -n 's/^Time: \([0-9.]*\) ms.*/\1/p' | head -n 1)
+  ip=$(echo "$out" | tail -n 1)
+  # The machine's name, from its own hosts file: db-lis.shop.test is db-lis.
+  srv=$(getent hosts "$ip" | awk '{print $2}')
+  srv=${srv%%.*}
+  printf '%s|%s|%.0f\n' "$val" "${srv:-$ip}" "${ms:-0}"
+}
+# show LABEL RESULT: the answer, who gave it, how long it took and the
+# moment it came back (every machine reads the same clock).
+show() {
+  local v s m
+  IFS='|' read -r v s m <<< "$2"
+  if [[ $m == - ]]; then
+    echo "$1 $v   (the wait was cancelled, at $(date +%T.%3N))"
+  else
+    echo "$1 $v   (answered by $s in $m ms, at $(date +%T.%3N))"
+  fi
+}
+# watch SERVICE ROLE SQL LABEL SECONDS: reads SQL every 20 ms for SECONDS on
+# one connection and prints the first answer and each change, with the moment
+# it was read.
+watch() {
+  local n last=x t v
+  n=$(($5 * 50))
+  printf "select to_char(clock_timestamp(), 'HH24:MI:SS.MS'), (%s), host(inet_server_addr()) \\watch interval=0.02 count=%d\n" "$3" "$n" \
+    | PGCONNECT_TIMEOUT=${PGCONNECT_TIMEOUT:-5} psql -X -q -At -F ' ' "service=$1 user=$2 dbname=shop" 2>&1 \
+    | while read -r t v ip; do
+      [[ -n $t && $v != "$last" ]] || continue
+      last=$v
+      s=$(getent hosts "$ip" | awk '{print $2}')
+      echo "$t  $4 $v   (${s%%.*})"
+    done
+}
+seconds() { [[ ${1:-2} =~ ^([1-9]|10)$ ]] || { echo "$me: watch for 1 to 10 seconds" >&2; exit 2; }; echo "${1:-2}"; }
+# One word of a name or an address: letters, digits, spaces and . , - ' only,
+# so nothing typed can change the SQL.
+plain() { [[ $1 =~ ^[A-Za-z0-9\ .,\'-]+$ ]] || { echo "$me: use letters, digits, spaces and . , - only" >&2; exit 2; }; }
+lit() { printf "'%s'" "${1//\'/\'\'}"; }
+
+[[ $# -ge 1 ]] || usage
+act=$1
+shift
+for a in "$@"; do plain "$a"; done
+if [[ $me == tickets ]]; then
+  case $act in
+    sell) [[ $# -eq 1 ]] || usage
+      r=$(q sales sales "update seats set free = free - 1 where show = $(lit "$1") returning free") || { echo "$r"; exit 1; }
+      show "sold a ticket for $1; seats left:" "$r" ;;
+    seats) [[ $# -eq 1 ]] || usage
+      r=$(q seats seating "select free from seats where show = $(lit "$1")") || { echo "$r"; exit 1; }
+      show "$1 seats left:" "$r" ;;
+    save) [[ $# -eq 2 ]] || usage
+      r=$(q members members "update members set address = $(lit "$2") where member = $(lit "$1") returning address") || { echo "$r"; exit 1; }
+      show "saved:" "$r" ;;
+    profile) [[ $# -eq 1 ]] || usage
+      r=$(q members-read members "select address from members where member = $(lit "$1")") || { echo "$r"; exit 1; }
+      show "$1's address:" "$r" ;;
+    view) [[ $# -eq 0 ]] || usage
+      r=$(q clicks clicks "update views set n = n + 1 where page = 'home' returning n") || { echo "$r"; exit 1; }
+      show "page views:" "$r" ;;
+    watch) [[ $# -ge 1 && $# -le 2 ]] || usage
+      watch seats seating "select free from seats where show = $(lit "$1")" "$1 seats left:" "$(seconds "${2:-}")" ;;
+    *) usage ;;
+  esac
+else
+  case $act in
+    sell) [[ $# -eq 1 ]] || usage
+      r=$(q orders orders "update stock set qty = qty - 1 where item = $(lit "$1") returning qty") || { echo "$r"; exit 1; }
+      show "sold one $1; left:" "$r" ;;
+    stock) [[ $# -eq 1 ]] || usage
+      r=$(q stock catalog "select qty from stock where item = $(lit "$1")") || { echo "$r"; exit 1; }
+      show "$1 left:" "$r" ;;
+    save) [[ $# -eq 2 ]] || usage
+      r=$(q accounts accounts "update accounts set address = $(lit "$2") where customer = $(lit "$1") returning address") || { echo "$r"; exit 1; }
+      show "saved:" "$r" ;;
+    address) [[ $# -eq 1 ]] || usage
+      r=$(q accounts-read accounts "select address from accounts where customer = $(lit "$1")") || { echo "$r"; exit 1; }
+      show "$1's address:" "$r" ;;
+    view) [[ $# -eq 0 ]] || usage
+      r=$(q clicks clicks "update views set n = n + 1 where page = 'home' returning n") || { echo "$r"; exit 1; }
+      show "page views:" "$r" ;;
+    watch) [[ $# -ge 1 && $# -le 2 ]] || usage
+      watch stock catalog "select qty from stock where item = $(lit "$1")" "$1 left:" "$(seconds "${2:-}")" ;;
+    *) usage ;;
+  esac
+fi

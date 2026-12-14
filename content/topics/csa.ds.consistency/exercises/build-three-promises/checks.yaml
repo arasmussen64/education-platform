@@ -1,0 +1,44 @@
+# The build's end state, as a customer would see it. Each check is one part
+# of the topic's scenery, cons-check (scenery/cons-check, the same in all
+# four two-city labs), which stands alone: it waits for both databases and
+# for Singapore's copy to be following and caught up before it measures
+# (ADR-0018, fifth amendment). Two checks hold Singapore's copy back for a
+# moment (pg_wal_replay_pause, standing in for a copy that is busy or
+# restarting) and the last cuts the line between the cities; each puts
+# things back in an EXIT trap and waits for the copy to catch up.
+#
+# Thresholds (scenery/install, the story "tickets"): a page view, a save or
+# a read from Singapore's own copy "doesn't wait" when the quickest of three
+# takes under 100 ms: one that waits, or reads across the line, can't take
+# less than the 170 ms round trip (the measurements are in topic.yaml). A
+# sale must confirm within 1,800 ms. Page views, saves and the booth's own
+# reads are one check, so that fewer checks each need a fresh solved lab of
+# their own (ADR-0018, fifth amendment).
+checks:
+  - id: scenery-intact
+    description: "The two cities, the line between them, both databases' own settings and the ticket seller's command are as they were, and Singapore's database is still a copy that follows Madrid's"
+    command: /usr/local/lib/dslab/cons-check scenery-intact
+    expect: { equals: ok }
+  - id: nothing-quick-waits
+    description: "Counting a page view or saving an address in Madrid never waits for Singapore, and the booth's seat counts come from Singapore's own database, in a few milliseconds"
+    timeout: 60
+    command: |
+      r=$(/usr/local/lib/dslab/cons-check writes-never-wait)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check reads-are-local
+    expect: { equals: ok }
+  - id: sales-seen-everywhere
+    description: "A sale is confirmed within a second or two, and from that moment Singapore's own database shows it; while Singapore's copy can't show it yet, the sale isn't confirmed"
+    timeout: 60
+    command: /usr/local/lib/dslab/cons-check sales-seen-everywhere
+    expect: { equals: ok }
+  - id: own-address-always
+    description: "A member at the booth who saves an address is shown that address next, even while Singapore's copy is behind, and the save doesn't wait for the copy"
+    timeout: 60
+    command: /usr/local/lib/dslab/cons-check own-address-always
+    expect: { equals: ok }
+  - id: line-cut
+    description: "With the line between the cities cut, page views are still counted in Madrid, no sale is confirmed, and the booth still shows a member's address and the seat counts"
+    timeout: 90
+    command: /usr/local/lib/dslab/cons-check line-cut
+    expect: { equals: ok }

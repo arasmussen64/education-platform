@@ -1,0 +1,15 @@
+id: mcq-s3-after-put
+type: mcq
+rev: 1
+prompt: |
+  A program PUTs a new object into an S3 bucket, gets a success, and at once LISTs the bucket. Is the object in the list?
+choices:
+- 'Yes: S3 object writes and lists are strongly consistent'
+- 'Not always: listings are eventual and catch up a moment later'
+- Only when the list is made from the same Region
+- Only after about a second, when copies agree
+answer: 0
+explanation: |
+  Since 1 December 2020, S3 gives strong read-after-write consistency for objects, lists included, at no extra charge. Before then a list could miss a new object, which is the story of Netflix's s3mper. A bucket's own settings (deleting a bucket, turning on versioning) are still eventually consistent.
+skills:
+- cloud-consistency-options
