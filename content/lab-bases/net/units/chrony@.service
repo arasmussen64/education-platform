@@ -6,7 +6,9 @@
 # clock, which is the real clock of Docker's whole machine. On a machine
 # with a clock of its own (/etc/faketimerc) clock-follow@ applies the
 # correction chronyd works out; on any other machine it doesn't start
-# (its condition), and this unit is exactly the identity base's time server.
+# (its condition), and chronyd-machine runs "chronyd -x -d -f
+# /etc/chrony/chrony.conf" and nothing else: a time server, as the identity
+# labs' "run ntp chrony" has always been.
 [Unit]
 Description=chrony on %i
 After=netlab.service machine-clocks.service

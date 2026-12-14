@@ -9,9 +9,10 @@ daemon=$1
 case $daemon in
   nftables) example="sudo systemctl enable --now nftables@gw (each machine's firewall is its own /etc/nftables.conf)" ;;
   bind9) daemon=named example="sudo systemctl restart named@ns1" ;;
-  # The two below are the identity-lab base's (content/lab-bases/id).
+  # The identity-lab base's (content/lab-bases/id).
   apache2) example="sudo systemctl restart apache2@app, journalctl -u apache2@app" ;;
-  chrony) example="systemctl status chrony@ntp, sudo systemctl restart chrony@app (chrony on a machine: a time server, or a machine's time sync)" ;;
+  # chrony.service and its other name, chronyd.service (the clock kit, here).
+  chrony | chronyd) daemon=chrony example="systemctl status chrony@ntp, sudo systemctl restart chrony@app (chrony on a machine: a time server, or a machine's time sync)" ;;
   # lab-base-ds's (content/lab-bases/ds): the package's unit name, then the machines'.
   postgresql) daemon=postgres example="sudo systemctl restart postgres@db1, journalctl -u postgres@db1; psql on a machine: on db1 sudo -u postgres psql" ;;
   valkey-server) daemon=valkey example="sudo systemctl restart valkey@cache, on cache valkey-cli ping" ;;

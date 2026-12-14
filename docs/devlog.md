@@ -2,6 +2,27 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, one clock kit for every lab (#440)
+
+Step P4 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): the parts that give a lab machine a clock of its own (libfaketime with two small preloads, `machine-clock`, a `chrony@` unit that runs a real `chronyd`, `clock-follow@`) move from the identity base into the network base, so Module 4's identity labs and Module 5's time topic use one copy and one `chrony@`. Built by a builder agent in its own copy of the repository.
+
+**Proven before merging,** as the plan asks:
+
+| What | Result |
+| --- | --- |
+| `csa.sec.federation/example-trace-a-sign-in` | holds, 121 s (recorded 183) |
+| `csa.m4.checkpoint/debug-the-staff-sign-in` | holds, 436 s (recorded 503) |
+| The time topic's debug lab, prototype rebased on the new base, booted twenty times | all twenty booted in 2.8 to 4.5 s; both clock checks passed every time; largest offset 0.18 ms against a 50 ms limit; the 8 ms fault seen once in six boots by the time designer never appeared |
+| CI's Labs run | every lab on the network and identity bases, all thirteen identity labs among them |
+
+**Author notes:**
+
+- _chrony and faketime go into the network base's existing package layer,_ not a new last layer as the base design suggested: chrony has to be installed and switched off before the base writes its own units.
+- _Two older tests changed with it:_ the pay and vault bases' tests read a Dockerfile's first `RUN`, and the network base now has a build stage before it (for compiling the preloads), so they read the image's own stage.
+- _The network base is 723 MB,_ against 659 MB recorded in November; how much is the kit and how much is newer packages wasn't worked out.
+
+**Not verified:** the time debug's wrong fixes (only its solution was booted twenty times); anything on a GitHub runner beyond the Labs run.
+
 ## 2026-12-13, the network base changed, and Module 5's two lab bases
 
 Steps P2 and P3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md).

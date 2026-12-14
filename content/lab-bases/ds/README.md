@@ -8,11 +8,10 @@ The plan behind it is [docs/plans/cloud-module-5/MODULE-5-BRIEF.md](../../../doc
 
 | Layer | What | Notes |
 | --- | --- | --- |
-| 0 | `FROM lab-base-net` | The network base, unchanged: 659 MB as Docker Desktop reports it. |
-| (stage) | `gcc` builds `faketime-noshm.so` and `daemon-timestamps.so` | A stage of its own, thrown away: the compiler never reaches the image. `c/` says what each does. |
+| 0 | `FROM lab-base-net` | The network base, unchanged; it brings the clock kit (chrony, libfaketime, both preloads, `chrony@`, `clock-follow@`, `machine-clocks.service`: "Clocks", below). |
 | 1 | Ubuntu 24.04's packages (below); every package's own service switched off; the package's PostgreSQL cluster moved aside as the template each database machine copies | One `apt` transaction. |
 | 2 | The two programs from outside the archive, each pinned by version and SHA-256 (below) | `ca-certificates` and `unzip` come and go in the same `RUN`, so the lab machine's trust store stays the network base's (no public roots; a lab appends its own root to `/etc/ssl/certs/ca-certificates.crt`). |
-| 3 | The base's own files: `services.d/ds.sh`, the units, the clock kit, `ds-firstboot`, `dslib.sh`, `ds-pg`, `plain-units` | Kilobytes. |
+| 3 | The base's own files: `services.d/ds.sh`, the units, `ds-firstboot`, `dslib.sh`, `ds-pg`, `plain-units` | Kilobytes. |
 
 **The packages,** as `dpkg-query` reads them in the built image; each licence is the package's own `/usr/share/doc/PACKAGE/copyright` (read in the base designer's image on 2026-12-13; PgBouncer's and psycopg2's read by eye):
 
@@ -32,8 +31,6 @@ The plan behind it is [docs/plans/cloud-module-5/MODULE-5-BRIEF.md](../../../doc
 | `python3-redis` | 4.3.4-3 | Expat (MIT) | 1.1 MB | caching's scenery |
 | `hey` | 0.1.4-2ubuntu0.24.04.3 | Apache-2.0 | 6.9 MB | latency, concurrency, caching, capacity |
 | `httperf` | 0.9.0-9build3 | GPL-2+ with an OpenSSL exception | 0.1 MB | concurrency, caching, capacity |
-| `chrony` | 4.5-1ubuntu4.2 | GPL-2 | 0.6 MB | time (and the identity base's time servers) |
-| `faketime`, `libfaketime` | 0.9.10-2.1 | GPL-2 | 0.2 MB | time: a machine with a clock of its own |
 
 Left out, each with its reason in the base design (section 2.1): `apache2-utils`, `wrk`, `strace`, `jq`, RabbitMQ, ZooKeeper, Patroni, keepalived, Cassandra, Garage, Envoy. `vegeta`, `oha`, `k6` and `fortio` are not in the archive.
 
@@ -64,7 +61,7 @@ A lab's topology says which machine runs what, one `run` line each; `netlab enab
 | `run flags flagd` | `flagd@flags` | `/etc/flagd/flags.json` | at once | flagd notices when the file changes. `HOME=/root` is set: without it flagd stops at once. |
 | `run ams chrony` | `chrony@ams` (and `clock-follow@ams`) | `/etc/chrony/chrony.conf`, `/var/lib/chrony` | at once | The network base's word. A time server and a machine's time sync are one program; what differs is the file. Always `chronyd -x`, written in `chronyd-machine`, never in a lab's file. See "Clocks". |
 
-**Rules for a lab's files:** a lab's own file for a program replaces the package's whole file, so it says everything it relies on (`bind 0.0.0.0` and `protected-mode no` for a Valkey that other machines reach; the unit gives only `--dir` and the log). A lab that wants the learner to start a service themselves leaves the `run` line out and gives the machine its file; `lab-enter` still gives every machine its own state folders. The packages' own units (`postgresql`, `postgresql@`, `valkey-server`, `etcd`, `nats-server`, `pgbouncer`, `chrony`, `chronyd`) never start their daemon on the lab machine and say what to type instead (`plain-units`, as on the network base); for chrony it is more than a courtesy, since its own unit would set the real clock.
+**Rules for a lab's files:** a lab's own file for a program replaces the package's whole file, so it says everything it relies on (`bind 0.0.0.0` and `protected-mode no` for a Valkey that other machines reach; the unit gives only `--dir` and the log). A lab that wants the learner to start a service themselves leaves the `run` line out and gives the machine its file; `lab-enter` still gives every machine its own state folders. The packages' own units (`postgresql`, `postgresql@`, `valkey-server`, `etcd`, `nats-server`, `pgbouncer`) never start their daemon on the lab machine and say what to type instead (`plain-units`, as on the network base, whose own `plain-units` does `chrony` and `chronyd`: for chrony it is more than a courtesy, since its own unit would set the real clock).
 
 ### PostgreSQL: the template and `ds-pg`
 
@@ -86,9 +83,9 @@ Docker's overlay filesystem can't rename a folder that is in the image (`Invalid
 
 ### Clocks
 
-A machine with a clock of its own has `machines/M/faketimerc` and `machines/M/clock/hwclock` (sealed scenery), and `run M chrony` with a `chrony.conf` naming its servers. `machine-clocks.service` sets each such clock from its hardware clock at every boot; `chronyd-machine` adds `daemon-timestamps.so` there (chronyd then stamps packets with the machine's clock, not the kernel's); `clock-follow@M` applies the correction `chronyd -x` works out. On any other machine `clock-follow@` is skipped by its condition and `chrony@` runs exactly the identity base's time server command. Honest time servers never run on libfaketime (the time brief's L8). Python that sleeps must not run on a machine with its own clock (the identity base's finding).
+The clock kit is the network base's (its README, ["A machine with a clock of its own"](../net/README.md#a-machine-with-a-clock-of-its-own)): chrony 4.5 and libfaketime 0.9.10 from Ubuntu's archive (both GPL-2), `faketime-noshm.so` and `daemon-timestamps.so`, `machine-clock`, `machine-clocks.service`, and one `chrony@` with `chronyd-machine` and `clock-follow@`, the same for this base and the identity base. A machine with a clock of its own has `machines/M/faketimerc` and `machines/M/clock/hwclock` (sealed scenery), and `run M chrony` with a `chrony.conf` naming its servers. `machine-clocks.service` sets each such clock from its hardware clock at every boot; `chronyd-machine` adds `daemon-timestamps.so` there (chronyd then stamps packets with the machine's clock, not the kernel's); `clock-follow@M` applies the correction `chronyd -x` works out. On any other machine `clock-follow@` is skipped by its condition and `chrony@` runs `chronyd -x -d -f /etc/chrony/chrony.conf` and nothing else, the identity labs' time server. Honest time servers never run on libfaketime (the time brief's L8). Python that sleeps must not run on a machine with its own clock (the identity base's finding).
 
-**The kit is a copy, for now.** The plan (4.1, PR N2) moves the clock kit into the network base, with one `chrony@` for both bases. Until that merges, this base carries byte-identical copies of the identity base's `faketime-noshm.c`, `machine-clock` and `machine-clocks.service` (its path apart), and `tools/tests/test_module5_bases.py` keeps them identical. When N2 merges, both bases drop theirs and that test goes.
+**One kit, in the network base** since the plan's PR N2 (4.1): before it, this base and the identity base each carried a copy. `tools/tests/test_module5_bases.py` checks that neither keeps one, and that `chrony@` on a time server runs the identity base's old command.
 
 ## Check helpers: `dslib.sh`
 
@@ -178,7 +175,7 @@ All seen on Docker Desktop on the owner's PC; **nothing on this base has run on 
 | `ds-pg standby` and a streaming standby | yes | `db2|streaming` at the first boot |
 | `ds-pg blank`, then `pg_basebackup` from the primary | yes | the blank machine's unit loops until built (above); after `pg_basebackup -R`, started and streaming |
 | `dslib.sh` helpers | yes, those marked above | as the table says |
-| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract | not run again here |
+| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract; again from the network base (PR N2, 2026-12-13): the time debug booted twenty times with its solution | all twenty: `running` in 2.8 to 4.5 s, ams and nyc synchronised and within 0.19 ms of the true time when `clocks-right` read them (its limit 50 ms), the honest servers within 0.1 ms; L8 not seen |
 | The five rebased Module 5 contracts (consistency, partitioning, consensus, messaging, time) | by the base designer (the base design, 9.3) | not run again here |
 | PgBouncer's reload under load | no | seen running and answering only, by the base designer |
 | `pct`, `netem_as_built` | no | written from latency's helpers |
@@ -193,12 +190,11 @@ Before any topic depends on a helper in the "no" rows, that topic's first writer
 
 | File | What |
 | --- | --- |
-| `Dockerfile` | The stage and three layers. |
+| `Dockerfile` | Three layers on the network base. |
 | `services.d/ds.sh` | The service registry: each service's `/etc` folder, its state folders, and `seed_postgres`. |
-| `units/` | One unit per service, `ds-firstboot.service`, and the clock kit's units. |
+| `units/` | One unit per service and `ds-firstboot.service` (the clock kit's units are the network base's). |
 | `lib/dslib.sh` | The check helpers. |
 | `lib/firstboot`, `lib/pg-seed`, `lib/plain-units` | The first-boot copy; a database machine's cluster at `netlab enable`; the packages' own units replaced at build. |
-| `lib/machine-clock`, `lib/chronyd-machine`, `lib/clock-follow`, `c/` | The clock kit (copies of the identity base's, until the network base holds it). |
 | `bin/ds-pg` | Databases prepared at image build. |
 | `README.md` | This file. |
 

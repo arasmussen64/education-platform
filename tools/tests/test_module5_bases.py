@@ -6,8 +6,9 @@ What is held here: the paper base's first layer is the plain labs' own, byte
 for byte; its checkers are Python 3.12 with Unix line endings; the software
 base starts from the network base, fetches its two pins by version and
 checks each against the SHA-256 its README records; each service netlab
-learns has its unit; and the clock kit's copies match the identity base's
-until the network base holds the one kit (the Module 5 plan, section 4.1).
+learns has its unit; and the clock kit (a machine's own clock, chrony@)
+lives in the network base alone, used by both bases built on it (the Module
+5 plan, section 4.1, PR N2).
 """
 
 import ast
@@ -103,29 +104,101 @@ def test_no_scenery_is_in_the_base_yet() -> None:
     assert not (DS / "units" / "shop-api@.service").exists()
 
 
-@pytest.mark.parametrize(
-    ("ours", "theirs", "paths"),
-    [
-        ("c/faketime-noshm.c", "lib/faketime-noshm.c", None),
-        ("lib/machine-clock", "lib/machine-clock", None),
-        (
-            "units/machine-clocks.service",
-            "units/machine-clocks.service",
-            ("dslab", "idlab"),
-        ),
-    ],
-)
-def test_the_clock_kit_is_the_identity_bases_until_the_network_base_holds_it(
-    ours, theirs, paths
-) -> None:
-    # Two copies of one kit until the clock kit moves into the network base
-    # (the Module 5 plan, section 4.1, PR N2); then both bases drop theirs
-    # and this test goes with them.
-    mine = (DS / ours).read_bytes()
-    identity = (BASES / "id" / theirs).read_bytes()
-    if paths:
-        mine = mine.replace(paths[0].encode(), paths[1].encode())
-    assert mine == identity
+# --- The clock kit, in the network base (the Module 5 plan, 4.1, PR N2) ----------
+
+NET = BASES / "net"
+KIT_SCRIPTS = ("machine-clock", "chronyd-machine", "clock-follow")
+KIT_UNITS = ("chrony@.service", "clock-follow@.service", "machine-clocks.service")
+KIT_C = ("faketime-noshm.c", "daemon-timestamps.c")
+
+
+def test_the_clock_kit_has_one_home_the_network_base() -> None:
+    for name in KIT_SCRIPTS:
+        assert (NET / name).read_bytes().startswith(b"#!/bin/bash\n"), name
+    for name in KIT_UNITS:
+        assert (NET / "units" / name).is_file(), name
+    for name in KIT_C:
+        assert (NET / "c" / name).is_file(), name
+    # No base built on it keeps a copy of any part, so one chrony@ serves both.
+    names = {*KIT_SCRIPTS, *KIT_UNITS, *KIT_C}
+    for base in ("id", "ds"):
+        copies = [
+            p.relative_to(BASES).as_posix()
+            for p in (BASES / base).rglob("*")
+            if p.name in names
+        ]
+        assert not copies, copies
+
+
+def test_the_network_base_installs_builds_and_enables_the_kit() -> None:
+    text = (NET / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        len(re.findall(r"^FROM ", text, re.M)) == 2
+        and "FROM ubuntu:24.04 AS shims" in text
+    )
+    for name in ("faketime-noshm", "daemon-timestamps"):
+        assert f"-o /src/{name}.so /src/{name}.c" in text
+    assert re.search(r"--no-install-recommends frr .* chrony faketime \\\n", text)
+    assert re.search(r"systemctl disable .* chrony \\\n", text)
+    assert (
+        "COPY --from=shims /src/faketime-noshm.so /src/daemon-timestamps.so "
+        "/usr/local/lib/netlab/" in text
+    )
+    assert (
+        "COPY machine-clock chronyd-machine clock-follow /usr/local/lib/netlab/" in text
+    )
+    assert "touch /etc/radvd.conf /etc/faketimerc" in text
+    assert "systemctl enable netlab.service machine-clocks.service" in text
+    # The plain chrony units, which would set the real clock, are replaced.
+    assert " chrony chronyd; do" in (NET / "plain-units").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("base", ["id", "ds"])
+def test_a_base_on_the_network_base_uses_its_kit(base) -> None:
+    text = (BASES / base / "Dockerfile").read_text(encoding="utf-8")
+    assert len(re.findall(r"^FROM ", text, re.M)) == 1, "no compiling stage of its own"
+    for word in ("chrony", "faketime", "machine-clocks", "/etc/clock", "gcc"):
+        assert not re.search(rf"^(RUN|COPY| &&|      ).*{word}", text, re.MULTILINE), (
+            word
+        )
+    assert (
+        "chrony"
+        not in (BASES / base / "lib" / "plain-units")
+        .read_text(encoding="utf-8")
+        .split("set -euo pipefail", 1)[1]
+    )
+
+
+def test_one_chrony_unit_runs_the_identity_bases_time_server_command() -> None:
+    # On a machine without a clock of its own, chrony@ starts exactly what
+    # the identity base's own unit started: "chronyd -x -d -f FILE" through
+    # lab-enter; clock-follow@ is skipped by its condition.
+    unit = (NET / "units" / "chrony@.service").read_text(encoding="utf-8")
+    assert (
+        "ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i "
+        "/usr/local/lib/netlab/chronyd-machine\n" in unit
+    )
+    assert "Wants=clock-follow@%i.service" in unit
+    wrapper = (NET / "chronyd-machine").read_text(encoding="utf-8")
+    assert wrapper.rstrip().endswith(
+        "exec /usr/sbin/chronyd -x -d -f /etc/chrony/chrony.conf"
+    )
+    assert wrapper.count("exec ") == 1
+    follow = (NET / "units" / "clock-follow@.service").read_text(encoding="utf-8")
+    assert "ConditionPathExists=/etc/netns/%i/faketimerc" in follow
+    assert "BindsTo=chrony@%i.service" in follow
+
+
+def test_the_kits_paths_are_the_network_bases() -> None:
+    boot = (NET / "units" / "machine-clocks.service").read_text(encoding="utf-8")
+    assert "ExecStart=/usr/local/lib/netlab/machine-clock boot\n" in boot
+    enter = (NET / "lab-enter").read_text(encoding="utf-8")
+    assert "/usr/local/lib/netlab/faketime-noshm.so " in enter
+    assert "idlab" not in enter
+    idlib = (BASES / "id" / "lib" / "idlib.sh").read_text(encoding="utf-8")
+    assert "/usr/local/lib/netlab/machine-clock offset" in idlib
+    for path in (NET / "c" / name for name in KIT_C):
+        assert b"\r" not in path.read_bytes()
 
 
 def test_no_file_in_either_base_has_windows_line_endings() -> None:
@@ -142,9 +215,6 @@ def test_every_script_in_the_software_base_starts_with_its_interpreter() -> None
     scripts = [
         DS / "bin" / "ds-pg",
         *(DS / "lib" / n for n in ("firstboot", "pg-seed", "plain-units")),
-    ]
-    scripts += [
-        DS / "lib" / n for n in ("machine-clock", "chronyd-machine", "clock-follow")
     ]
     for script in scripts:
         assert script.read_bytes().startswith(b"#!/bin/bash\n"), script.name

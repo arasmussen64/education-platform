@@ -31,7 +31,7 @@ password_of() { awk -v u="$1" '$1 == u { print $2 }' /etc/idlab/accounts; }
 secret_of() { on "$IDP_MACHINE" awk -F= -v n="$1" '$1 == n { print substr($0, length(n) + 2) }' /etc/keycloak/secrets.env; }
 
 # clock_offset MACHINE: MACHINE's clock minus the real time, in seconds.
-clock_offset() { /usr/local/lib/idlab/machine-clock offset "$1"; }
+clock_offset() { /usr/local/lib/netlab/machine-clock offset "$1"; }
 
 # clock_synced MACHINE: prints "in sync with time server NAME" and exits 0
 # when a server MACHINE's /etc/chrony/chrony.conf names answers right now

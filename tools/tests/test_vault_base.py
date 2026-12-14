@@ -178,8 +178,11 @@ def test_the_command_exits_0_when_found_and_1_when_not(tmp_path, capsys):
 
 
 def first_run(dockerfile: Path) -> str:
-    """The Dockerfile's first RUN instruction, with its continuation lines."""
-    lines = dockerfile.read_text(encoding="utf-8").splitlines()
+    """The first RUN instruction of the Dockerfile's last stage (the image's
+    own: a throwaway build stage before it is no layer of it), with its
+    continuation lines."""
+    text = dockerfile.read_text(encoding="utf-8")
+    lines = text[text.rindex("\nFROM ") :].splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith("RUN "))
     end = start
     while lines[end].endswith("\\"):

@@ -5,39 +5,26 @@
 # machines, and this adds what runs on them: Keycloak (the identity
 # provider), Apache with its OpenID Connect, SAML and OAuth 2.0 modules (a
 # site or an API that relies on it), a stand-in API that checks tokens, a
-# clock a machine can have wrong with a time sync that sets it, and the
-# helpers learners and checks use.
+# time sync that sets a machine's own clock, and the helpers learners and
+# checks use. The clock a machine can have wrong (libfaketime, chrony,
+# machine-clock) is the network base's clock kit.
 # README.md, beside this file, is what an author reads before writing one.
-
-# A stage of its own, thrown away afterwards, so the compiler never
-# reaches the image: it builds faketime-noshm, twenty lines of C that
-# keep libfaketime away from /dev/shm (lib/faketime-noshm.c says why).
-FROM ubuntu:24.04 AS noshm
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update \
- && apt-get install -y --no-install-recommends gcc libc6-dev \
- && rm -rf /var/lib/apt/lists/*
-COPY lib/faketime-noshm.c /src/
-RUN gcc -O2 -Wall -Werror -fPIC -shared -o /src/faketime-noshm.so /src/faketime-noshm.c
-
 FROM lab-base-net
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Layer 1: Ubuntu's archive only. Java for Keycloak; Apache and the three
 # modules; xmlsec1 (SAML signatures by hand); jq; oathtool (one-time codes);
-# faketime (libfaketime: a machine's own clock, and certificates dated two
-# days back); chrony (a lab's time server, only ever run with -x);
 # python3-fido2 (the software security key in "signin"; it brings
 # python3-cryptography, which the checks' token maker uses);
 # ca-certificates (for the download below, and the bundle the lab's own CA
-# joins). The packages switch Apache's and chrony's own services on; they
-# are switched off again here and replaced below by units that never start
-# the daemon: chrony's own service would set the clock, and a lab's clock is
-# the real clock of Docker's whole machine.
+# joins). faketime (certificates dated two days back, and a machine's own
+# clock) and chrony (a lab's time server) come with the network base. The
+# package switches Apache's own service on; it is switched off again here
+# and replaced below by a unit that never starts the daemon.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates openjdk-21-jre-headless apache2 libapache2-mod-auth-openidc libapache2-mod-auth-mellon libapache2-mod-oauth2 xmlsec1 jq faketime chrony python3-fido2 oathtool \
+ && apt-get install -y --no-install-recommends ca-certificates openjdk-21-jre-headless apache2 libapache2-mod-auth-openidc libapache2-mod-auth-mellon libapache2-mod-oauth2 xmlsec1 jq python3-fido2 oathtool \
  && rm -rf /var/lib/apt/lists/* \
- && systemctl disable apache2 chrony
+ && systemctl disable apache2
 
 # Layer 2: Keycloak, the base's one download from outside the archive,
 # pinned by version and checksum (README.md records the pin: the newest
@@ -56,20 +43,17 @@ RUN curl -fsSLo /tmp/keycloak.tar.gz https://github.com/keycloak/keycloak/releas
 # "ip netns exec" lays a machine's own copy over (it can only lay a copy
 # over something that exists).
 COPY lib/ /usr/local/lib/idlab/
-COPY --from=noshm /src/faketime-noshm.so /usr/local/lib/idlab/
 COPY bin/ /usr/local/bin/
 COPY units/ /etc/systemd/system/
 RUN chmod 755 /usr/local/lib/idlab/* /usr/local/bin/* \
  && chmod 644 /etc/systemd/system/keycloak@.service /etc/systemd/system/apache2@.service /etc/systemd/system/stock-api@.service \
-      /etc/systemd/system/timesync@.service /etc/systemd/system/chrony@.service /etc/systemd/system/machine-clocks.service \
+      /etc/systemd/system/timesync@.service \
       /usr/local/lib/idlab/idlib.sh /usr/local/lib/idlab/jwtlib.py /usr/local/lib/idlab/kcapi.py \
-      /usr/local/lib/idlab/faketime-noshm.c /usr/local/lib/idlab/faketime-noshm.so \
  && /usr/local/lib/idlab/plain-units \
  && groupadd -r tlskey && useradd -r -d /opt/keycloak -s /usr/sbin/nologin -G tlskey keycloak \
  && usermod -a -G tlskey www-data \
- && mkdir -p /etc/idlab /etc/keycloak /etc/tls /etc/clock /etc/stock-api && touch /etc/faketimerc \
+ && mkdir -p /etc/idlab /etc/keycloak /etc/tls /etc/stock-api \
  && a2enmod -q ssl cgid headers && a2dismod -q auth_openidc auth_mellon oauth2 \
  && /opt/keycloak/bin/kc.sh build --db=dev-file \
- && /usr/local/lib/idlab/first-start \
- && systemctl enable machine-clocks.service
+ && /usr/local/lib/idlab/first-start
 CMD ["/sbin/init"]

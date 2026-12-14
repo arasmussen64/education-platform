@@ -2,7 +2,7 @@
  * faketime-noshm: keeps libfaketime away from /dev/shm.
  *
  * libfaketime 0.9.10 (Ubuntu 24.04's) gives a machine its own clock in the
- * identity labs: lab-enter preloads it for every program started on a
+ * clock labs: lab-enter preloads it for every program started on a
  * machine that has an /etc/faketimerc. When it loads, the library wants a
  * named semaphore and a little shared memory in /dev/shm (its ft_shm_init
  * and ft_shm_create). The first program of a command makes them, named
@@ -26,7 +26,7 @@
  * anything. Every other semaphore (Apache's modules make their own) goes
  * to the C library untouched.
  *
- * Built in the base's Dockerfile:
+ * Built in the network base's Dockerfile, in a stage of its own:
  *   gcc -O2 -fPIC -shared -o faketime-noshm.so faketime-noshm.c
  */
 #define _GNU_SOURCE
