@@ -1,0 +1,54 @@
+id: est-zone-transfer-bill
+type: estimate
+rev: 1
+prompt: |
+  Two services run in different zones of one cloud region and send each other 40,000 GB a month. A made-up price list charges $0.02 a GB for data that crosses between zones. How many dollars a month does the traffic between them cost? Exactly.
+unit: dollars a month
+answer: 800
+tolerance: { absolute: 0.5 }
+amounts: made-up
+given: { gb: 40000, price: 0.02 }
+working: gb * price
+mistakes:
+  - id: free-inside
+    value: 0
+    working: "0"
+    why: Inside one provider isn't free. Real clouds charge for data that crosses zones, and the price list here does too.
+  - id: cents
+    value: 8
+    working: gb * price / 100
+    why: The price is already in dollars, $0.02, two cents. Dividing by 100 again turns dollars into hundreds of dollars.
+explanation: |
+  40,000 GB × $0.02 = $800 a month, for traffic a design might have listed as free because it "never leaves the provider".
+
+  The numbers here are made up, but the shape is real: AWS, Azure and Google Cloud all charge for data that leaves a region, and for traffic between zones, and each publishes its own price list. Read the real prices on the day you need them; they change.
+variants:
+  - id: b
+    prompt: |
+      Two databases in different zones of one cloud region copy 15,000 GB a month between them. A made-up price list charges $0.01 a GB for data that crosses between zones. How many dollars a month does the copying cost? Exactly.
+    given: { gb: 15000, price: 0.01 }
+    answer: 150
+    mistakes:
+      - id: free-inside
+        value: 0
+        why: Inside one provider isn't free. Real clouds charge for data that crosses zones, and the price list here does too.
+      - id: cents
+        value: 1.5
+        why: The price is already in dollars, $0.01, one cent. Dividing by 100 again turns dollars into hundreds of dollars.
+    explanation: |
+      15,000 GB × $0.01 = $150 a month. Made-up numbers, real shape: the clouds publish their own prices for traffic between zones, and they change.
+  - id: c
+    prompt: |
+      A busy service and its cache sit in different zones of one cloud region and send each other 250,000 GB a month. A made-up price list charges $0.02 a GB for data that crosses between zones. How many dollars a month does that traffic cost? Exactly.
+    given: { gb: 250000, price: 0.02 }
+    answer: 5000
+    mistakes:
+      - id: free-inside
+        value: 0
+        why: Inside one provider isn't free. Real clouds charge for data that crosses zones, and the price list here does too.
+      - id: cents
+        value: 50
+        why: The price is already in dollars, $0.02, two cents. Dividing by 100 again turns dollars into hundreds of dollars.
+    explanation: |
+      250,000 GB × $0.02 = $5,000 a month, often more than the servers themselves. Moving the cache into the same zone as its callers removes the charge, and costs some resilience: that trade is this module's to weigh.
+skills: [napkin-the-cost]

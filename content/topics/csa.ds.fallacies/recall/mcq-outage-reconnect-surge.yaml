@@ -1,0 +1,16 @@
+id: mcq-outage-reconnect-surge
+type: mcq
+rev: 1
+prompt: |
+  An automatic scaling step made a great many clients inside a cloud provider's internal network reconnect at once. The surge of connections overwhelmed the network devices between that internal network and the main one; the delays caused more attempts and retries, which kept the devices full for hours. Which assumption failed?
+choices:
+  - "Bandwidth is infinite"
+  - "Latency is zero"
+  - "The network is secure"
+  - "The network is homogeneous"
+answer: 0
+explanation: |
+  This is AWS's event in US-EAST-1 on 7 December 2021 ("Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region"). The devices between the two networks could carry only so much, and the surge, then the retries it caused, kept them past that. The company's own monitoring crossed the same devices, so the people fixing it couldn't see clearly.
+
+  Delays were a symptom here, not the cause, and nothing was attacked or mismatched. The lesson to keep: a link has a ceiling, and retries push against it (`csa.ds.failure` teaches retries that don't).
+skills: [outage-to-fallacy]

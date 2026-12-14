@@ -1,14 +1,314 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.fallacies
 kind: topic
-status: planned
+status: ready
 title: The fallacies of distributed computing
-summary: Name all eight fallacies, each with a real outage it caused, and spot them in a design.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "The eight assumptions that hold on one machine and fail on a network: what each one assumes, a real outage it caused, how to make each one visible with a tool and a number, how to put a number on one on a napkin, and how to review a design element by element for the ones it rests on."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 3
+# and 5) and its designer's brief (csa.ds.fallacies.md). Nothing here needs
+# Module 4 or topics 50 to 53: the lesson says in a sentence what it
+# borrows from them (a round trip, a series of chances, an SLA). It leans on
+# Module 3 throughout: the network labs' machines and `on`, the handshake
+# and a lost first packet's second (csa.net.transport), netem
+# (csa.net.congestion), DNS records and TTLs (csa.net.dns), HTTPS and a
+# certificate for a name (csa.net.http-tls), MTU and "fragmentation needed"
+# (csa.net.layers), a route leak (csa.net.bgp), dropped against refused and
+# traceroute -T (csa.net.troubleshooting).
+# This topic defines, for the module (the plan's 3.4): fallacy of
+# distributed computing, partial failure, chatty, administrative domain,
+# amplification attack and path MTU. It uses round trip (csa.ds.latency's)
+# and distributed system (csa.ds.estimation's) in plain sentences.
+prerequisites: [csa.m3.checkpoint]
+# Worked out: the lesson about 31 minutes (about 4,000 words at 130 a
+# minute) and its 2-minute embedded reading; 24 practice quick questions at
+# 1.5 each, 36; the worked example 35, the fill-in 15, the write 30, the
+# build 40, the debug 45 and the explain 20: about 255. Nobody has sat the
+# labs from their prompts yet; the cold review times them.
+estimated_minutes: 255
 rev: 1
 objectives:
-- Name all eight fallacies, each with a real outage it caused, and spot them in a design.
+  - "Name the eight fallacies as the list words them, say what each one assumes and why a test on one machine never finds it, and say where the list came from."
+  - "Read a real outage's facts and say which assumption failed: a half-failed switch, a cross-country failover, a surge that filled a link, an amplification attack, a backbone that vanished, a route leak, a thread for every peer, and a router that mangled what it didn't understand."
+  - "Make each assumption visible on a running network with a tool and a number: loss with ping and timed calls, the round trip, a link's real rate, a capture on a router in the middle, dropped against refused, a name after a move, the bytes a job puts on the wire, and the path MTU."
+  - "Put a number on a broken assumption on a napkin: calls times round trips, the chance every call succeeds, the share of calls a lossy link slows, hours to move a file, bytes a day for a heartbeat, and a transfer bill."
+  - "Review a design element by element: one verdict each, the fallacy a finding rests on, sound where the element has already answered its question, and the number where the design gives figures."
+# Facts the lesson and the items rely on, each read as text at its source
+# on 2026-12-14 (the page saved and its text read, not a summary):
+# - GitHub, "October 21 post-incident analysis", Jason Warner, 30 October
+#   2018 (github.blog/news-insights/company-news/oct21-post-incident-analysis/,
+#   which redirects to blog.github.com): at 22:52 UTC "routine maintenance
+#   work to replace failing 100G optical equipment"; connectivity "restored
+#   in 43 seconds"; "24 hours and 11 minutes of service degradation";
+#   Orchestrator failed over to the US West Coast; applications "unable to
+#   cope with the additional latency introduced by a cross-country round
+#   trip for the majority of their database calls"; one busy cluster had
+#   954 writes not replicated; first change: "prevent the promotion of
+#   database primaries across regional boundaries".
+# - GitHub, "February 28th DDoS Incident Report" (github.blog/news-insights/
+#   company-news/ddos-incident-report/): unavailable 17:21 to 17:26 UTC and
+#   intermittently to 17:30; memcached "inadvertently accessible on the
+#   public internet with UDP support enabled"; "the amplification factor is
+#   up to 51,000"; "over a thousand different autonomous systems (ASNs)
+#   across tens of thousands of unique endpoints"; "peaked at 1.35Tbps via
+#   126.9 million packets per second"; traffic moved to Akamai.
+# - Cloudflare, "A Byzantine failure in the real world" (2 November 2020):
+#   a switch "started misbehaving" at 14:43 UTC and recovered six minutes
+#   later; the etcd cluster's members disagreed about who they could reach;
+#   the API and dashboard were impaired "for six hours and 33 minutes"; API
+#   success "as low as 75%".
+# - AWS, "Summary of the AWS Service Event in the Northern Virginia
+#   (US-EAST-1) Region" (aws.amazon.com/message/12721/, 7 December 2021): at
+#   7:30 AM PST a scaling activity made "a large surge of connection
+#   activity that overwhelmed the networking devices between the internal
+#   network and the main AWS network"; the congestion "immediately impacted
+#   the availability of real-time monitoring data"; "all network devices
+#   fully recovered by 2:22 PM PST".
+# - Meta, "More details about the October 4 outage" (engineering.fb.com,
+#   2021): "a command was issued with the intention to assess the
+#   availability of global backbone capacity, which unintentionally took
+#   down all the connections in our backbone network"; "a bug in that audit
+#   tool prevented it from properly stopping the command"; "our DNS servers
+#   disable those BGP advertisements if they themselves can not speak to our
+#   data centers". The post gives no duration, and nor does the lesson.
+# - Cloudflare, "How Verizon and a BGP Optimizer Knocked Large Parts of the
+#   Internet Offline Today" (24 June 2019): 10:30 UTC; DQE (AS33154) used a
+#   BGP optimizer; its customer Allegheny Technologies (AS396531) passed the
+#   routes to Verizon (AS701), which passed them on; "about 15% of our
+#   global traffic" lost at worst. It is Cloudflare's account of other
+#   companies' mistakes, and the lesson says so.
+# - AWS, "Summary of the Amazon Kinesis Event in the Northern Virginia
+#   (US-EAST-1) Region" (aws.amazon.com/message/11201/, 25 November 2020):
+#   capacity added from 2:44 AM PST; "each front-end server creates
+#   operating system threads for each of the other servers in the front-end
+#   fleet"; the new capacity "caused all of the servers in the fleet to
+#   exceed the maximum number of threads allowed by an operating system
+#   configuration"; Cognito was hit, and the Service Health Dashboard's
+#   posting tool "itself uses Cognito". The lesson quotes no end time.
+# - InfoQ, "Prime Video Switched from Serverless to EC2 and ECS to Save
+#   Costs", Rafał Gancarz, 3 May 2023 (infoq.com/news/2023/05/prime-ec2-ecs-
+#   saves-costs/): "a high volume of read/writes to the S3 bucket storing
+#   intermediate work items (video frames and audio buffers) and a large
+#   number of step function state transitions"; "reaching the account limit
+#   of the overall number of state transitions"; "our data transfer now
+#   happens in the memory"; costs cut "by 90%". Told as InfoQ's report of
+#   Prime Video's own post, which is no longer at its address.
+# - RIPE Labs, "RIPE NCC and Duke University BGP Experiment", Erik Romijn
+#   (labs.ripe.net): announced 08:41 UTC on 27 August 2010; the attribute
+#   "triggered a bug in some Cisco router models, which corrupted the
+#   announcement and sent this on to other routers"; "Their peers recognised
+#   the corruption, and dropped the peering session"; "approximately 30
+#   minutes"; a peak of 1.4%, "almost 4500 prefixes".
+# - The list's origin, both accounts. Wikipedia (CC BY-SA 4.0): Deutsch
+#   "first created a list of seven fallacies in 1994; incorporating four
+#   fallacies Bill Joy and Dave Lyon had already identified"; "Around 1997,
+#   James Gosling ... added the eighth". Deutsch on Software Engineering
+#   Radio 470 (July 2021; the transcript is machine-made): at Sun "from the
+#   latter part of 1991 to the earlier part of 1993. So at least to that
+#   extent, the dates in the Wikipedia article are incorrect"; "the first
+#   four fallacies were already known"; "I added the next four". The lesson
+#   tells both in three sentences, and no item asks a year or a name beyond
+#   Sun, the early 1990s and Deutsch.
+# - MTU: Google Cloud, "VPC networks use a default MTU of 1,460 bytes",
+#   settable from 1,300 to 8,896 (docs.cloud.google.com/vpc/docs/mtu, last
+#   updated 2026-12-03, CC BY 4.0); Azure, "The default value MTU setting
+#   in Azure is 1500 bytes", larger "only for traffic that stays within the
+#   virtual network" and directly peered networks in the same region
+#   (learn.microsoft.com, how-to-virtual-machine-mtu); AWS, "All EC2
+#   instance types support 1500 MTU", jumbo frames of 9001 inside a VPC,
+#   and 1500 for "Traffic over an internet gateway", "Traffic over VPN
+#   connections" and "Traffic between AWS Regions, unless a transit gateway
+#   is used" (docs.aws.amazon.com, network_mtu).
+# - Encryption in transit, each page read 2026-12-14: AWS, "All data
+#   flowing across AWS Regions over the AWS global network is automatically
+#   encrypted at the physical layer ... All traffic between AZs is
+#   encrypted", and TLS to your instances is "your responsibility"
+#   (docs.aws.amazon.com, EC2 data-protection); Azure, "MACsec encryption
+#   is on by default for all Azure traffic traveling within a region or
+#   between regions" (learn.microsoft.com, encryption-overview); Google
+#   Cloud, "Google Cloud's virtual network encrypts, integrity-protects,
+#   and authenticates traffic between VMs", and for other connections "You
+#   are responsible for configuring your own encryption"
+#   (docs.cloud.google.com, encryption-in-transit).
+# - TCP's first retransmission waits a second before any round trip is
+#   measured (RFC 6298's "RTO <- 1 second"), csa.net.transport's fact.
+#
+# Measured in this topic's labs on the owner's PC (Docker Desktop 29.10.1),
+# 2026-12-14, and used in the lesson, the puzzle and the items:
+# - The warehouse link, far (40 ms each way on the provider's router):
+#   ping 80.2 to 80.4 ms; one call connected after 0.081 s and answered
+#   after 0.162 s, two crossings (stock-svc answers in one piece, with
+#   TCP_NODELAY); the sync, one call an item, gave up at its 30-second
+#   deadline after 173 of 300 items; one call for all 300 took 0.1 s
+#   (0.3 s by name over HTTPS: a lookup, the connection, TLS, the request).
+#   An HTTPS call one an item: 88 of 300 inside 30 s.
+# - Lossy (10% each way): ping lost 20 to 24 of 100; of 100 calls 22, 19,
+#   22, 20 and 21 took a second or more, none failed (the example's range
+#   6 to 40). The cable cut: curl gave up at the 6 seconds it was given.
+# - Narrow (4 Mbit/s): the 3,000,000-byte export at 477,778 bytes a
+#   second (3.82 Mbit/s), 6.3 s; a small call 2 ms.
+# - Secure: tcpdump -A on the provider's router printed the token from one
+#   HTTP call; over HTTPS, none.
+# - Cost: the 300 answers are 7,359 bytes; one sync one call an item put
+#   1,347,123 to 1,350,687 bytes on the provider's link over HTTPS (266,151
+#   over plain HTTP), one call for all of them 11,945 (8,362 over HTTP).
+#   The example's range: 1,150,000 to 1,550,000 and 10,000 to 14,000.
+# - Small (MTU 1400 on the provider's far link): "From 198.51.100.2
+#   icmp_seq=1 Frag needed and DF set (mtu = 1400)"; tracepath "pmtu 1400".
+# - The supplier link (the write lab: provider A 10 ms out with 10% loss
+#   and an 8 Mbit/s cap, provider B 20 ms back with a 3 Mbit/s cap, 1380
+#   on A's far link), six runs while other labs ran: round trip 30.6 to
+#   38.3 ms (32.0, 32.8, 31.1, 38.3, 30.6, 32.6; range 25 to 60, against
+#   10 and 20 for one provider's delay read off its router and 0.09 for the
+#   first hop); of 100 calls 8, 12, 15, 9, 11 and 7 took a second or more
+#   (range 3 to 40, against 0 with the providers' weather removed); the
+#   2 MB export at 1.84 to 2.84 Mbit/s (range 1.0 to 5.0, against 8 for
+#   provider A's cap); path MTU 1380; 8443 dropped, 9000 refused. An
+#   earlier setting (15 and 45 ms, 15% loss) took 33 to 46 s for the 100
+#   calls and was cut to keep the contract inside its 5 minutes.
+resources:
+  - title: "Wikipedia: Fallacies of distributed computing (the list, and the effects of each)"
+    url: https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing
+    type: reading
+    use: embed
+    license: CC BY-SA 4.0
+    text:
+      file: readings/fallacies.html
+      by: "Wikipedia contributors (the article's history lists them: https://en.wikipedia.org/w/index.php?title=Fallacies_of_distributed_computing&action=history)"
+      license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+      retrieved: "2026-12-13"
+      words: 250
+      changes: "The sections 'The fallacies' and 'The effects of the fallacies' only; the history is left out, because the lesson tells it with the account that disagrees. Edit links are left out; the footnote mark leads to the article's own note."
+  - title: "L. Peter Deutsch on the Fallacies of Distributed Computing (Software Engineering Radio 470): the list's author on where it came from, and on each fallacy"
+    url: https://se-radio.net/2021/07/episode-470-l-peter-deutsch-on-the-fallacies-of-distributed-computing/
+    type: interactive
+    use: link
+    optional: true
+    license: "CC BY 2.5, as the episode states (the site: © IEEE, all rights reserved); linked, not copied"
+  - title: "October 21 post-incident analysis (GitHub): 43 seconds of lost connection, then a day of cross-country round trips"
+    url: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+    type: reading
+    use: link
+    optional: true
+    license: "© GitHub; linked, not copied"
+  - title: "February 28th DDoS Incident Report (GitHub): 1.35 Tbit/s from other people's memcached servers"
+    url: https://github.blog/news-insights/company-news/ddos-incident-report/
+    type: reading
+    use: link
+    optional: true
+    license: "© GitHub; linked, not copied"
+  - title: "Summary of the Amazon Kinesis Event in the Northern Virginia (US-EAST-1) Region (AWS): a thread for every other server, and a fleet over its limit"
+    url: https://aws.amazon.com/message/11201/
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Maximum transmission unit (Google Cloud): why Google's networks default to 1,460 bytes, and what happens to bigger packets"
+    url: https://docs.cloud.google.com/vpc/docs/mtu
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0, except as otherwise noted (the page's footer); linked, not copied"
+# The labs: three network labs on lab-base-ds (the warehouse network for
+# the worked example and the debug, the supplier network for the write)
+# and two paper labs on lab-base-paper with design-check and the eight
+# words (the fill-in and the build).
+practice:
+  - example-the-warehouse-link
+  - mcq-fallacy-means
+  - mcq-loss-is-not-failure
+  - est-slow-share
+  - mcq-outage-half-failed-switch
+  - est-chatty-sync
+  - mcq-outage-cross-country
+  - est-nightly-transfer
+  - predict-slow-calls
+  - predict-token-in-capture
+  - typed-fallacy-fixed-addresses
+  - mcq-outage-backbone-command
+  - contrast-topology-or-administrator
+  - typed-fallacy-other-owners
+  - mcq-dropped-by-whom
+  - est-heartbeat-bytes
+  - typed-fallacy-free-calls
+  - predict-path-mtu
+  - mcq-outage-ripe-attribute
+  - mcq-not-on-the-list
+  - mcq-sound-or-fallacy-timeout
+  - mcq-private-network-plain-http
+  - mcq-cure-for-reliable
+  - est-all-calls-succeed
+  - fill-review-the-kiosks
+  - mcq-which-number-first
+  - write-link-sheet
+prove:
+  build: build-review-the-bike-hire
+  debug: debug-it-worked-in-the-office
+  explain:
+    prompt: |
+      A colleague shows you a design: a mobile app, an API in one cloud region, its database, a payments company's API, and a warehouse system at a supplier. They say "it all worked in testing". Explain, in your own words: what the eight fallacies of distributed computing are, and why a test doesn't find them; for three of them, a real outage that the assumption caused, with what the people affected saw; how you would measure two of them on a running system, and what the numbers would look like; and how you would go through their design to find which elements rest on a fallacy and which have already answered it. Say for two fallacies which later idea is the cure.
+    rubric:
+      - id: the-eight
+        required: true
+        description: "Names at least seven of the eight in words close to the list's (reliable, latency, bandwidth, secure, topology, one administrator, transport cost, homogeneous), and says they are assumptions that hold on one machine or a quiet network, where code is tested, and fail in production."
+      - id: outages
+        required: true
+        description: "Three real incidents, each tied to the right fallacy with what happened: for example GitHub 2018 (a 43-second cut, then a day of cross-country round trips: latency), Facebook 2021 (the backbone gone and the DNS servers withdrawn: topology), the 2019 route leak (other companies' routers: one administrator), GitHub's 2018 memcached flood (secure), Kinesis 2020 (a thread for every peer: cost)."
+      - id: measured
+        required: true
+        description: "Two measurements with believable numbers: loss shows as slow calls (a second or more), not failed ones; calls × crossings × round trip; a download's real rate against the link's; a capture on a router in the path that shows plain text; dropped (the whole timeout) against refused (at once); the bytes a job puts on the wire against its data; a don't-fragment ping for the path MTU."
+      - id: review-method
+        required: true
+        description: "Element by element, the eight questions asked of every arrow, one verdict each; an element with a time limit and a plan, a name instead of an address, encryption, a counted budget or an agreed format is sound; a number where the design gives figures; accusing everything is as wrong as accusing nothing."
+      - id: cures-forward
+        required: false
+        description: "For example: time limits and safe retries for reliability; fewer, bigger calls and a nearby copy for latency; doing the sum and sending less for bandwidth; encrypting and authenticating every hop for security; names and health checks for topology; an SLA, measuring across the boundary and a second path for another administrator; batching and kept-open connections for cost; agreed formats and versions for homogeneity."
+    model_answer: |
+      The eight fallacies are assumptions that are true where code is written and tested, on one machine or a quiet office network, and false once a real network joins the parts: the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology doesn't change, there is one administrator, transport cost is zero, and the network is homogeneous. A test doesn't find them because in the test they hold: every call arrives, at once, for free, to a server that hasn't moved, on a network you run.
+
+      Real outages: GitHub in October 2018 lost a link for 43 seconds (the network isn't reliable), and its databases moved to the other coast; for 24 hours applications that made many database calls a page paid a cross-country round trip each time and couldn't cope, which is latency. Facebook in October 2021 took its whole backbone down with a maintenance command, and its DNS servers, built to withdraw themselves when they lost the data centres, vanished from the internet: the design assumed the topology would change only a little at a time. In June 2019 a small provider's routing software made routes that leaked through a customer to Verizon and on to the world, and Cloudflare lost about 15% of its traffic because of three networks it didn't run: there is more than one administrator.
+
+      I'd measure reliability by making a hundred calls across the link and timing each: with 10% loss each way, none fail, but about one in five takes a second or more, because a lost opening packet is only sent again after a second. I'd measure latency with ping, 80 ms say, and count the calls a job makes one after another: 300 calls at two crossings each is 48 seconds before the server does any work. I could also capture on a router in the middle to see whether a token crosses in plain text.
+
+      To review their design I'd number its elements and ask the eight questions of every arrow: what if no answer comes, how many round trips, how many bytes, who can read it, what if it moves, who else runs the path, what does it cost, is the other end like us. Each element gets one verdict: a finding that names the fallacy it rests on, with the number where the design gives figures, or sound, when it has already answered the question, such as a call with a time limit and a clear message. Accusing everything is as useless as accusing nothing.
+
+      Cures: for reliability, a time limit on every call and retries that are safe to repeat; for latency, fewer and bigger calls and a copy kept near the caller; for topology, finding services by name and health checks.
+review_pool:
+  - typed-fallacy-fixed-addresses
+  - typed-fallacy-other-owners
+  - typed-fallacy-free-calls
+  - mcq-where-the-list-came-from
+  - mcq-which-word-is-which
+  - mcq-outage-reconnect-surge
+  - mcq-outage-memcached
+  - mcq-outage-route-leak
+  - mcq-outage-thread-per-peer
+  - contrast-topology-or-administrator
+  - predict-slow-calls
+  - predict-path-mtu
+  - predict-bytes-on-the-wire
+  - mcq-name-or-address-after-move
+  - est-chatty-sync
+  - est-slow-share
+  - est-heartbeat-bytes
+  - est-zone-transfer-bill
+  - est-amplification
+  - est-stale-address
+  - est-room-in-a-tunnel
+  - mcq-cure-for-topology
+  - mcq-one-arrow-two-fallacies
+  - mcq-same-settings-everywhere
+# A short refresher lab for reviews (ADR-0009, amended 2026-11-16): the
+# fill-in, about 15 minutes on paper. The write is the better skill to
+# revisit but runs about 30 minutes.
+review_labs:
+  - fill-review-the-kiosks
+skills:
+  - id: name-the-eight
+    description: "The eight in the list's own words and order; what each assumes; why they are called fallacies (true in a test, false in production); where the list came from, and that its two accounts disagree"
+  - id: outage-to-fallacy
+    description: "Real outages tied to the assumption that failed: a half-failed switch, a cross-country failover, a reconnect surge, a memcached flood, a vanished backbone, a route leak, a thread for every peer, a mangled attribute; reading a new incident's facts and naming the fallacy, including who made the change"
+  - id: measure-the-network
+    description: "Loss with ping and timed calls (slow, not failed); the round trip and a call's crossings; a download's rate against the link's; a capture on a router in the middle; dropped against refused, and where with traceroute -T; a name after a move; bytes on the wire for a job; the path MTU with a don't-fragment ping"
+  - id: napkin-the-cost
+    description: "Calls × crossings × round trip; the chance all n calls succeed; the share of calls a lossy link slows; hours to move a file; bytes a day for a heartbeat with its connection; a transfer bill; an amplification attack's input; seconds a stale address lives; the room left inside a tunnel"
+  - id: spot-in-a-design
+    description: "Reading a design element by element; the eight questions for every arrow; a finding with its fallacy, or sound where the element has answered the question; the number where the design gives figures; the idea that cures each, in a sentence"

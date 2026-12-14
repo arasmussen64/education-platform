@@ -1,0 +1,43 @@
+id: est-amplification
+type: estimate
+rev: 1
+prompt: |
+  GitHub's 2018 attack peaked at 1,350,000 Mbit/s. It came from servers that answer a request with up to 51,000 times as many bytes as the request. At least how many Mbit/s did the attacker have to send to those servers? Within 5%.
+unit: Mbit/s
+answer: 26.47
+tolerance: { percent: 5 }
+given: { peak: 1350000, factor: 51000 }
+working: peak / factor
+mistakes:
+  - id: multiplied
+    value: 68850000000
+    working: peak * factor
+    why: That multiplies the other way. The servers multiply what the attacker sends, so the attacker needed the flood divided by the factor.
+explanation: |
+  1,350,000 ÷ 51,000 ≈ 26.5 Mbit/s: a home broadband connection's worth of forged requests became 1.35 Tbit/s at GitHub. (At least: not every server answered with the full 51,000 times.)
+
+  That is why an amplification attack is cheap, and why every server left answering anyone on the internet is part of somebody else's attack. The servers' owners assumed the network was secure; GitHub paid for it.
+variants:
+  - id: b
+    prompt: |
+      A made-up attack: a flood peaked at 10,000 Mbit/s, sent by servers that answer a request with up to 50 times as many bytes as the request. At least how many Mbit/s did the attacker have to send to those servers? Within 5%.
+    given: { peak: 10000, factor: 50 }
+    answer: 200
+    mistakes:
+      - id: multiplied
+        value: 500000
+        why: That multiplies the other way. The servers multiply what the attacker sends, so the attacker needed the flood divided by the factor.
+    explanation: |
+      10,000 ÷ 50 = 200 Mbit/s of forged requests became 10,000 Mbit/s at the victim.
+  - id: c
+    prompt: |
+      A made-up attack: a flood peaked at 400,000 Mbit/s, sent by servers that answer a request with up to 500 times as many bytes as the request. At least how many Mbit/s did the attacker have to send to those servers? Within 5%.
+    given: { peak: 400000, factor: 500 }
+    answer: 800
+    mistakes:
+      - id: multiplied
+        value: 200000000
+        why: That multiplies the other way. The servers multiply what the attacker sends, so the attacker needed the flood divided by the factor.
+    explanation: |
+      400,000 ÷ 500 = 800 Mbit/s of forged requests became 400,000 Mbit/s at the victim.
+skills: [napkin-the-cost]

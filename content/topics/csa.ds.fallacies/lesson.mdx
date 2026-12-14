@@ -1,0 +1,166 @@
+<Intro>
+
+<Puzzle question="A program fetches 300 stock figures from a server, one request each, in 3 seconds on the office network. Moved to a warehouse in another city, every message to the server and back takes 80 milliseconds. Nothing else changes. About how long does the program take now?">
+
+About 48 seconds, sixteen times longer. Each request crosses the link twice: once to open a connection, and once to ask and be answered. That is 300 × 2 × 0.08 seconds. In the office a crossing took a fraction of a millisecond, so nobody counted them. The program had quietly assumed that distance costs nothing, the second of eight assumptions this lesson is about. Asking for all 300 figures in one request took 0.1 seconds over the same link.
+
+</Puzzle>
+
+A program on one machine calls a function, and eight things are true without anyone saying so. The call always arrives. It arrives at once. It costs nothing to send. Nobody else can read it. The function is where it was yesterday. One person is in charge of everything involved. Sending more costs no more. And the function speaks your language, because you wrote both halves.
+
+Put a network between the caller and the function, and all eight stop being true. The code looks exactly the same, which is the trouble. Each of these eight is a **fallacy of distributed computing**: an assumption nobody wrote down, because it held on the machine where the code was written and in the test it passed. It fails in production, where the parts of a system run on different machines and talk over a network.
+
+This lesson takes the eight one at a time. For each it gives what the assumption is, a real outage it caused, how you make it visible on a running network with a tool and a number, and the idea that answers it (each of those is a later topic of this module). It ends with how to read someone's design for the ones it rests on, which is the skill this topic proves.
+
+The running example is the lab's own network. The shop's warehouse, in another city, runs a nightly sync that fetches 300 stock figures from the shop's stock service, across a provider's network. A colleague wrote it in the office, where it took a few seconds. The numbers below were measured on that network.
+
+**Where the list comes from.** The list came out of Sun Microsystems in the early 1990s, and carries L Peter Deutsch's name. The usual account (Wikipedia's) has Deutsch writing seven in 1994, four of them already known at Sun, and James Gosling adding the eighth a few years later. Deutsch's own account, in a 2021 interview, differs: he was at Sun from late 1991 to early 1993, the first four were already known when he arrived, and he added the next four. The details are told from memory; the point is that the list is about thirty years old, and every item on it still causes outages.
+
+<Check item="mcq-fallacy-means" />
+
+### 1. The network is reliable
+
+Packets are lost: a switch drops them when its queue is full, a cable is cut, a router reboots. TCP hides much of it by sending a lost packet again, which is why this fallacy is so easy to believe. What TCP can't hide is the time it takes.
+
+On the warehouse link, with 10% of packets lost in each direction, 100 calls made one after another all succeeded, and between 19 and 22 of them took a second or more. A call whose first packet is lost, or whose first reply is, waits a whole second before TCP tries again, because a new connection hasn't measured anything yet to base a shorter wait on (`csa.net.transport`). So loss rarely shows up as errors. It shows up as calls that are slow for no reason the program's own logs can see.
+
+The worst case is not loss but a cut. With the provider's cable cut, a call waits for an answer that will never come. Ours gave up after the 6 seconds we gave it; a call with no time limit of its own waits far longer, holding whatever it holds meanwhile. And the program can't tell why: a dead server, a slow one, a lost request and a lost reply all look the same from the caller's side. This is **partial failure**: some parts work and some don't, at the same moment, and nobody is told which.
+
+Cloudflare met it in November 2020, when a switch went wrong for six minutes in a way nobody had planned for: it stayed powered and answered some of its own protocols, but stopped passing part of the traffic. Three servers that had to agree on a leader could each reach some of the others but not all, and couldn't agree; its API and dashboard were impaired for six hours and 33 minutes. A design built for "up or down" had no answer for "partly".
+
+**The cure, in a sentence:** every call gets a time limit and a plan for no answer, and trying again must be safe. Time limits and retries are `csa.ds.failure`; making a repeat harmless is `csa.ds.messaging`.
+
+<Check item="mcq-loss-is-not-failure" />
+
+### 2. Latency is zero
+
+Latency is the time a message takes to get there; `csa.ds.latency` has its numbers. On one machine a call takes microseconds. Across a city it takes milliseconds, and across a continent tens of them, and nothing a program does can make light go faster.
+
+The warehouse link, on a far day, delays every packet 40 ms each way, so a round trip takes 80 ms. One call measured: connected after 0.081 s, answered after 0.162 s. That is two crossings: one to open the connection, one to ask and be answered. The sync makes 300 calls, one after another: 300 × 2 × 0.08 = 48 seconds, before the server has done any work at all. The sync has a 30-second deadline, and gave up after 173 of 300 figures. In the office a crossing took a fraction of a millisecond, so the same 600 crossings cost nothing anyone noticed.
+
+A design like that is **chatty**: it makes many small calls where one bigger call would do, so it pays the round trip again and again. The cure was already in the sync: its `batch` mode asks for all 300 figures in one request, and took 0.1 s over the same link.
+
+<Figure name="chatty-calls" alt="A bar chart to try. Three sliders set the number of calls, the round trip in milliseconds and the crossings each call makes. A bar shows the total time, 48 seconds for 300 calls at 80 milliseconds and two crossings, against a line at the 30-second deadline. A second, short bar shows one call doing the same job." caption="Calls × crossings × round trip. On a link where a round trip takes 80 ms, the warehouse's 300 calls wait 48 seconds; one call for all of them waits 0.16." />
+
+<Story title="GitHub's 43 seconds, 2018" source="https://github.blog/news-insights/company-news/oct21-post-incident-analysis/" sourceTitle="October 21 post-incident analysis" license="linked, not copied">
+
+On 21 October 2018, engineers replacing failing optical equipment cut the link between GitHub's East Coast network hub and its main East Coast data centre. It came back after 43 seconds. In those seconds, the system that manages GitHub's databases decided the East Coast was gone and made the West Coast copies the main ones.
+
+When the link returned, GitHub's applications, still in the East, sent their writes across the country. A page there makes many database calls, one after another, and each now paid a cross-country round trip. The applications couldn't cope. Rather than throw away the writes already made on the West Coast, GitHub ran degraded while it put things back: 24 hours and 11 minutes in all. One busy database had 954 writes that never reached the West Coast, to be reconciled afterwards.
+
+GitHub's first change: never move a database's main copy across regions automatically again. The outage was 43 seconds of the first fallacy, and a day of the second.
+
+</Story>
+
+**The cure:** count the crossings and give them a budget (`csa.ds.latency`), make fewer and bigger calls, and keep a copy near the caller (`csa.ds.caching`).
+
+<Check item="est-chatty-sync" />
+
+### 3. Bandwidth is infinite
+
+A link carries so many bits a second and no more. On the warehouse link capped at 4 Mbit/s, the nightly export of 3,000,000 bytes took 6.3 seconds. The sum said 6: 3 MB is 24 megabits, and 24 ÷ 4 = 6. A small call on the same link still took 2 ms. A narrow link doesn't slow everything; it slows the big things, and it gets worse when many big things want it at once.
+
+AWS met that in December 2021. An automatic scaling step made a great many clients in AWS's internal network reconnect at once; the surge of connections overwhelmed the network devices between that network and the main one. The delays caused more attempts and retries, which kept the devices full from 7:30 in the morning (Pacific time) into the afternoon. AWS's own monitoring crossed the same devices, so the people fixing it couldn't see clearly.
+
+**The cure:** do the sum first (`csa.ds.estimation`): size × 8 ÷ rate. Send less (compress it, send only what changed), and when a receiver is full, have it push back rather than drop work (`csa.ds.messaging`'s backpressure).
+
+<Check item="est-nightly-transfer" />
+
+### 4. The network is secure
+
+Anyone who runs a machine on the path can read what isn't encrypted, and anyone on the internet can send you packets. On the warehouse link, one `tcpdump -A` on the provider's router, while the sync ran, printed `X-Shop-Token: tok-4f9a2c71d0`: the provider's staff, or whoever breaks into the provider, now has the shop's token. The same capture with the sync on HTTPS held no token at all. (It still held `stock.shop.test`, the name asked for: HTTPS hides what you say, not whom you talk to.)
+
+The other half of the fallacy is believing only friends can reach you. In February 2018 GitHub received 1.35 terabits a second from tens of thousands of memcached servers (a cache program) whose owners had left them answering anyone on the internet. An attacker sent them small requests with GitHub's address forged as the sender, and each answered with up to 51,000 times as many bytes, at GitHub. That is an **amplification attack**: the servers multiply the attacker's traffic, so a home connection's worth of forged requests becomes a flood. GitHub was down for five minutes and unsteady for four more, until it moved its traffic to a company built to absorb such floods.
+
+**Where the clouds differ.** All three encrypt some traffic for you between their own buildings: AWS says traffic between its zones and regions is encrypted, Azure applies MACsec to its traffic within and between regions, and Google Cloud encrypts traffic between VMs on its virtual network. Between your clients and your servers, and inside your own machines, encryption is yours to switch on.
+
+**The cure:** encrypt and authenticate every hop, as Module 4's zero trust does (`csa.sec.zero-trust`), and never leave a server answering the whole internet that only friends should reach.
+
+<Check item="predict-token-in-capture" />
+
+### 5. Topology doesn't change
+
+Servers are replaced, scaled out, moved to another zone; their addresses change with them, and routes move. On the warehouse network, `sudo lab-move-api` moved the stock service to another machine and changed its DNS record. By the old address, a call got `Couldn't connect to server` at once: nothing listens there now. By name, it got its answer. The record's TTL decides how long a client keeps using the old answer: 5 seconds in the lab, 300 in real life.
+
+Facebook met this fallacy at its largest, in October 2021. During routine maintenance a command meant to measure how much spare capacity its backbone had took every backbone link down; a tool meant to stop such commands had a bug. Facebook's DNS servers were built to stop announcing themselves when they couldn't reach the data centres, sensible when one site has trouble. With the whole backbone gone, every one of them withdrew at once, and Facebook vanished from the internet while its DNS servers were still running. The engineers' own tools needed the same network.
+
+**The cure:** find things by name, and expect the answer to change (`csa.net.dns`); check that what a name points at still answers (health checks, Module 3's load balancing and `csa.ds.failure`).
+
+### 6. There is one administrator
+
+The path crosses networks you don't run, and their owners change them without asking you. Each organisation's part is an **administrative domain**: the part of a network it controls and may change. A design's failure plan usually ends where its own domain does.
+
+On the warehouse network, the provider began dropping port 8080 on its own router. From the warehouse, a connection to port 8080 waited its whole timeout and gave up: dropped, not refused. From the shop's own router in the data centre, the same port answered at once. And `traceroute -T -p 8080` got answers from the warehouse's router and the provider's, then only stars. Three measurements, and the fault is placed in a network the shop doesn't run: only the provider can change it back.
+
+In June 2019 a small provider's routing software made very specific routes for its own use. They leaked through one of its customers to Verizon, which passed them on to the whole internet without filtering them, and traffic for Cloudflare, Amazon and others went down a path that couldn't carry it. Cloudflare, which wrote the account, lost about 15% of its traffic at worst, because of three networks none of which was its to configure.
+
+**The cure:** know where your control ends, and measure across the boundary. Agree in writing what the other side promises (an SLA, a provider's written promise of service; `csa.ds.availability` reads one), and have a second path where it matters.
+
+<Check item="contrast-topology-or-administrator" />
+
+### 7. Transport cost is zero
+
+Every call costs something, twice over. It costs the machines: a connection, memory, a thread, the work of turning data into bytes and back. And every byte on someone else's link costs money.
+
+On the warehouse link, the 300 stock figures are 7,359 bytes. Fetched one call an item over HTTPS, they put about 1,350,000 bytes on the provider's link, 183 times the data, because every call set up a connection and TLS before it asked. Fetched in one call, 11,945 bytes.
+
+Amazon Kinesis paid the machine cost in November 2020. Every server in its front-end fleet kept an operating-system thread for every other server in the fleet, so the threads each server needed grew with the fleet. A small addition of servers pushed every one of them over the system's limit, and none could build the map that says where requests go. Cognito, which uses Kinesis, failed too, and so did the tool AWS posts its status updates with. The money cost shows on a bill. InfoQ reported in 2023 that Prime Video cut one monitoring service's cost by 90% by moving it into a single process: before, every video frame passed between its parts through storage, and every step through a workflow service, each billed.
+
+**Where the clouds differ:** AWS, Azure and Google Cloud all charge for data that leaves a region, and for traffic between zones inside one; each publishes its prices, and they change.
+
+**The cure:** count calls and bytes before building (`csa.ds.estimation`), batch, and keep connections open rather than make a new one for every call (connection pools, `csa.ds.concurrency`).
+
+### 8. The network is homogeneous
+
+The other end is not a copy of you: another maker's router, another version of a library, a link that carries smaller packets, a partner that writes dates another way.
+
+On the warehouse network, the provider's far link was given 1,400-byte packets where every other link carries 1,500. A full-size ping that may not be split got `Frag needed and DF set (mtu = 1400)` from the provider's router, and `tracepath` reported `pmtu 1400`. The **path MTU**, the largest packet that crosses the whole path, is the smallest MTU of every link on it, and the warehouse can't see it from its own link. (When that message is blocked instead of delivered, big transfers hang: `csa.net.layers`' black hole.)
+
+**Where the clouds differ**, read on their pages: Google Cloud's networks default to an MTU of 1,460 bytes; Azure's to 1,500, with larger only inside a virtual network; AWS allows 9,001 inside a VPC, and 1,500 over an internet gateway, a VPN, or between regions. Three clouds, three defaults.
+
+In August 2010, researchers announced one internet route carrying a new kind of optional attribute, which BGP allows. Most routers passed it on untouched. Some routers of one maker had a bug that corrupted it as they passed it on; their neighbours received a broken message and dropped their sessions. For about 30 minutes up to 1.4% of the internet's routes, almost 4,500, were unstable. The experiment assumed every router would treat the message the same way.
+
+**The cure:** agree formats and versions with the other side, test against its real software, and never assume the whole path is like the first hop.
+
+<Check item="mcq-outage-ripe-attribute" />
+
+### Reviewing a design
+
+The skill this topic proves is reading someone else's design and finding the assumptions it rests on, before they become an outage. The method:
+
+1. **Number the design's elements.** One element is one decision: an arrow between two parts, a setting, a plan.
+2. **Ask every arrow the eight questions.** What if no answer comes? How many round trips? How many bytes, over how wide a link? Who can read it? What if the other end moves? Who else runs the path? What does it cost? Is the other end like us?
+3. **Give each element one verdict.** A **finding** names the one fallacy the element rests on most, with the number when the design gives figures. **Sound** means the element has already answered its question: a time limit with a plan, a name instead of an address, encryption, a counted budget, an agreed format.
+
+A worked review of the warehouse sync as first written:
+
+| Element | Verdict |
+| --- | --- |
+| The stock service's address is in the sync's settings | finding: topology |
+| The sync calls over plain HTTP across the provider | finding: secure |
+| One call an item, 300 of them, at 80 ms a round trip | finding: latency (300 × 2 × 0.08 = 48 s) |
+| "The export always fits in the night" | finding: bandwidth (do the sum) |
+| Every run has a 30-second deadline and says how far it got | sound: it answers "reliable" |
+| The payment call goes through a tunnel and checks a token | sound: it answers "secure" |
+
+The trap is to accuse everything. A reviewer who files every element under some fallacy, to be safe, is as useless as one who files none: the team learns nothing about which parts need work. Sound is a verdict too, and a good design has many.
+
+<Check item="mcq-sound-or-fallacy-timeout" />
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+<Figure name="eight-on-the-path" alt="A drawing of the warehouse's path: the warehouse PC, its router, the provider's router, the data centre's router and the stock service. Eight numbered marks sit along it, each a measurement from the lab: a lost packet, 80 ms, a narrow 4 Mbit/s pipe, an eye on the provider's router, the service's old address crossed out, the provider's part shaded as not the shop's, 1,350,000 bytes, and 1,400 on one link among 1,500s." caption="The eight fallacies, each measured on one path from the warehouse to the stock service." />
+
+- The eight: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology doesn't change; there is one administrator; transport cost is zero; the network is homogeneous. Each holds on one machine and in a quiet test, and fails in production.
+- Lost packets rarely show as failed calls. They show as slow ones: at 10% loss each way, about one call in five took a second or more, and none failed.
+- A call costs crossings, not distance once: calls × crossings × round trip. 300 calls, two crossings each, at 80 ms is 48 seconds; one call for all 300 took 0.1.
+- Each fallacy has a measurement: timed calls and ping for loss; ping and a call's crossings for latency; a download's real rate against the link's; a capture on a router in the middle; dropped against refused from two places, and `traceroute -T`; a name after a move; bytes on the wire against the data; a ping that may not be split, for the path MTU.
+- Each has a real outage: Cloudflare's half-failed switch, GitHub's cross-country day, AWS's reconnect surge, GitHub's memcached flood, Facebook's vanished backbone, the 2019 route leak, Kinesis's thread for every peer, RIPE's mangled attribute.
+- To review a design: number its elements, ask every arrow the eight questions, one verdict each, a number where the design gives figures. An element with a time limit, a name, encryption, a counted budget or an agreed format has answered its question, and is sound.
+- The cures, each a later topic: time limits and safe retries (`csa.ds.failure`, `csa.ds.messaging`); fewer calls and a nearby copy (`csa.ds.latency`, `csa.ds.caching`); the sum first and backpressure (`csa.ds.estimation`, `csa.ds.messaging`); encryption on every hop (Module 4); names and health checks; an SLA and a second path (`csa.ds.availability`); batching and pools (`csa.ds.concurrency`); agreed formats and versions. The list leaves things out, too: machines' clocks that disagree are `csa.ds.time`.
+
+</Recap>

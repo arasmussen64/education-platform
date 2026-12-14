@@ -1,0 +1,16 @@
+id: mcq-loss-is-not-failure
+type: mcq
+rev: 1
+prompt: |
+  A link loses 10% of its packets in each direction. A program makes 100 calls across it, one after another, each over a new connection, with no time limit of its own. What does the program see?
+choices:
+  - "All 100 succeed, and about one in five takes a second or more"
+  - "About 10 fail, and the other 90 are as fast as on a clean link"
+  - "About 20 fail, one for each lost packet, and the rest as before"
+  - "All 100 succeed, and each is about 10% slower than on a clean link"
+answer: 0
+explanation: |
+  TCP sends a lost packet again, so the calls succeed; what the loss costs is time. A call whose opening packet, or the answer to it, is lost waits a whole second before TCP tries again, because no round trip has been measured yet on a new connection (`csa.net.transport`'s fact). At 10% each way that happens to about 1 − 0.9 × 0.9 = 19% of calls. In this topic's lab, 100 calls on such a link had 19 to 22 that took a second or more, and none failed.
+
+  So an unreliable network rarely shows up as errors. It shows up as calls that are slow for no reason anyone can see in the program's own logs. "About 10% slower" is wrong too: most calls lose nothing and are as fast as ever, and a few are slower by a whole second or more.
+skills: [measure-the-network]

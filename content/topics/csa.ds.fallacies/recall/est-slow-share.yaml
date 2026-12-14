@@ -1,0 +1,53 @@
+id: est-slow-share
+type: estimate
+rev: 1
+prompt: |
+  A provider's link loses 20% of the packets in each direction, each packet independently. A call over a new connection is slowed by a whole second when its opening packet is lost, or when the reply to that packet is lost (either one, or both). What percentage of calls are slowed by a second? Within 0.5.
+unit: "% of calls"
+answer: 36
+tolerance: { absolute: 0.5 }
+given: { loss: 20 }
+working: (1 - (1 - loss / 100) ** 2) * 100
+mistakes:
+  - id: one-way
+    value: 20
+    working: loss
+    why: That counts only the opening packet. Its reply crosses the link the other way, and is lost just as often.
+  - id: added
+    value: 40
+    working: 2 * loss
+    why: Adding the two counts twice the calls that lose both packets. Work out the share that loses neither, and take it from 100%.
+explanation: |
+  A call is slowed unless both packets get through. Each gets through 80% of the time, so both do 0.8 × 0.8 = 0.64 of the time, and 1 − 0.64 = 0.36: 36% of calls wait a second or more.
+
+  The same sum at 10% each way gives 19%, and that is what this topic's lab measured: 19 to 22 slow calls in 100, with no call failing.
+variants:
+  - id: b
+    prompt: |
+      A provider's link loses 10% of the packets in each direction, each packet independently. A call over a new connection is slowed by a whole second when its opening packet is lost, or when the reply to that packet is lost (either one, or both). What percentage of calls are slowed by a second? Within 0.5.
+    given: { loss: 10 }
+    answer: 19
+    mistakes:
+      - id: one-way
+        value: 10
+        why: That counts only the opening packet. Its reply crosses the link the other way, and is lost just as often.
+      - id: added
+        value: 20
+        why: Adding the two counts twice the calls that lose both packets. Work out the share that loses neither, and take it from 100%.
+    explanation: |
+      Both packets get through 0.9 × 0.9 = 0.81 of the time, so 1 − 0.81 = 0.19: 19% of calls wait a second or more. This topic's lab measured 19 to 22 slow calls in 100 at exactly this loss, and none failed.
+  - id: c
+    prompt: |
+      A congested satellite link loses 30% of the packets in each direction, each packet independently. A call over a new connection is slowed by a whole second when its opening packet is lost, or when the reply to that packet is lost (either one, or both). What percentage of calls are slowed by a second? Within 0.5.
+    given: { loss: 30 }
+    answer: 51
+    mistakes:
+      - id: one-way
+        value: 30
+        why: That counts only the opening packet. Its reply crosses the link the other way, and is lost just as often.
+      - id: added
+        value: 60
+        why: Adding the two counts twice the calls that lose both packets. Work out the share that loses neither, and take it from 100%.
+    explanation: |
+      Both packets get through 0.7 × 0.7 = 0.49 of the time, so 1 − 0.49 = 0.51: more than half of all calls wait a second or more, though every one of them may still succeed.
+skills: [napkin-the-cost]

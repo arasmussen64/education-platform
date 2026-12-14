@@ -1,0 +1,13 @@
+# The shop's stock service on a machine (lab scenery): stock-svc@api.
+[Unit]
+Description=The shop's stock service on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/stock-svc 8080
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

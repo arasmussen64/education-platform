@@ -1,0 +1,21 @@
+id: typed-fallacy-fixed-addresses
+type: typed
+rev: 1
+prompt: |
+  A design keeps the addresses of its database servers in a file on every web server, "since the servers never move". Which fallacy does it rest on? Type it as the list words it.
+kind: text
+answers:
+  - "Topology doesn't change"
+  - "The topology doesn't change"
+  - "Topology does not change"
+  - "Topology never changes"
+mistakes:
+  - id: reliable
+    answers: ["The network is reliable", "network is reliable"]
+    why: "That one is about messages being lost. This design's trouble comes the day a server is replaced and its address changes."
+  - id: one-administrator
+    answers: ["There is one administrator", "one administrator"]
+    why: "That one is about parts of the path other people run. These servers are the team's own; the trouble is that they move."
+explanation: |
+  **Topology doesn't change.** Servers are replaced, scaled, moved to another zone; their addresses change with them. A design that writes addresses down has no answer for that day except an edit on every machine. The cure is to find things by name (a DNS record with a short TTL, or a service registry), and to check that what the name points at still answers.
+skills: [name-the-eight]

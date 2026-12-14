@@ -1,0 +1,53 @@
+id: est-stale-address
+type: estimate
+rev: 1
+prompt: |
+  A DNS record's TTL is 300 seconds. A client looked the name up at 01:58:20 and keeps the answer for the whole TTL. The service moved to a new address at 02:00:00, 100 seconds after the lookup. For how many seconds after the move can the client still be using the old address? Exactly.
+unit: seconds
+answer: 200
+tolerance: { absolute: 0 }
+given: { ttl: 300, gap: 100 }
+working: ttl - gap
+mistakes:
+  - id: from-the-move
+    value: 300
+    working: ttl
+    why: The TTL counts from the lookup, not from the move. 100 of its seconds were gone when the service moved.
+  - id: the-gap
+    value: 100
+    working: gap
+    why: That is how long before the move the lookup was. The client keeps its answer for the rest of the TTL after that.
+explanation: |
+  The client keeps the answer for 300 seconds from 01:58:20, so until 02:03:20. The move was at 02:00:00, so for 300 − 100 = 200 seconds after it the client can still be sending to the old address.
+
+  That is why a team lowers a record's TTL a day ahead of a move (`csa.net.dns`), and why the warehouse lab's record has a TTL of 5 seconds where a real one would have 300.
+variants:
+  - id: b
+    prompt: |
+      A DNS record's TTL is 60 seconds. A client looked the name up at 09:14:00 and keeps the answer for the whole TTL. The service moved to a new address at 09:14:45, 45 seconds after the lookup. For how many seconds after the move can the client still be using the old address? Exactly.
+    given: { ttl: 60, gap: 45 }
+    answer: 15
+    mistakes:
+      - id: from-the-move
+        value: 60
+        why: The TTL counts from the lookup, not from the move. 45 of its seconds were gone when the service moved.
+      - id: the-gap
+        value: 45
+        why: That is how long before the move the lookup was. The client keeps its answer for the rest of the TTL after that.
+    explanation: |
+      The answer is kept until 09:15:00, 60 seconds after the lookup; the move was at 09:14:45, so for 60 − 45 = 15 seconds after it the client can still use the old address.
+  - id: c
+    prompt: |
+      A DNS record's TTL is 3,600 seconds, an hour. A client looked the name up at 13:00:00 and keeps the answer for the whole TTL. The service moved to a new address at 13:10:00, 600 seconds after the lookup. For how many seconds after the move can the client still be using the old address? Exactly.
+    given: { ttl: 3600, gap: 600 }
+    answer: 3000
+    mistakes:
+      - id: from-the-move
+        value: 3600
+        why: The TTL counts from the lookup, not from the move. 600 of its seconds were gone when the service moved.
+      - id: the-gap
+        value: 600
+        why: That is how long before the move the lookup was. The client keeps its answer for the rest of the TTL after that.
+    explanation: |
+      The answer is kept until 14:00:00; the move was at 13:10:00, so for 3,600 − 600 = 3,000 seconds, 50 minutes, after it the client can still use the old address. An hour's TTL is why a move is planned a day ahead.
+skills: [napkin-the-cost]

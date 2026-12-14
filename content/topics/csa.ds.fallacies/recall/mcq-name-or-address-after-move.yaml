@@ -1,0 +1,16 @@
+id: mcq-name-or-address-after-move
+type: mcq
+rev: 1
+prompt: |
+  The stock service moved to another server, and its DNS record was changed to match. Now `curl` by the service's name gets an answer, and `curl` by the old address says "Couldn't connect to server". What should a program that keeps the old address in its settings be given?
+choices:
+  - "The service's name, so the next move needs no change"
+  - "The new address, so it connects again straight away"
+  - "Both addresses, so it can try the other when one fails"
+  - "A longer time limit, so the old address has time to answer"
+answer: 0
+explanation: |
+  The record already follows the service; the program should follow the record. With the name in its settings it finds the service wherever the team moves it next, within the record's TTL, with nobody editing it.
+
+  The new address works today and breaks at the next move, which is exactly the assumption that caused this. Two addresses only postpone it. And no time limit makes a server that isn't there answer: "Couldn't connect" came back at once, because nothing listens at the old address any more.
+skills: [measure-the-network]

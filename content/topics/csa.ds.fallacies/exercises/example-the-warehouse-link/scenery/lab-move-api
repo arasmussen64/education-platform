@@ -1,0 +1,24 @@
+#!/bin/bash
+# lab-move-api: the data centre's team moves the stock service from api to
+# api2 (lab scenery). The service and its HTTPS front start on api2 and stop
+# on api for good, and the record stock.shop.test is changed to api2's
+# address, as the team would do it.
+set -u
+[ "$(id -u)" = 0 ] || { echo "lab-move-api: run it with sudo"; exit 1; }
+if grep -q '^stock .*10\.20\.0\.12' /etc/netns/dns/bind/db.shop.test; then
+  echo "the stock service is on api2 already"
+  exit 0
+fi
+systemctl enable --now stock-svc@api2 nginx@api2 > /dev/null 2>&1
+systemctl disable --now stock-svc@api nginx@api > /dev/null 2>&1
+on dns tee /etc/bind/db.shop.test > /dev/null << 'ZONE'
+; The shop's zone. stock.shop.test is the stock service; its answers may
+; be kept 5 seconds (a real zone would say 300: five minutes).
+$TTL 5
+@     IN SOA dns.shop.test. admin.shop.test. ( 2 60 60 600 5 )
+      IN NS  dns.shop.test.
+dns   IN A   10.20.0.53
+stock IN A   10.20.0.12
+ZONE
+on dns rndc reload > /dev/null
+echo "moved: the stock service now runs on api2 (10.20.0.12), and stock.shop.test says so"

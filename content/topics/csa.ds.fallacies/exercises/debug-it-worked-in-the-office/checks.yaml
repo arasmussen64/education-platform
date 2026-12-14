@@ -1,0 +1,110 @@
+# The checks of "It worked in the office". Each stands alone (it may run
+# first after a boot), so each waits for the warehouse to resolve the
+# service's name itself. None names a fault or says which setting is
+# wrong. follows-the-next-move moves the stock service back to api, as the
+# data centre's team will one day, runs a sync and puts everything back in
+# an EXIT trap: it changes nothing the learner made.
+checks:
+  - id: sync-finishes
+    description: "A sync run from the warehouse fetches all 300 stock figures inside its 30-second deadline, across the provider's link as it is."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
+      wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
+      out=$(on wh shop-sync 2>&1 | tail -n 1)
+      case "$out" in "sync ok: 300 items"*) echo ok ;; *) echo "the sync said: $out" ;; esac
+    expect:
+      equals: ok
+  - id: rules-kept
+    description: "The deadline is 30 seconds, a run fetches 300 items, certificates are checked, and the sync's program, the token and the data centre are as they were."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      intact > /dev/null || { echo "the lab's own files were changed: $(netlab intact | tail -n 1)"; exit 0; }
+      v=$(bash -c '. /etc/netns/wh/shop/sync.conf; echo "$deadline $items $verify"' 2> /dev/null)
+      [ "$v" = "30 300 yes" ] || { echo "the settings' deadline, items and verify are \"$v\", not \"30 300 yes\""; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: provider-as-it-was
+    description: "The provider's router is as the provider left it: the same delay on both of its links, no firewall rules, its own routes."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      for i in eth1 eth2; do
+        q=$(on isp tc qdisc show dev $i | sed -n 's/^qdisc netem [0-9a-f]*: root refcnt [0-9]* //p')
+        [ "$q" = "limit 1000 delay 40ms" ] || { echo "the provider's router's $i is not as the provider left it"; exit 0; }
+      done
+      [ -z "$(on isp nft list ruleset)" ] || { echo "the provider's router has firewall rules it didn't have"; exit 0; }
+      netlab verify isp > /dev/null || { echo "the provider's router differs from its own files"; exit 0; }
+      echo ok
+    expect:
+      equals: ok
+  - id: nothing-readable
+    description: "A sync's token can't be read on the provider's router, as text or encoded, and the sync still sends it."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
+      wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
+      f=$(mktemp /tmp/check-XXXXXX.pcap); log=$(mktemp)
+      on isp timeout 50 tcpdump -Z root -nn -U -i eth1 -w "$f" tcp > "$log" 2>&1 &
+      wait_until 20 grep -q listening "$log" || { echo "the lab couldn't capture on the provider's router, which is not your doing"; exit 0; }
+      out=$(on wh shop-sync 2>&1 | tail -n 1)
+      sleep 0.5
+      pkill -f "tcpdump -Z root -nn -U -i eth1 -w $f" 2> /dev/null; wait 2> /dev/null
+      rm -f "$log"
+      text=$(tcpdump -r "$f" -A 2> /dev/null; tcpdump -r "$f" -X 2> /dev/null)
+      rm -f "$f"
+      tok=tok-4f9a2c71d0
+      b64=$(printf %s "$tok" | base64)
+      for w in "$tok" "${b64%%=*}" "$(printf %s "$tok" | od -An -tx1 | tr -d ' \n' | cut -c 1-16)"; do
+        grep -qi -- "$w" <<< "$text" && { echo "the token can be read on the provider's router"; exit 0; }
+      done
+      case "$out" in "sync ok: 300 items"*) echo ok ;; *) echo "the token is hidden, but the sync said: $out" ;; esac
+    expect:
+      equals: ok
+  - id: follows-the-next-move
+    description: "When the data centre moves the stock service to another machine and changes its record, as it did last Tuesday, the sync still finishes with no change to its settings."
+    timeout: 60
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      zone=/etc/netns/dns/bind/db.shop.test
+      keep=$(mktemp)
+      cp "$zone" "$keep"
+      back() {
+        cat "$keep" > "$zone"; rm -f "$keep"
+        on dns rndc reload > /dev/null 2>&1
+        systemctl start stock-svc@api2 nginx@api2 > /dev/null 2>&1
+        systemctl stop stock-svc@api nginx@api > /dev/null 2>&1
+      }
+      trap back EXIT
+      ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
+      wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
+      systemctl start stock-svc@api nginx@api
+      wait_until 20 on api nc -z 127.0.0.1 8080 || { echo "the lab couldn't start the service on api, which is not your doing"; exit 0; }
+      sed 's/^stock IN A   10\.20\.0\.12/stock IN A   10.20.0.11/; s/( 7 60/( 8 60/' "$keep" > "$zone"
+      on dns rndc reload > /dev/null
+      systemctl stop stock-svc@api2 nginx@api2
+      wait_until 20 bash -c '[ "$(on wh dig +short +time=1 stock.shop.test)" = 10.20.0.11 ]' || { echo "the record didn't change, which is not your doing"; exit 0; }
+      out=$(on wh shop-sync 2>&1 | tail -n 1)
+      case "$out" in "sync ok: 300 items"*) echo ok ;; *) echo "after the service moved, the sync said: $out" ;; esac
+    expect:
+      equals: ok
+  - id: findings-right
+    description: "~/findings.txt names the three faults by their fallacies' words, one line each, with at least five words of evidence."
+    command: |
+      f=/home/learner/findings.txt
+      [ -f "$f" ] || { echo "there is no ~/findings.txt"; exit 0; }
+      lines=$(grep -v '^[[:space:]]*#' "$f" | grep -v '^[[:space:]]*$')
+      n=$(grep -c . <<< "$lines")
+      [ "$n" = 3 ] || { echo "the findings have $n lines; one a fault, three in all"; exit 0; }
+      words="reliable latency bandwidth secure topology administrator cost homogeneous"
+      while read -r first rest; do
+        grep -qw -- "$first" <<< "$words" || { echo "a line starts with \"$first\", which is not one of the eight words"; exit 0; }
+        [ "$(wc -w <<< "$rest")" -ge 5 ] || { echo "a line has fewer than five words after its fallacy's word"; exit 0; }
+      done <<< "$lines"
+      got=$(awk '{print $1}' <<< "$lines" | sort | paste -sd ' ')
+      [ "$got" = "latency secure topology" ] || { echo "not yet: the three words are not the three faults'"; exit 0; }
+      echo ok
+    expect:
+      equals: ok

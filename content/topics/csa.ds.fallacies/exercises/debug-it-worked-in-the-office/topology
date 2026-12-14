@@ -1,0 +1,31 @@
+# The warehouse calls the shop's stock service across a provider's network.
+#
+#  wh 10.40.0.10 -- whlan -- gw 10.40.0.1           (the warehouse: the shop's)
+#                            gw 198.51.100.1 --- isp 198.51.100.2     (the provider's router)
+#                                                isp 203.0.113.1 --- edge 203.0.113.2
+#                                  (the data centre: the shop's)     edge 10.20.0.1 -- dc --
+#                                                     api 10.20.0.11, api2 10.20.0.12, dns 10.20.0.53
+machine wh
+machine gw router
+machine isp router
+machine edge router
+machine api
+machine api2
+machine dns
+lan whlan wh:eth0=10.40.0.10/24 gw:eth0=10.40.0.1/24
+link gw:eth1=198.51.100.1/30 isp:eth1=198.51.100.2/30
+link isp:eth2=203.0.113.1/30 edge:eth1=203.0.113.2/30
+lan dc edge:eth0=10.20.0.1/24 api:eth0=10.20.0.11/24 api2:eth0=10.20.0.12/24 dns:eth0=10.20.0.53/24
+route wh default via 10.40.0.1
+route api default via 10.20.0.1
+route api2 default via 10.20.0.1
+route dns default via 10.20.0.1
+dns wh 10.20.0.53
+dns edge 10.20.0.53
+run dns named
+run api nginx
+run api2 nginx
+# The provider's link: every packet waits 40 ms on the provider's router,
+# each way (the round trip across it is 80 ms).
+netem isp eth1 delay 40ms
+netem isp eth2 delay 40ms

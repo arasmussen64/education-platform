@@ -1,0 +1,80 @@
+# The checks of "Review the kiosks", a fill-in: design-check's parts on the
+# learner's review, with the design's answers (the reference) handed to it
+# on standard input. It is practice, so no part is --quiet. only-the-gaps
+# compares the review with the copy the image keeps, line by line: a gap
+# may hold one word or number (the last, a reason), and nothing else may
+# change. No description holds a word a gap asks for.
+checks:
+  - id: tool-intact
+    description: "design-check and its list of words are the ones the lab came with."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(any(hashlib.sha256(open(p,"rb").read()).hexdigest() != h for p, h in zip(sys.argv[1::2], sys.argv[2::2])))' \
+        /usr/local/bin/design-check a6f3edf137c083be48390dece3d317b9e5212b005ef1488d7b207f62029b266f \
+        /etc/design-check/words 3e48e9042433c3d22512172a8a5075a7f11f6810bfb818b7ea34aba71f54165a && echo ok || echo "design-check or its words are not the lab's"
+    expect:
+      equals: ok
+  - id: review-reads
+    description: "Every line of the review is written as the format says, and no gap is left."
+    command: |
+      design-check reads /home/learner/review.fal
+    expect:
+      equals: ok
+  - id: only-the-gaps
+    description: "Only the gaps were filled: every other word of the review is as it was given, with no line added or taken out."
+    command: |
+      python3 - /usr/local/lib/lab/review.fal /home/learner/review.fal <<'PY'
+      import re, sys
+      given = open(sys.argv[1], encoding="utf-8").read().splitlines()
+      mine = open(sys.argv[2], encoding="utf-8", errors="replace").read().splitlines()
+      if len(mine) != len(given):
+          sys.exit(print(f"the review has {len(mine)} lines and was given {len(given)}: fill the gaps, and add or take out no line"))
+      for n, (g, m) in enumerate(zip(given, mine), 1):
+          parts = [re.escape(p) for p in g.split("___")]
+          gap = r"\S.{0,300}" if g.endswith("because ___") else r"\S+"
+          if not re.fullmatch(gap.join(parts), m.rstrip()):
+              sys.exit(print(f"line {n} differs from the review as given in more than its gap"))
+      print("ok")
+      PY
+    expect:
+      equals: ok
+  - id: one-verdict-each
+    description: "Every element of the design has exactly one verdict, and every sum belongs to a finding."
+    command: |
+      r=$(design-check complete /home/learner/review.fal)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      design-check covered /home/learner/review.fal - <<'REF'
+      {"elements": 8, "rests": {"E1": ["bandwidth"], "E3": ["secure"], "E5": ["latency"], "E6": ["homogeneous"], "E7": ["administrator"], "E8": ["cost"]}, "sums": {"E1": [16, 2, ["s"]], "E5": [1.08, 2, ["s"]]}}
+      REF
+    expect:
+      equals: ok
+  - id: fallacies-found
+    description: "Every element that rests on a fallacy is a finding that names the fallacy it rests on."
+    command: |
+      design-check found /home/learner/review.fal - <<'REF'
+      {"elements": 8, "rests": {"E1": ["bandwidth"], "E3": ["secure"], "E5": ["latency"], "E6": ["homogeneous"], "E7": ["administrator"], "E8": ["cost"]}, "sums": {"E1": [16, 2, ["s"]], "E5": [1.08, 2, ["s"]]}}
+      REF
+    expect:
+      equals: ok
+  - id: sound-left-alone
+    description: "No element that has answered its question is accused."
+    command: |
+      design-check sound /home/learner/review.fal - <<'REF'
+      {"elements": 8, "rests": {"E1": ["bandwidth"], "E3": ["secure"], "E5": ["latency"], "E6": ["homogeneous"], "E7": ["administrator"], "E8": ["cost"]}, "sums": {"E1": [16, 2, ["s"]], "E5": [1.08, 2, ["s"]]}}
+      REF
+    expect:
+      equals: ok
+  - id: sums-right
+    description: "Each number the design asks for is right, in its unit, within 2%."
+    command: |
+      design-check sums /home/learner/review.fal - <<'REF'
+      {"elements": 8, "rests": {"E1": ["bandwidth"], "E3": ["secure"], "E5": ["latency"], "E6": ["homogeneous"], "E7": ["administrator"], "E8": ["cost"]}, "sums": {"E1": [16, 2, ["s"]], "E5": [1.08, 2, ["s"]]}}
+      REF
+    expect:
+      equals: ok
+  - id: design-unchanged
+    description: "The design is as it was given."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' \
+        /home/learner/design.md 68f2df756ea6a3de7e89b2fdca082b07eb7f11f2eed7b39af735fcfcf4bcd959 && echo ok || echo "the design is not as it was given"
+    expect:
+      equals: ok

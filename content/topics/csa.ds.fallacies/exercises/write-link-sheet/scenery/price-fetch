@@ -1,0 +1,8 @@
+#!/bin/bash
+# price-fetch: the branch's price client (lab scenery). It asks the
+# supplier's price service for today's prices of the first ten items, the
+# way the branch's till does each morning. Its settings are in
+# /etc/prices/client.conf and its key in /etc/prices/key.
+set -u
+. /etc/prices/client.conf
+curl -sS --max-time 10 -H "X-Api-Key: $(cat /etc/prices/key)" "$url/items?last=10"

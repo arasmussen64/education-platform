@@ -1,0 +1,45 @@
+#!/bin/bash
+# provider-weather: stands in for a provider's bad day (lab scenery). It
+# changes the provider's far link, between isp and the shop's edge router,
+# from both ends, and with "closed" the provider's own firewall.
+#
+#   sudo provider-weather calm     the link as built: fast and clean
+#   sudo provider-weather lossy    some packets lost, each way
+#   sudo provider-weather far      every packet delayed, each way
+#   sudo provider-weather narrow   the link carries only so many bits a second
+#   sudo provider-weather closed   the provider drops one port
+#   sudo provider-weather small    the link carries smaller packets than the rest
+set -u
+[ "$(id -u)" = 0 ] || { echo "provider-weather: run it with sudo"; exit 1; }
+want=${1:-}
+case "$want" in calm | lossy | far | narrow | closed | small) ;; *)
+  echo "usage: sudo provider-weather calm|lossy|far|narrow|closed|small"
+  exit 1
+  ;;
+esac
+both() { on isp tc qdisc replace dev eth2 root netem "$@" && on edge tc qdisc replace dev eth1 root netem "$@"; }
+on isp tc qdisc del dev eth2 root 2> /dev/null
+on edge tc qdisc del dev eth1 root 2> /dev/null
+on isp nft delete table inet provider 2> /dev/null
+on isp ip link set eth2 mtu 1500
+on edge ip link set eth1 mtu 1500
+case "$want" in
+  lossy) both loss 10% ;;
+  far) both delay 40ms ;;
+  narrow) both rate 4mbit ;;
+  closed)
+    on isp nft -f - << 'NFT'
+table inet provider {
+  chain forward {
+    type filter hook forward priority 0;
+    tcp dport 8080 drop
+  }
+}
+NFT
+    ;;
+  small)
+    on isp ip link set eth2 mtu 1400
+    on edge ip link set eth1 mtu 1400
+    ;;
+esac
+echo "the provider's link is now $want"

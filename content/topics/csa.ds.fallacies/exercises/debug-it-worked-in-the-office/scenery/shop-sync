@@ -1,0 +1,50 @@
+#!/bin/bash
+# shop-sync: the warehouse's nightly stock sync. It fetches the stock
+# figure of every item from the shop's stock service and gives up when
+# the whole run takes longer than its deadline. It reads its settings from
+# /etc/shop/sync.conf and the shop's token from /etc/shop/token.
+#
+#   mode=each    one request an item: /item/1, /item/2, ...
+#   mode=batch   one request for all of them: /items?last=N
+#   verify=yes   check the server's certificate when the scheme is https
+set -u
+. /etc/shop/sync.conf
+token=$(cat /etc/shop/token)
+base="$scheme://$server:$port"
+insecure=()
+[ "$verify" = no ] && insecure=(--insecure)
+started=$(date +%s%N)
+elapsed_ms() { echo $((($(date +%s%N) - started) / 1000000)); }
+
+got=0
+if [ "$mode" = batch ]; then
+  answer=$(curl -sS "${insecure[@]}" --max-time "$deadline" -H "X-Shop-Token: $token" "$base/items?last=$items" 2>&1)
+  got=$(grep -c '"id"' <<< "$answer")
+  if [ "$got" = 0 ]; then
+    if [ "$(elapsed_ms)" -ge $((deadline * 1000)) ]; then
+      echo "sync failed: deadline of ${deadline}s passed after 0 of $items items"
+    else
+      echo "sync failed: got 0 of $items items: $(head -n 1 <<< "$answer")"
+    fi
+    exit 1
+  fi
+else
+  for n in $(seq 1 "$items"); do
+    answer=$(curl -sS "${insecure[@]}" --max-time 5 -H "X-Shop-Token: $token" "$base/item/$n" 2>&1)
+    if ! grep -q '"id"' <<< "$answer"; then
+      echo "sync failed: got $got of $items items: $(head -n 1 <<< "$answer")"
+      exit 1
+    fi
+    got=$((got + 1))
+    if [ "$(elapsed_ms)" -gt $((deadline * 1000)) ]; then
+      echo "sync failed: deadline of ${deadline}s passed after $got of $items items"
+      exit 1
+    fi
+  done
+fi
+[ "$got" = "$items" ] || {
+  echo "sync failed: got $got of $items items"
+  exit 1
+}
+ms=$(elapsed_ms)
+printf 'sync ok: %s items in %d.%d s\n' "$got" $((ms / 1000)) $((ms % 1000 / 100))
