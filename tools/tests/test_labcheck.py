@@ -1781,3 +1781,137 @@ def test_a_plain_lab_is_restarted_without_waiting_for_a_boot(
     )
     assert labcheck.test_lab(lab, verbose=False).ok
     assert "restart" in docker.verbs and boots == []
+
+
+# --- Known-wrong fixes that name their checks (ADR-0018, fifth amendment) ---
+
+
+def test_a_wrong_fix_names_its_checks_on_its_first_line() -> None:
+    named_in = labcheck.named_in
+    assert named_in("# fails: says-hello\nrm hello.txt\n") == ["says-hello"]
+    assert named_in("#fails:  a   b \n") == ["a", "b"]
+    assert named_in("# fails: a a\n") == ["a", "a"]  # the validator refuses it
+    # Not on the first line, or not the form: tested the old way.
+    assert named_in("# Wrong: forgot.\n# fails: a\n") is None
+    assert named_in("# fails:\n") is None
+    assert named_in("") is None
+
+
+def contract_with(tmp_path: Path, monkeypatch, wrong: str, verdicts: dict) -> tuple:
+    """Runs test_lab on a two-check lab with one wrong fix, Docker stood in
+    for. `verdicts` maps (applied script, check id) to "pass", "fail" or
+    "time"; the pristine container fails both checks. Returns the report
+    and the checks that ran on the wrong fix's container."""
+    lab_dir = "t.hello/exercises/lab-hello"
+    write(tmp_path, f"content/topics/{lab_dir}/exercise.yaml", LAB_YAML)
+    write(tmp_path, f"content/topics/{lab_dir}/checks.yaml", CHECKS)
+    write(tmp_path, f"content/topics/{lab_dir}/solution.sh", "echo hello\n")
+    write(tmp_path, f"content/topics/{lab_dir}/wrong/oops.sh", wrong)
+    lab = load_lab("t.hello", "lab-hello", tmp_path / "content" / "topics")
+    applied = {"state": "pristine"}
+    ran_after_wrong: list[str] = []
+
+    def start(lab, name=None):
+        applied["state"] = "pristine"
+        return name
+
+    def apply(container, script):
+        applied["state"] = script.name
+
+    def check(container, check):
+        if applied["state"] == "oops.sh":
+            ran_after_wrong.append(check.id)
+        verdict = verdicts.get((applied["state"], check.id), "fail")
+        if applied["state"] == "solution.sh":
+            verdict = verdicts.get(("solution.sh", check.id), "pass")
+        if verdict == "time":
+            return CheckResult(check.id, "", False, "ran out of time", timed_out=True)
+        return CheckResult(check.id, "", verdict == "pass", verdict, verdict)
+
+    monkeypatch.setattr(labcheck, "build_image", lambda lab: None)
+    monkeypatch.setattr(labcheck, "start_container", start)
+    monkeypatch.setattr(labcheck, "apply_script", apply)
+    monkeypatch.setattr(labcheck, "remove_container", lambda name: None)
+    monkeypatch.setattr(labcheck, "run_check", check)
+    return labcheck.test_lab(lab, verbose=False), ran_after_wrong
+
+
+def test_a_named_wrong_fix_runs_only_its_check_and_must_fail_it(
+    tmp_path: Path, monkeypatch
+) -> None:
+    wrong = "# fails: says-hello\necho hi > hello.txt\n"
+    report, ran = contract_with(
+        tmp_path, monkeypatch, wrong, {("oops.sh", "file-exists"): "pass"}
+    )
+    assert report.ok, report.problems
+    assert ran == ["says-hello"]
+
+
+def test_a_named_wrong_fix_that_slips_past_its_check_breaks_the_contract(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # Another check fails, which used to be enough; the named one passes.
+    wrong = "# fails: says-hello\necho hello > hello.txt; rm -f other\n"
+    report, _ = contract_with(
+        tmp_path, monkeypatch, wrong, {("oops.sh", "says-hello"): "pass"}
+    )
+    assert report.problems == [
+        "wrong/oops.sh passes says-hello, the check it names; it printed: pass"
+    ]
+
+
+def test_running_out_of_time_refuses_nothing(tmp_path: Path, monkeypatch) -> None:
+    report, _ = contract_with(
+        tmp_path,
+        monkeypatch,
+        "# fails: says-hello\nsleep infinity\n",
+        {("oops.sh", "says-hello"): "time"},
+    )
+    assert report.problems == [
+        "wrong/oops.sh: says-hello ran out of time instead of refusing the fix; "
+        "make it give up and say why"
+    ]
+
+
+def test_a_named_check_must_pass_first_and_alone_on_the_solved_lab(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # says-hello passes on the solved lab only after file-exists has run
+    # (as if it leaned on what that check waited for), so it fails when it
+    # is the first and only check, which is how it runs after a wrong fix.
+    contract_with(tmp_path, monkeypatch, "# fails: says-hello\nrm hello.txt\n", {})
+    state = {"applied": "pristine", "ran": []}
+
+    def start(lab, name=None):
+        state.update(applied="pristine", ran=[])
+
+    def check(container, check):
+        ran_before = list(state["ran"])
+        state["ran"].append(check.id)
+        if state["applied"] != "solution.sh":
+            return CheckResult(check.id, "", False, "refused", "")
+        passed = check.id == "file-exists" or "file-exists" in ran_before
+        return CheckResult(check.id, "", passed, "no hello yet", "")
+
+    monkeypatch.setattr(labcheck, "start_container", start)
+    monkeypatch.setattr(
+        labcheck, "apply_script", lambda c, script: state.update(applied=script.name)
+    )
+    monkeypatch.setattr(labcheck, "run_check", check)
+    lab = load_lab("t.hello", "lab-hello", tmp_path / "content" / "topics")
+    assert labcheck.test_lab(lab, verbose=False).problems == [
+        "after solution.sh, says-hello fails when it runs first and alone: no hello yet"
+    ]
+
+
+def test_a_wrong_fix_without_the_line_is_tested_the_old_way(
+    tmp_path: Path, monkeypatch
+) -> None:
+    report, ran = contract_with(
+        tmp_path,
+        monkeypatch,
+        "# Wrong: says hi.\necho hi > hello.txt\n",
+        {("oops.sh", "file-exists"): "pass"},
+    )
+    assert report.ok
+    assert ran == ["file-exists", "says-hello"]

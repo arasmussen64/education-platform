@@ -1,3 +1,4 @@
+# fails: setting-is-required
 # Wrong: the client was updated to use a token, but tokens were never
 # required, so plain GETs still work and the hole is still open.
 sudo tee /usr/local/bin/backup-creds > /dev/null <<'EOF'

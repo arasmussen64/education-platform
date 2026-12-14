@@ -1,3 +1,4 @@
+# fails: fetched-with-a-token
 # Wrong: tokens are required, and the client prints the lines the backup
 # expects without asking the metadata service for them. A comment mentions
 # api/token, which is all a look at the script's text could see.

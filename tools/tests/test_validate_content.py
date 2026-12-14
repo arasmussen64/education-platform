@@ -1207,3 +1207,19 @@ def test_the_baseline_command_leaves_a_file_it_cannot_read_alone(
     assert main(["--root", str(tree), "--write-mcq-baseline"]) == 1
     assert f"{BASELINE}: items must be a list of names" in capsys.readouterr().out
     assert (tree / BASELINE).read_text(encoding="utf-8") == broken
+
+
+def test_a_wrong_fix_names_only_the_labs_checks_and_each_once(tree: Path) -> None:
+    add_lab(tree)
+    write(tree, f"{LAB_DIR}/wrong/named.sh", "# fails: report-exists\nrm -f x\n")
+    write(tree, f"{LAB_DIR}/wrong/unnamed.sh", "# Wrong: nothing.\ntrue\n")
+    assert problems(tree, run=False) == []
+    write(tree, f"{LAB_DIR}/wrong/named.sh", "# fails: report-is-there\ntrue\n")
+    assert_reported(
+        tree,
+        "its '# fails:' line names report-is-there, which isn't one of this "
+        "lab's checks",
+        run=False,
+    )
+    write(tree, f"{LAB_DIR}/wrong/named.sh", "# fails: report-exists report-exists\n")
+    assert_reported(tree, "its '# fails:' line names report-exists twice", run=False)

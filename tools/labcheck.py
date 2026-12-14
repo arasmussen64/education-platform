@@ -28,7 +28,12 @@ removes the ones `start` made.
 
 `test` is for authors and CI: the pristine container must not pass, the
 reference solution must pass, every known-wrong fix must fail at least one
-check. A lab whose exercise.yaml says `lab: { restart_trial: true }` also
+check. A known-wrong fix whose first line names checks, `# fails: CHECK-ID`,
+is held to more and costs less (ADR-0018, fifth amendment): only the named
+checks run after it, and each must refuse it by its own answer, not by
+running out of time; and once the solution passes, each named check must
+pass when it runs first and alone on a fresh solved lab. A lab whose
+exercise.yaml says `lab: { restart_trial: true }` also
 gets the restart trial: once its solution passes, the container is
 restarted (`docker restart`, then the wait for its boot) and every check
 must pass again, so a fix that a reboot loses is caught. `--jobs` tests
@@ -682,6 +687,9 @@ class CheckResult:
     # What the check's command printed (the start of it), for an author
     # asking why a known-wrong fix passed.
     output: str = ""
+    # True when it failed only because its time ran out, which refuses
+    # nothing: a known-wrong fix must be refused by a check's own answer.
+    timed_out: bool = False
 
 
 def evaluate(expect: Expect | None, stdout: str, exit_status: int) -> tuple[bool, str]:
@@ -761,7 +769,11 @@ def run_check(
     except subprocess.TimeoutExpired:
         # Docker itself gave no answer, even after the grace it is given.
         return CheckResult(
-            check.id, check.description, False, out_of_time(check.timeout)
+            check.id,
+            check.description,
+            False,
+            out_of_time(check.timeout),
+            timed_out=True,
         )
     # A check may exit 124 or 137 by itself, quickly (its own `timeout`, or a
     # program the kernel killed); only after the whole limit was it stopped.
@@ -770,13 +782,31 @@ def run_check(
         and clock() - started >= check.timeout
     ):
         return CheckResult(
-            check.id, check.description, False, out_of_time(check.timeout)
+            check.id,
+            check.description,
+            False,
+            out_of_time(check.timeout),
+            timed_out=True,
         )
     passed, detail = evaluate(check.expect, completed.stdout, completed.returncode)
     if not passed and completed.stderr.strip():
         detail += f"; stderr: {completed.stderr.strip()[:300]}"
     output = completed.stdout.strip()[:300]
     return CheckResult(check.id, check.description, passed, detail, output)
+
+
+# A known-wrong fix's first line may name the checks that must refuse it
+# (ADR-0018, fifth amendment): "# fails: CHECK-ID [CHECK-ID ...]".
+FAILS_LINE = re.compile(r"^#\s*fails:\s*(\S.*?)\s*$")
+
+
+def named_in(script: str) -> list[str] | None:
+    """The check ids a known-wrong fix names on its first line, in the order
+    written, repeats kept (the validator refuses them); None when it names
+    none, and is then tested the old way: at least one check must fail."""
+    lines = script.splitlines()
+    match = FAILS_LINE.match(lines[0]) if lines else None
+    return match.group(1).split() if match else None
 
 
 def run_checks(
@@ -1283,6 +1313,62 @@ def restart_trial(
     ]
 
 
+def named_wrong_fix(
+    lab: Lab,
+    scratch: str,
+    wrong: Path,
+    names: list[str],
+    say: Callable[[str], None],
+) -> list[str]:
+    """A known-wrong fix that names its checks (ADR-0018, fifth amendment):
+    applied to a fresh container, then only the named checks run, and each
+    must refuse it by its own answer. Running out of time refuses nothing."""
+    say(f"  {wrong.name}: must fail {', '.join(names)}")
+    start_container(lab, scratch)
+    apply_script(scratch, wrong)
+    problems = []
+    for check in [check for check in lab.checks if check.id in names]:
+        result = run_check(scratch, check)
+        if result.timed_out:
+            problems.append(
+                f"wrong/{wrong.name}: {check.id} ran out of time instead of "
+                "refusing the fix; make it give up and say why"
+            )
+        elif result.passed:
+            problems.append(
+                f"wrong/{wrong.name} passes {check.id}, the check it names; "
+                f"it printed: {result.output or '(nothing)'}"
+            )
+        else:
+            say(f"    fails {check.id}")
+    return problems
+
+
+def named_checks_stand_alone(
+    lab: Lab,
+    scratch: str,
+    solution: Path,
+    named: dict[Path, list[str] | None],
+    say: Callable[[str], None],
+) -> list[str]:
+    """Every check a wrong fix names must pass on the solved lab when it runs
+    first and alone, since that is how it runs against a wrong fix: it may
+    not lean on what an earlier check waited for or changed."""
+    wanted = {name for names in named.values() if names for name in names}
+    problems = []
+    for check in [check for check in lab.checks if check.id in wanted]:
+        say(f"  {check.id}, first and alone on the solved lab: must pass")
+        start_container(lab, scratch)
+        apply_script(scratch, solution)
+        result = run_check(scratch, check)
+        if not result.passed:
+            problems.append(
+                f"after solution.sh, {check.id} fails when it runs first and "
+                f"alone: {result.detail}"
+            )
+    return problems
+
+
 def test_lab(
     lab: Lab,
     verbose: bool = True,
@@ -1306,6 +1392,7 @@ def test_lab(
         say(f"    {passing} of {len(pristine)} pass before any work")
 
         solution = lab.folder / "solution.sh"
+        solved_passes = False
         if not solution.exists():
             problems.append("solution.sh is missing")
         else:
@@ -1320,13 +1407,22 @@ def test_lab(
                     )
             if verbose:
                 print_results(solved, show_detail=True, say=say)
+            solved_passes = all(result.passed for result in solved)
             if lab.restart_trial:
-                if all(result.passed for result in solved):
+                if solved_passes:
                     problems += restart_trial(lab, scratch, verbose, say)
                 else:
                     say("  restart trial: not run, since the solution doesn't pass yet")
 
-        for wrong in sorted(lab.folder.glob("wrong/*.sh")):
+        wrongs = sorted(lab.folder.glob("wrong/*.sh"))
+        named = {wrong: named_in(wrong.read_text(encoding="utf-8")) for wrong in wrongs}
+        if solved_passes:
+            problems += named_checks_stand_alone(lab, scratch, solution, named, say)
+
+        for wrong in wrongs:
+            if named[wrong] is not None:
+                problems += named_wrong_fix(lab, scratch, wrong, named[wrong], say)
+                continue
             say(f"  {wrong.name}: at least one check must fail")
             start_container(lab, scratch)
             apply_script(scratch, wrong)
