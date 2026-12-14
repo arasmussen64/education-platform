@@ -32,7 +32,10 @@ checks:
         running postgres@$m || { echo "postgres@$m would not be running after a reboot"; exit 0; }
       done
       [ "$(acks_in 2)" -ge 150 ] || { echo "the clinic's desk is not having its bookings taken"; exit 0; }
-      bad=$(pg db1 -d "$DB" "select count(*) from pg_stat_replication s join pg_roles r on r.rolname = s.usename where r.rolsuper or not r.rolreplication or s.usename in ('postgres', '$ROLE') or has_table_privilege(r.oid, '$TABLE', 'select')")
+      # "Nothing else": no superuser, no making roles or databases, no
+      # bypassing row rules, no member of another role, and no right to the
+      # book's table.
+      bad=$(pg db1 -d "$DB" "select count(*) from pg_stat_replication s join pg_roles r on r.rolname = s.usename where r.rolsuper or r.rolcreaterole or r.rolcreatedb or r.rolbypassrls or not r.rolreplication or s.usename in ('postgres', '$ROLE') or has_table_privilege(r.oid, '$TABLE', 'select, insert, update, delete') or exists (select 1 from pg_auth_members m where m.member = r.oid)")
       [ "$bad" = 0 ] || { echo "a standby copies as a role that can do more than replicate"; exit 0; }
       # A replication rule may not trust, send a password in clear or ask
       # nobody; and none may cover a machine other than the two standbys
