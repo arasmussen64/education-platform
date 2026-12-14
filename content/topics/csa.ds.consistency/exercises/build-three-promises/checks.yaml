@@ -28,9 +28,12 @@ checks:
       /usr/local/lib/dslab/cons-check reads-are-local
     expect: { equals: ok }
   - id: sales-seen-everywhere
-    description: "A sale is confirmed within a second or two, and from that moment Singapore's own database shows it; while Singapore's copy can't show it yet, the sale isn't confirmed"
+    description: "A sale or a page view at the booth is confirmed by Madrid's database; a sale is confirmed within a second or two, and from that moment Singapore's own database shows it; while Singapore's copy can't show it yet, the sale isn't confirmed"
     timeout: 60
-    command: /usr/local/lib/dslab/cons-check sales-seen-everywhere
+    command: |
+      r=$(/usr/local/lib/dslab/cons-check far-writes-reach-primary)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      /usr/local/lib/dslab/cons-check sales-seen-everywhere
     expect: { equals: ok }
   - id: own-address-always
     description: "A member at the booth who saves an address is shown that address next, even while Singapore's copy is behind, and the save doesn't wait for the copy"

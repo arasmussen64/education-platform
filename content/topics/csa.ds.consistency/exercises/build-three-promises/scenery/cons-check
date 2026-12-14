@@ -66,6 +66,15 @@ case ${1:-} in
     ready
     [[ $(pg "$P" 'show synchronous_standby_names') == "$SB" ]] || no "$CP no longer names $CS as the copy it can wait for"
     [[ $(pg "$S" 'select pg_is_in_recovery()') == t ]] || no "$CS's database is no longer a copy of $CP's"
+    # When a commit is confirmed is chosen per role: the primary's own
+    # default is the scenery's (PostgreSQL's, or the story's 20-role.conf),
+    # never one set for the whole server (alter system, a file of one's own)
+    # or for a whole database (alter database).
+    src=$(pg "$P" "select coalesce(sourcefile, source) from pg_settings where name = 'synchronous_commit'")
+    [[ $src == default || $src == */conf.d/20-role.conf ]] \
+      || no "$CP's database's own default for when a commit is confirmed was changed"
+    [[ $(pg "$P" "select count(*) from pg_db_role_setting where setrole = 0 and array_to_string(setconfig, ' ') like '%synchronous_commit%'") == 0 ]] \
+      || no "a whole database's default for when a commit is confirmed was changed"
     echo ok
     ;;
   writes-never-wait)
@@ -166,14 +175,17 @@ case ${1:-} in
     warm
     trap mend EXIT
     cut
-    sleep 1
     timeout 5 on "$NEAR" "$APP" view > /dev/null 2>&1 || no "with the line cut, $CP stopped counting page views"
-    timeout 3 on "$NEAR" "$APP" sell "$ITEM" > /dev/null 2>&1
-    rc=$?
+    # The sale must still be waiting after 3 s; the far city's reads run
+    # meanwhile, so the check doesn't wait out the 3 s on its own.
+    timeout 3 on "$NEAR" "$APP" sell "$ITEM" > /dev/null 2>&1 &
+    sale=$!
     timeout 15 on "$FAR" "$APP" "$READV" "$WHO" > /dev/null 2>&1
     rc2=$?
     timeout 5 on "$FAR" "$APP" "$STOCKV" "$ITEM" > /dev/null 2>&1
     rc3=$?
+    wait "$sale"
+    rc=$?
     mend
     [[ $rc == 124 ]] || no "with the line cut, a sale was still confirmed"
     [[ $rc2 == 0 ]] || no "with the line cut, a customer in $CS could not see an address at all"

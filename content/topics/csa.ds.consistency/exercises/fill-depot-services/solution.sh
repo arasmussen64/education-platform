@@ -4,9 +4,11 @@
 # depot. Sales go to Lisbon, the only database that takes writes; a
 # customer's own address is read from Lisbon, and from Sydney only when
 # Lisbon doesn't answer within 2 seconds; stock comes from Sydney's copy.
+# The file's own comment at the top is left as it was, as nano would.
 on depot tee /etc/postgresql-common/pg_service.conf > /dev/null <<'EOF'
 # Where the shop's programs on this machine (the Sydney depot) find each
-# database service.
+# database service. Fill in every ___ before you use the shop's command
+# here: until then, every action at the depot stops with an error.
 [orders]
 host=db-lis.shop.test
 [clicks]

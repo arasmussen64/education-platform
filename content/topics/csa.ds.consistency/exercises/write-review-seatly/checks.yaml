@@ -4,7 +4,10 @@
 # are never a file in the lab. This is practice, not a proof, so the parts
 # speak plainly. The first check is that the checker and its words are the
 # ones the lab shipped (Python's hashlib, which a learner can't shadow); the
-# last, that the design is as it was given. Files are read as the learner,
+# last, that the design is as it was given.
+# E4 takes two words: its round robin sends one member's reads to copies
+# at different points (backwards), and so a member who has just booked can
+# miss the booking (own-write); both are true of it. Files are read as the learner,
 # who must be able to read them.
 checks:
   - id: tool-intact
@@ -28,7 +31,7 @@ checks:
       r=$(design-check complete /home/learner/review.fal)
       [ "$r" = ok ] || { echo "$r"; exit 0; }
       design-check covered /home/learner/review.fal - <<'REF'
-      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
+      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards", "own-write"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
       REF
     expect:
       equals: ok
@@ -36,7 +39,7 @@ checks:
     description: "Every element that lets a reader see something it shouldn't, or pays for more than it needs, is a finding under the right word."
     command: |
       design-check found /home/learner/review.fal - <<'REF'
-      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
+      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards", "own-write"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
       REF
     expect:
       equals: ok
@@ -44,7 +47,7 @@ checks:
     description: "No element the design gets right is accused."
     command: |
       design-check sound /home/learner/review.fal - <<'REF'
-      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
+      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards", "own-write"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
       REF
     expect:
       equals: ok
@@ -52,7 +55,7 @@ checks:
     description: "Each number the design asks for is in the review, in the unit it asks for, within 2%."
     command: |
       design-check sums /home/learner/review.fal - <<'REF'
-      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
+      {"elements": 10, "rests": {"E2": ["stale"], "E3": ["own-write"], "E4": ["backwards", "own-write"], "E5": ["order"], "E6": ["waits"], "E7": ["both"], "E9": ["waits"]}, "sums": {"E2": [10, 2, ["purchases"]], "E6": [204, 2, ["ms"]], "E9": [3000, 2, ["units"]]}}
       REF
     expect:
       equals: ok
