@@ -69,24 +69,43 @@ checks:
     expect:
       equals: ok
   - id: token-hidden
-    description: "A sync's token can't be read on the provider's router."
-    timeout: 40
+    description: "On a calm day a sync finishes, and its token can't be read on the provider's router."
+    timeout: 60
     command: |
       . /usr/local/lib/dslab/dslib.sh
       ready() { [ "$(on wh curl -s -o /dev/null --max-time 2 -w "%{http_code}" https://stock.shop.test/item/1)" = 401 ]; }
       wait_until 8 ready || { echo "the stock service doesn't answer by its name from the warehouse yet, which is not your doing"; exit 0; }
-      f=$(mktemp /tmp/check-XXXXXX.pcap); log=$(mktemp)
-      on isp timeout 50 "$NETLAB_TCPDUMP" -Z root -nn -U -i eth1 -w "$f" tcp > "$log" 2>&1 &
-      wait_until 20 grep -q listening "$log" || { echo "the lab couldn't capture on the provider's router, which is not your doing"; exit 0; }
-      on wh shop-sync > /dev/null 2>&1
-      sleep 0.5
-      pkill -f "$NETLAB_TCPDUMP -Z root -nn -U -i eth1 -w $f" 2> /dev/null; wait 2> /dev/null
-      rm -f "$log"
-      seen=$("$NETLAB_TCPDUMP" -r "$f" -A 2> /dev/null | grep -c 'tok-4f9a2c71d0')
-      n=$(pcap_count "$f")
-      rm -f "$f"
-      [ "$n" -gt 5 ] || { echo "no sync crossed the provider's router while the check watched"; exit 0; }
-      [ "$seen" = 0 ] || { echo "the token is readable on the provider's router"; exit 0; }
-      echo ok
+      # A calm day, so no weather the steps left (closed drops port 8080)
+      # keeps a plain-HTTP sync's token off the wire.
+      provider-weather calm > /dev/null
+      # watch: one sync, captured on the provider's router. Sets n (the
+      # packets seen; -1 when the capture couldn't start), text (the packets
+      # as text) and out (the sync's last line). A capture that saw almost
+      # nothing proves nothing, so it gets a second try, and a check that
+      # still sees nothing refuses rather than passes.
+      watch() {
+        local f log
+        f=$(mktemp /tmp/check-XXXXXX.pcap); log=$(mktemp)
+        on isp timeout 50 "$NETLAB_TCPDUMP" -Z root -nn -U -i eth1 -w "$f" tcp > "$log" 2>&1 &
+        if ! wait_until 20 grep -q listening "$log"; then
+          pkill -f "$NETLAB_TCPDUMP -Z root -nn -U -i eth1 -w $f" 2> /dev/null; wait 2> /dev/null
+          rm -f "$f" "$log"; n=-1; return
+        fi
+        out=$(on wh shop-sync 2>&1 | tail -n 1)
+        sleep 0.5
+        pkill -f "$NETLAB_TCPDUMP -Z root -nn -U -i eth1 -w $f" 2> /dev/null; wait 2> /dev/null
+        text=$("$NETLAB_TCPDUMP" -r "$f" -A 2> /dev/null; "$NETLAB_TCPDUMP" -r "$f" -X 2> /dev/null)
+        n=$(pcap_count "$f")
+        rm -f "$f" "$log"
+      }
+      for try in 1 2; do
+        watch
+        [ "$n" -gt 5 ] && break
+        sleep 2
+      done
+      [ "$n" -ge 0 ] || { echo "the lab couldn't capture on the provider's router, which is not your doing"; exit 0; }
+      [ "$n" -gt 5 ] || { echo "no sync crossed the provider's router while the check watched (it said: $out)"; exit 0; }
+      grep -q 'tok-4f9a2c71d0' <<< "$text" && { echo "the token is readable on the provider's router"; exit 0; }
+      case "$out" in "sync ok"*) echo ok ;; *) echo "the token is hidden, but on a calm day the sync said: $out" ;; esac
     expect:
       equals: ok
