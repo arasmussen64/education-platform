@@ -1,0 +1,57 @@
+id: est-active-not-registered
+type: estimate
+rev: 1
+prompt: |
+  A recipe site has 5,000,000 registered accounts. On a typical day 10% of them are used, and each account used makes 20 requests. What is the average rate, in requests a second? Within 15%.
+unit: requests a second
+answer: 115.74
+tolerance: { percent: 15 }
+given: { registered: 5000000, active: 10, each: 20 }
+working: registered * active / 100 * each / 86400
+mistakes:
+  - id: everyone
+    value: 1157.41
+    working: registered * each / 86400
+    why: |
+      That counts every registered account as active every day. Only 10% of them make requests on a given day.
+  - id: share-as-count
+    value: 11574.07
+    working: registered * active * each / 86400
+    why: |
+      That multiplies by 10 rather than 10%. A share of 10% is 10 ÷ 100 of the accounts.
+explanation: |
+  Only the accounts used today make requests: 5,000,000 × 10% = 500,000 daily active users. They make 500,000 × 20 requests in a day, and ÷ 86,400 that is 115.74 a second. Registered accounts are the biggest number in most briefs and the wrong one to start from.
+skills: [request-rate]
+variants:
+  - id: b
+    prompt: |
+      A team chat service has 800,000 registered accounts. On a typical day 25% of them are used, and each account used makes 60 requests. What is the average rate, in requests a second? Within 15%.
+    given: { registered: 800000, active: 25, each: 60 }
+    answer: 138.89
+    mistakes:
+      - id: everyone
+        value: 555.56
+        why: |
+          That counts every registered account as active every day. Only 25% of them make requests on a given day.
+      - id: share-as-count
+        value: 13888.89
+        why: |
+          That multiplies by 25 rather than 25%. A share of 25% is 25 ÷ 100 of the accounts.
+    explanation: |
+      Only the accounts used today make requests: 800,000 × 25% = 200,000 daily active users. They make 200,000 × 60 requests in a day, and ÷ 86,400 that is 138.89 a second. Registered accounts are the biggest number in most briefs and the wrong one to start from.
+  - id: c
+    prompt: |
+      A ticket seller has 40,000,000 registered accounts. On a typical day 5% of them are used, and each account used makes 12 requests. What is the average rate, in requests a second? Within 15%.
+    given: { registered: 40000000, active: 5, each: 12 }
+    answer: 277.78
+    mistakes:
+      - id: everyone
+        value: 5555.56
+        why: |
+          That counts every registered account as active every day. Only 5% of them make requests on a given day.
+      - id: share-as-count
+        value: 27777.78
+        why: |
+          That multiplies by 5 rather than 5%. A share of 5% is 5 ÷ 100 of the accounts.
+    explanation: |
+      Only the accounts used today make requests: 40,000,000 × 5% = 2,000,000 daily active users. They make 2,000,000 × 12 requests in a day, and ÷ 86,400 that is 277.78 a second. Registered accounts are the biggest number in most briefs and the wrong one to start from.

@@ -1,0 +1,58 @@
+id: est-servers-bill
+type: estimate
+rev: 1
+prompt: |
+  A shop runs 6 servers all month, at a made-up $0.096 an hour each, in a month billed as 730 hours. What is the month's bill for them? Within 5%.
+unit: $ a month
+answer: 420.48
+tolerance: { percent: 5 }
+given: { servers: 6, price: 0.096 }
+working: servers * price * 730
+mistakes:
+  - id: one-day
+    value: 13.82
+    working: servers * price * 24
+    why: |
+      That's one day's 24 hours. The month is billed as 730.
+  - id: one-server
+    value: 70.08
+    working: price * 730
+    why: |
+      That's one server. There are 6, each billed for every hour.
+explanation: |
+  Each server costs $0.096 × 730 hours = $70.08 a month, and 6 of them cost $420.48. 730 is 365 × 24 ÷ 12, which two clouds' calculators use for a month.
+skills: [cost-from-prices]
+amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A build farm runs 20 servers all month, at a made-up $0.05 an hour each, in a month billed as 730 hours. What is the month's bill for them? Within 5%.
+    given: { servers: 20, price: 0.05 }
+    answer: 730
+    mistakes:
+      - id: one-day
+        value: 24
+        why: |
+          That's one day's 24 hours. The month is billed as 730.
+      - id: one-server
+        value: 36.5
+        why: |
+          That's one server. There are 20, each billed for every hour.
+    explanation: |
+      Each server costs $0.05 × 730 hours = $36.50 a month, and 20 of them cost $730. 730 is 365 × 24 ÷ 12, which two clouds' calculators use for a month.
+  - id: c
+    prompt: |
+      A database cluster runs 3 servers all month, at a made-up $0.34 an hour each, in a month billed as 730 hours. What is the month's bill for them? Within 5%.
+    given: { servers: 3, price: 0.34 }
+    answer: 744.6
+    mistakes:
+      - id: one-day
+        value: 24.48
+        why: |
+          That's one day's 24 hours. The month is billed as 730.
+      - id: one-server
+        value: 248.2
+        why: |
+          That's one server. There are 3, each billed for every hour.
+    explanation: |
+      Each server costs $0.34 × 730 hours = $248.20 a month, and 3 of them cost $744.6. 730 is 365 × 24 ÷ 12, which two clouds' calculators use for a month.

@@ -1,0 +1,26 @@
+id: est-azure-data-out
+type: estimate
+rev: 1
+prompt: |
+  Azure gives the first 100 GB of data out to the internet each month free, and then charges $0.087 for each GB (North America and Europe, Microsoft's own network). What do 1,100 GB out in a month cost? Exactly.
+unit: $
+answer: 87
+tolerance: { absolute: 0 }
+given: { out: 1100, free: 100, price: 0.087 }
+working: (out - free) * price
+mistakes:
+  - id: no-allowance
+    value: 95.7
+    working: out * price
+    why: |
+      That bills all 1,100 GB. The first 100 are free.
+  - id: the-free-part
+    value: 8.7
+    working: free * price
+    why: |
+      That prices the free part, which costs nothing.
+explanation: |
+  The allowance comes off first: 1,100 − 100 = 1,000 GB billed, × $0.087 = $87. AWS also gives 100 GB a month free, across all its services; Google's Premium Tier gives 1 GiB to North America.
+skills: [cost-from-prices]
+prices_as_of: 2026-12-13
+prices_source: https://azure.microsoft.com/en-us/pricing/details/bandwidth/

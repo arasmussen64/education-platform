@@ -1,0 +1,108 @@
+# The checks of "Size the shop".
+# The first two say the lab is as it was given: the checker (by its
+# SHA-256, read with Python's hashlib) and the brief and the price sheet.
+# Then each runs one part of the paper base's sheet-check on the learner's
+# sheet. The brief's own facts and answers (the reference) are handed to
+# sheet-check on standard input ("-"), from here, so they are never a file
+# in the lab. sheet-check prints ok, or one sentence that says what is still
+# wrong.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was."
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect:
+      equals: intact
+  - id: brief-untouched
+    description: "~/brief.md and ~/prices.md are as they were."
+    timeout: 10
+    command: |
+      python3 - /home/learner/brief.md 503311a6f10029e7a6424be307f32833acad0024e749cb72a1c6413757e5f7a2 /home/learner/prices.md 72dbd9cbd7e1b4d40ddb2a59ee54069e353ee8c2b67453db18a315bf7902f71f <<'PY'
+      import hashlib, sys
+      pairs = sys.argv[1:]
+      for path, want in zip(pairs[::2], pairs[1::2]):
+          try:
+              got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+          except OSError:
+              got = ""
+          if got != want:
+              print(path.replace("/home/learner/", "~/") + " is not as it was given")
+              break
+      else:
+          print("same")
+      PY
+    expect:
+      equals: same
+  - id: sheet-reads
+    description: "The sheet reads: every line is one of the format's four kinds."
+    timeout: 10
+    command: |
+      sheet-check reads /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says."
+    timeout: 10
+    command: |
+      sheet-check sums /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: facts-and-assumptions
+    description: "Every given is a number the brief states, and every assumption is one the brief leaves open, inside what its words support."
+    timeout: 10
+    command: |
+      sheet-check facts /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: peak-requests
+    description: "The busiest hour's request rate follows from the brief and your assumption."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only peak-requests <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: peak-bandwidth
+    description: "The busiest hour's bandwidth follows from the brief and your assumption."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only peak-bandwidth <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: storage
+    description: "The storage follows from the brief."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only storage <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: monthly-cost
+    description: "The monthly bill follows from the brief, the price sheet and your assumption, within 15%."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only monthly-cost <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok
+  - id: nothing-extra
+    description: "Each of the four questions has one answer line, and no other question is answered."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"registered","value":600000,"unit":"customers"},{"id":"visits","value":90000,"unit":"visits/day"},{"id":"per_visit","value":25,"unit":"requests/visit"},{"id":"response","value":300,"unit":"KB/request"},{"id":"orders","value":3000,"unit":"orders/day"},{"id":"order_size","value":2,"unit":"KB/order"},{"id":"keep","value":7,"unit":"year"},{"id":"copies","value":2,"unit":"x"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"gw_price","value":1,"unit":"$/million/requests","also":[[1,"$/million/calls"]]},{"id":"egress_price","value":0.09,"unit":"$/GB"}],"assume":[{"id":"peak","unit":"x","min":3,"max":5,"typical":4}],"answers":[{"what":"peak-requests","unit":"requests/s","working":"visits * per_visit / 86400 * peak","tolerance":{"percent":25}},{"what":"peak-bandwidth","unit":"Mbit/s","working":"visits * per_visit / 86400 * peak * response * 8 / 1000","tolerance":{"percent":25}},{"what":"storage","unit":"GB","working":"orders * order_size * keep * 365 * copies / 1000000","tolerance":{"percent":25}},{"what":"monthly-cost","unit":"$/month","working":"orders * order_size * keep * 365 * copies / 1000000 * store_price + visits * per_visit * 730 / 24 * gw_price / 1000000 + visits * per_visit * response * 730 / 24 / 1000000 * egress_price","tolerance":{"percent":15}}]}
+      REF
+    expect:
+      equals: ok

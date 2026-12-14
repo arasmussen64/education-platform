@@ -1,0 +1,58 @@
+id: est-data-out-bill
+type: estimate
+rev: 1
+prompt: |
+  A website sends 2,600 GB out to the internet in a month. On its made-up price sheet the first 100 GB each month are free, and each GB after that costs $0.09. What is the month's data-out bill? Exactly.
+unit: $
+answer: 225
+tolerance: { absolute: 0 }
+given: { out: 2600, free: 100, price: 0.09 }
+working: (out - free) * price
+mistakes:
+  - id: no-allowance
+    value: 234
+    working: out * price
+    why: |
+      That charges every GB. The first 100 GB are free, so only the rest are billed.
+  - id: only-the-free-part
+    value: 9
+    working: free * price
+    why: |
+      That prices the free GB, which cost nothing. The bill is for the GB beyond them.
+explanation: |
+  The free allowance comes off first: 2,600 − 100 = 2,500 GB are billed. At $0.09 each that is $225.
+skills: [cost-from-prices]
+amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      A game's download server sends 5,200 GB out to the internet in a month. On its made-up price sheet the first 200 GB each month are free, and each GB after that costs $0.08. What is the month's data-out bill? Exactly.
+    given: { out: 5200, free: 200, price: 0.08 }
+    answer: 400
+    mistakes:
+      - id: no-allowance
+        value: 416
+        why: |
+          That charges every GB. The first 200 GB are free, so only the rest are billed.
+      - id: only-the-free-part
+        value: 16
+        why: |
+          That prices the free GB, which cost nothing. The bill is for the GB beyond them.
+    explanation: |
+      The free allowance comes off first: 5,200 − 200 = 5,000 GB are billed. At $0.08 each that is $400.
+  - id: c
+    prompt: |
+      A podcast sends 1,050 GB out to the internet in a month. On its made-up price sheet the first 50 GB each month are free, and each GB after that costs $0.12. What is the month's data-out bill? Exactly.
+    given: { out: 1050, free: 50, price: 0.12 }
+    answer: 120
+    mistakes:
+      - id: no-allowance
+        value: 126
+        why: |
+          That charges every GB. The first 50 GB are free, so only the rest are billed.
+      - id: only-the-free-part
+        value: 6
+        why: |
+          That prices the free GB, which cost nothing. The bill is for the GB beyond them.
+    explanation: |
+      The free allowance comes off first: 1,050 − 50 = 1,000 GB are billed. At $0.12 each that is $120.

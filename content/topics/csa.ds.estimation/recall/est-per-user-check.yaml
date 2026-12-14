@@ -1,0 +1,57 @@
+id: est-per-user-check
+type: estimate
+rev: 1
+prompt: |
+  An estimate says a photo service will store 6 TB a year for its 200,000 users. To check it, work out how many MB a year that is for each user. Use 1 TB = 1,000,000 MB. Exactly.
+unit: MB a user
+answer: 30
+tolerance: { absolute: 0 }
+given: { tb: 6, users: 200000 }
+working: tb * 1000000 / users
+mistakes:
+  - id: in-gb
+    value: 0.03
+    working: tb * 1000 / users
+    why: |
+      That's GB a user. A TB is 1,000,000 MB.
+  - id: upside-down
+    value: 0.0333
+    working: users / (tb * 1000000)
+    why: |
+      That divides users by megabytes, so it's users for each MB. Divide the storage by the users.
+explanation: |
+  6 TB is 6,000,000 MB, and ÷ 200,000 users that is 30 MB a user a year. Then ask whether that is believable for one person's year of use. Dividing a total by the people it serves is the quickest check there is: a slip of a thousand shows at once.
+skills: [sanity-checks]
+variants:
+  - id: b
+    prompt: |
+      An estimate says a messaging app will store 60 TB a year for its 1,500,000 users. To check it, work out how many MB a year that is for each user. Use 1 TB = 1,000,000 MB. Exactly.
+    given: { tb: 60, users: 1500000 }
+    answer: 40
+    mistakes:
+      - id: in-gb
+        value: 0.04
+        why: |
+          That's GB a user. A TB is 1,000,000 MB.
+      - id: upside-down
+        value: 0.025
+        why: |
+          That divides users by megabytes, so it's users for each MB. Divide the storage by the users.
+    explanation: |
+      60 TB is 60,000,000 MB, and ÷ 1,500,000 users that is 40 MB a user a year. Then ask whether that is believable for one person's year of use. Dividing a total by the people it serves is the quickest check there is: a slip of a thousand shows at once.
+  - id: c
+    prompt: |
+      An estimate says a design studio's file share will store 2 TB a year for its 8,000 users. To check it, work out how many MB a year that is for each user. Use 1 TB = 1,000,000 MB. Exactly.
+    given: { tb: 2, users: 8000 }
+    answer: 250
+    mistakes:
+      - id: in-gb
+        value: 0.25
+        why: |
+          That's GB a user. A TB is 1,000,000 MB.
+      - id: upside-down
+        value: 0.004
+        why: |
+          That divides users by megabytes, so it's users for each MB. Divide the storage by the users.
+    explanation: |
+      2 TB is 2,000,000 MB, and ÷ 8,000 users that is 250 MB a user a year. Then ask whether that is believable for one person's year of use. Dividing a total by the people it serves is the quickest check there is: a slip of a thousand shows at once.

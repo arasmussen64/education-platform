@@ -1,0 +1,45 @@
+id: est-share-of-the-bill
+type: estimate
+rev: 1
+prompt: |
+  A photo service's monthly bill has three lines: storage $380, data out $250 and servers $290. What share of the bill is storage, in percent? Within 1 percentage point.
+unit: "%"
+answer: 41.3
+tolerance: { absolute: 1 }
+given: { storage: 380, out: 250, servers: 290 }
+working: storage * 100 / (storage + out + servers)
+mistakes:
+  - id: of-the-others
+    value: 70.4
+    working: storage * 100 / (out + servers)
+    why: |
+      That compares storage with the other two lines only. A share of the bill is of the whole total, storage included.
+explanation: |
+  The total is $380 + $250 + $290 = $920, and storage is $380 ÷ 920 = 41.3% of it. Looking at each line's share tells you what to question first: the biggest line is where a mistake costs the most.
+skills: [sanity-checks]
+amounts: made-up
+variants:
+  - id: b
+    prompt: |
+      An archive's monthly bill has three lines: storage $1,200, data out $300 and servers $500. What share of the bill is storage, in percent? Within 1 percentage point.
+    given: { storage: 1200, out: 300, servers: 500 }
+    answer: 60
+    mistakes:
+      - id: of-the-others
+        value: 150
+        why: |
+          That compares storage with the other two lines only. A share of the bill is of the whole total, storage included.
+    explanation: |
+      The total is $1,200 + $300 + $500 = $2,000, and storage is $1,200 ÷ 2,000 = 60% of it. Looking at each line's share tells you what to question first: the biggest line is where a mistake costs the most.
+  - id: c
+    prompt: |
+      A video site's monthly bill has three lines: storage $150, data out $600 and servers $250. What share of the bill is storage, in percent? Within 1 percentage point.
+    given: { storage: 150, out: 600, servers: 250 }
+    answer: 15
+    mistakes:
+      - id: of-the-others
+        value: 17.6
+        why: |
+          That compares storage with the other two lines only. A share of the bill is of the whole total, storage included.
+    explanation: |
+      The total is $150 + $600 + $250 = $1,000, and storage is $150 ÷ 1,000 = 15% of it. Looking at each line's share tells you what to question first: the biggest line is where a mistake costs the most.

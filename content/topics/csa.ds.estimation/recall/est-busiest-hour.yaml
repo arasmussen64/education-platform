@@ -1,0 +1,57 @@
+id: est-busiest-hour
+type: estimate
+rev: 1
+prompt: |
+  A shop takes 432,000 orders a day, and 20% of them arrive in its busiest hour. How many orders a second arrive in that hour? Exactly.
+unit: a second
+answer: 24
+tolerance: { absolute: 0 }
+given: { orders: 432000, share: 20 }
+working: orders * share / 100 / 3600
+mistakes:
+  - id: average
+    value: 5
+    working: orders / 86400
+    why: |
+      That's the day's average a second. The busiest hour carries 20% of the day, much more than its even share of one 24th.
+  - id: share-of-average
+    value: 1
+    working: orders * share / 100 / 86400
+    why: |
+      That spreads the busiest hour's orders over the whole day's seconds. They all arrive inside one hour: divide by its 3,600 seconds.
+explanation: |
+  The busiest hour holds 432,000 × 20% = 86,400 orders. One hour is 3,600 seconds, so that is 24 a second. The day's average is only 5 a second; the hour is 4.8 times it, which is 20% × 24.
+skills: [request-rate]
+variants:
+  - id: b
+    prompt: |
+      A food-delivery app takes 1,080,000 orders a day, and 15% of them arrive in its busiest hour. How many orders a second arrive in that hour? Exactly.
+    given: { orders: 1080000, share: 15 }
+    answer: 45
+    mistakes:
+      - id: average
+        value: 12.5
+        why: |
+          That's the day's average a second. The busiest hour carries 15% of the day, much more than its even share of one 24th.
+      - id: share-of-average
+        value: 1.88
+        why: |
+          That spreads the busiest hour's orders over the whole day's seconds. They all arrive inside one hour: divide by its 3,600 seconds.
+    explanation: |
+      The busiest hour holds 1,080,000 × 15% = 162,000 orders. One hour is 3,600 seconds, so that is 45 a second. The day's average is only 12.5 a second; the hour is 3.6 times it, which is 15% × 24.
+  - id: c
+    prompt: |
+      A cinema's booking site takes 144,000 bookings a day, and 25% of them arrive in its busiest hour. How many bookings a second arrive in that hour? Exactly.
+    given: { orders: 144000, share: 25 }
+    answer: 10
+    mistakes:
+      - id: average
+        value: 1.67
+        why: |
+          That's the day's average a second. The busiest hour carries 25% of the day, much more than its even share of one 24th.
+      - id: share-of-average
+        value: 0.42
+        why: |
+          That spreads the busiest hour's bookings over the whole day's seconds. They all arrive inside one hour: divide by its 3,600 seconds.
+    explanation: |
+      The busiest hour holds 144,000 × 25% = 36,000 bookings. One hour is 3,600 seconds, so that is 10 a second. The day's average is only 1.67 a second; the hour is 6 times it, which is 25% × 24.

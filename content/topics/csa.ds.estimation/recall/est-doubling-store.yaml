@@ -1,0 +1,57 @@
+id: est-doubling-store
+type: estimate
+rev: 1
+prompt: |
+  A video library holds 10 TB today, and its data doubles every year. How many TB will it hold after 3 years? Exactly.
+unit: TB
+answer: 80
+tolerance: { absolute: 0 }
+given: { today: 10, years: 3 }
+working: today * 2**years
+mistakes:
+  - id: added-not-doubled
+    value: 60
+    working: today * 2 * years
+    why: |
+      That adds a doubling each year, as if growth were the same every year. Doubling multiplies: each year's growth is as big as everything before it.
+  - id: one-doubling
+    value: 20
+    working: today * 2
+    why: |
+      That's one doubling. After 3 years it has doubled 3 times.
+explanation: |
+  Each year multiplies by 2, so 3 years multiply by 2 to the power 3, which is 8: 10 × 8 = 80 TB. Three doublings are × 8, not × 6.
+skills: [storage-sizing]
+variants:
+  - id: b
+    prompt: |
+      A data lake holds 6 TB today, and its data doubles every year. How many TB will it hold after 4 years? Exactly.
+    given: { today: 6, years: 4 }
+    answer: 96
+    mistakes:
+      - id: added-not-doubled
+        value: 48
+        why: |
+          That adds a doubling each year, as if growth were the same every year. Doubling multiplies: each year's growth is as big as everything before it.
+      - id: one-doubling
+        value: 12
+        why: |
+          That's one doubling. After 4 years it has doubled 4 times.
+    explanation: |
+      Each year multiplies by 2, so 4 years multiply by 2 to the power 4, which is 16: 6 × 16 = 96 TB. Three doublings are × 8, not × 6.
+  - id: c
+    prompt: |
+      A backup store holds 25 TB today, and its data doubles every year. How many TB will it hold after 5 years? Exactly.
+    given: { today: 25, years: 5 }
+    answer: 800
+    mistakes:
+      - id: added-not-doubled
+        value: 250
+        why: |
+          That adds a doubling each year, as if growth were the same every year. Doubling multiplies: each year's growth is as big as everything before it.
+      - id: one-doubling
+        value: 50
+        why: |
+          That's one doubling. After 5 years it has doubled 5 times.
+    explanation: |
+      Each year multiplies by 2, so 5 years multiply by 2 to the power 5, which is 32: 25 × 32 = 800 TB. Three doublings are × 8, not × 6.
