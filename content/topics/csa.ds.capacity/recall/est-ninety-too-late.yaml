@@ -1,0 +1,57 @@
+id: est-ninety-too-late
+type: estimate
+rev: 1
+prompt: |
+  Servers scale out when their average CPU reaches 90%. The load keeps climbing by 3% of that 90% level every minute, and new servers take 8 minutes to start serving. Just before they arrive, how busy would the old servers have to be to carry the load, as a percent? Exactly.
+unit: "%"
+answer: 111.6
+tolerance: { absolute: 0 }
+given: { target: 90, climb: 3, delay: 8 }
+working: target * (1 + climb * delay / 100)
+mistakes:
+  - id: no-climb
+    value: 90
+    working: target
+    why: |
+      The load doesn't wait for the new servers: it keeps climbing for all 8 minutes after the trigger.
+  - id: points-not-share
+    value: 114
+    working: target + climb * delay
+    why: |
+      The climb is 3% of the 90% level each minute, which is 2.7 points, not 3.
+explanation: |
+  In 8 minutes the load grows by 3% × 8 = 24% of the trigger level: 90 × 1.24 = 111.6%. Over 100% means the old servers can't keep up: requests queue and time out before help arrives. A target of 90% leaves no room for the climb.
+skills: [autoscaling]
+variants:
+  - id: b
+    prompt: |
+      Servers scale out when their average CPU reaches 70%. The load keeps climbing by 6% of that 70% level every minute, and new servers take 5 minutes to start serving. Just before they arrive, how busy would the old servers have to be to carry the load, as a percent? Exactly.
+    given: { target: 70, climb: 6, delay: 5 }
+    answer: 91
+    mistakes:
+      - id: no-climb
+        value: 70
+        why: |
+          The load doesn't wait for the new servers: it keeps climbing for all 5 minutes after the trigger.
+      - id: points-not-share
+        value: 100
+        why: |
+          The climb is 6% of the 70% level each minute, which is 4.2 points, not 6.
+    explanation: |
+      In 5 minutes the load grows by 6% × 5 = 30% of the trigger level: 70 × 1.3 = 91%. Busy, but under 100%: a 70% target survives this climb.
+  - id: c
+    prompt: |
+      Containers scale out when their average CPU reaches 80%. The load keeps climbing by 4% of that 80% level every minute, and new containers take 8 minutes to start serving. Just before they arrive, how busy would the old containers have to be to carry the load, as a percent? Exactly.
+    given: { target: 80, climb: 4, delay: 8 }
+    answer: 105.6
+    mistakes:
+      - id: no-climb
+        value: 80
+        why: |
+          The load doesn't wait for the new containers: it keeps climbing for all 8 minutes after the trigger.
+      - id: points-not-share
+        value: 112
+        why: |
+          The climb is 4% of the 80% level each minute, which is 3.2 points, not 4.
+    explanation: |
+      In 8 minutes the load grows by 4% × 8 = 32% of the trigger level: 80 × 1.32 = 105.6%, over what the old containers can carry.

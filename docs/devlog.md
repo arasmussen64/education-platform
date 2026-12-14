@@ -2,6 +2,38 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-15, cloud Module 5's second wave: four more topics
+
+Wave 2 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 8), written and cold-reviewed the way wave 1 was, with two changes from wave 1's lessons: the content guide's new section on Module 5's labs (#457) was every writer's brief, and each writer and reviewer used `LABCHECK_NAMES` (#458) for its own lab images and waited for its own pull request's CI before handing back.
+
+| Topic | Written | Reviewed | Labs' CI time (run 49347978110) | Plan's line |
+| --- | --- | --- | --- | --- |
+| `csa.ds.concurrency` | #460 | #465 | 678 s | about 16 min |
+| `csa.ds.consistency` | #459 | #466 | 731 s | about 11 min |
+| `csa.ds.partitioning` | #461 | #463 | 648 s | about 9 min |
+| `csa.ds.caching` | #462 | #464 | 612 s | about 12 min |
+
+Module 5's eight topics so far take 81 minutes of CI against the plan's 85 for them. Latency's build (327 s) is still the only lab over its 5-minute cap. `tools/lab-seconds.json` is refreshed from the same run (336 labs, 12.3 hours).
+
+**Merge order mattered.** Concurrency and caching each added scenery to `lab-base-ds` (the shop API and its load tester; the catalog), so a topic whose CI had run on the base before one of those changes was updated and rerun before it merged, and two green pull requests were merged in the order that kept each one's CI valid.
+
+**What the cold reviews found** (fixed unless said):
+
+- **Labs that couldn't be done, or that a right answer failed:** consistency's fill-in grepped the whole file for the gap marker its own comment contained, so filling every gap still failed (the solution rewrote the file and hid it); partitioning's write lab refused `new-key`, the lesson's own cure for a key that only grows.
+- **Cheats that passed:** consistency's build (a booth that sells nothing; the server's own default changed), concurrency's debug, build and write (the scenery's wait times set to 0 in the settings file the learner edits), caching's debug (a cache smaller than the working set, which only the traffic check could catch, and no wrong fix had named it). Each now has a wrong fix.
+- **Shared scenery that hid the lesson:** concurrency's shop API ran its threaded worker with 2,000 connection slots, so the queue at the door the lesson and the debug describe never showed in `ss` (Recv-Q stayed 0); a threaded worker now has as many slots as threads.
+- **Placed questions that gave their answers away,** again, in partitioning and consistency (two each), despite the guide's new rule; and one practice estimate in concurrency.
+- **Facts that had moved:** Cosmos DB's consistent prefix (now one transaction's writes only), ElastiCache for Valkey 9.0's durable option, the measured memory of an empty and a full Valkey. Stories corrected: Discord's "let's imagine" told as an event, Facebook 2010's "an engineer".
+- **Not fixed:** `db-watch`'s commit count lags behind a pooler's connections (prompts now point at the connections column); the Netflix s3mper post refused automated reads, so the consistency story rests on the writer's reading; two known cheats in concurrency (typing Amdahl's ideal times, reading the refunds' 45 ms off its file) left, since each gives the right number.
+
+**Author notes:**
+
+- _A flaky lab elsewhere:_ `csa.net.certificates/build-shop-tls` failed once on a runner (its nginx never answered after the solution) and passed on a rerun. If it recurs, it needs a look.
+- _The amendment's cost again:_ partitioning's writer measured about 35 s for each fresh solved container on the PC (about 23 s of boot), which the stand-alone runs multiply. On a runner every wave-2 proof stayed under 5 minutes.
+- _Reviewers that wait for CI_ re-sent their report each time a check finished; they were told to stop and the coordinator watched CI.
+
+**Next:** wave 3: `csa.ds.replication`, `csa.ds.messaging`, `csa.ds.failure` (with the CI spike's threshold changes and check folding), `csa.ds.capacity`.
+
 ## 2026-12-14, cloud Module 5's first wave: four topics, two runner fixes
 
 The first writing wave of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 8): four topics, each written by a writer agent and then cold-reviewed by a second agent that worked every lab from its prompt alone. All four are `ready` and merged.

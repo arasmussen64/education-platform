@@ -1,0 +1,57 @@
+id: est-zone-share
+type: estimate
+rev: 1
+prompt: |
+  A service runs in 3 zones (separate data centres) and must carry its whole peak with any one zone lost. Every zone holds the same capacity. As a percent of the peak, how much must the whole fleet be able to carry? Within 1%.
+unit: "%"
+answer: 150
+tolerance: { percent: 1 }
+given: { zones: 3 }
+working: zones / (zones - 1) * 100
+mistakes:
+  - id: one-more-share
+    value: 133.33
+    working: 100 + 100 / zones
+    why: |
+      That adds one zone's share of the peak. But when a zone is lost, the zones left must carry all of it: each of them needs half the peak, not a third.
+  - id: each-carries-all
+    value: 200
+    working: (zones - 1) * 100
+    why: |
+      That gives each of the two zones left the whole peak. Together they carry it, so each needs half of it.
+explanation: |
+  With one of 3 zones lost, the 2 left carry the peak, so each zone must hold half of it, and the 3 together hold 3 halves: 150%. AWS runs its own fleets this way: 50% over.
+skills: [failure-headroom]
+variants:
+  - id: b
+    prompt: |
+      A service runs in 4 zones (separate data centres) and must carry its whole peak with any one zone lost. Every zone holds the same capacity. As a percent of the peak, how much must the whole fleet be able to carry? Within 1%.
+    given: { zones: 4 }
+    answer: 133.33
+    mistakes:
+      - id: one-more-share
+        value: 125
+        why: |
+          That adds one zone's share of the peak. But when a zone is lost, the zones left must carry all of it: each of them needs a third of the peak, not a quarter.
+      - id: each-carries-all
+        value: 300
+        why: |
+          That gives each of the three zones left the whole peak. Together they carry it, so each needs a third.
+    explanation: |
+      With one of 4 zones lost, the 3 left carry the peak, so each zone holds a third of it, and the 4 together hold 4 thirds: 133%.
+  - id: c
+    prompt: |
+      A database tier runs in 5 zones (separate data centres) and must carry its whole peak with any one zone lost. Every zone holds the same capacity. As a percent of the peak, how much must the whole tier be able to carry? Within 1%.
+    given: { zones: 5 }
+    answer: 125
+    mistakes:
+      - id: one-more-share
+        value: 120
+        why: |
+          That adds one zone's share of the peak. But when a zone is lost, the zones left must carry all of it: each of them needs a quarter of the peak, not a fifth.
+      - id: each-carries-all
+        value: 400
+        why: |
+          That gives each of the four zones left the whole peak. Together they carry it, so each needs a quarter.
+    explanation: |
+      With one of 5 zones lost, the 4 left carry the peak, so each zone holds a quarter, and the 5 together hold 5 quarters: 125%.

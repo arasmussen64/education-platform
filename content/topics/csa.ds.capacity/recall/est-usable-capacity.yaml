@@ -1,0 +1,57 @@
+id: est-usable-capacity
+type: estimate
+rev: 1
+prompt: |
+  A load test found that one server can answer at most 90 requests a second. The team's utilization limit says no server may be more than 60% busy at the peak. How many requests a second may the team plan on each server handling? Exactly.
+unit: "requests/s"
+answer: 54
+tolerance: { absolute: 0 }
+given: { measured: 90, limit: 60 }
+working: measured * limit / 100
+mistakes:
+  - id: flat-out
+    value: 90
+    working: measured
+    why: |
+      That's the server flat out, 100% busy, where waits grow without end. Plan on it only up to the limit.
+  - id: the-headroom
+    value: 36
+    working: measured * (100 - limit) / 100
+    why: |
+      That's the 40% kept spare. Usable capacity is the 60% the server may use.
+explanation: |
+  Usable capacity = measured capacity × the limit: 90 × 60% = 54 a second. The other 36 are headroom, kept so waits stay short at the peak.
+skills: [measured-capacity]
+variants:
+  - id: b
+    prompt: |
+      A load test found that one image server can answer at most 240 requests a second. The team lets no server be more than 75% busy at the peak. How many requests a second may the team plan on each server handling? Exactly.
+    given: { measured: 240, limit: 75 }
+    answer: 180
+    mistakes:
+      - id: flat-out
+        value: 240
+        why: |
+          That's the server flat out, 100% busy, where waits grow without end. Plan on it only up to the limit.
+      - id: the-headroom
+        value: 60
+        why: |
+          That's the 25% kept spare. Usable capacity is the 75% the server may use.
+    explanation: |
+      Usable capacity = 240 × 75% = 180 a second; 60 are headroom.
+  - id: c
+    prompt: |
+      A load test found that one cache node can answer at most 1,500 requests a second. Its team keeps every node at most 65% busy at the peak. How many requests a second may the team plan on each node handling? Exactly.
+    given: { measured: 1500, limit: 65 }
+    answer: 975
+    mistakes:
+      - id: flat-out
+        value: 1500
+        why: |
+          That's the node flat out, 100% busy, where waits grow without end. Plan on it only up to the limit.
+      - id: the-headroom
+        value: 525
+        why: |
+          That's the 35% kept spare. Usable capacity is the 65% the node may use.
+    explanation: |
+      Usable capacity = 1,500 × 65% = 975 a second; 525 are headroom.

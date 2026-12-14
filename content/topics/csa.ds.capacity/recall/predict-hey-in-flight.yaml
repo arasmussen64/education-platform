@@ -1,0 +1,33 @@
+id: predict-hey-in-flight
+type: predict_shell
+rev: 1
+prompt: |
+  `hey-16.txt` is part of what `hey -z 5s -c 16` printed in this topic's lab, run straight at one of its servers: 16 requests kept going at once for 5 seconds. The command multiplies its answers a second by its average time. What does it print?
+files:
+  hey-16.txt: |
+    Summary:
+      Total:	5.3121 secs
+      Slowest:	0.4306 secs
+      Fastest:	0.0094 secs
+      Average:	0.2069 secs
+      Requests/sec:	73.7939
+
+    Latency distribution:
+      10% in 0.1328 secs
+      50% in 0.1994 secs
+      90% in 0.2984 secs
+      99% in 0.3907 secs
+
+    Details (average, fastest, slowest):
+      DNS+dialup:	0.0005 secs, 0.0094 secs, 0.4306 secs
+      resp wait:	0.2059 secs, 0.0056 secs, 0.4302 secs
+
+    Status code distribution:
+      [200]	392 responses
+command: |-
+  awk '/Requests\/sec/ {r = $2} /Average/ {a = $2} END {printf "%.1f\n", r * a}' hey-16.txt
+expected_output: |
+  15.3
+explanation: |
+  73.79 answers a second × 0.2069 seconds each = 15.3: Little's law, in flight = rate × time, gives back the 16 that `hey -c 16` keeps going (a little under, because the time between one answer and hey's next request isn't counted in either number). The same law turns a count nobody measured into one you can work out: here the count was set by the tool, and the rate and the time were what the server made of it.
+skills: [littles-law]

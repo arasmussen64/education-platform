@@ -1,0 +1,14 @@
+id: mcq-static-stability
+type: mcq
+rev: 1
+prompt: |
+  A team runs exactly the servers its peak needs, spread over three zones, and plans to let autoscaling replace a lost zone's servers in the other two. Why is that a weak plan?
+choices:
+  - "A zone fails in seconds, new servers take minutes, and launching them may share the failure"
+  - "Autoscaling can only add servers inside the zone that failed, never in the other two zones"
+  - "Autoscaling is slower than a balancer's failover only for fleets of more than a few servers"
+  - "Zones in one region fail together, so the other two zones are lost at the same moment too"
+answer: 0
+explanation: |
+  The load moves to the two zones left at once, and they're already near their limit; new servers take minutes to start, and the systems that launch and set them up can be hurt by the same failure (Slack's provision-service, 4 January 2021). AWS calls running the extra capacity before the failure static stability. An autoscaling group can launch in any of its zones, and zones are built to fail independently.
+skills: [failure-headroom]

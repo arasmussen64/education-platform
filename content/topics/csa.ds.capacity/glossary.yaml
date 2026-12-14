@@ -1,0 +1,47 @@
+- term: Little's law
+  definition: "The average number of requests inside any box (a server, a pool, a balancer, a whole site) equals the rate they arrive times the average time each spends inside: L = λ × W."
+- term: in flight
+  aliases: [outstanding requests]
+  definition: Inside a box at one moment, started and not yet finished, whether being worked on or waiting. Little's law gives the average count.
+- term: capacity
+  definition: The most work something can do in a given time. For a server, the most requests a second it can answer, found by measuring with more and more at once until the rate stops rising.
+- term: load test
+  definition: Sending a system chosen amounts of traffic on purpose, to measure what it can do and how it behaves before real users find out.
+- term: closed load test
+  aliases: [closed test]
+  definition: A load test that keeps a fixed number of requests going and sends the next only when one is answered, so it slows down when the server does. Good for finding capacity.
+- term: open load test
+  aliases: [open test]
+  definition: A load test that sends requests on a clock, whether or not earlier ones are answered, as real customers do. It shows what a given rate does to a server, queue included.
+- term: utilization limit
+  aliases: [target utilization]
+  definition: How busy a server is allowed to be at the peak, such as 70%, chosen well under 100% because waiting grows steeply as a server nears full.
+- term: usable capacity
+  definition: "The share of a server's measured capacity a plan may count on: measured capacity × the utilization limit. 75 a second at 70% is 52.5."
+- term: N+1
+  definition: Running one more server (or zone, or cluster) than the peak needs, so the peak is still carried when any one fails.
+- term: N+2
+  definition: Running two more than the peak needs, so the peak is still carried when one is out for a planned change, such as a deploy, and another fails at the same time.
+- term: static stability
+  definition: A system's ability to keep working through a failure without making any change, such as starting servers, because the capacity it needs is already running.
+- term: capacity planning
+  definition: Working out how much to run and buy, and when, from measured capacity, a forecast of demand, a utilization limit and the failures to survive.
+- term: lead time
+  definition: For capacity, the time from deciding to add some to having it serve, such as weeks to order servers or minutes to start cloud instances. A forecast has to reach beyond it.
+- term: organic growth
+  definition: Demand that grows by itself as more people use a product more, as in the Google SRE book. It is forecast from the trend.
+- term: inorganic growth
+  definition: Demand that jumps because of an event, such as a launch, a marketing campaign or a sale. It is added to the forecast by hand, on top of organic growth.
+- term: autoscaling
+  aliases: [auto scaling]
+  definition: Adding and removing servers by a rule that watches a metric, such as average CPU or requests per server. It scales out and in (more or fewer servers), not up (bigger ones).
+- term: instance warm-up
+  aliases: [instance warmup, initialization period]
+  definition: The time after a new server starts during which an autoscaler leaves its metrics out of decisions to scale out, because it is still starting up. Google's default is 60 seconds.
+- term: cooldown
+  aliases: [cooldown period]
+  definition: A wait after a scaling action before a rule may act again, so one change can take effect before the next. AWS's simple scaling waits 300 seconds by default; Azure's is set per rule.
+- term: stabilization period
+  definition: "Google's autoscaler's look-back before it removes servers: it keeps enough for the highest load of the last 10 minutes (by default), so a short dip doesn't shed capacity."
+- term: target tracking
+  definition: A scaling rule that holds a metric near a target value, as a thermostat holds a temperature, adding servers when the metric is above it and removing them when below.

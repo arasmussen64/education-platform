@@ -103,6 +103,11 @@ RUN install -d -m 755 /usr/local/share/shop
 COPY --chmod=644 scenery/caching/catalog.sql /usr/local/share/shop/
 RUN awk 'BEGIN { for (i = 0; i < 10000; i++) printf "/product/%d%c", (i % 10 < 8) ? (i * 7) % 200 + 1 : (i * 7919) % 10000 + 1, 0 }' > /usr/local/share/shop/browse.uris \
  && chmod 644 /usr/local/share/shop/browse.uris
+# csa.ds.capacity: inflight (how many requests the balancer holds, sampled
+# from HAProxy's own count) and the fleet labs' check helpers. The fleet's
+# servers are concurrency's shop API, unchanged.
+COPY --chmod=755 scenery/capacity/inflight /usr/local/bin/
+COPY --chmod=644 scenery/capacity/capacity.sh /usr/local/lib/dslab/
 # csa.ds.messaging: the shop's worker (a NATS pull consumer: charges,
 # refunds, emails or stock updates, by its /etc/shop/worker.conf), the card
 # network's stand-in (shop-bank, with its ledger), the warehouse's stock

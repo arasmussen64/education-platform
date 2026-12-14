@@ -1,0 +1,14 @@
+# The shop's capacity plan for this season. Sam, October.
+given    peak       140 requests/s        this season's busiest hour
+given    limit      70 %                  no server busier than this
+given    zones      3 zone
+measured per_server 1,850 requests/s/server  hey with 32 at once straight at a1, see the note
+# note: hey -z 10s -c 32 http://10.1.1.11:8000/livez
+
+calc usable     1,295 requests/s/server  = per_server * limit / 100
+calc need       0.1081 server            = peak / usable
+calc per_zone   1 server/zone            = ceil(need / zones)
+calc servers    3 server                 = per_zone * zones
+
+answer per-zone  per_zone
+answer servers   servers

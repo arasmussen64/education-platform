@@ -1,0 +1,18 @@
+id: typed-capacity-tool
+type: typed
+rev: 1
+prompt: |
+  In this topic's labs, which load tool finds one server's capacity, by keeping a set number of requests waiting on it at once until its answers a second stop rising? Type the tool's name.
+kind: command
+answers:
+  - "hey"
+mistakes:
+  - id: loadtest
+    answers: ["loadtest"]
+    why: "loadtest sends on a clock, whatever comes back: it shows what a rate you choose does to a fleet, not the most one server can do."
+  - id: httperf
+    answers: ["httperf"]
+    why: "httperf is what the lab's loadtest uses underneath, sending on a clock. The tool that keeps a set number waiting is the other one."
+explanation: |
+  **`hey`**: `hey -c 32` keeps 32 requests in flight at once, sending the next only when an answer comes back (a closed test). Raise the number until the requests a second stop rising: that plateau is the server's capacity. `loadtest` (open, on a clock) is for checking a plan against a chosen rate.
+skills: [measured-capacity]

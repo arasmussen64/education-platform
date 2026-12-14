@@ -1,16 +1,249 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.capacity
 kind: topic
-status: planned
+status: ready
 title: Capacity
-summary: Apply Little's law and utilization limits.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "How many servers to run, and why: Little's law (in flight = rate × time) on any box; a server's capacity measured with a load test, a utilization limit and the servers a peak needs; headroom for failure, N+1, N+2 and a lost zone, and why that capacity must already be running; planning for growth beyond the lead time; and what autoscaling can and can't do, with each cloud's warm-up, cooldown and stabilization numbers."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.capacity.md). The
+# last topic of Module 5: the module's sums joined into one number, servers
+# to run. Prerequisites: csa.ds.concurrency (utilization, the curve,
+# service time, workers, loadtest, hey, "in progress at once" in plain
+# words) and csa.ds.availability (zones as failure domains, "two of three
+# must be up"). Through them it builds on csa.ds.estimation (the sheet),
+# csa.ds.latency (means and tails), csa.hw.cores-memory (headroom, used as
+# defined) and csa.net.load-balancing (HAProxy, health checks, show stat,
+# and its N+1 by server, recalled in a line). Module 4 is not assumed.
+# This topic owns (the plan's 3.4): Little's law, in flight, capacity, load
+# test (closed and open), utilization limit, usable capacity, N+1, N+2,
+# static stability, capacity planning, lead time, organic and inorganic
+# growth, autoscaling, instance warm-up, cooldown, stabilization period and
+# target tracking. Not headroom (csa.hw.cores-memory's) or utilization
+# (csa.ds.concurrency's).
+prerequisites: [csa.ds.concurrency, csa.ds.availability]
+# Worked out: the lesson about 31 minutes (about 4,000 words with its
+# tables, the story and the puzzle, at 130 a minute), 27 practice quick
+# questions at 1.5 each 40, then the worked example 35, the fill-in 15, the
+# N+2 sheet 20, the build 50, the debug 40 and the explain 20: about 251.
+# The plan's 303 counted two review labs as well; they became the fill-in
+# and the N+2 sheet, already in the ladder.
+estimated_minutes: 255
 rev: 1
 objectives:
-- Apply Little's law and utilization limits.
-- Plan capacity with headroom, for growth and for a lost zone.
-- Say what autoscaling can and can't do.
+  - "Use Little's law (in flight = arrival rate × time inside) on any box, three ways round: the count in flight from a rate and a time, the time from a count and a rate, and how busy a pool is; and check it against a balancer's own count."
+  - "Measure what one server can do with a closed load test, more and more at once until the answers a second stop rising, and say why one request at a time finds the service time, not the capacity; tell a closed test from an open one."
+  - "Choose a utilization limit from the queueing curve, work out usable capacity (measured × limit) and the servers a peak needs (peak ÷ usable, rounded up)."
+  - "Add headroom for failure: N+1, N+2 (a deploy and a failure at once), and a lost zone (each of Z zones holds 1 ÷ (Z − 1) of the peak, rounded up per zone); say why that capacity must already be running (static stability)."
+  - "Plan for growth: forecast beyond the lead time, compound monthly growth, organic and inorganic growth; write the plan as a sheet whose every number is stated, measured or worked out, and prove it by running it and losing a zone."
+  - "Judge autoscaling: name each cloud's autoscaler and its warm-up, cooldown or stabilization numbers, add up the delay before new servers serve, show why a 90% target is too late, and say why CPU is the wrong signal for work that waits."
+# Facts the lesson and the items rely on, each read as text on 2026-12-14
+# (the pages fetched and searched, not summarised):
+# - Little's law: "the long-term average number of customers (L) in a
+#   stationary system is equal to the long-term average effective arrival
+#   rate (λ) multiplied by the average time that a customer spends in the
+#   system (W)"; "not influenced by the arrival process distribution, the
+#   service distribution, the service order, or practically anything
+#   else"; "it applies to systems within systems"; Little's proof, 1961,
+#   Operations Research 9 (3). Wikipedia, CC BY-SA 4.0, last edited
+#   2026-12-09: en.wikipedia.org/wiki/Little%27s_law
+# - AWS Builders' Library, "Static stability using Availability Zones", by
+#   Mike Furr, 5 December 2019 (now at builder.aws.com; the old
+#   aws.amazon.com address redirects): stateless fleets in "three or more
+#   Availability Zones", "we overprovision by 50 percent", "each
+#   Availability Zone is operating at only 66 percent of the level for
+#   which we have load-tested it"; scaling up after a zone fails "lacks
+#   static stability". © Amazon; linked.
+# - Google SRE book (CC BY-NC-ND 4.0): "can handle about 100 queries per
+#   second", "a peak load of about 3,470 QPS, so we need at least 35
+#   tasks", "at least 37 tasks in the job, or N+2" (The Production
+#   Environment at Google); "Provision to handle a simultaneous planned and
+#   unplanned outage", "Use load testing rather than tradition" (Service
+#   Best Practices); organic and inorganic growth, "An accurate organic
+#   demand forecast, which extends beyond the lead time required for
+#   acquiring capacity", "Regular load testing" (Introduction).
+# - AWS EC2 Auto Scaling: a cooldown "By default ... 300 seconds (5
+#   minutes)", for simple scaling policies; "Target tracking and step
+#   scaling policies can initiate a scale-out activity immediately ...
+#   the individual instances have a warmup period"; default instance
+#   warmup "It is not enabled or configured by default", "you could start
+#   with 300 seconds", and without it target tracking uses the default
+#   cooldown; EC2 metrics every five minutes, one minute with detailed
+#   monitoring; ALBRequestCountPerTarget; the example holds CPU "at around
+#   50 percent". docs.aws.amazon.com/autoscaling/ec2/userguide/
+# - Azure Monitor autoscale (VM Scale Sets), "Understand autoscale
+#   settings" (updated 2026-08-21): timeGrain PT1M "creates one metric
+#   sample per minute"; cooldown "The amount of time after a scale
+#   operation that must pass before this rule is eligible to initiate
+#   another scale action", set per rule, no default stated (PT5M and PT10M
+#   are examples); "The autoscale job runs every 30 to 60 seconds";
+#   overview: "Autoscale does not support vertical scaling".
+# - Google Compute Engine autoscaler (updated 2026-12-10, CC BY 4.0): "By
+#   default, the initialization period is 60 seconds", "formerly known as
+#   cool down period"; "The default stabilization period is 10 minutes",
+#   "used only for scale-in decisions"; a 75% target example; CPU "as
+#   measured by the hypervisor".
+# - The story: "Slack's Outage on January 4th 2021", Laura Nolan, Slack
+#   Engineering, 1 February 2021 (updated 3 February 2021), read at
+#   slack.engineering/slacks-outage-on-january-4th-2021/ (© Slack, no
+#   licence stated): every quotation the story retells.
+# Tried in this topic's labs (lab-base-ds: Gunicorn 20.1.0 gthread, one
+# worker of four threads, /order waiting a random 50 ms on average; HAProxy
+# 2.8; hey 0.1.4; httperf 0.9.0), 2026-12-14: every number the worked
+# example's notes, the predict item and the lesson's lab figures quote.
+resources:
+  - title: "Static stability using Availability Zones (AWS Builders' Library, Mike Furr): why AWS runs 50% more than it needs across three zones"
+    url: https://builder.aws.com/content/3K9SiqiJ369TGkkGzqPM95BuYWI/static-stability-using-availability-zones
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Little's law (Wikipedia): the definition and its examples"
+    url: https://en.wikipedia.org/wiki/Little%27s_law
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-SA 4.0; linked, not copied"
+  - title: "Slack's Outage on January 4th 2021 (Slack Engineering): the lesson's story"
+    url: https://slack.engineering/slacks-outage-on-january-4th-2021/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated (© Slack); linked, not copied"
+  - title: "Service Best Practices (Google SRE book), Capacity Planning: N+2 and load testing"
+    url: https://sre.google/sre-book/service-best-practices/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0; linked, not copied"
+  - title: "Introduction (Google SRE book), Demand Forecasting and Capacity Planning: organic and inorganic growth, and the lead time"
+    url: https://sre.google/sre-book/introduction/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0; linked, not copied"
+  - title: "Set the default instance warmup for an Auto Scaling group (AWS)"
+    url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Understand autoscale settings (Azure Monitor): time grain, time window and cooldown"
+    url: https://learn.microsoft.com/en-us/azure/azure-monitor/autoscale/autoscale-understanding-settings
+    type: reading
+    use: link
+    optional: true
+    license: "© Microsoft; linked, not copied"
+  - title: "Autoscaling groups of instances (Google Compute Engine): the initialization and stabilization periods"
+    url: https://cloud.google.com/compute/docs/autoscaler
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (Google Cloud documentation); linked, not copied"
+practice:
+  - example-measure-and-plan
+  - est-in-flight
+  - est-time-from-in-flight
+  - est-busy-by-littles-law
+  - predict-hey-in-flight
+  - est-slow-backend
+  - mcq-cpu-falls
+  - typed-littles-law
+  - fill-in-flight
+  - mcq-one-at-a-time
+  - mcq-plateau
+  - mcq-open-or-closed
+  - est-usable-capacity
+  - est-servers-at-limit
+  - est-n-plus-two
+  - est-zone-share
+  - est-zone-fleet
+  - mcq-static-stability
+  - mcq-uneven-zones
+  - write-n-plus-two-sheet
+  - est-growth-months
+  - mcq-organic-inorganic
+  - est-scale-out-delay
+  - est-ninety-too-late
+  - est-highest-target
+  - mcq-scale-on-what
+  - mcq-autoscaler-names
+prove:
+  build: build-plan-the-tracker
+  debug: debug-zone-b-game-day
+  explain:
+    prompt: |
+      A team tells you their service will get 50% more traffic next season and asks how many servers to buy. Explain how you would find out what one server can do, and why a test that sends one request at a time won't tell you. Explain how busy you would let each server be at the peak, and why. Explain how you would make sure the service survives losing a zone, with a worked number, and why that capacity must be running before the zone fails rather than added by autoscaling. Then explain Little's law and one way you would use it to check your plan or to spot trouble. Last, say what autoscaling is for, why a target of 90% CPU is too late, and one way the three clouds' autoscalers differ.
+    rubric:
+      - id: measure-capacity
+        required: true
+        description: "Load one server with more and more at once until its answers a second stop rising: that plateau is its capacity. One at a time measures only the service time. Capacity is measured on the real system, not taken from tradition or a data sheet."
+      - id: limit
+        required: true
+        description: "A utilization limit well under 100% (about 60 to 75%), because waiting grows steeply as a server nears full (for example 10 × the service time at 90%); usable capacity = measured × limit; servers = peak ÷ usable, rounded up; growth added before dividing."
+      - id: zone-headroom
+        required: true
+        description: "With Z zones and one lost, the Z − 1 left must carry the peak: Z ÷ (Z − 1) of the need (150% for three), the same count in each zone, rounded up per zone, with a correct worked number. It must already run (static stability): a zone fails in seconds, new servers take minutes, and the way new servers start may share the failure."
+      - id: littles-law
+        required: true
+        description: "In flight = arrival rate × time inside, for any box; one use: sizing threads or connections, checking a load test against a balancer's count, or seeing that a slower dependency multiplies what is in flight while CPU falls."
+      - id: autoscaling
+        required: true
+        description: "Autoscaling follows the daily curve and growth; the delay from crossing the target to serving (detection, boot, warm-up) means a high target is overrun before help arrives, with a number; CPU is the wrong signal for work that waits."
+      - id: clouds-differ
+        required: false
+        description: "For example: AWS's instance warm-up (off by default, 300 s suggested) and simple scaling's 300 s default cooldown; Google's initialization period (60 s by default) and 10-minute stabilization period for scaling in; Azure's cooldown set per rule over a window of one-minute samples."
+      - id: n-plus-two
+        required: false
+        description: "N+2: enough for a planned outage (a deploy) and an unplanned one (a failure) at the same time."
+    model_answer: |
+      First I'd measure one server, because a data sheet or last year's habit says nothing about this program on this hardware. I'd load it with a closed load test that keeps more and more requests going at once (4, then 16, then 32) and watch the answers a second. They climb and then stop climbing: that plateau is the server's capacity. A test that sends one request at a time never has more than one in progress, so it finds how long one request takes, the service time, and the rest of the server sits idle.
+
+      I wouldn't plan to run servers at their capacity. Waiting grows steeply as a server gets busy: with random arrivals the mean time is the service time divided by (1 − utilization), so 2 times at 50% busy and 10 times at 90%. So I'd pick a limit of about 70%, and count on measured × 70% from each server. For a peak of 400 a second today, 50% more is 600; servers measured at 100 a second give 70 usable, so the peak needs 600 ÷ 70 = 8.6 servers' worth.
+
+      To survive losing one of three zones, the two zones left must carry all of it: 8.6 ÷ 2 = 4.3, rounded up to 5 a zone, 15 servers in all, against 9 for "everything up". That's the zone sum, Z ÷ (Z − 1) of the need, 150% for three zones, and every zone runs the same count so whichever zone goes, the same share is lost. That capacity has to be running before the zone fails. A zone goes in seconds; new servers take minutes to start, warm up and pass health checks, and the systems that start them may be hurt by the same failure. AWS calls running enough ahead of time static stability.
+
+      Little's law says the average number of requests inside any box is the rate they arrive times the time each spends inside. At 600 a second and 80 ms, 48 are in flight at the balancer; if that count suddenly rises to 480 at the same rate, requests are taking ten times as long, probably because a dependency slowed down. That fills threads and connections while CPU falls, because waiting costs no CPU.
+
+      Autoscaling is for the daily curve and for growth, not for failures. From the load crossing its target to new servers serving takes detection, boot and warm-up, often 5 to 10 minutes. If the load climbs 5% of the trigger level a minute and help is 7 minutes away, a 90% target meets 121.5% before help arrives; about 74% is the highest safe target. And for work that waits I'd scale on requests per server or threads in use, not CPU. The clouds differ: AWS's simple scaling waits a 300-second cooldown by default and its instance warm-up is off unless set; Google's autoscaler ignores a new VM for a 60-second initialization period and keeps 10 minutes' peak before scaling in; Azure sets a cooldown on each rule.
+review_pool:
+  - est-in-flight
+  - est-time-from-in-flight
+  - est-busy-by-littles-law
+  - est-slow-backend
+  - mcq-little-any-box
+  - typed-littles-law
+  - mcq-one-at-a-time
+  - mcq-plateau
+  - est-usable-capacity
+  - est-servers-at-limit
+  - typed-capacity-tool
+  - est-n-plus-two
+  - est-zone-share
+  - est-zone-fleet
+  - est-after-zone-loss
+  - mcq-static-stability
+  - typed-n-plus-two
+  - est-growth-months
+  - mcq-organic-inorganic
+  - mcq-forecast-horizon
+  - est-scale-out-delay
+  - est-ninety-too-late
+  - est-highest-target
+  - mcq-scale-on-what
+  - mcq-warm-up
+  - mcq-cooldown-vs-stabilization
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - fill-in-flight
+  - write-n-plus-two-sheet
+skills:
+  - id: littles-law
+    description: "In flight = arrival rate × time inside, on any box: in flight from a rate and a time, a time from a count and a rate, a pool's busy share; what a slower dependency does to the count in flight; checking it against a balancer's own count."
+  - id: measured-capacity
+    description: "A server's capacity measured with a closed load test, more at once until the rate stops rising; closed against open; one at a time finds the service time; usable capacity = measured × limit, the limit chosen from the curve; servers = peak ÷ usable, rounded up."
+  - id: failure-headroom
+    description: "N+1, N+2 (a planned and an unplanned outage at once); a lost zone: Z ÷ (Z − 1) of the need, rounded up per zone, every zone the same; how busy the servers left are; static stability."
+  - id: plan-for-growth
+    description: "Forecast beyond the lead time; organic and inorganic growth; compound monthly growth; the whole plan on a sheet with ceil and max, every number stated, measured or worked out."
+  - id: autoscaling
+    description: "The three clouds' autoscalers and their warm-up, cooldown and stabilization numbers; the chain of delays before new servers serve; the highest safe target and why 90% is too late; scaling on what servers wait for, not CPU; autoscaling for curves, not failures."
