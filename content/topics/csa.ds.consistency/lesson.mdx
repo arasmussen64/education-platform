@@ -101,14 +101,6 @@ The client gave up, but the sale is in Lisbon's database: Lisbon said 26 kettles
 
 <Check item="mcq-pacelc-letters" />
 
-The reading below is Martin Kleppmann's, a researcher who wrote the standard book on these systems. It goes over CAP's definitions once more, carefully, shows why many real databases are neither consistent nor available in CAP's sense (a primary with copies that aren't waited for gives stale reads, and refuses writes on the side cut off), and argues that "CP" and "AP" are labels best dropped. Read it now; the lesson goes on after it with how to choose.
-
-</Intro>
-
-<Resource index={0} />
-
-<Recap>
-
 **Choosing per use case.** Three questions, for each piece of data:
 
 1. *Who must see a change at once?* Nobody, the person who made it, or everybody.
@@ -170,6 +162,14 @@ connect_timeout=2
 In 2014 Netflix kept its data warehouse in S3, whose listings were then eventually consistent. Its reports were chains of jobs: one wrote its results into a folder in S3, and the next listed that folder and read what it found. Sometimes the listing came back short, because the newest files hadn't reached the copy that answered. The second job then went ahead on part of its data, and nothing said anything was wrong: the figures came out a little off. For years "sporadic inaccuracies" turned up in the figures, and only an extensive investigation traced them to the listing. Waiting a fixed time before each list was no answer, since nobody could say how long "eventually" lasted. Their fix, s3mper, kept a second record of every file in DynamoDB, which could read consistently, and when a listing came up short it held the job back until the files appeared, or failed it. In December 2020 S3 itself became strongly consistent for listings, and the problem went away for everybody. The lesson worth keeping: an eventually consistent read fails silently.
 
 </Story>
+
+The reading below is Martin Kleppmann's, a researcher who wrote the standard book on these systems. It goes over CAP's definitions once more, carefully, shows why many real databases are neither consistent nor available in CAP's sense (a primary with copies that aren't waited for gives stale reads, and refuses writes on the side cut off), and argues that "CP" and "AP" are labels best dropped. It is the careful version of this lesson's CAP section: read it now, and the recap after it gathers the topic up.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
 
 **Two things this is not.** ACID's "consistency" (a transaction leaves the database's rules intact) is a different idea with the same word; in Brewer's words, "the C in CAP refers only to single-copy consistency". And, as the reading showed, many real systems are neither C nor A in CAP's sense, so "CP" and "AP" describe operations at best.
 
