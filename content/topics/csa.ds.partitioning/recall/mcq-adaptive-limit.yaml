@@ -1,0 +1,14 @@
+id: mcq-adaptive-limit
+type: mcq
+rev: 1
+prompt: |
+  DynamoDB's adaptive capacity moves one very busy item onto a partition of its own. What may that item then get, at most?
+choices:
+  - "One partition's 3,000 read and 1,000 write units a second"
+  - "Any amount, since nothing else shares its partition now"
+  - "The table's whole provisioned capacity, whatever it is"
+  - "More partitions, since DynamoDB then splits the item"
+answer: 0
+explanation: |
+  Isolating a hot item helps it stop crowding its neighbours, but its new partition has the same ceiling as any other: AWS's page says the item then gets "up to the partition maximum of 3,000 RCUs and 1,000 WCUs" (read and write capacity units, read on 2026-12-14). One item can't be split, so past that the fix is the design: a cache in front for reads, or spreading the item's writes over several keys.
+skills: [spot-the-hot-partition]

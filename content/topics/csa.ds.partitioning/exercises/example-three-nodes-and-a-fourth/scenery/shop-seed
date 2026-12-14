@@ -1,0 +1,48 @@
+#!/bin/bash
+# shop-seed: lays the lab's story down once, at its first boot
+# (shop-seed.service), then removes itself. /usr/local/lib/dslab/baskets.story
+# says which story: example, build or debug.
+set -euo pipefail
+story=$(cat /usr/local/lib/dslab/baskets.story)
+v() { local m=$1; shift; ip netns exec "$m" valkey-cli "$@"; }
+for m in kv1 kv2 kv3 kv4; do
+  for _ in $(seq 1 100); do [ "$(v "$m" ping 2> /dev/null)" = PONG ] && break; sleep 0.2; done
+done
+whole() {
+  local m ok
+  for _ in $(seq 1 150); do
+    ok=1
+    for m in "$@"; do v "$m" cluster info | grep -q '^cluster_state:ok' || ok=0; done
+    [ "$ok" = 1 ] && return 0
+    sleep 0.2
+  done
+  return 1
+}
+checker() { ip netns exec app /usr/local/lib/netlab/lab-enter app /usr/local/lib/dslab/baskets-check "$@"; }
+case $story in
+  build | example)
+    # Four new nodes, each alone and empty, and the old server's export on
+    # app (made at image build): the learner makes the cluster.
+    ;;
+  debug)
+    # Four nodes, as a colleague's rebalance left them when it was stopped
+    # half way: kv1 and kv2 4,096 slots each, kv3 5,120, kv4 3,072, and one
+    # slot still open between kv3 and kv4.
+    v kv1 cluster addslotsrange 0 2047 4096 6143 > /dev/null
+    v kv2 cluster addslotsrange 8192 12287 > /dev/null
+    v kv3 cluster addslotsrange 2048 4095 6144 8191 12288 13311 > /dev/null
+    v kv4 cluster addslotsrange 13312 16383 > /dev/null
+    n=1
+    for m in kv1 kv2 kv3 kv4; do v "$m" cluster set-config-epoch "$n" > /dev/null; n=$((n + 1)); done
+    for a in 12 13 14; do v kv1 cluster meet "10.0.5.$a" 6379 > /dev/null; done
+    whole kv1 kv2 kv3 kv4
+    sleep 2
+    checker seed 500000
+    id3=$(v kv3 cluster myid) id4=$(v kv4 cluster myid)
+    v kv4 cluster setslot 13311 importing "$id3" > /dev/null
+    v kv3 cluster setslot 13311 migrating "$id4" > /dev/null
+    ;;
+esac
+mkdir -p /var/lib/shop
+touch /var/lib/shop/seeded
+rm -f -- "$0"

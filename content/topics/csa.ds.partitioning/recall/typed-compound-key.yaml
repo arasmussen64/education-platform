@@ -1,0 +1,21 @@
+id: typed-compound-key
+type: typed
+rev: 1
+prompt: |
+  Name the kind of key made of two fields, where the first decides which partition a record goes to and the second orders the records inside it.
+kind: text
+answers:
+  - "compound key"
+  - "composite key"
+  - "compound primary key"
+  - "composite primary key"
+mistakes:
+  - id: sort-key
+    answers: ["sort key", "range key"]
+    why: "That is its second half, the field that orders records inside a partition. The whole key has a name of its own."
+  - id: partition-key
+    answers: ["partition key", "hash key"]
+    why: "That is its first half, the field that decides the partition. The whole key has a name of its own."
+explanation: |
+  A **compound key** (or composite key): customer then time, channel then message time, sensor then reading time. The first field spreads the load and is named in the question; the second keeps each partition's records in order, so "this customer's orders, newest first" is one read. DynamoDB calls its halves the partition key and the sort key.
+skills: [choose-the-key]

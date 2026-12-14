@@ -1,0 +1,19 @@
+id: typed-slots
+type: typed
+rev: 1
+prompt: |
+  How many hash slots does every Valkey cluster cut its keys into, whatever the number of nodes? Type the number.
+kind: text
+answers:
+  - "16384"
+  - "16,384"
+mistakes:
+  - id: highest-slot
+    answers: ["16383", "16,383"]
+    why: "That is the highest slot's number. Slots are numbered from 0, so 0 to 16,383 is 16,384 slots."
+  - id: crc-range
+    answers: ["65536", "65,536"]
+    why: "That is how many values a CRC16 checksum can take. Valkey takes the checksum's remainder divided by the number of slots."
+explanation: |
+  **16,384**, numbered 0 to 16,383. A key's slot is the CRC16 checksum of its name (or of its hash tag) divided by 16,384, the remainder. The number of slots never changes; adding a node moves some slots to it, which is why a key never needs a new slot. It also caps a cluster at 16,384 nodes holding slots, though Valkey suggests a thousand or so at most.
+skills: [rehash-arithmetic]

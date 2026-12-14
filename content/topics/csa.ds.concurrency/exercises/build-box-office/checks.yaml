@@ -1,0 +1,97 @@
+# Each check stands alone (ADR-0018, fifth amendment): it waits for what it
+# needs itself, since it may be the first command after a boot or come
+# straight after another check's load. The peak is 5 seconds of 50 sales a
+# second, Poisson arrivals from the office (loadtest, the base's scenery).
+# Thresholds and the gaps they sit in: exercise.yaml. A proof's check never
+# says which way a size is wrong, only that it breaks a rule of the brief.
+checks:
+  - id: peak
+    description: "At the peak (50 sales a second for 5 seconds, from the office) every sale is answered with a mean under 600 ms, the API's sales reach the seat database through the pooler within the API's share of its connections, and the finance team connects 5 times at once"
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      api_ready 10.0.9.10:8000 || { echo "the ticket API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      wait_drained front 8000 || { echo "after 20 seconds $(listen_queue front 8000) connections still wait at the door of front's port 8000"; exit 0; }
+      t=$(mktemp -d)
+      loadtest 50 5 > "$t/load" &
+      sleep 2
+      # The finance team's reporting tool: 5 connections at once, each held 1.5 s.
+      ( for i in 1 2 3 4 5; do (on front psql -X -At -h 10.0.1.20 -U finance -d tickets -c 'select pg_sleep(1.5)' > /dev/null 2>&1 && echo in) & done; wait ) > "$t/finance" &
+      # The API's connections at the seat database, looked at 6 times over 3
+      # seconds: a pooler keeps the same few open; a program that connects
+      # for each sale shows new ones every time.
+      for i in 1 2 3 4 5 6; do pg seats "select pid from pg_stat_activity where usename = 'tickets'" >> "$t/pids"; sleep 0.5; done
+      wait
+      line=$(cat "$t/load"); seen=$(sort -u "$t/pids" | grep -c .); finance=$(grep -c in "$t/finance")
+      rm -rf "$t"
+      read -r _ sent _ ok _ failed _ mean _ <<< "$line"
+      if [ "$failed" != 0 ] || ! below "$mean" 600; then echo "at the peak: $line"
+      elif [ "$seen" = 0 ]; then echo "at the peak the seat database saw no connections for the API"
+      elif [ "$seen" -gt 17 ]; then echo "at the peak the seat database saw $seen different connections for the API in 3 seconds"
+      elif [ "$finance" != 5 ]; then echo "at the peak the finance team connected $finance times of 5"
+      else echo "ok: $ok of $sent answered, mean $mean ms; the API used $seen connections; finance connected 5 times"; fi
+    expect: { matches: "^ok" }
+  - id: sizes
+    description: "The seat database allows exactly as many connections as its memory holds; the pooler runs the pool its file gives, sized by the brief's rules; and the API holds enough sales at once to be at most 70% busy at the peak"
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      export POOLER_USER=tickets
+      wait_until 20 pg_ready seats || { echo "the seat database doesn't answer"; exit 0; }
+      wait_until 20 bash -c '. /usr/local/lib/dslab/concurrency.sh; [ -n "$(POOLER_USER=tickets pool_in_effect front tickets)" ]' || { echo "the pooler's console doesn't answer on front's 127.0.0.1:6432"; exit 0; }
+      api_ready 10.0.9.10:8000 || { echo "the ticket API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      running=$(pool_in_effect front tickets); read -r file _ _ <<< "$(ini_says front tickets)"
+      # In session mode a sale holds a real connection for all its 220 ms,
+      # not only its 120 ms query, so the pool it needs is the threads'.
+      need=9; [ "$(mode_in_effect front tickets)" = session ] && need=16
+      limit=$(limit_in_effect seats)
+      wait_drained front 8000 || { echo "after 20 seconds $(listen_queue front 8000) connections still wait at the door of front's port 8000"; exit 0; }
+      held=$(at_once 10.0.9.10:8000 16)
+      if [ "$limit" != "25 f" ]; then echo "the seat database doesn't allow exactly the connections its memory holds, or a new limit is waiting for a restart"
+      elif [ "$running" != "$file" ]; then echo "the running pooler's pool is $running, and its file gives $file"
+      elif [ "$running" -lt "$need" ] || [ "$running" -gt 17 ]; then echo "the pool doesn't keep to the brief's rules at the peak: at most 70% busy, and room for the finance team and the database's reserve"
+      elif [ "$held" -lt 16 ]; then echo "the API doesn't hold enough sales at once to be at most 70% busy at the peak"
+      else echo "ok"; fi
+    expect: { equals: ok }
+  - id: burst
+    description: "A burst waits instead of failing: 200 sales sent at the same moment from the office are all answered within 5 seconds"
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      api_ready 10.0.9.10:8000 || { echo "the ticket API doesn't answer at 10.0.9.10:8000"; exit 0; }
+      wait_drained front 8000 || { echo "after 20 seconds $(listen_queue front 8000) connections still wait at the door of front's port 8000"; exit 0; }
+      out=$(on office hey -n 200 -c 200 -t 10 http://10.0.9.10:8000/order-db 2> /dev/null)
+      ok=$(echo "$out" | sed -n 's/^[[:space:]]*\[200\][[:space:]]*\([0-9]*\) responses.*/\1/p')
+      slow=$(echo "$out" | sed -n 's/^[[:space:]]*Slowest:[[:space:]]*\([0-9.]*\) secs.*/\1/p')
+      if [ "${ok:-0}" = 200 ] && below "$slow" 5; then echo "ok: 200 of 200 answered, the slowest in $slow s"
+      else echo "200 sales sent at once: ${ok:-0} answered with a sale, the slowest answer after ${slow:-?} s"; fi
+    expect: { matches: "^ok" }
+  - id: refunds-sheet
+    description: "~/refunds.est holds the refunds desk's service time, measured, its flat-out capacity, and the highest refund rate that keeps the mean at or under 250 ms, worked out from your own measurement; the refunds desk still takes refunds one at a time, and the lab's tools are as they were"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "sheet-check isn't the one the lab shipped"; exit 0; }
+      netlab intact > /dev/null 2>&1 || { echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"; exit 0; }
+      f=/home/learner/refunds.est
+      runuser -u learner -- test -r "$f" || { echo "~/refunds.est can't be read as learner"; exit 0; }
+      for part in reads sums; do
+        r=$(runuser -u learner -- /usr/local/bin/sheet-check $part "$f")
+        [ "$r" = ok ] || { echo "sheet-check $part: $r"; exit 0; }
+      done
+      ref='{"facts": [{"id": "target", "value": 250, "unit": "ms/request"}],
+            "assume": [{"id": "service", "unit": "ms/request", "min": 38.25, "max": 58.5, "typical": 45, "kind": "measured"}],
+            "answers": [{"what": "capacity", "unit": "requests/s", "working": "1000 / service", "tolerance": {"percent": 3}},
+                        {"what": "limit", "unit": "requests/s", "working": "(1 - service / target) / service * 1000", "tolerance": {"percent": 3}}]}'
+      for part in facts answer; do
+        r=$(echo "$ref" | runuser -u learner -- /usr/local/bin/sheet-check $part "$f" - --quiet)
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      # Measured, not read off a file: the desk's own log holds a line for
+      # every refund it answered.
+      n=$(journalctl -u shop-api@refunds -o cat --no-pager | grep -c ' GET /order 200 ')
+      [ "$n" -ge 100 ] || { echo "the refunds desk's log shows $n refunds answered since the lab began: it hasn't been measured"; exit 0; }
+      api_ready 10.0.9.30:8000 || { echo "the refunds desk doesn't answer at 10.0.9.30:8000"; exit 0; }
+      wait_drained refunds 8000 || { echo "after 20 seconds $(listen_queue refunds 8000) connections still wait at the door of refunds's port 8000"; exit 0; }
+      held=$(at_once 10.0.9.30:8000 2)
+      [ "$held" = 1 ] && echo ok || echo "the refunds desk answered $held of 2 requests sent together within 1.6 s: it no longer takes refunds strictly in turn"
+    expect: { equals: ok }

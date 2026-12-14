@@ -1,0 +1,27 @@
+id: write-pool-in-front
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Put the pooler in front"
+prompt: |
+  The shop's API on `api` (`shop-api@api`, port 8000) takes 100 orders a second at its busiest. Each order opens a connection to the database on `db` when it starts, asks the stock service (100 ms), writes the order with one query (50 ms), and closes its connection. The database's server has memory for 20 connections, and `/etc/postgresql/16/main/conf.d/shop.conf` on `db` holds it to that.
+
+  See the problem first: `loadtest 100 5` sends five seconds of the busiest time from the office and prints `sent 500 ok ... failed ...`, then how many were refused. Watch the database while it runs, in a second terminal: `db-watch 10` prints, about once a second, the queries the database finished and the API's connections open. Each refused order's reason is in the database's log: `journalctl -u postgres@db -n 5`. With 15 orders in progress at once on average, each holding a connection, the database runs out.
+
+  A connection pooler, PgBouncer, is installed on `api` and running (`pgbouncer@api`), listening on api's own 127.0.0.1, port 6432, and nothing uses it yet. Put it in front of the database:
+
+  1. In the pooler's settings, `on api nano /etc/pgbouncer/pgbouncer.ini`, add two lines at the end. `pool_mode` decides how long a client keeps a real connection: `session` (the default) until it disconnects, `transaction` only until its transaction ends. Choose the one that lets an order hold a real connection only while its query runs. `default_pool_size` is the number of real connections the pooler keeps to the database. Size it so the pool is **at most 70% busy** at 100 orders a second (in progress = rate × how long each holds one), and no more than **12**: the database's other 8 are 3 for its own reserve and 5 for the reporting tool. Then `sudo systemctl reload pgbouncer@api`.
+  2. Point the API at the pooler: in `on api nano /etc/shop/api.conf`, the `SHOP_DSN` line's `host` becomes `127.0.0.1` and its `port` `6432`. Then `sudo systemctl restart shop-api@api`.
+  3. Run `loadtest 100 5` and `db-watch 10` again, and look inside the pooler: `on api psql -h 127.0.0.1 -p 6432 -U shop pgbouncer`, then `show pools;` (`cl_active` and `cl_waiting` are clients connected and not waiting, and clients waiting for a real connection; `sv_active` and `sv_idle` are the real connections in use and spare) and `show databases;` (`pool_size`). `\q` leaves.
+
+  The database's limit stays at 20. Your changes must last a restart of the lab.
+skills: [connection-pools, find-the-queue]
+# Thresholds, measured on the owner's PC (Docker Desktop 29.10.1, 8 CPUs)
+# with three other labs running, 2026-12-14: orders-answered, every order
+# answered and a mean under 400 ms: the solution 159.8 to 169.2 ms in five
+# runs; the lab as delivered refused 86 to 126 of 500 orders in three (it
+# fails by count). At most 12 distinct connections in 3 s: the solution 10
+# (its pool) every time.

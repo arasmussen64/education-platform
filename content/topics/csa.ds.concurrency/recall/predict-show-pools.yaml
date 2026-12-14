@@ -1,0 +1,16 @@
+id: predict-show-pools
+type: predict_shell
+rev: 1
+prompt: |
+  `pools.txt` is PgBouncer's `show pools` in the shop's lab at lunchtime, printed by `psql -A -t`: one line a pool, columns separated by `|`. The third column is `cl_active` (clients connected and not waiting), the fourth `cl_waiting` (clients waiting for a real connection) and the seventh `sv_active` (real connections in use). What does the command print?
+files:
+  pools.txt: |
+    pgbouncer|pgbouncer|1|0|0|0|0|0|0|0|0|0|0|0|0|statement
+    shop|shop|9|11|0|0|2|0|0|0|0|0|0|0|314150|transaction
+command: |-
+  awk -F'|' '$1 == "shop" {print "waiting", $4, "in use", $7}' pools.txt
+expected_output: |
+  waiting 11 in use 2
+explanation: |
+  11 clients wait for a real connection while both of the pool's 2 are in use: the queue is at the pooler, and the pool is what's short. If the database is nearly idle at the same moment, a bigger pool is the fix, as long as every pool still fits inside the database's `max_connections`. (The other line is PgBouncer's own console.)
+skills: [find-the-queue]

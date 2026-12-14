@@ -1,0 +1,16 @@
+id: mcq-write-sharding-cost
+type: mcq
+rev: 1
+prompt: |
+  A hot counter is spread over 32 keys, `views#0` to `views#31`, and each new view adds one to a key chosen at random. What got harder?
+choices:
+  - "Reading the total: it must read all 32 keys and add them up"
+  - "Counting a view: every new view must update all 32 keys"
+  - "Nothing: reading 32 small keys costs the same as reading one"
+  - "Keeping order: the total can no longer only ever go upwards"
+answer: 0
+explanation: |
+  Write sharding trades a cheap write for a dearer read. Each view still touches one key, now spread over 32 places, so no node is hot; but the total lives in 32 pieces, so reading it asks all 32 and adds them. AWS's guide says the same of its suffixes 1 to 200: to read the day, "query the items for all the suffixes and then merge the results".
+
+  Reading 32 keys is 32 reads (or 32 times the round trips), not one. And the total still only grows: each piece only grows.
+skills: [plan-resharding]

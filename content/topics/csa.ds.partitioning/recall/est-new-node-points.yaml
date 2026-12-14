@@ -1,0 +1,51 @@
+id: est-new-node-points
+type: estimate
+rev: 1
+prompt: |
+  A hash ring has 3 nodes with 100 points each. A bigger machine joins with 200 points. About what percentage of the keys will it hold? Within 0.5.
+unit: "%"
+answer: 40
+tolerance: { absolute: 0.5 }
+given: { nodes: 3, points: 100, add: 200 }
+working: 100 * add / (nodes * points + add)
+mistakes:
+  - id: against-old-points
+    value: 66.67
+    working: 100 * add / (nodes * points)
+    why: That compares its points with the old nodes' only. Its own points are part of the ring too, so the total is 500.
+  - id: one-node-in-four
+    value: 25
+    working: 100 / (nodes + 1)
+    why: That is an equal share for four nodes. The newcomer has twice the points of each, so it holds twice the share.
+explanation: |
+  With many points a node, each node's share of the keys is its share of the points. The ring now has 3 × 100 + 200 = 500 points, and the newcomer holds 200: 100 × 200 ÷ 500 = 40%, and each old node 20%. More points for a bigger machine is how a ring gives it more work.
+skills: [rehash-arithmetic]
+variants:
+  - id: b
+    prompt: |
+      A hash ring has 4 nodes with 50 points each. A bigger machine joins with 100 points. About what percentage of the keys will it hold? Within 0.5.
+    given: { nodes: 4, points: 50, add: 100 }
+    answer: 33.33
+    mistakes:
+      - id: against-old-points
+        value: 50
+        why: That compares its points with the old nodes' only. Its own points are part of the ring too, so the total is 300.
+      - id: one-node-in-four
+        value: 20
+        why: That is an equal share for five nodes. The newcomer has twice the points of each, so it holds twice the share.
+    explanation: |
+      The ring now has 4 × 50 + 100 = 300 points, and the newcomer holds 100: 100 × 100 ÷ 300 = 33.3%, and each old node 16.7%.
+  - id: c
+    prompt: |
+      A hash ring has 5 nodes with 100 points each. A new machine three times their size joins with 300 points. About what percentage of the keys will it hold? Within 0.5.
+    given: { nodes: 5, points: 100, add: 300 }
+    answer: 37.5
+    mistakes:
+      - id: against-old-points
+        value: 60
+        why: That compares its points with the old nodes' only. Its own points are part of the ring too, so the total is 800.
+      - id: one-node-in-four
+        value: 16.67
+        why: That is an equal share for six nodes. The newcomer has three times the points of each, so it holds three times the share.
+    explanation: |
+      The ring now has 5 × 100 + 300 = 800 points, and the newcomer holds 300: 100 × 300 ÷ 800 = 37.5%, and each old node 12.5%.

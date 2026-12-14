@@ -1,0 +1,26 @@
+<h4>Valkey Cluster data sharding</h4>
+<p>Valkey Cluster does not use consistent hashing, but a different form of sharding
+where every key is conceptually part of what we call a <strong>hash slot</strong>.</p>
+<p>There are 16384 hash slots in Valkey Cluster, and to compute the hash
+slot for a given key, we simply take the CRC16 of the key modulo
+16384.</p>
+<p>Every node in a Valkey Cluster is responsible for a subset of the hash slots,
+so, for example, you may have a cluster with 3 nodes, where:</p>
+<ul>
+<li>Node A contains hash slots from 0 to 5500.</li>
+<li>Node B contains hash slots from 5501 to 11000.</li>
+<li>Node C contains hash slots from 11001 to 16383.</li>
+</ul>
+<p>This makes it easy to add and remove cluster nodes. For example, if
+I want to add a new node D, I need to move some hash slots from nodes A, B, C
+to D. Similarly, if I want to remove node A from the cluster, I can just
+move the hash slots served by A to B and C. Once node A is empty,
+I can remove it from the cluster completely.</p>
+<p>Moving hash slots from a node to another does not require stopping
+any operations; therefore, adding and removing nodes, or changing the percentage of hash slots held by a node, requires no downtime.</p>
+<p>Valkey Cluster supports multiple key operations as long as all of the keys involved in a single command execution (or whole transaction, or Lua script
+execution) belong to the same hash slot. The user can force multiple keys
+to be part of the same hash slot by using a feature called <em>hash tags</em>.</p>
+<p>Hash tags are documented in the Valkey Cluster specification, but the gist is
+that if there is a substring between {} brackets in a key, only what is
+inside the string is hashed. For example, the keys <code>user:{123}:profile</code> and <code>user:{123}:account</code> are guaranteed to be in the same hash slot because they share the same hash tag. As a result, you can operate on these two keys in the same multi-key operation.</p>

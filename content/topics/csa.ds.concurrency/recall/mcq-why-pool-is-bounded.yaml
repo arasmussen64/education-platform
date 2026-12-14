@@ -1,0 +1,14 @@
+id: mcq-why-pool-is-bounded
+type: mcq
+rev: 1
+prompt: |
+  Why does a server keep a fixed pool of 200 threads, with a queue in front, instead of starting a new thread for every request?
+choices:
+  - "Every thread costs memory and scheduling even when idle, and the system caps them"
+  - "Threads can't share the memory of the process they run in, so each one needs a copy"
+  - "Linux allows a program at most 200 threads, so the pool is as large as it can be"
+  - "A request served by a pooled thread runs faster than one served by a new thread"
+answer: 0
+explanation: |
+  Each thread has a stack, a kernel task and a turn in the scheduler, spent even while it only waits; and the operating system caps how many there may be, so an unbounded count fails all at once when the load rises (Kinesis's 2020 outage, in the lesson). Threads do share their process's memory; Linux's limit is far above 200; and a thread doesn't make the work itself faster.
+skills: [workers-and-async]

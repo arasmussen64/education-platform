@@ -1,0 +1,44 @@
+id: write-review-the-ticket-seller
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Review the ticket seller"
+prompt: |
+  A **paper lab**: no machines and no network, only a file you write and a checker that reads it. There is no `sudo` here, and you need none: everything happens in your home folder.
+
+  Ticketline sells tickets for concerts, plays and matches. Before building, its team has sent its data design for review: how each kind of data is split into partitions. `~/design.md` lists it in 12 numbered elements (`less ~/design.md`; `q` leaves). Review it for the partition flaws this topic taught, in `~/review.fal` (`nano ~/review.fal`; it is empty).
+
+  Give **every element exactly one verdict**: a `finding` that names the flaw the element has, or `sound` if it has none. A flaw may turn up more than once, or not at all, and some elements are sound. For **every finding, add one `cure` line**: the change that answers that flaw. Three elements are marked *(sum)*: for each, add a `sum` line with the number the design's own figures give, in the unit the element asks for (`x` for a multiple, `%` or `GB`). The format, one line each:
+
+  ```
+  finding ELEMENT FLAW because REASON     the element has that flaw
+  sound ELEMENT because REASON            it has none of them
+  sum ELEMENT NUMBER UNIT                 the number the design asks for
+  cure ELEMENT CURE                       the change that answers the flaw
+  ```
+
+  An element is written as the design numbers it, `E1` to `E12`. A reason is at least six words of your own. A line that starts with `#` is a note to yourself. A flaw is one of six words:
+
+  - `hot-key`: one key value (one event, one counter) gets more work than one partition can take.
+  - `low-cardinality`: the key has too few values to spread over many partitions.
+  - `monotonic`: the key only grows (a time, a counter), so every new write lands on the newest partition.
+  - `scatter`: the question asked most doesn't name the partition key, so it must ask every partition.
+  - `modulo`: keys are placed by `hash mod N`, so changing N moves most of them.
+  - `oversize`: one key value's data outgrows what one partition key may hold.
+
+  A cure is one of seven words, and some are tempting and wrong:
+
+  - `write-sharding`: spread one key over several keys with a suffix, and add them up on reading.
+  - `compound-key`: a key of two fields, one to place the data and one to order or split it.
+  - `new-key`: partition by a different field, one with many values that the common question names.
+  - `hash-ring`: place keys on a ring (or in fixed slots), so a new node takes only its share.
+  - `rebalance`: move partitions between the nodes you have.
+  - `more-nodes`: add nodes.
+  - `bigger-node`: give a partition's node more memory, disk or CPU.
+
+  Some reviews, Checkpoint 5's among them, call all three causes of a busy partition (a hot key, a key that only grows, and one value much bigger than the rest) by one word, `hot-partition`. Here they are told apart.
+
+  `design-check --help` shows the format. `design-check reads ~/review.fal` checks each line's form, and `design-check complete ~/review.fal` checks that no element has two verdicts and that every sum and cure belongs to a finding: run them as you go. Only the lab's checks know the design's answers, and they say right or not yet, never which element or which of the word, the number or the cure. Leave `~/design.md` as it is.
+skills: [spot-the-hot-partition, choose-the-key, rehash-arithmetic, plan-resharding]

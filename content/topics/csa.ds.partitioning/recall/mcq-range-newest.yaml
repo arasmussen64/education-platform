@@ -1,0 +1,16 @@
+id: mcq-range-newest
+type: mcq
+rev: 1
+prompt: |
+  A shop's orders are range-partitioned by the month they were placed, one month on each of 12 machines. Where do today's new orders go?
+choices:
+  - "All to one machine, the one that holds this month"
+  - "Spread over all 12, about a twelfth on each machine"
+  - "Over two machines, this month's and next month's"
+  - "Nowhere, until this month's partition is split"
+answer: 0
+explanation: |
+  Under range partitioning a record goes to the partition whose range holds its key, and every new order has today's date. So all of today's writes land on this month's partition, on one machine, while the eleven holding past months take none. The cut is even by data and badly uneven by work: the newest range is always the hot one.
+
+  Next month's partition takes nothing until next month. Writes don't wait for a split; a managed database splits a range as it grows, and the new writes then crowd onto whichever half holds the newest dates.
+skills: [choose-the-strategy]

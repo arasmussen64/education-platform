@@ -1,0 +1,28 @@
+id: build-baskets-on-four-nodes
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Baskets on four nodes"
+prompt: |
+  The shop's baskets are moving off one old server onto a store of four nodes, and you set the store up. `netlab show` lists the machines.
+
+  - **`app`** (10.0.5.10) runs the basket service, `shop-baskets@app`, whose log is `journalctl -u shop-baskets@app`.
+  - **`kv1` to `kv4`** (10.0.5.11 to 10.0.5.14, port 6379) each run Valkey in cluster mode (`valkey@kv1` and so on). So far each node stands alone and holds nothing. **kv4 is half the size of the other three.**
+
+  A basket is two keys, its totals and its items, and the service reads both in one command. It names them by two lines of app's `/etc/shop/baskets.conf` (`on app nano /etc/shop/baskets.conf`), where `<store>` and `<customer>` are filled in for each basket; the file has no names yet. The old server's 2,400 baskets are in an export on `app`: `on app shop-baskets import` copies them into the store under the names the file gives at that moment, and `on app shop-baskets rekey` moves baskets already in the store to the names the file gives now. `on app shop-baskets show 7` reads customer 7's basket as the service does, and `on app shop-baskets names 7` prints the two names the file gives it.
+
+  What you know about the shop: there are 40 stores, and half of all customers shop at store 1, the online store. Every customer looks at their basket about equally often.
+
+  Make all of this true:
+
+  1. **One cluster of the four nodes**, every slot held, with the slots shared by size: kv4 holds half as many as each of the others.
+  2. **Every customer has their own basket, and its two keys always live in the same slot.**
+  3. **All 2,400 baskets are in the store, once**, and nothing else is.
+  4. **No node holds more than 40% of the shop's keys or answers more than 40% of the shop's commands.**
+  5. **The basket service runs and its views succeed**, and everything lasts a restart of the lab.
+
+  Change nothing in the shop's program or in the nodes' own settings. `on kv1 valkey-cli --cluster help` lists the cluster commands.
+skills: [choose-the-key, choose-the-strategy, rehash-arithmetic, spot-the-hot-partition, plan-resharding]

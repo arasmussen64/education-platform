@@ -1,0 +1,19 @@
+id: typed-open-slot
+type: typed
+rev: 1
+prompt: |
+  A rebalance stopped half way, and the cluster's check says one slot is still "migrating" on one node and "importing" on another. Type the `valkey-cli` command that repairs that, through the node at 10.0.5.11:6379.
+kind: command
+answers:
+  - "valkey-cli --cluster fix 10.0.5.11:6379"
+  - "on kv1 valkey-cli --cluster fix 10.0.5.11:6379"
+mistakes:
+  - id: check
+    answers: ["valkey-cli --cluster check 10.0.5.11:6379", "on kv1 valkey-cli --cluster check 10.0.5.11:6379"]
+    why: "That reports the open slot, and repairs nothing."
+  - id: rebalance
+    answers: ["valkey-cli --cluster rebalance 10.0.5.11:6379", "on kv1 valkey-cli --cluster rebalance 10.0.5.11:6379"]
+    why: "A rebalance first checks the cluster, and refuses to move anything while a slot is open. Close it first."
+explanation: |
+  `valkey-cli --cluster fix 10.0.5.11:6379` finds every open slot and finishes or undoes its move, so each slot has one owner again. Then wait until every node says `cluster_state:ok`, and a rebalance can even out the shares. In this topic's labs the command runs on a node (`on kv1 ...`); the address may be any node of the cluster.
+skills: [plan-resharding]

@@ -1,0 +1,15 @@
+#!/bin/bash
+# install: puts csa.ds.partitioning's scenery in place, at image build. Run
+# from each of the topic's three basket-store labs' Dockerfiles; this folder
+# is the same in all three (tools/tests/test_partitioning_scenery.py holds
+# the copies equal), so Docker builds the layer once.
+set -eu
+here=/usr/local/share/partitioning
+install -d -m 755 /usr/local/lib/shop /etc/shop /var/lib/shop /srv/old-store
+install -m 644 "$here/basketlib.py" /usr/local/lib/shop/
+install -m 755 "$here/shop-baskets" /usr/local/bin/
+install -m 644 "$here/shop-baskets@.service" "$here/shop-seed.service" /etc/systemd/system/
+# The checks' and the seed's own tools: root's, and only root's.
+install -m 700 "$here/baskets-check" "$here/shop-seed" /usr/local/lib/dslab/
+install -m 600 "$here/partitioning.sh" /usr/local/lib/dslab/
+rm -rf "$here"

@@ -1,0 +1,53 @@
+id: example-three-nodes-and-a-fourth
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Three nodes and a fourth"
+prompt: |
+  The shop's baskets are moving into a store of Valkey nodes (Valkey is an open-source key-value store, the continuation of Redis, which this module's latency labs used). `netlab show` lists the machines:
+
+  - **`app`** (10.0.5.10) runs the shop's basket service, `shop-baskets@app` (its log: `journalctl -u shop-baskets@app`). It serves about 150 basket views a second. A basket is two keys, its totals and its items, named by two lines of app's `/etc/shop/baskets.conf`; each view reads both keys in one command and adds one to a visit counter, spread here over 8 counter keys. `on app shop-baskets` lists what you can ask it: `show`, `names`, `visits`, `import` and `rekey`. The service is the shop's own, written for these labs; you run it, you never read its code.
+  - **`kv1` to `kv4`** (10.0.5.11 to 10.0.5.14, port 6379) each run Valkey in **cluster mode**, `valkey@kv1` and so on, with no copies (replicas) of anything: each node holds its own share and nothing else. Each starts alone and empty.
+  - The old server's 2,400 baskets wait in an export on `app`.
+
+  The walkthrough makes a cluster of three nodes and loads the baskets into it; asks where one key lives, and what happens when you ask the wrong node; shows what the braces in a name do; looks for a busy node, a big slot and a hot key; saves where every key is; adds kv4 while the shop keeps serving, waiting for the nodes to agree first; counts how many keys moved, against how many `hash mod N` would have moved; and gives kv4 a bigger share by weight.
+
+  `valkey-cli` is Valkey's own command-line client: `on kv1 valkey-cli COMMAND` sends one command to kv1, and `valkey-cli --cluster ...` runs its cluster tools. Type each line yourself and read what it prints before you type the next. Your node IDs, and some counts, will differ from the notes'.
+steps:
+  - label: "Four nodes, each alone"
+    lines: "1-2"
+    note: "`netlab show` lists the five machines. `cluster info` on kv1 says `cluster_state:fail`, `cluster_slots_assigned:0` and `cluster_known_nodes:1`: a node in cluster mode is ready to join a cluster, but holds none of the 16,384 **hash slots** yet, so it can store nothing. Every key belongs to one slot, and a cluster is whole (`cluster_state:ok`) only when every slot has a node."
+  - label: "Make a cluster of three"
+    lines: "3-5"
+    note: "`--cluster create` takes the nodes' addresses, shares the 16,384 slots out equally (0 to 5460 to the first, 5461 to 10922 to the second, 10923 to 16383 to the third), introduces the nodes to each other, and checks the result (`--cluster-yes` accepts its plan without asking). The nodes then tell each other what they know by **gossip**, every second or so, so line 4 waits until each of the three says `cluster_state:ok` before going on (`until ...; do sleep 1; done` repeats the test once a second). `cluster nodes` lists the cluster as kv1 sees it: each node's ID, address, role (`master`) and its range of slots."
+  - label: "The names, and the baskets in"
+    lines: "6-10"
+    note: "The two names in the file are `basket:{<customer>}` and `items:{<customer>}`; for customer 17 they are `basket:{17}` and `items:{17}`. `import` writes the 2,400 baskets under those names, and `show 17` reads one back as the service does (store 10, total 1129). `--cluster info` counts each node's keys and slots: about 1,600 keys each, 5,461 slots each. Every view also counts a visit on one of the 8 counter keys, so the store holds 4,800 basket keys and, once the service has served a few views, 8 counters: 4,808. Had the baskets already been in the store under other names, you would change the two lines and run `on app shop-baskets rekey`, which moves every basket, and the visit count, from the names it was last written under to the names the file gives now: a backfill, done for you."
+  - label: "Where does a key live?"
+    lines: "11-13"
+    note: "`cluster keyslot` gives a key's slot, worked out from the key alone: the CRC16 checksum of the name (or of its hash tag, next step) divided by 16,384, the remainder. `basket:{17}` is slot 12304. Asked straight, kv1 answers `MOVED 12304 10.0.5.13:6379`: not mine, ask kv3. That is the cluster's directory at work: every node knows which node holds every slot, and a client keeps a copy of the table and follows a `MOVED` when the table has changed. `-c` makes `valkey-cli` a cluster client that follows it, and the total comes back: 1129."
+  - label: "Braces: a key you choose by hand"
+    lines: "14-17"
+    note: "When a name holds braces, only what is between `{` and `}` is hashed: the **hash tag**. `items:{17}` is slot 12304 too, so a basket's two keys always live together, and one command may touch both. Without braces the whole name is hashed: `basket:17` is slot 13323 and `items:17` slot 7796, on different nodes, and a command naming both is refused with `CROSSSLOT Keys in request don't hash to the same slot`. The shop reads both keys in one command, so its names must share a tag. A tag is a partition key you choose by hand, and it passes or fails the same three tests as any key: here the customer has 2,400 values, each viewed about as often, and every view names its customer."
+  - label: "Who is busy?"
+    lines: "18-20"
+    note: "Three ways to look for a hot spot. `instantaneous_ops_per_sec` in `info stats` is each node's commands a second, about the same on all three (a few hundred each; yours will differ). `cluster countkeysinslot 12304` asks the node holding a slot how many keys are in it: 2, one basket. And `--hotkeys` scans a node's keys and lists those used most (it can, because the nodes count each key's use: `maxmemory-policy allkeys-lfu` in their file). The 8 visit counters top the list at a counter of about 10 against 6 for a basket: each is used by one view in eight, far more than any one basket, but spread over 8 keys on three nodes. Uneven would look like one node with twice the commands of the others, one slot holding thousands of keys, or one key far above the rest. A scan is itself work: run `info stats` again straight after `--hotkeys` and the node you scanned looks busier for a few seconds."
+  - label: "Save where every key is"
+    lines: "21-22"
+    note: "`--scan` lists every key one node holds; `sed` puts the node's name in front of each, and `sort -k 2` sorts the lines by key (`LC_ALL=C` makes `sort` and, later, `join` agree on the order). 4,808 lines, one a key."
+  - label: "Add kv4, and wait"
+    lines: "23-25"
+    note: "`--cluster add-node NEW EXISTING` introduces kv4 to the cluster. It holds no slots yet. Read line 24 straight after: kv1 already knows four nodes, kv2 and kv3 may still know three, and kv4 itself may still say `cluster_state:fail`. News of the newcomer is still spreading by gossip. A rebalance started now can fail three ways, by how soon: it does nothing; it stops with `Nodes don't agree about configuration!`; or, worst, it starts, the newcomer refuses a slot with `CLUSTERDOWN`, and the move stops half way, leaving a slot open on both sides. So line 25 waits until all four say `cluster_state:ok`."
+  - label: "Move slots while the shop serves"
+    lines: "26-28"
+    note: "Line 26 marks the journal's present position (a cursor), so line 28 reads only what the service logged after it. `--cluster rebalance` moves slots until each node has its share: 4,096 each, a quarter of the slots, about 1,365 from each old node to kv4 (`--cluster-use-empty-masters` lets it give slots to a node that has none). Each slot moves while the shop serves: its keys are copied to kv4, then every node is told the slot's new home; a client that asks during the move is sent on with `ASK`. Line 28 counts the views that failed meanwhile: 0."
+  - label: "Count what moved"
+    lines: "29-31"
+    note: "The same list again, with kv4. `join -j 2` matches the two files' lines by key and prints each key with its node before and after; `awk '$2 != $3'` keeps the keys whose node changed: about 1,220 of 4,808, a quarter (25.4%), exactly what kv4's new share needs and no more. Line 31 asks what `hash mod N` would have done to the same keys, using each key's slot number as its hash: a key stays put only if its number leaves the same remainder divided by 3 and by 4. About 3,600 of 4,808, three quarters, would have changed node. Fixed slots move only the newcomer's share because the key-to-slot rule never changes; only the small table of which node holds which slot does."
+  - label: "A bigger share for a bigger node"
+    lines: "32-34"
+    note: "Say kv4 is a bigger machine than the others. `--cluster-weight ID=1.5` gives it one and a half shares: of 4.5 shares in all, kv4 gets 16,384 × 1.5 ÷ 4.5 = 5,461 slots and the others 3,641 each (the rebalance lands within a few slots of that: 5,464 and 3,640). `cluster myid` prints the node's ID, which `--cluster-weight` takes. A weight of 0.5 does the opposite, for a smaller node; 0 empties a node before you remove it."
+skills: [rehash-arithmetic, plan-resharding, choose-the-strategy]

@@ -1,0 +1,51 @@
+id: est-partitions-needed
+type: estimate
+rev: 1
+prompt: |
+  A container must hold 1200 GB and serve 300000 request units a second. One physical partition holds at most 50 GB and serves at most 10000 request units a second. How many physical partitions does it need at the least? Exactly.
+unit: partitions
+answer: 30
+tolerance: { absolute: 0 }
+given: { data: 1200, size: 50, ru: 300000, per: 10000 }
+working: max(ceil(data / size), ceil(ru / per))
+mistakes:
+  - id: added
+    value: 54
+    working: ceil(data / size) + ceil(ru / per)
+    why: That adds the two counts. Each partition holds data and serves requests at once, so the larger count covers both.
+  - id: smaller
+    value: 24
+    working: min(ceil(data / size), ceil(ru / per))
+    why: That count covers only one of the two needs. Take the larger, or one of them runs out.
+explanation: |
+  For the data, 1,200 ÷ 50 = 24 partitions; for the requests, 300,000 ÷ 10,000 = 30. Each partition does both jobs, so the larger count, 30, covers both (limits as documented on 2026-12-14).
+skills: [choose-the-strategy]
+variants:
+  - id: b
+    prompt: |
+      A container must hold 2000 GB and serve 150000 request units a second. One physical partition holds at most 50 GB and serves at most 10000 request units a second. How many physical partitions does it need at the least? Exactly.
+    given: { data: 2000, size: 50, ru: 150000, per: 10000 }
+    answer: 40
+    mistakes:
+      - id: added
+        value: 55
+        why: That adds the two counts. Each partition holds data and serves requests at once, so the larger count covers both.
+      - id: smaller
+        value: 15
+        why: That count covers only the requests. Take the larger, or the data runs out of room.
+    explanation: |
+      For the data, 2,000 ÷ 50 = 40 partitions; for the requests, 150,000 ÷ 10,000 = 15. The larger, 40, covers both.
+  - id: c
+    prompt: |
+      A container must hold 300 GB and serve 90000 request units a second. One physical partition holds at most 50 GB and serves at most 10000 request units a second. How many physical partitions does it need at the least? Exactly.
+    given: { data: 300, size: 50, ru: 90000, per: 10000 }
+    answer: 9
+    mistakes:
+      - id: added
+        value: 15
+        why: That adds the two counts. Each partition holds data and serves requests at once, so the larger count covers both.
+      - id: smaller
+        value: 6
+        why: That count covers only the data. Take the larger, or the requests outrun the partitions.
+    explanation: |
+      For the data, 300 ÷ 50 = 6 partitions; for the requests, 90,000 ÷ 10,000 = 9. The larger, 9, covers both.

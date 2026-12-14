@@ -1,0 +1,38 @@
+# Each check stands alone: it waits for the store itself (cluster_whole and
+# all_ok in partitioning.sh, at most 15 s), since a wrong fix's named check
+# runs first after boot (ADR-0018, fifth amendment).
+checks:
+  - id: cluster-of-four
+    description: "All four nodes are one cluster: every one of the 16,384 slots held, none half moved, every node agreeing, and kv4 holding the bigger share its weight of 1.5 gives it: between 5,000 and 5,700 slots, the others between 3,300 and 4,000 each."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      r=$(cluster_whole 4)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      for m in $KV; do
+        n=$(slots_of "$m")
+        lo=3300 hi=4000
+        [ "$m" = kv4 ] && lo=5000 hi=5700
+        [ "${n:-0}" -ge "$lo" ] && [ "$n" -le "$hi" ] || { echo "a node holds too many slots or too few for its weight"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: baskets-safe
+    description: "Every one of the 2,400 baskets is in the store under the shop's names, whole and unchanged, and the store holds nothing but the shop's keys."
+    command: |
+      . /usr/local/lib/dslab/partitioning.sh
+      wait_until 30 all_ok || { echo "a node is down or says the cluster is not whole"; exit 0; }
+      baskets verify 0
+    expect: { equals: ok }
+  - id: before-saved
+    description: "~/before.txt lists where each of the store's 4,808 keys was before kv4 joined, one \"node key\" a line, and ~/after.txt where each is now."
+    command: |
+      for f in before after; do
+        runuser -u learner -- test -r "/home/learner/$f.txt" || { echo "there is no ~/$f.txt you can read"; exit 0; }
+      done
+      n=$(runuser -u learner -- awk '$1 ~ /^kv[1-4]$/ && $2 ~ /^(basket|items):\{[0-9]+\}$|^stats:visits:[0-9]$/' /home/learner/before.txt | wc -l)
+      [ "$n" = 4808 ] || { echo "~/before.txt lists $n of the 4,808 keys with the node each was on"; exit 0; }
+      runuser -u learner -- awk '$1 == "kv4"' /home/learner/before.txt | grep -q . && { echo "~/before.txt has keys on kv4, which joined later"; exit 0; }
+      n=$(runuser -u learner -- awk '$1 ~ /^kv[1-4]$/ && $2 ~ /^(basket|items):\{[0-9]+\}$|^stats:visits:[0-9]$/' /home/learner/after.txt | wc -l)
+      [ "$n" = 4808 ] || { echo "~/after.txt lists $n of the 4,808 keys with the node each is on"; exit 0; }
+      echo ok
+    expect: { equals: ok }

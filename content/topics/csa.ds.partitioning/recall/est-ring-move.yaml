@@ -1,0 +1,51 @@
+id: est-ring-move
+type: estimate
+rev: 1
+prompt: |
+  A store spreads its keys over 7 nodes on a hash ring, with many points (virtual nodes) for each node. An eighth node joins, making 8. About what percentage of the keys move? Within 0.5.
+unit: "%"
+answer: 12.5
+tolerance: { absolute: 0.5 }
+given: { old: 7, new: 8 }
+working: 100 / new
+mistakes:
+  - id: modulo
+    value: 87.5
+    working: 100 * old / new
+    why: That is what hash mod N would move. On a ring, only the keys the newcomer takes over move.
+  - id: divided-by-old
+    value: 14.29
+    working: 100 / old
+    why: That is one old node's share before the newcomer joined. Once it has joined there are 8 shares, and the newcomer takes one of them.
+explanation: |
+  On a ring a newcomer takes over only the keys that become its own, and with many points a node it ends up with an even share: 1 in 8, 100 ÷ 8 = 12.5%. Every other key stays where it was. Valkey's fixed slots move the same share: three nodes to four moved exactly a quarter of the slots in this topic's worked example.
+skills: [rehash-arithmetic]
+variants:
+  - id: b
+    prompt: |
+      A cache spreads its keys over 9 servers on a hash ring, with many points (virtual nodes) for each server. A tenth server joins, making 10. About what percentage of the keys move? Within 0.5.
+    given: { old: 9, new: 10 }
+    answer: 10
+    mistakes:
+      - id: modulo
+        value: 90
+        why: That is what hash mod N would move. On a ring, only the keys the newcomer takes over move.
+      - id: divided-by-old
+        value: 11.11
+        why: That is one old server's share before the newcomer joined. Once it has joined there are 10 shares, and the newcomer takes one of them.
+    explanation: |
+      The newcomer ends up with an even share, 1 in 10, and only those keys move: 100 ÷ 10 = 10%. Every other key stays where it was.
+  - id: c
+    prompt: |
+      A message store spreads its keys over 11 nodes on a hash ring, with many points (virtual nodes) for each node. A twelfth node joins, making 12. About what percentage of the keys move? Within 0.5.
+    given: { old: 11, new: 12 }
+    answer: 8.33
+    mistakes:
+      - id: modulo
+        value: 91.67
+        why: That is what hash mod N would move. On a ring, only the keys the newcomer takes over move.
+      - id: divided-by-old
+        value: 9.09
+        why: That is one old node's share before the newcomer joined. Once it has joined there are 12 shares, and the newcomer takes one of them.
+    explanation: |
+      The newcomer takes an even share, 1 in 12: 100 ÷ 12 = 8.3% of the keys move, and the rest stay put.

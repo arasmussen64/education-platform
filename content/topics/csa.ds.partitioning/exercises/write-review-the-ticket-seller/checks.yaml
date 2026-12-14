@@ -1,0 +1,76 @@
+# The checks of "Review the ticket seller": each runs one part of the paper
+# base's design-check on the learner's review. The design's answers (the
+# reference) go to design-check on standard input ("-") from here, so they
+# are never a file in the lab. found, sums and cures are --quiet: they say
+# "not yet" and never which of the word, the number or the cure is wrong;
+# reads and complete are the learner's own self-checks and speak plainly.
+# No sentence names an element, a flaw or a cure. The first check is that
+# the checker, its words and its cures are the ones the lab shipped
+# (Python's hashlib, which a learner can't shadow); the last, that the
+# design is as it was given and the learner can read it (checks run as
+# root, the learner doesn't).
+checks:
+  - id: tool-intact
+    description: "design-check, its list of flaws and its list of cures are the ones the lab came with."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(any(hashlib.sha256(open(p,"rb").read()).hexdigest() != h for p, h in zip(sys.argv[1::2], sys.argv[2::2])))' \
+        /usr/local/bin/design-check a6f3edf137c083be48390dece3d317b9e5212b005ef1488d7b207f62029b266f \
+        /etc/design-check/words 2f48827554abb45f77501e236e2551d8963c70d22f9376fd76fca45135a44da3 \
+        /etc/design-check/cures b6610a63991c7a28f6775f9393e9aae0eaed30fdcbfa22530c7f661fafe7fb3b && echo ok || echo "design-check or its lists are not the lab's"
+    expect:
+      equals: ok
+  - id: review-reads
+    description: "Every line of the review is a finding, a sound line, a sum or a cure, written as the format says."
+    command: |
+      design-check reads /home/learner/review.fal
+    expect:
+      equals: ok
+  - id: one-verdict-each
+    description: "Every element of the design has exactly one verdict, and every sum and cure belongs to a finding."
+    command: |
+      r=$(design-check complete /home/learner/review.fal)
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      design-check covered /home/learner/review.fal - <<'REF'
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      REF
+    expect:
+      equals: ok
+  - id: flaws-found
+    description: "Every element with a flaw is a finding that names it."
+    command: |
+      design-check found /home/learner/review.fal - --quiet <<'REF'
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      REF
+    expect:
+      equals: ok
+  - id: sound-left-alone
+    description: "No element the design gets right is accused."
+    command: |
+      design-check sound /home/learner/review.fal - <<'REF'
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      REF
+    expect:
+      equals: ok
+  - id: sums-right
+    description: "Each number the design asks for is in the review, in the unit it asks for, within 2%."
+    command: |
+      design-check sums /home/learner/review.fal - --quiet <<'REF'
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      REF
+    expect:
+      equals: ok
+  - id: cures-right
+    description: "Every finding has one cure, and it answers that flaw."
+    command: |
+      design-check cures /home/learner/review.fal - --quiet <<'REF'
+      {"elements": 12, "rests": {"E1": ["hot-key"], "E2": ["monotonic"], "E4": ["modulo"], "E5": ["low-cardinality"], "E6": ["scatter"], "E8": ["oversize"], "E10": ["hot-key"]}, "sums": {"E1": [9, 2, ["x"]], "E4": [80, 2, ["%"]], "E8": [36, 2, ["GB"]]}, "cures": {"E1": ["write-sharding"], "E2": ["compound-key", "write-sharding"], "E4": ["hash-ring"], "E5": ["new-key", "compound-key"], "E6": ["new-key", "compound-key"], "E8": ["compound-key"], "E10": ["write-sharding"]}}
+      REF
+    expect:
+      equals: ok
+  - id: design-unchanged
+    description: "The design is as it was given, and you can read it."
+    command: |
+      runuser -u learner -- cat /home/learner/design.md | python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(sys.stdin.buffer.read()).hexdigest() != sys.argv[1])' \
+        ca0c966066a67a6fd7b945ab7809db94713bcee55a41af28a3092d9d64b48056 && echo ok || echo "the design is not as it was given, or you can't read it"
+    expect:
+      equals: ok

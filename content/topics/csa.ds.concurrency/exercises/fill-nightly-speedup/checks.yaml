@@ -1,0 +1,74 @@
+# Each check stands alone (ADR-0018, fifth amendment). The sheet is read as
+# the learner (who owns it) with the lab's own sheet-check, after a check
+# that it is the one the lab shipped. The job's truth (the reference) is
+# here, never in a file the learner can read: 3 s, then 24 requests of
+# 0.25 s, so 9 s one at a time, 4.5 s four at a time and 3.75 s eight at a
+# time; a measured time may be 3% under (rounding) to 50% over (curl and
+# the machines' own overhead: 10.3, 5.3 and 4.1 s alone on the owner's PC,
+# more on a busy computer) what the job takes.
+checks:
+  - id: sheet-follows
+    description: "~/speedup.est reads, its sums follow, its measured times are this job's, and its share, prediction and limit follow from your own times"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      tool_intact /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 || { echo "sheet-check isn't the one the lab shipped"; exit 0; }
+      f=/home/learner/speedup.est
+      for part in reads sums; do
+        r=$(runuser -u learner -- /usr/local/bin/sheet-check $part "$f")
+        [ "$r" = ok ] || { echo "sheet-check $part: $r"; exit 0; }
+      done
+      ref='{"facts": [{"id": "four", "value": 4, "unit": "x"}, {"id": "eight", "value": 8, "unit": "x"}],
+            "assume": [{"id": "t1", "unit": "s", "min": 8.73, "max": 13.5, "typical": 9, "kind": "measured"},
+                       {"id": "t4", "unit": "s", "min": 4.36, "max": 6.75, "typical": 4.5, "kind": "measured"},
+                       {"id": "t8", "unit": "s", "min": 3.63, "max": 5.63, "typical": 3.75, "kind": "measured"}],
+            "answers": [{"what": "parallel", "unit": "x", "working": "(1 - t4 / t1) / (1 - 1 / four)", "tolerance": {"percent": 3}},
+                        {"what": "speedup8", "unit": "x", "working": "1 / ((1 - (1 - t4 / t1) / (1 - 1 / four)) + (1 - t4 / t1) / (1 - 1 / four) / eight)", "tolerance": {"percent": 3}},
+                        {"what": "limit", "unit": "x", "working": "1 / (1 - (1 - t4 / t1) / (1 - 1 / four))", "tolerance": {"percent": 3}}]}'
+      for part in facts answer; do
+        r=$(echo "$ref" | runuser -u learner -- /usr/local/bin/sheet-check $part "$f" -)
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }
+  - id: job-was-run
+    description: "The API's log shows the nightly job run one, four and eight invoices at a time since the lab started"
+    command: |
+      . /usr/local/lib/dslab/concurrency.sh
+      # Each run of the job is one 3 s request, then 24 of 0.25 s. Each
+      # access-log line is written when its request ends and holds the
+      # milliseconds it took, so each request's start and end are known; the
+      # most of a run's 24 that overlapped at one moment is how many ran at
+      # once. The journal stamps a line when it receives it, a little after
+      # the request ended and by a varying amount on a busy machine, so each
+      # interval is trimmed by 30 ms at both ends and the count may be one
+      # over or under (1 or 2; 3 to 5; 6 to 10).
+      journalctl -u shop-api@api -o short-unix --no-pager | python3 -c '
+      import sys
+      runs, cur = [], None
+      for line in sys.stdin:
+          f = line.split()
+          if len(f) < 6 or f[-2] != "200" or not f[-1].isdigit():
+              continue
+          end, path = float(f[0]), f[-3]
+          if path == "/wait/3000":
+              cur = []
+              runs.append(cur)
+          elif path == "/wait/250" and cur is not None:
+              cur.append((end - int(f[-1]) / 1000 + 0.03, end - 0.03))
+      seen = set()
+      for r in runs:
+          if len(r) < 24:
+              continue
+          most = max(sum(1 for s, e in r if s <= t < e) for t, _ in r)
+          for want, low, high in ((1, 1, 2), (4, 3, 5), (8, 6, 10)):
+              if low <= most <= high:
+                  seen.add(want)
+      missing = [w for w in (1, 4, 8) if w not in seen]
+      print("ok" if not missing else "the API log shows no whole run of the job " + " or ".join(f"{w} at a time" for w in missing) + " since the lab started")
+      '
+    expect: { equals: ok }
+  - id: job-intact
+    description: "The nightly job, the shop's API and its settings, and the lab's tools are as they were"
+    command: |
+      netlab intact > /dev/null 2>&1 && echo ok || echo "changed: $(netlab intact 2>&1 | head -n 2 | tr '\n' ' ')"
+    expect: { equals: ok }

@@ -1,0 +1,14 @@
+id: mcq-cloud-run-concurrency
+type: mcq
+rev: 1
+prompt: |
+  A Cloud Run service computes hard for every request, and its latency climbs under load. Which change to its concurrency setting (requests one instance takes at once) protects the latency?
+choices:
+  - "Lower it towards the number of vCPUs each instance has to share"
+  - "Raise it to 1000 so that each instance takes more at once"
+  - "Leave it at 80, since it only decides how memory is shared"
+  - "Set the minimum number of instances to 0 to save capacity"
+answer: 0
+explanation: |
+  Requests that compute share an instance's vCPUs; with 80 at once on a couple of vCPUs, each one gets a sliver and all of them are slow. Fewer at once per instance makes Cloud Run start more instances instead. Its default is 80 from the console, and up to 1000 is allowed (Cloud Run's concurrency page, read on 2026-12-14). Minimum instances is about cold starts, not this.
+skills: [workers-and-async]

@@ -1,0 +1,51 @@
+id: est-modulo-move
+type: estimate
+rev: 1
+prompt: |
+  A shop's sessions are spread over 9 cache servers: each session's server is its hash's remainder after dividing by the number of servers. One server is added, making 10. What percentage of sessions are now looked for on a different server? Within 0.5.
+unit: "%"
+answer: 90
+tolerance: { absolute: 0.5 }
+given: { old: 9, new: 10 }
+working: 100 * old / new
+mistakes:
+  - id: share-that-stays
+    value: 10
+    working: 100 / new
+    why: That is the share that stays put, or what a hash ring would move. Under hash mod N almost everything changes server.
+  - id: one-in-old
+    value: 11.11
+    working: 100 / old
+    why: That divides by the old number of servers, as if the newcomer took one old server's share. Under hash mod N the remainders change for almost every key.
+explanation: |
+  A key keeps its server only when its hash leaves the same remainder divided by 9 and by 10. In every run of 90 hashes (9 × 10) that happens for 9 of them, the hashes 0 to 8, so 1 key in 10 stays and 9 in 10 move: 100 × 9 ÷ 10 = 90%. Going from N servers to N + 1 always moves N in N + 1 of the keys, so the more servers you have, the worse it gets.
+skills: [rehash-arithmetic]
+variants:
+  - id: b
+    prompt: |
+      A shop's product pages are spread over 6 cache servers: each page's server is its hash's remainder after dividing by the number of servers. One server is added, making 7. What percentage of pages are now looked for on a different server? Within 0.5.
+    given: { old: 6, new: 7 }
+    answer: 85.71
+    mistakes:
+      - id: share-that-stays
+        value: 14.29
+        why: That is the share that stays put, or what a hash ring would move. Under hash mod N almost everything changes server.
+      - id: one-in-old
+        value: 16.67
+        why: That divides by the old number of servers, as if the newcomer took one old server's share. Under hash mod N the remainders change for almost every key.
+    explanation: |
+      A page keeps its server only when its hash leaves the same remainder divided by 6 and by 7. In every run of 42 hashes that happens for 6 of them, so 1 page in 7 stays and 6 in 7 move: 100 × 6 ÷ 7 = 85.7%.
+  - id: c
+    prompt: |
+      A game keeps players' profiles on 19 servers: each profile's server is its hash's remainder after dividing by the number of servers. One server is added, making 20. What percentage of profiles now live on a different server? Within 0.5.
+    given: { old: 19, new: 20 }
+    answer: 95
+    mistakes:
+      - id: share-that-stays
+        value: 5
+        why: That is the share that stays put, or what a hash ring would move. Under hash mod N almost everything changes server.
+      - id: one-in-old
+        value: 5.26
+        why: That divides by the old number of servers, as if the newcomer took one old server's share. Under hash mod N the remainders change for almost every key.
+    explanation: |
+      A profile keeps its server only when its hash leaves the same remainder divided by 19 and by 20: 1 in 20 do, so 19 in 20 move, 95%. With more servers the share that moves only grows.

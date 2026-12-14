@@ -1,0 +1,16 @@
+id: mcq-rebalance-cannot
+type: mcq
+rev: 1
+prompt: |
+  Which of these can moving partitions (or slots) between machines **not** fix?
+choices:
+  - "One key value that takes half of all the load"
+  - "A machine holding twice as many slots as the rest"
+  - "A new machine that holds no slots at all yet"
+  - "Many middling partitions crowded onto two machines"
+answer: 0
+explanation: |
+  Rebalancing moves whole partitions; it never splits one key value. A value that carries half the load makes its partition the big one on whichever machine it lands: give that machine fewer other partitions, and it still carries more than half. The fix is the key: a better or compound key, or spreading the one hot key over several (write sharding).
+
+  The other three are exactly what rebalancing is for: evening out a machine with too many slots, giving a newcomer its share, and spreading many partitions over more machines.
+skills: [spot-the-hot-partition]

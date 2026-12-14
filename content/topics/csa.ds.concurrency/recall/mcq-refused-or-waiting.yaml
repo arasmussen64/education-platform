@@ -1,0 +1,14 @@
+id: mcq-refused-or-waiting
+type: mcq
+rev: 1
+prompt: |
+  A PostgreSQL database allows 20 connections and has no pooler in front. All 20 are in use when another program tries to connect. What does that program get?
+choices:
+  - "An error straight away, naming the connection limit"
+  - "A wait, until one of the 20 connections is closed"
+  - "A connection, after the oldest idle one is closed for it"
+  - "A 21st connection, with every query running a bit slower"
+answer: 0
+explanation: |
+  Past its limit PostgreSQL refuses at once: `FATAL: sorry, too many clients already`, or `remaining connection slots are reserved` when only the superusers' slots are left. Nothing waits and nothing is closed for it. That is what a pooler changes: it turns "refused" into "wait".
+skills: [connection-pools]

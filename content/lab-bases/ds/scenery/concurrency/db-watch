@@ -1,0 +1,23 @@
+#!/bin/bash
+# db-watch [SECONDS]: about once a second (a busy machine stretches it),
+# what a database did since the line before:
+#   commits      transactions it finished (each query of a shop program is one)
+#   connections  the application's connections open at that moment
+# Watches the machine db, database shop, role shop; DB_WATCH="MACHINE DATABASE
+# ROLE" names others. It asks as postgres over the machine's own socket,
+# which the database keeps a few connections back for, so it still answers
+# when the application has used up the rest.
+read -r m db role <<< "${DB_WATCH:-db shop shop}"
+n=${1:-30}
+sample() {
+  /usr/local/bin/on "$m" runuser -u postgres -- psql -X -At -F ' ' -d "$db" -c \
+    "SELECT xact_commit, (SELECT count(*) FROM pg_stat_activity WHERE datname = '$db' AND usename = '$role') FROM pg_stat_database WHERE datname = '$db'" 2> /dev/null
+}
+read -r prev _ < <(sample)
+printf '%-9s %8s %12s\n' time commits connections
+for ((i = 0; i < n; i++)); do
+  sleep 1
+  read -r now conns < <(sample)
+  printf '%-9s %8s %12s\n' "$(date +%T)" "$((now - prev))" "$conns"
+  prev=$now
+done
