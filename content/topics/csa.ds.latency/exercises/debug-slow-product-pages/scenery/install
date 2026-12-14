@@ -9,6 +9,13 @@ install -m 644 "$here/product-api@.service" "$here/shop-page@.service" "$here/sh
 # The checks' own tools: root's, and only root's.
 install -m 700 "$here/shop-seed" "$here/budget-check" /usr/local/lib/dslab/
 install -m 600 "$here/latency.sh" /usr/local/lib/dslab/latency.sh
+# tcpdump for the checks under a second name: a host's AppArmor picks a
+# program's profile by the path it is started from, even inside a
+# privileged container, and GitHub's runner enforces one for
+# /usr/bin/tcpdump that keeps it from writing a capture where the checks
+# read it (found on the runner, 2026-12-14: an empty capture let plain HTTP
+# pass). A link at another path is the same program, unconfined.
+ln /usr/bin/tcpdump /usr/local/lib/dslab/chk-tcpdump
 # Every machine with its own shop settings needs the folder on the lab
 # machine too, for ip netns exec to lay the machine's copy over.
 mkdir -p /etc/shop /usr/local/share/shop/tls

@@ -44,16 +44,8 @@ checks:
       . /usr/local/lib/dslab/latency.sh
       scenery_ready || { echo "the shop's API servers did not start"; exit 0; }
       edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
-      # Every one of the edge's cables to the API servers at once, while six
-      # requests cross: enough to reach every server in rotation.
-      cap=$(mktemp /tmp/chk-plain.XXXXXX)
-      on edge timeout 15 tcpdump -U -i any -nn -w "$cap" 'tcp and (net 10.0.1.0/24 or net 10.0.2.0/24 or net 10.0.3.0/24) and not port 8443' > /dev/null 2>&1 &
-      dump=$!
-      sleep 1
-      for i in 1 2 3 4 5 6; do on office curl -s -m 10 -o /dev/null "$SITE/product/$i"; done
-      sleep 0.3; kill "$dump" 2> /dev/null; wait
-      plain=$(tcpdump -nn -r "$cap" 2> /dev/null | wc -l)
-      rm -f "$cap"
+      read -r seen plain <<< "$(edge_traffic)"
+      [ "$seen" -gt 0 ] || { echo "the check saw no traffic between the edge and the API servers, which is not your doing"; exit 0; }
       [ "$plain" = 0 ] || { echo "$plain packets passed between the edge and the API servers outside TLS on port 8443"; exit 0; }
       conf=$(on edge nginx -T 2> /dev/null)
       echo "$conf" | grep -Eq '^[[:space:]]*proxy_ssl_verify[[:space:]]+on;' \

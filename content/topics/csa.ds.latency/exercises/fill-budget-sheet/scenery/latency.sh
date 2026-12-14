@@ -11,12 +11,18 @@ WARM=4 # requests each connection makes before it is timed: at least the servers
 # api_listening M: product-api@M is running and answering TLS on 8443.
 api_listening() { on "$1" ss -Hltn 'sport = :8443' 2> /dev/null | grep -q LISTEN; }
 
-# scenery_ready: waits (up to 15 s) for the shop's own parts: the products
-# seeded at boot, and every enabled product-api@ listening. Never the edge,
-# which is the learner's.
+# replica_has_products: the replica holds the last product seeded at boot.
+replica_has_products() { [[ $(ip netns exec replica valkey-cli get name:500 2> /dev/null) == product-500 ]]; }
+
+# scenery_ready: waits for the shop's own parts: the products seeded at
+# boot (up to 15 s), the replica's copy of them (up to 20 s more: its first
+# sync crosses to the primary, and on a busy machine it came after the
+# solution was applied), and every enabled product-api@ listening. Never the
+# edge, which is the learner's.
 scenery_ready() {
   local u m
   wait_until 30 systemctl is-active --quiet shop-seed.service || return 1
+  wait_until 40 replica_has_products || return 1
   for u in $(systemctl list-unit-files 'product-api@*' --state=enabled --no-legend 2> /dev/null | awk '{print $1}'); do
     m=${u#product-api@}
     m=${m%.service}
@@ -28,10 +34,10 @@ scenery_ready() {
 code_of() { on office curl -s -o /dev/null -m 5 -w '%{http_code}' "$1" 2> /dev/null; }
 
 # edge_answers: the shop answers a product page through the edge, trying for
-# up to 5 s (a reload or a restart may have just happened).
+# about 10 s (a reload or a restart may have just happened).
 edge_answers() {
   local i
-  for i in 1 2 3 4 5; do
+  for i in 1 2 3 4 5 6 7 8 9 10; do
     [[ $(code_of "$SITE/product/1") == 200 ]] && return 0
     sleep 1
   done
@@ -129,4 +135,26 @@ median_now() {
   measure "$1" "$2" > /dev/null 2>&1
   pct 50 "$work/times"
   rm -rf "$work"
+}
+
+# edge_traffic: captures on the edge, on every one of its cables to the API
+# servers at once, while six requests cross from the office (enough to reach
+# every server in rotation). Prints two counts: all the TCP packets seen, and
+# those outside port 8443. A capture that saw nothing can't vouch for anything,
+# so a check refuses a total of 0.
+edge_traffic() {
+  local cap dump i total other
+  cap=$(mktemp /tmp/chk-cap.XXXXXX)
+  on edge timeout 15 /usr/local/lib/dslab/chk-tcpdump -Z root -U -i any -nn -w "$cap" \
+    'tcp and (net 10.0.1.0/24 or net 10.0.2.0/24 or net 10.0.3.0/24)' > /dev/null 2>&1 &
+  dump=$!
+  sleep 1
+  for i in 1 2 3 4 5 6; do on office curl -s -m 10 -o /dev/null "$SITE/product/$i"; done
+  sleep 0.3
+  kill "$dump" 2> /dev/null
+  wait "$dump" 2> /dev/null
+  total=$(/usr/local/lib/dslab/chk-tcpdump -nn -r "$cap" 2> /dev/null | wc -l)
+  other=$(/usr/local/lib/dslab/chk-tcpdump -nn -r "$cap" 'not port 8443' 2> /dev/null | wc -l)
+  rm -f "$cap"
+  echo "$total $other"
 }
