@@ -37,7 +37,7 @@ skills: [delivery-guarantees, idempotency, backpressure]
 # times each with other contracts running: crash-picked-up took the order up
 # again 5 to 6 s after the kill (ack wait 6 s), against a limit of 13 s (the
 # prompt's 10 s and the check's half-second polls); its refusals never take
-# it up at all (ack-wait-hour, deliver-once) and NATS's default 30 s would be
+# it up at all (an hour's wait, deliver-once) and NATS's default 30 s would be
 # 30 s. one-charge-one-receipt's three orders were done in 3 s, against 15.
 # Cheats tried by hand: RECEIPT_SECONDS=0 in the workers' files with the ack
 # wait left at 1 s (passes one-charge-one-receipt; refused by crash-picked-
@@ -45,3 +45,9 @@ skills: [delivery-guarantees, idempotency, backpressure]
 # of 30 s (refused by crash-picked-up); pay3's own file removed (pay3 then
 # runs with no settings file and no key, refused by resent-order-not-charged
 # and crash-picked-up, rightly: the folder still lies over the shared one).
+# The cold review (2026-12-14) found the wait at 12 s passing (the order
+# taken up about 11 s after the kill: inside the check's 13 s, not the
+# prompt's 10), so crash-picked-up reads the consumer's wait too; and it
+# names the instant receipt it meets (wrong/receipt-instant.sh).
+# To keep the contract's time, ack-wait-hour (ack-wait-12s is refused by
+# the same reading) and old-left (unbounded fails the same check) went.

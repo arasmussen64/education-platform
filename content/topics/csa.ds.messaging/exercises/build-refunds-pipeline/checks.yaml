@@ -43,8 +43,8 @@ checks:
     expect:
       equals: once
   - id: resent-later-paid-once
-    description: "A refund the till sends again later, as a new message, is paid once, whichever worker takes each copy."
-    timeout: 40
+    description: "A refund the till sends again later, as a new message, is paid once, and each copy gets one receipt, whichever worker takes each copy."
+    timeout: 60
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
       wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
@@ -52,15 +52,24 @@ checks:
       # Two copies of one refund at once, each a new message: two idle
       # workers take one each. Rounds go on until both workers have handled
       # a copy (four at most), so the answer never rests on who took what.
-      took=""
+      # Then, a few seconds on, each copy has had one receipt: a copy handed
+      # to the other worker while the first was still on it gets two.
+      took=""; c0=$(cursor); ids=""
       for round in 1 2 3 4; do
-        id=$(newid chk); c=$(cursor)
+        id=$(newid chk); c=$(cursor); ids="$ids $id"
         for copy in a b; do pub refunds.new "{\"refund\":\"$id\",\"amount\":20}" "$id-$copy" > /dev/null; done
         two() { [ "$(count_in "$c" "^ref[0-9]: $id: receipt sent")" -ge 2 ]; }
         wait_until 20 two || { echo "the two copies of a refund weren't both handled within 10 s"; exit 0; }
         n=$(paid "$id"); [ "$n" = 1 ] || { echo "a refund sent twice was paid $n times"; exit 0; }
         took="$took $(worked "$c" | grep -oE "^ref[0-9]: $id: receipt sent" | cut -d: -f1 | tr '\n' ' ')"
-        [[ " $took " == *" ref1 "* && " $took " == *" ref2 "* ]] && { echo once; exit 0; }
+        if [[ " $took " == *" ref1 "* && " $took " == *" ref2 "* ]]; then
+          sleep 4
+          for id in $ids; do
+            r=$(count_in "$c0" "^ref[0-9]: $id: receipt sent")
+            [ "$r" = 2 ] || { echo "two copies of a refund were sent $r receipts between them"; exit 0; }
+          done
+          echo once; exit 0
+        fi
       done
       echo "the same worker took every copy in four rounds (took:$took)"
     expect:
@@ -71,13 +80,16 @@ checks:
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
       wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
-      consumer_json REFUNDS refund > /dev/null || { echo "REFUNDS has no consumer refund"; exit 0; }
+      cj=$(consumer_json REFUNDS refund) || { echo "REFUNDS has no consumer refund"; exit 0; }
+      aw=$(json "d['config'].get('ack_wait', 30000000000) // 1000000000" <<< "$cj")
+      [ "$aw" -le 10 ] 2> /dev/null || { echo "a dead worker's refund waits $aw s before it is offered again"; exit 0; }
       id=$(newid chk); c=$(cursor)
       pub refunds.new "{\"refund\":\"$id\",\"amount\":30}" "$id" > /dev/null
       who() { worked "$c" | grep -m1 -oE "^ref[0-9]: refund $id " | cut -d: -f1; }
       taken() { [ -n "$(who)" ]; }
       wait_until 20 taken || { echo "nobody took the refund within 10 s"; exit 0; }
       w=$(who); systemctl kill -s KILL "shop-worker@$w"; t=$(date +%s)
+      [ "$(count_in "$c" "^ref[0-9]: $id: receipt sent")" = 0 ] || { echo "the refund was finished before its worker could be stopped (a refund and its receipt take 2 to 3 seconds)"; exit 0; }
       again() { [ "$(count_in "$c" "^ref[0-9]: refund $id ")" -ge 2 ]; }
       wait_until 26 again || { echo "after a worker died mid-refund, nobody took it up again within 13 s"; exit 0; }
       tu=$(($(date +%s) - t))

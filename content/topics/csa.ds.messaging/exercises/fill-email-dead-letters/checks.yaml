@@ -32,7 +32,7 @@ checks:
     expect:
       equals: refuses
   - id: poison-set-aside
-    description: "An email no worker can read is delivered no more times than the prompt allows, then given up with a notice kept on disk that names it by its number, and the emails after it are still sent."
+    description: "An email no worker can read is delivered as many times as the prompt says, then given up with a notice kept on disk that names it by its number, and the emails after it are still sent."
     timeout: 50
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
@@ -57,7 +57,7 @@ checks:
       [ "$(stream_json "$st" | json "d['config']['storage']")" = file ] || { echo "the notice is kept in memory only, and a restart loses it"; exit 0; }
       sleep 2
       t=$(count_in "$c" "message $s can't be read")
-      [ "$t" -ge 1 ] && [ "$t" -le 3 ] || { echo "the unreadable email was delivered $t times"; exit 0; }
+      [ "$t" = 3 ] || { echo "the unreadable email was delivered $t times"; exit 0; }
       echo set aside
     expect:
       equals: set aside
