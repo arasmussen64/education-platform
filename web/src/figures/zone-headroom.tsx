@@ -4,8 +4,9 @@
  * Shown in "Capacity", under "A zone": with every zone up each server is
  * 44% busy; with zone a lost, its share moves to b and c, whose six servers
  * rise to 67%, still under the 70% line. Bars and words are HTML, not SVG
- * text, so they stay readable on a phone; the limit is a dashed line with
- * its own label, and every number is written beside its bar.
+ * text, so they stay readable on a phone; the limit is a dashed line,
+ * drawn again as a small key beside the note that names it, and every
+ * number is written beside its bar.
  */
 
 const PEAK = 400
@@ -64,6 +65,18 @@ export default function ZoneHeadroom() {
         <Fleet lost="a" />
       </div>
       <p className="text-sm text-muted">
+        <svg
+          viewBox="0 0 24 12"
+          aria-hidden="true"
+          className="mr-1 inline-block h-3 w-6 align-middle"
+        >
+          <path
+            d="M2 6 H22"
+            className="stroke-ink"
+            strokeWidth="2"
+            strokeDasharray="3 2"
+          />
+        </svg>
         Peak {PEAK}/s. Each server measured at {CAPACITY}/s and allowed {LIMIT}%
         of it (the dashed line), {(CAPACITY * LIMIT) / 100}/s. Nine servers,
         three a zone.
