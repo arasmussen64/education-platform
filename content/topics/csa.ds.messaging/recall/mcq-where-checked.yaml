@@ -7,8 +7,8 @@ choices:
   - "Where the side effect happens: at the bank, as it charges"
   - "In each worker's memory, as a list of the orders it charged"
   - "In the message broker, by its deduplication window alone"
-  - "In checkout, before it publishes the order to the broker"
+  - "In checkout, before it publishes the order to the message broker"
 answer: 0
 explanation: |
-  The key has to be checked by whatever does the thing that mustn't happen twice, and recorded as part of doing it: the bank, or the database write. A worker's memory is lost when it dies (the very case that causes repeats) and other workers can't see it. The broker's window catches only a producer's resends inside it, never a redelivery. Checkout can't know whether a worker already charged the order.
+  The key has to be checked by whatever does the thing that mustn't happen twice, and recorded as part of doing it: the bank, or the database write. A worker's memory is lost when it dies (the very case that causes repeats) and other workers can't see it. The message broker's window catches only a producer's resends inside it, never a redelivery. Checkout can't know whether a worker already charged the order.
 skills: [idempotency]

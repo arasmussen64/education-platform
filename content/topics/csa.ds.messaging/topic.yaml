@@ -65,8 +65,13 @@ objectives:
 #   count "The default value is 10"; past it "the message is moved to the
 #   DLQ" with the reason MaxDeliveryCountExceeded:
 #   learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues
-# - Service Bus's lock duration of 1 minute by default and sessions (the
-#   designer, 2026-12-13, as text).
+# - Service Bus locks (updated 2026-10-13; read again by the cold review,
+#   2026-12-14): "The default value for the lock duration is 1 minute",
+#   "The maximum value is 5 minutes", renewable; sessions (updated
+#   2026-10-30) "enable joint and ordered processing", standard and premium
+#   tiers only, one receiver holds a session's lock:
+#   learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement
+#   and .../message-sessions
 # - Pub/Sub subscription properties: acknowledgement deadline "Default value
 #   = 10 seconds", at most 600; retention "Default value = 7 days", at most
 #   31 days: cloud.google.com/pubsub/docs/subscription-properties
@@ -76,9 +81,19 @@ objectives:
 #   is successfully acknowledged"; "within a cloud region"; "Push and
 #   export subscriptions don't support exactly-once delivery". CC BY 4.0
 #   (the page's footer): cloud.google.com/pubsub/docs/exactly-once-delivery
-# - Pub/Sub ordering keys, Kinesis's duplicates and limits, EventBridge's 24
-#   hours and 185 tries, SQS FIFO's 300 calls a second a partition: the
-#   designer, 2026-12-13, as text (the brief's facts 6 to 9 and 15).
+# - Read again as text by the cold review, 2026-12-14: SQS FIFO "Each
+#   partition in a FIFO queue is limited to 300 transactions per second, per
+#   API action" without high throughput (quotas-messages.html); Pub/Sub
+#   ordering keys, "expected to have a much higher cardinality than
+#   partitions", and "Redeliveries of a message trigger redelivery of all
+#   subsequent messages for that key, even acknowledged ones"
+#   (docs.cloud.google.com/pubsub/docs/ordering); Kinesis Data Streams'
+#   partition key groups records by shard, one stream consumer instance a
+#   shard keeps its order, and a stream can now also feed queue consumers
+#   (docs.aws.amazon.com/streams/latest/dev/key-concepts.html); EventBridge
+#   event buses deliver to zero or more targets, Pipes point to point
+#   (eb-what-is.html). EventBridge's 24 hours and 185 tries are the
+#   designer's (2026-12-13); the lesson doesn't use them.
 # - NATS JetStream (the labs' nats-server 2.10.7 and nats 0.5.2), read from
 #   the labs themselves on 2026-12-14: Duplicate Window 2m0s by default,
 #   Ack Wait 30s, Max Ack Pending 1,000, Discard Policy Old, max deliver

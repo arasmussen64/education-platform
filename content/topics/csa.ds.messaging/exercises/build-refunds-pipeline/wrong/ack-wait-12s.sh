@@ -1,5 +1,6 @@
 # fails: crash-picked-up
-# An hour's acknowledgement wait: a dead worker's refund waits an hour.
+# A 12 s acknowledgement wait: a dead worker's refund is taken up again about
+# 11 s after it died, later than the 10 s the shop asks for.
 # The refunds stream: kept on disk; a work queue, so each refund is removed
 # once a worker acknowledges it; at most 200 waiting, and when it's full a
 # new refund is refused (discard new) rather than an old one thrown away;
@@ -15,7 +16,7 @@ on mq nats stream add DEAD-REFUNDS --subjects '$JS.EVENT.ADVISORY.CONSUMER.MAX_D
 # takes about 2) is offered again; after 4 tries the broker gives up on it
 # and says so.
 on mq nats consumer add REFUNDS refund --pull --ack explicit --deliver all --replay instant \
-  --wait 1h --max-deliver 4 --max-pending 1000 --filter '' --defaults
+  --wait 12s --max-deliver 4 --max-pending 1000 --filter '' --defaults
 # The refund's own id is the bank's idempotency key, the same in every copy.
 sudo sed -i 's/^IDEMPOTENCY_KEY=.*/IDEMPOTENCY_KEY=refund/' /etc/shop/worker.conf
 sudo systemctl restart shop-worker@ref1 shop-worker@ref2

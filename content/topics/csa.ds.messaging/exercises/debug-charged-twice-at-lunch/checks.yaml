@@ -64,12 +64,15 @@ checks:
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
       wait_until 30 consumer_json ORDERS charge || { echo "the broker has no consumer charge on ORDERS"; exit 0; }
+      aw=$(consumer_json ORDERS charge | json "d['config'].get('ack_wait', 30000000000) // 1000000000")
+      [ "$aw" -le 10 ] 2> /dev/null || { echo "a dead worker's order waits $aw s before it is offered again"; exit 0; }
       id=$(newid chk); c=$(cursor)
       pub orders.new "{\"order\":\"$id\",\"amount\":30}" "$id" > /dev/null
       who() { worked "$c" | grep -m1 -oE "^pay[0-9]: charge $id " | cut -d: -f1; }
       taken() { [ -n "$(who)" ]; }
       wait_until 20 taken || { echo "nobody took the order within 10 s"; exit 0; }
       w=$(who); systemctl kill -s KILL "shop-worker@$w"; t=$(date +%s)
+      [ "$(count_in "$c" "^pay[0-9]: $id: receipt sent")" = 0 ] || { echo "the order was finished before its worker could be stopped (a charge and its receipt take 2 to 3 seconds)"; exit 0; }
       again() { [ "$(count_in "$c" "^pay[0-9]: charge $id ")" -ge 2 ]; }
       wait_until 26 again || { echo "after a worker died mid-order, nobody took the order up again within 13 s"; exit 0; }
       tu=$(($(date +%s) - t))

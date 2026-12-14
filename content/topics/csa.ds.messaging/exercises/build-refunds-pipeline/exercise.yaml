@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "The refunds pipeline"
 prompt: |
   The shop is moving refunds onto the message broker. Five machines (`netlab show`):
@@ -19,7 +19,7 @@ prompt: |
   1. Refunds are kept on `mq` in a stream called `REFUNDS`, on the subjects `refunds.>`, on disk, and each is removed once a worker has finished it. The workers take them through a consumer called `refund`.
   2. A till that hears nothing back resends the refund with the same message id, sometimes up to a minute later: that resend must be stored once.
   3. A till sometimes sends a refund again much later, as a new message. The customer must still be paid once, whichever worker takes each copy.
-  4. If a worker dies in the middle of a refund, the refund is taken up again within 10 seconds, and paid once.
+  4. A refund a worker is still working on is never handed to the other worker as well: each copy of a refund gets one receipt. If a worker dies in the middle of a refund, the refund is taken up again within 10 seconds, and paid once.
   5. A refund no worker can read is tried at most 4 times. Then the broker gives up on it, and the notice that it gave up, which names the refund's number in the stream, is kept on disk where the office can read it. The refunds after it keep flowing.
   6. At most 200 refunds wait at once. When that many are waiting, the till is refused, so it can tell the customer; a refund already waiting is never thrown away to make room.
   7. Everything lasts a restart of the lab. Don't change the shop's programs or the workers' units, and keep both workers running.
@@ -41,3 +41,12 @@ skills: [delivery-guarantees, idempotency, dead-letters, backpressure]
 # ack wait, and max deliver 1 (both refused by crash-picked-up); a notice
 # stream on every advisory, $JS.EVENT.ADVISORY.> (a right answer: passes
 # every check).
+# The cold review (2026-12-14) found two more that passed, and the checks
+# now refuse both: an acknowledgement wait of 1 s, shorter than the work, so
+# every refund was worked two or three times and sent as many receipts
+# (resent-later-paid-once counts the receipts; requirement 4 now says one
+# receipt a copy); and a wait of 12 s, which takes a dead worker's refund up
+# about 11 s after the kill, inside the check's 13 s but not the prompt's
+# 10 (crash-picked-up reads the consumer's wait too).
+# ack-wait-hour went, to keep the contract's time: ack-wait-12s is refused
+# by the same reading.
