@@ -44,7 +44,7 @@ function Fleet({ lost }: { lost: string | null }) {
               ))}
             </span>
           )}
-          <span className="w-24 shrink-0 text-right tabular-nums">
+          <span className="w-28 shrink-0 text-right tabular-nums">
             {zone === lost ? '' : `${Math.round(each)}/s, ${busy}% busy`}
           </span>
         </li>

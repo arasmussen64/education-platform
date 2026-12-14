@@ -1,14 +1,14 @@
 id: mcq-one-at-a-time
 type: mcq
-rev: 1
+rev: 2
 prompt: |
-  A server has 4 threads. A load test sends it one request at a time, each sent when the last is answered, and gets 19 answers a second. What did the test measure?
+  A server has 8 threads. A load test sends it one request at a time, each sent when the last is answered, and gets 40 answers a second. What did the test measure?
 choices:
-  - "How long one request takes, while three threads stood idle"
+  - "How long one request takes: 1 ÷ 40 of a second, 25 ms"
   - "The server's capacity: the most it can answer in a second"
-  - "A quarter of its capacity, because the network held it back"
+  - "What the network can carry, which held the server back"
   - "The slowest requests, since one at a time shows the tail"
 answer: 0
 explanation: |
-  One at a time, only one thread ever works, so 19 a second is just 1 ÷ the service time (about 52 ms each). That's the service time, not the capacity. To find the capacity, keep more requests waiting at once until the answers a second stop rising: with 4 threads this server reaches about 4 times as many. The network wasn't the limit, and one-at-a-time numbers are averages, not the tail.
+  One at a time, only one of the 8 threads ever works, so 40 a second is just 1 ÷ the service time: each request takes 25 ms. That's the service time, not the capacity. To find the capacity, keep more and more requests going at once until the answers a second stop rising: with 8 threads this server could reach up to 8 × 40 = 320. The network wasn't the limit, and one-at-a-time numbers are averages, not the tail.
 skills: [measured-capacity]
