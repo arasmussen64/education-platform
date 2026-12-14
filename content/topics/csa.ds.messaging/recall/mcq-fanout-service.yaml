@@ -1,0 +1,14 @@
+id: mcq-fanout-service
+type: mcq
+rev: 1
+prompt: |
+  On Azure, payments, the warehouse and email must each get their own copy of every order. What do you set up?
+choices:
+  - "A Service Bus topic with three subscriptions"
+  - "One Service Bus queue with three receivers"
+  - "Three Service Bus queues with one receiver"
+  - "One Event Hub with a single consumer group"
+answer: 0
+explanation: |
+  A Service Bus topic is publish-subscribe: each subscription gets its own copy of every message, and each service reads its own subscription as a queue. Three receivers on one queue compete, so each order reaches only one of them. Three separate queues would need checkout to send each order three times. An Event Hub with one consumer group is one reader's place in a stream; three services would each need their own group.
+skills: [queues-and-streams]

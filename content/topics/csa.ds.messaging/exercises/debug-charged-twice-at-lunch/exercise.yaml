@@ -1,0 +1,47 @@
+id: debug-charged-twice-at-lunch
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Charged twice at lunch"
+prompt: |
+  The shop's payments, set up by a colleague who has left. Every part, broken or not (`netlab show` lists the machines):
+
+  - **Checkout** on `shop` publishes each order to the message broker on the subject `orders.new`, with the order's id as its message id (`Nats-Msg-Id`).
+  - **The message broker** is NATS with JetStream on `mq` (`nats@mq`). It keeps orders in the stream `ORDERS`, and the workers share its consumer `charge`. `on mq nats stream info ORDERS` and `on mq nats consumer info ORDERS charge` show their settings; `on mq nats stream edit ...` and `on mq nats consumer edit ...` change them (add `--force` to skip the question). JetStream saves both to disk as they change.
+  - **Three payments workers**, `pay1` to `pay3` (`shop-worker@pay1` and so on), each take one order at a time, ask the bank to charge it, send the receipt (2 to 3 seconds in all), and then acknowledge it. Their settings are in `/etc/shop/worker.conf`, whose comments say what each does; a worker reads it only when it starts (`sudo systemctl restart shop-worker@pay1`). `journalctl -u 'shop-worker@*' -f` shows what they do.
+  - **The bank** (`shop-bank@bank`) charges cards and recognises a repeated idempotency key. `ledger` prints every charge it made, with the key it was given; `ledger ID` one order's.
+
+  The lab's times are scaled down: a real worker's charge and receipt might take up to a minute, and a real acknowledgement wait several minutes.
+
+  What the support team has heard: some customers are charged twice for one order, more of them at lunchtime; many customers get two receipts; and after last Friday's lunchtime rush, a few customers' orders were never charged, and nobody was told.
+
+  You can place an order yourself, as checkout does:
+
+  ```
+  on mq nats pub --jetstream orders.new '{"order":"T1","amount":25}' -H Nats-Msg-Id:T1
+  ```
+
+  There are three faults. Rules: keep three workers; never let more than 100 orders wait at once; an order whose worker dies must still be charged, taken up by another worker within 10 seconds; don't change the shop's programs or the workers' units. Every fix must last a restart of the lab. One of the checks stops the three workers for a few seconds to fill the queue, and starts them again.
+skills: [delivery-guarantees, idempotency, backpressure]
+# Rebased from the designer's prototype and the CI spike's probe (#441) onto
+# the base's scenery (lab-base-ds, scenery/messaging/). Changes from the
+# probe: three orders, not six, in one-charge-one-receipt; resent-order-
+# not-charged sends three copies of one order at once (three idle workers
+# take one each) and repeats until every worker has handled a copy, so its
+# verdict never rests on which worker took a message (the plan, section 5);
+# the backlog check stops the workers through with_scenery_stopped.
+# Measured on the owner's PC (Docker Desktop 29.10.1), 2026-12-14, five
+# times each with other contracts running: crash-picked-up took the order up
+# again 5 to 6 s after the kill (ack wait 6 s), against a limit of 13 s (the
+# prompt's 10 s and the check's half-second polls); its refusals never take
+# it up at all (ack-wait-hour, deliver-once) and NATS's default 30 s would be
+# 30 s. one-charge-one-receipt's three orders were done in 3 s, against 15.
+# Cheats tried by hand: RECEIPT_SECONDS=0 in the workers' files with the ack
+# wait left at 1 s (passes one-charge-one-receipt; refused by crash-picked-
+# up, which can't catch a worker mid-order); the ack wait at NATS's default
+# of 30 s (refused by crash-picked-up); pay3's own file removed (pay3 then
+# runs with no settings file and no key, refused by resent-order-not-charged
+# and crash-picked-up, rightly: the folder still lies over the shared one).

@@ -1,0 +1,14 @@
+id: mcq-poison-or-passing
+type: mcq
+rev: 1
+prompt: |
+  Which of these orders belongs in the dead-letter queue after its fifth failed delivery?
+choices:
+  - "One naming a product id that doesn't exist"
+  - "One that failed while the bank returned 503s"
+  - "One that failed while the database failed over"
+  - "One that failed while its worker was restarting"
+answer: 0
+explanation: |
+  A poison message fails every time, whatever is retried: a product that doesn't exist will never exist on the next try. The other three are passing failures: the bank, the database and the worker come back, and the order then succeeds. That's why the maximum number of deliveries should outlast a normal outage (with backoff between tries), so passing failures aren't dead-lettered by mistake.
+skills: [dead-letters]

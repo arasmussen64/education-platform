@@ -1,0 +1,16 @@
+#!/bin/bash
+# stock-burst: the warehouse's evening count, as it publishes it. For each of
+# six products, four new counts in a row, each a message on stock.PRODUCT
+# with the update's number (seq). Then wait a few seconds and ask the stock
+# service: curl -s http://stock.shop.test:8080/stock
+base=$(date +%s)0
+start=40
+for p in kettle mugs teapot grill toaster oven; do
+  lines=""
+  for k in 1 2 3 4; do
+    lines+="{\"product\":\"$p\",\"count\":$((start - k)),\"seq\":$((base + k))}"$'\n'
+  done
+  printf '%s' "$lines" | on mq nats pub --jetstream -q --send-on newline "stock.$p" > /dev/null
+  echo "$p: sent $((start - 1)) $((start - 2)) $((start - 3)) $((start - 4)), so it should end at $((start - 4))"
+  start=$((start + 10))
+done

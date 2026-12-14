@@ -1,0 +1,57 @@
+id: est-key-store
+type: estimate
+rev: 1
+prompt: |
+  A payment service handles 300 charges a second and keeps each idempotency key for 24 hours, at 100 bytes a key. How many gigabytes do the keys take? Within 5%.
+unit: GB
+answer: 2.592
+tolerance: { percent: 5 }
+given: { rate: 300, hours: 24, size: 100 }
+working: "rate * hours * 3600 * size / 1000000000"
+mistakes:
+  - id: one-hour
+    value: 0.108
+    working: "rate * 3600 * size / 1000000000"
+    why: |
+      That is one hour's keys. They are kept 24 hours.
+  - id: no-seconds
+    value: 0.00072
+    working: "rate * hours * size / 1000000000"
+    why: |
+      The rate is a second's charges: an hour has 3,600 of them.
+explanation: |
+  Keys kept at once = rate × time kept: 300 × 24 × 3,600 = 25,920,000 keys, × 100 bytes = 2,592,000,000 bytes, about 2.6 GB. Small enough for one database table; the time kept must outlast any repeat.
+skills: [idempotency]
+variants:
+  - id: b
+    prompt: |
+      A refund service handles 50 refunds a second and keeps each idempotency key for 72 hours, at 120 bytes a key. How many gigabytes do the keys take? Within 5%.
+    given: { rate: 50, hours: 72, size: 120 }
+    answer: 1.555
+    mistakes:
+      - id: one-hour
+        value: 0.022
+        why: |
+          That is one hour's keys. They are kept 72 hours.
+      - id: no-seconds
+        value: 0.00043
+        why: |
+          The rate is a second's refunds: an hour has 3,600 of them.
+    explanation: |
+      50 × 72 × 3,600 = 12,960,000 keys, × 120 bytes = 1,555,200,000 bytes, about 1.56 GB.
+  - id: c
+    prompt: |
+      A ticket service handles 800 bookings a second and keeps each idempotency key for 6 hours, at 80 bytes a key. How many gigabytes do the keys take? Within 5%.
+    given: { rate: 800, hours: 6, size: 80 }
+    answer: 1.382
+    mistakes:
+      - id: one-hour
+        value: 0.230
+        why: |
+          That is one hour's keys. They are kept 6 hours.
+      - id: no-seconds
+        value: 0.00038
+        why: |
+          The rate is a second's bookings: an hour has 3,600 of them.
+    explanation: |
+      800 × 6 × 3,600 = 17,280,000 keys, × 80 bytes = 1,382,400,000 bytes, about 1.38 GB.

@@ -1,0 +1,19 @@
+id: typed-sqs-window
+type: typed
+rev: 1
+prompt: |
+  How many minutes is an SQS FIFO queue's deduplication window? Type the number.
+kind: text
+answers:
+  - "5"
+  - "five"
+mistakes:
+  - id: ten
+    answers: ["10", "ten"]
+    why: "Ten minutes is Service Bus's default window, which you can set from 20 seconds to 7 days."
+  - id: two
+    answers: ["2", "two"]
+    why: "Two minutes is NATS JetStream's default duplicate window, the labs' broker."
+explanation: |
+  Five minutes, fixed. A resend later than that is stored as a new message, and only an idempotency key checked at the side effect stops it being processed twice.
+skills: [idempotency]

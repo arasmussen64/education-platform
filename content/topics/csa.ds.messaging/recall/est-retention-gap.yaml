@@ -1,0 +1,57 @@
+id: est-retention-gap
+type: estimate
+rev: 1
+prompt: |
+  An SQS queue keeps messages for its default retention of 4 days. Its only consumer stopped 130 hours ago, and orders have kept arriving. For how many hours' worth of orders, counted from the stop, have the orders already been deleted unhandled? Exactly.
+unit: hours
+answer: 34
+tolerance: { absolute: 0 }
+given: { stopped: 130 }
+working: "stopped - 96"
+mistakes:
+  - id: kept
+    value: 0
+    working: "0"
+    why: |
+      A queue's retention deletes messages that are older than it, handled or not.
+  - id: all
+    value: 130
+    working: "stopped"
+    why: |
+      Only orders older than 4 days (96 hours) are deleted; the rest are still waiting.
+explanation: |
+  Retention is 4 × 24 = 96 hours. Orders from the first 130 − 96 = 34 hours after the stop are older than that, and were deleted without anyone handling them, silently. Retention is a bound on a backlog that loses work; alarm on the age of the oldest message.
+skills: [backpressure]
+variants:
+  - id: b
+    prompt: |
+      An SQS queue keeps messages for its default retention of 4 days. Its only consumer stopped 100 hours ago, and messages have kept arriving. For how many hours' worth of messages, counted from the stop, have the messages already been deleted unhandled? Exactly.
+    given: { stopped: 100 }
+    answer: 4
+    mistakes:
+      - id: kept
+        value: 0
+        why: |
+          A queue's retention deletes messages that are older than it, handled or not.
+      - id: all
+        value: 100
+        why: |
+          Only messages older than 4 days (96 hours) are deleted; the rest are still waiting.
+    explanation: |
+      Retention is 96 hours, so messages from the first 100 − 96 = 4 hours after the stop are gone.
+  - id: c
+    prompt: |
+      An SQS queue keeps messages for its default retention of 4 days. Its only consumer stopped 200 hours ago, and refunds have kept arriving. For how many hours' worth of refunds, counted from the stop, have the refunds already been deleted unhandled? Exactly.
+    given: { stopped: 200 }
+    answer: 104
+    mistakes:
+      - id: kept
+        value: 0
+        why: |
+          A queue's retention deletes messages that are older than it, handled or not.
+      - id: all
+        value: 200
+        why: |
+          Only refunds older than 4 days (96 hours) are deleted; the rest are still waiting.
+    explanation: |
+      Retention is 96 hours, so refunds from the first 200 − 96 = 104 hours after the stop are gone.

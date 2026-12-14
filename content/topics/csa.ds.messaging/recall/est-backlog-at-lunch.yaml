@@ -1,0 +1,57 @@
+id: est-backlog-at-lunch
+type: estimate
+rev: 1
+prompt: |
+  For 20 minutes at lunch, 50 orders arrive a second, and the workers finish 40 a second. How many orders are waiting at the end? Exactly.
+unit: orders
+answer: 12000
+tolerance: { absolute: 0 }
+given: { arrive: 50, serve: 40, minutes: 20 }
+working: "(arrive - serve) * minutes * 60"
+mistakes:
+  - id: arrivals
+    value: 60000
+    working: "arrive * minutes * 60"
+    why: |
+      That is every order that arrived. The workers finished 40 a second meanwhile.
+  - id: no-seconds
+    value: 200
+    working: "(arrive - serve) * minutes"
+    why: |
+      The rates are per second, and 20 minutes is 1,200 seconds.
+explanation: |
+  The backlog grows by what arrives less what is finished: 50 − 40 = 10 a second, for 1,200 seconds: 12,000 orders.
+skills: [backpressure]
+variants:
+  - id: b
+    prompt: |
+      For 15 minutes after a newsletter goes out, 30 sign-ups arrive a second, and the workers finish 25 a second. How many are waiting at the end? Exactly.
+    given: { arrive: 30, serve: 25, minutes: 15 }
+    answer: 4500
+    mistakes:
+      - id: arrivals
+        value: 27000
+        why: |
+          That is every sign-up that arrived. The workers finished 25 a second meanwhile.
+      - id: no-seconds
+        value: 75
+        why: |
+          The rates are per second, and 15 minutes is 900 seconds.
+    explanation: |
+      30 − 25 = 5 a second, for 900 seconds: 4,500.
+  - id: c
+    prompt: |
+      For 10 minutes when tickets go on sale, 80 bookings arrive a second, and the workers finish 70 a second. How many are waiting at the end? Exactly.
+    given: { arrive: 80, serve: 70, minutes: 10 }
+    answer: 6000
+    mistakes:
+      - id: arrivals
+        value: 48000
+        why: |
+          That is every booking that arrived. The workers finished 70 a second meanwhile.
+      - id: no-seconds
+        value: 100
+        why: |
+          The rates are per second, and 10 minutes is 600 seconds.
+    explanation: |
+      80 − 70 = 10 a second, for 600 seconds: 6,000.

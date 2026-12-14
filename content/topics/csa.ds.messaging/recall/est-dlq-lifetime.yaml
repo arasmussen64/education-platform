@@ -1,0 +1,57 @@
+id: est-dlq-lifetime
+type: estimate
+rev: 1
+prompt: |
+  An SQS standard queue moves a message to its dead-letter queue after it has spent 30 hours in the source queue. The dead-letter queue keeps messages 4 days. For how many hours can the message be read there before it is deleted? Exactly.
+unit: hours
+answer: 66
+tolerance: { absolute: 0 }
+given: { hours: 30, days: 4 }
+working: "days * 24 - hours"
+mistakes:
+  - id: from-the-move
+    value: 96
+    working: "days * 24"
+    why: |
+      SQS keeps the message's original enqueue time, so the dead-letter queue's retention counts from when it first arrived in the source queue.
+  - id: added
+    value: 126
+    working: "days * 24 + hours"
+    why: |
+      The time already spent is subtracted from the dead-letter queue's retention, not added to it.
+explanation: |
+  Retention counts from the original enqueue time: 4 × 24 = 96 hours, less the 30 already spent, leaves 66. That's why AWS says to keep a dead-letter queue's retention longer than its source's. (FIFO queues reset the time on the move.)
+skills: [dead-letters]
+variants:
+  - id: b
+    prompt: |
+      An SQS standard queue moves a message to its dead-letter queue after it has spent 10 hours in the source queue. The dead-letter queue keeps messages 2 days. For how many hours can the message be read there before it is deleted? Exactly.
+    given: { hours: 10, days: 2 }
+    answer: 38
+    mistakes:
+      - id: from-the-move
+        value: 48
+        why: |
+          SQS keeps the message's original enqueue time, so the dead-letter queue's retention counts from when it first arrived in the source queue.
+      - id: added
+        value: 58
+        why: |
+          The time already spent is subtracted from the dead-letter queue's retention, not added to it.
+    explanation: |
+      2 × 24 = 48 hours from the original enqueue time, less the 10 already spent: 38.
+  - id: c
+    prompt: |
+      An SQS standard queue moves a message to its dead-letter queue after it has spent 100 hours in the source queue. The dead-letter queue keeps messages 14 days. For how many hours can the message be read there before it is deleted? Exactly.
+    given: { hours: 100, days: 14 }
+    answer: 236
+    mistakes:
+      - id: from-the-move
+        value: 336
+        why: |
+          SQS keeps the message's original enqueue time, so the dead-letter queue's retention counts from when it first arrived in the source queue.
+      - id: added
+        value: 436
+        why: |
+          The time already spent is subtracted from the dead-letter queue's retention, not added to it.
+    explanation: |
+      14 × 24 = 336 hours from the original enqueue time, less the 100 already spent: 236.

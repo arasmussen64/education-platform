@@ -1,0 +1,18 @@
+# The warehouse's stock service on a machine: "systemctl status shop-stock@stock".
+# csa.ds.messaging's scenery. One journal line for each update it applies
+# (no rate limit: the checks read them).
+[Unit]
+Description=The stock service (stand-in) on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+LogRateLimitIntervalSec=0
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-stock
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

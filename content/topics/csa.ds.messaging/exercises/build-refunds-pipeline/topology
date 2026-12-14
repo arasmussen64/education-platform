@@ -1,0 +1,15 @@
+# The shop's refunds: the tills hand refunds to the message broker; two
+# workers take them and ask the bank to pay them back.
+#   till  10.0.6.10   a till (publishes refunds)
+#   mq    10.0.6.2    NATS with JetStream
+#   ref1  10.0.6.21   ref2 10.0.6.22   the refund workers
+#   bank  10.0.6.30   the card network's stand-in, port 8080
+machine till
+machine mq
+machine ref1
+machine ref2
+machine bank
+lan shop till:eth0=10.0.6.10/24 mq:eth0=10.0.6.2/24 ref1:eth0=10.0.6.21/24 ref2:eth0=10.0.6.22/24 bank:eth0=10.0.6.30/24
+name 10.0.6.2 mq.shop.test
+name 10.0.6.30 bank.shop.test
+run mq nats

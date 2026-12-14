@@ -1,0 +1,57 @@
+id: est-ordered-backlog
+type: estimate
+rev: 1
+prompt: |
+  To keep strict order, one consumer handles every message, at 50 milliseconds each. For 10 minutes, 35 messages arrive a second. How many are waiting at the end? Within 2%.
+unit: messages
+answer: 9000
+tolerance: { percent: 2 }
+given: { ms: 50, rate: 35, minutes: 10 }
+working: "(rate - 1000 / ms) * minutes * 60"
+mistakes:
+  - id: all-arrivals
+    value: 21000
+    working: "rate * minutes * 60"
+    why: |
+      That is every message that arrived. The consumer finished 20 a second meanwhile.
+  - id: all-served
+    value: 12000
+    working: "1000 / ms * minutes * 60"
+    why: |
+      That is how many the consumer finished. The backlog is what arrived beyond that.
+explanation: |
+  One consumer at 50 ms finishes 1000 ÷ 50 = 20 a second. The backlog grows by 35 − 20 = 15 a second for 600 seconds: 9,000. Ordering keys would let several consumers share the work.
+skills: [ordering, backpressure]
+variants:
+  - id: b
+    prompt: |
+      To keep strict order, one consumer handles every ledger entry, at 80 milliseconds each. For 5 minutes, 20 entries arrive a second. How many are waiting at the end? Within 2%.
+    given: { ms: 80, rate: 20, minutes: 5 }
+    answer: 2250
+    mistakes:
+      - id: all-arrivals
+        value: 6000
+        why: |
+          That is every entry that arrived. The consumer finished 12.5 a second meanwhile.
+      - id: all-served
+        value: 3750
+        why: |
+          That is how many the consumer finished. The backlog is what arrived beyond that.
+    explanation: |
+      One consumer at 80 ms finishes 1000 ÷ 80 = 12.5 a second. The backlog grows by 20 − 12.5 = 7.5 a second for 300 seconds: 2,250.
+  - id: c
+    prompt: |
+      To keep strict order, one consumer handles every price change, at 25 milliseconds each. For 15 minutes, 55 changes arrive a second. How many are waiting at the end? Within 2%.
+    given: { ms: 25, rate: 55, minutes: 15 }
+    answer: 13500
+    mistakes:
+      - id: all-arrivals
+        value: 49500
+        why: |
+          That is every change that arrived. The consumer finished 40 a second meanwhile.
+      - id: all-served
+        value: 36000
+        why: |
+          That is how many the consumer finished. The backlog is what arrived beyond that.
+    explanation: |
+      One consumer at 25 ms finishes 1000 ÷ 25 = 40 a second. The backlog grows by 55 − 40 = 15 a second for 900 seconds: 13,500.

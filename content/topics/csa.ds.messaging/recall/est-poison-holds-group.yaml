@@ -1,0 +1,57 @@
+id: est-poison-holds-group
+type: estimate
+rev: 1
+prompt: |
+  On a Service Bus queue with sessions (its ordering keys), the lock lasts 60 seconds and the maximum delivery count is 10. A poison message in one session fails each time by hanging until its lock expires. For how many minutes does it hold up the rest of its session? Exactly.
+unit: minutes
+answer: 10
+tolerance: { absolute: 0 }
+given: { lock: 60, count: 10 }
+working: "count * lock / 60"
+mistakes:
+  - id: one-lock
+    value: 1
+    working: "lock / 60"
+    why: |
+      That is one delivery. It is delivered 10 times before it is dead-lettered.
+  - id: in-seconds
+    value: 600
+    working: "count * lock"
+    why: |
+      That is the answer in seconds; the question asks for minutes.
+explanation: |
+  Each delivery holds the lock until it expires: 10 × 60 s = 600 s = 10 minutes, during which the session's later messages wait behind it. Ordering makes a poison message expensive: set the delivery count and the lock with that in mind.
+skills: [dead-letters, ordering]
+variants:
+  - id: b
+    prompt: |
+      On a Service Bus queue with sessions (its ordering keys), the lock lasts 20 seconds and the maximum delivery count is 6. A poison message in one session fails each time by hanging until its lock expires. For how many minutes does it hold up the rest of its session? Exactly.
+    given: { lock: 20, count: 6 }
+    answer: 2
+    mistakes:
+      - id: one-lock
+        value: 0
+        why: |
+          That is one delivery. It is delivered 6 times before it is dead-lettered.
+      - id: in-seconds
+        value: 120
+        why: |
+          That is the answer in seconds; the question asks for minutes.
+    explanation: |
+      Each delivery holds the lock until it expires: 6 × 20 s = 120 s = 2 minutes.
+  - id: c
+    prompt: |
+      On a Service Bus queue with sessions (its ordering keys), the lock lasts 300 seconds and the maximum delivery count is 4. A poison message in one session fails each time by hanging until its lock expires. For how many minutes does it hold up the rest of its session? Exactly.
+    given: { lock: 300, count: 4 }
+    answer: 20
+    mistakes:
+      - id: one-lock
+        value: 5
+        why: |
+          That is one delivery. It is delivered 4 times before it is dead-lettered.
+      - id: in-seconds
+        value: 1200
+        why: |
+          That is the answer in seconds; the question asks for minutes.
+    explanation: |
+      Each delivery holds the lock until it expires: 4 × 300 s = 1,200 s = 20 minutes.

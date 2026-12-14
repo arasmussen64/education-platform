@@ -1,0 +1,17 @@
+# The card network's stand-in on a machine: "systemctl status shop-bank@bank".
+# csa.ds.messaging's scenery. What it carried out is /var/lib/bank/ledger
+# (the "ledger" command prints it).
+[Unit]
+Description=The card network (stand-in) on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-bank
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

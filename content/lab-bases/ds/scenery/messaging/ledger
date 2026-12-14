@@ -1,0 +1,6 @@
+#!/bin/bash
+# ledger [ID]: what the bank has carried out, one line a charge or refund:
+#   <its id> <charge|refund> <order or refund> <amount> key=<idempotency key>
+# With an ID, only that order's or refund's lines.
+if [ -n "${1:-}" ]; then grep -E " $1 " /var/lib/bank/ledger 2> /dev/null; else cat /var/lib/bank/ledger 2> /dev/null; fi
+exit 0

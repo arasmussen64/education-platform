@@ -108,5 +108,15 @@ RUN awk 'BEGIN { for (i = 0; i < 10000; i++) printf "/product/%d%c", (i % 10 < 8
 # servers are concurrency's shop API, unchanged.
 COPY --chmod=755 scenery/capacity/inflight /usr/local/bin/
 COPY --chmod=644 scenery/capacity/capacity.sh /usr/local/lib/dslab/
+# csa.ds.messaging: the shop's worker (a NATS pull consumer: charges,
+# refunds, emails or stock updates, by its /etc/shop/worker.conf), the card
+# network's stand-in (shop-bank, with its ledger), the warehouse's stock
+# service (shop-stock), their units and the labs' check helpers. Each lab
+# runs "run mq nats" and enables the units it needs.
+COPY --chmod=755 scenery/messaging/shop-worker scenery/messaging/shop-bank scenery/messaging/shop-stock \
+     scenery/messaging/ledger /usr/local/bin/
+COPY --chmod=644 scenery/messaging/shop-worker@.service scenery/messaging/shop-bank@.service \
+     scenery/messaging/shop-stock@.service /etc/systemd/system/
+COPY --chmod=644 scenery/messaging/messaging.sh /usr/local/lib/dslab/
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

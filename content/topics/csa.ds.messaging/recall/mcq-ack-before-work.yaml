@@ -1,0 +1,14 @@
+id: mcq-ack-before-work
+type: mcq
+rev: 1
+prompt: |
+  A payments worker acknowledges each order as soon as it takes it, then charges the card. It crashes in the middle of a charge. What happens to that order?
+choices:
+  - "It is never charged: the queue thinks it was done"
+  - "It is charged twice: once now, once by another worker"
+  - "It comes back to another worker when the timeout ends"
+  - "It goes to the dead-letter queue after the crash"
+answer: 0
+explanation: |
+  Acknowledging tells the message broker "done", so it deletes the order; when the worker then dies, nothing anywhere still has it. That is at-most-once: never repeated, sometimes lost. A redelivery after the timeout happens only to an order that wasn't acknowledged, which is why workers acknowledge after the work. Nothing was redelivered here, so there's no second charge, and no delivery count for a dead-letter queue to act on.
+skills: [delivery-guarantees]

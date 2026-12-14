@@ -1,0 +1,14 @@
+id: mcq-consumers-added
+type: mcq
+rev: 1
+prompt: |
+  Stock updates for each product must be applied in the order they were sent. The team adds two more consumers to keep up. What changes?
+choices:
+  - "Updates for one product can now be applied out of order"
+  - "Nothing: the queue is first in, first out, so order holds"
+  - "Only updates that are redelivered can now be out of order"
+  - "The queue refuses a second consumer while order matters"
+answer: 0
+explanation: |
+  A queue hands messages out in order, but with three consumers they are worked on at once and finish when each finishes: a quick later update can land before a slow earlier one, and with absolute counts the earlier one then wins. Redeliveries break order too, but they aren't the only way. Queues don't refuse consumers. To keep order and parallelism, give each product an ordering key, so one product's updates go one at a time while products run in parallel.
+skills: [ordering]
