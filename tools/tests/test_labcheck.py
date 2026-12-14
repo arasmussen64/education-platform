@@ -915,6 +915,27 @@ def test_stop_all_with_tests_also_removes_what_a_test_run_left(
     assert "still here" not in capsys.readouterr().out
 
 
+def test_stop_all_with_labcheck_names_touches_only_this_copys_labs(
+    monkeypatch, capsys
+) -> None:
+    # Two worktrees on one machine: stop --all in one must leave the other's
+    # labs, learner and test runs alike, running.
+    listed = (
+        "lab-t.a-lab-one-w2|running|t.a/lab-one|learner\n"
+        "lab-t.a-lab-one-w2-test|running|t.a/lab-one|test\n"
+        "lab-t.a-lab-one-w3|running|t.a/lab-one|learner\n"
+        "lab-t.a-lab-one-w3-test|running|t.a/lab-one|test\n"
+        "lab-t.b-lab-two|running|t.b/lab-two|learner\n"
+    )
+    docker = FakeDocker(listed=listed)
+    monkeypatch.setattr(labcheck, "docker", docker)
+    monkeypatch.setenv("LABCHECK_NAMES", "w2")
+    assert run_main("stop", "--all", "--tests") == 0
+    removed = [call[-1] for call in docker.calls if call[0] == "rm"]
+    assert removed == ["lab-t.a-lab-one-w2", "lab-t.a-lab-one-w2-test"]
+    capsys.readouterr()
+
+
 def test_stop_all_with_nothing_started_says_so(monkeypatch, capsys) -> None:
     docker = FakeDocker()
     monkeypatch.setattr(labcheck, "docker", docker)
