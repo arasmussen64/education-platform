@@ -21,21 +21,34 @@ checks:
       echo ok
     expect:
       equals: ok
+  # survives-blips counts by the searches started (the apps' record of each),
+  # so a search whose retry waits out the window counts as not working, as
+  # it is for the customer; and it holds the searches that worked to the
+  # lookups search finished over the same seconds (the apps' stats line
+  # stamped E counts the second before E), so an error dressed up as a 200
+  # doesn't count.
   - id: survives-blips
-    description: "While search fails now and then (1 search in 10 fails at once, for 6 seconds), at least 94% of searches work, each answered by the search service."
+    description: "While search fails now and then (1 search in 10 fails at once, for 6 seconds), at least 94% of searches work within 2 seconds, each answered by the search service."
     timeout: 60
     command: |
       . /usr/local/lib/dslab/failure.sh
       calm > /dev/null || { echo "the shop doesn't work even before search fails"; exit 0; }
-      read -r ok failed done < <(blips 6 10)
-      n=$((ok + failed))
-      ((n >= 300)) || { echo "only $n searches finished in 5 seconds; the apps start 80 a second"; exit 0; }
-      ((ok <= done)) || { echo "$ok searches worked, but search answered only $done"; exit 0; }
-      awk -v o="$ok" -v n="$n" 'BEGIN { p = 100 * o / n; if (p >= 94) printf "pass: %.1f%% worked\n", p; else printf "%.1f%% of searches worked while search failed now and then\n", p }'
+      t=$(next_second)
+      d0=$(dep_done)
+      search-blip 6 10 > /dev/null || { echo "could not make the blip"; exit 0; }
+      until_t $((t + 5))
+      d1=$(dep_done)
+      until_t $((t + 6))
+      sleep 0.3
+      read -r _ _ ok _ < <(window $((t + 1)) $((t + 5)))
+      read -r w n < <(worked_by $((t + 1)) $((t + 3)) 2)
+      ((n >= 200)) || { echo "only $n searches started in 3 seconds; the apps start 80 a second"; exit 0; }
+      ((ok <= d1 - d0 + 20)) || { echo "$ok searches got an answer that worked, but search finished only $((d1 - d0)) lookups then"; exit 0; }
+      awk -v o="$w" -v n="$n" 'BEGIN { p = 100 * o / n; if (p >= 94) printf "pass: %.1f%% worked within 2 s\n", p; else printf "%.1f%% of searches worked within 2 seconds while search failed now and then\n", p }'
     expect:
       matches: "^pass"
   - id: holds-in-a-stutter
-    description: "While search stutters, and after: the apps send at most half a retry for each search they start; the API machines and search each receive at most 2 requests for each search; the front page answers every time, from an API machine; and of the searches started from 3 seconds after the stutter ends, at least 80% work within 2 seconds."
+    description: "While search stutters, and after: the apps send at most half a retry for each search they start; the API machines and search each receive at most 2 requests for each search; the front page answers every time, from an API machine; every search that works was answered by the search service; and of the searches started from 3 seconds after the stutter ends, at least 80% work within 2 seconds."
     timeout: 60
     command: |
       . /usr/local/lib/dslab/failure.sh
@@ -45,6 +58,9 @@ checks:
       read -r rs as ds < <(awk -v s="$started" -v r="$retries" -v a="$api" -v d="$dep" 'BEGIN { printf "%.2f %.2f %.2f", r / s, a / s, d / s }')
       b=${back_n:-0}
       seen="(measured: $rs retries, $as requests at the API machines and $ds at search for each search; front page $front_ok of $front_n; $back_ok of $b worked soon after)"
+      # A search can't work unless search finished its lookup: worked counts the
+      # second before the stutter and answered the second after it, hence the slack.
+      ((worked <= answered + started / 4)) || { echo "in a stutter, $worked searches got an answer that worked, but search finished only $answered lookups $seen"; exit 0; }
       awk -v x="$rs" 'BEGIN { exit !(x <= 0.5) }' || { echo "in a stutter, the apps sent $rs retries for each search $seen"; exit 0; }
       awk -v a="$as" -v d="$ds" 'BEGIN { exit !(a <= 2 && d <= 2) }' || { echo "in a stutter, $as requests reached the API machines and $ds reached search for each search $seen"; exit 0; }
       ((front_ok == front_n && front_seen >= front_n)) || { echo "the front page answered $front_ok times in $front_n while search stuttered, and the API machines saw $front_seen of them $seen"; exit 0; }

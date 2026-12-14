@@ -5,8 +5,10 @@
 # down, and front-page answers. one-api-down cuts api2's cable for a few
 # seconds (restored in an EXIT trap) and reads the apps' counts and the
 # edge's own view. Each waits for a working shop first, so it can run first
-# and alone. Thresholds sit in the middle of gaps measured on this lab (the
-# topic's topic.yaml records them).
+# and alone. in-a-hiccup, last, also stops the stock service for a few
+# seconds (with_scenery_stopped, started again on exit), so a deep /ready
+# hidden behind longer timeouts still shows. Thresholds sit in the middle
+# of gaps measured on this lab (the topic's topic.yaml records them).
 checks:
   - id: apps-and-programs-kept
     description: "The apps and their settings, the stock service, the counters and every program are as they were, and the apps run."
@@ -46,8 +48,8 @@ checks:
     expect:
       matches: "^pass"
   - id: in-a-hiccup
-    description: "When the stock service hiccups for 5 seconds: an order placed through the shop is placed by the stock service, and no order is placed twice; the API machines and the stock service each receive at most 2 requests for each request the apps start; and the front page answers every time, from an API machine."
-    timeout: 60
+    description: "When the stock service hiccups for 5 seconds: an order placed through the shop is placed by the stock service, and no order is placed twice; the API machines and the stock service each receive at most 2 requests for each request the apps start; and the front page answers every time, from an API machine, during the hiccup and while the stock service is stopped for a few seconds."
+    timeout: 75
     command: |
       . /usr/local/lib/dslab/failure.sh
       calm > /dev/null || { echo "the shop doesn't work even before the hiccup"; exit 0; }
@@ -62,6 +64,20 @@ checks:
       ((twice == 0)) || { echo "$twice orders were placed more than once $seen"; exit 0; }
       awk -v a="$as" -v d="$ds" 'BEGIN { exit !(a <= 2 && d <= 2) }' || { echo "in the hiccup, $as requests reached the API machines and $ds the stock service for each request $seen"; exit 0; }
       ((front_ok == front_n && front_seen >= front_n)) || { echo "the front page answered $front_ok times in $front_n during the hiccup, and the API machines saw $front_seen of them $seen"; exit 0; }
+      # Last: the stock service stopped for a few seconds (started again on
+      # exit), the edge's checks given time to notice, then the front page.
+      probe() {
+        local i c bad=0
+        sleep 2.5
+        for i in 1 2 3 4 5 6; do
+          c=$(on office curl -s -o /dev/null -w '%{http_code}' -m 1 http://shop.test/)
+          [[ $c == 200 ]] || bad=$((bad + 1))
+          sleep 0.5
+        done
+        echo "$bad"
+      }
+      bad=$(with_scenery_stopped shop-api@stock probe)
+      ((${bad:-6} == 0)) || { echo "with the stock service stopped, the front page failed ${bad:-6} times in 6 $seen"; exit 0; }
       echo "pass $seen"
     expect:
       matches: "^pass"

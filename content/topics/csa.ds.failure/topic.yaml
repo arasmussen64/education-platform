@@ -108,6 +108,15 @@ objectives:
 # two labs at once beside other agents' labs on the owner's PC:
 # - build, survives-blips (1 lookup in 10 fails for 6 s): the solution 97.0
 #   to 100% worked, no-retries-anywhere 88.0 to 91.8%: at least 94%.
+#   Cold review, 2026-12-14: counted since by searches started that worked
+#   within 2 s, the solution 99.6 to 100% (three runs), long-backoff (a 5 s
+#   wait, no budget, which passed the first version) 86.7 to 90.0%; and the
+#   searches that worked held to the lookups search finished over the same
+#   seconds, the solution -5 to +4, errors-as-200 (every error answered 200)
+#   +37 to +48 (at most +20).
+# - build, holds-in-a-stutter, searches that worked less lookups search
+#   finished (cold review): the solution -100 to -35, errors-as-200 +298 to
+#   +368 (at most a quarter of the searches started, about +140).
 # - build, holds-in-a-stutter (5 s at +1,500 ms): retries a search, the
 #   solution 0.11 to 0.23, shed-only 1.48 to 1.63 (at most 0.5); requests
 #   a search at the API machines, the solution 1.20 to 1.37,
@@ -122,11 +131,17 @@ objectives:
 #   worked, edge-retries-zero 85.4 to 86.8% (at least 93%).
 # - debug, in-a-hiccup (5 s at +1,500 ms): orders placed twice, the solution
 #   0, each fault 85 to 96; requests a request at the API machines, the
-#   solution 1.29 to 1.38, post-only 2.78 to 3.14 (at most 2).
-# - fill-in, stock-not-queued (4 s at +300 ms): the most waiting at the
+#   solution 1.29 to 1.38, post-only 2.78 to 3.14 (at most 2). Then, from
+#   the cold review, the stock service stopped for 6 s: the front page, the
+#   solution 0 of 6 failed, ready-timeouts-raised (the deep /ready given 30
+#   s, which passed every check before) 6 of 6.
+# - fill-in, in-a-stutter (4 s at +300 ms; stock-not-queued and
+#   back-at-once until the cold review folded them): the most waiting at the
 #   stock service's door, the solution 0 to 6, limit-8 27 to 29, no-zone 19
-#   to 21 (at most 12); back-at-once, the solution 298 to 300 of 300,
-#   limit-1 not working even before the stutter (at least 95%).
+#   to 21 (at most 12); worked soon after, the solution 298 to 300 of 300,
+#   limit-1 not working even before the stutter (at least 95%). limit-8
+#   was dropped: no-zone offers the same sixteen and is refused the same
+#   way.
 resources:
   - title: "Timeouts, retries, and backoff with jitter (Marc Brooker, Amazon Builders' Library): timeouts from percentiles, retries in one place, jitter"
     url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
@@ -163,7 +178,7 @@ resources:
     type: reading
     use: link
     optional: true
-    license: "No licence seen in the page's text on 2026-12-14; linked, not copied"
+    license: "CC BY 4.0 (the Kubernetes documentation's footer, read 2026-12-14); linked, not copied"
   - title: "Circuit Breaker pattern (Azure Architecture Center): closed, open and half-open"
     url: https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker
     type: reading
