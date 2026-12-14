@@ -27,10 +27,15 @@ const TOP = 200
 // The chart's drawing area, in the SVG's own units.
 const WIDTH = 520
 const HEIGHT = 220
-const LEFT = 44
+const LEFT = 60
 const RIGHT = WIDTH - 12
-const BOTTOM = HEIGHT - 28
-const UP = 10
+const BOTTOM = HEIGHT - 34
+const UP = 16
+
+// The axes' numbers. The drawing shrinks to fit a phone (about 0.6 of its
+// own size at 390 px wide), so its text is drawn larger there, and comes
+// out about 11 px on a phone and 13 px on a wider screen.
+const AXIS_TEXT = 'fill-muted text-[18px] tabular-nums sm:text-[12px]'
 
 export default function AutoscaleLag() {
   const [climb, setClimb] = useState(5)
@@ -134,7 +139,7 @@ export default function AutoscaleLag() {
             x={LEFT - 6}
             y={y(v) + 4}
             textAnchor="end"
-            className="fill-muted text-[12px] tabular-nums"
+            className={AXIS_TEXT}
           >
             {v}%
           </text>
@@ -143,9 +148,10 @@ export default function AutoscaleLag() {
           <text
             key={t}
             x={x(t)}
-            y={HEIGHT - 10}
-            textAnchor="middle"
-            className="fill-muted text-[12px] tabular-nums"
+            y={HEIGHT - 4}
+            // The last label ends at the axis's end, so it isn't cut off.
+            textAnchor={t === MINUTES ? 'end' : 'middle'}
+            className={AXIS_TEXT}
           >
             {t} min
           </text>

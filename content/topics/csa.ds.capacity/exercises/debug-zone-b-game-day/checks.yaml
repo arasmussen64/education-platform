@@ -82,7 +82,8 @@ checks:
       . /usr/local/lib/dslab/capacity.sh
       wait_all_up > /dev/null
       wait_until 30 on office curl -s -f -m 1 -o /dev/null http://10.0.9.10/livez || { echo "the shop doesn't answer at 10.0.9.10"; exit 0; }
-      r=$(carried 140 5)
+      # Which server was too busy is the fault to find: the message says only how busy.
+      r=$(carried 140 5 | sed 's/, but [a-c][1-3] was /, but a server was /')
       case $r in ok*) echo "$r" ;; *) echo "at the peak, $r" ;; esac
     expect: { matches: "^ok" }
   - id: zone-b-lost-held
@@ -94,6 +95,7 @@ checks:
       [ -n "$up" ] || { echo "no server is UP in the balancer"; exit 0; }
       trap 'zone_mend b "$up" > /dev/null' EXIT
       zone_cut b || { echo "with zone b cut off, the balancer still had a server of zone b UP after 15 seconds"; exit 0; }
-      r=$(carried 140 5)
+      # Which server was too busy is the fault to find: the message says only how busy.
+      r=$(carried 140 5 | sed 's/, but [a-c][1-3] was /, but a server was /')
       case $r in ok*) echo "$r (zone b lost)" ;; *) echo "with zone b lost, at the peak, $r" ;; esac
     expect: { matches: "^ok" }

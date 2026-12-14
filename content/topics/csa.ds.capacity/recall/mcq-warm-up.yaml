@@ -1,14 +1,14 @@
 id: mcq-warm-up
 type: mcq
-rev: 1
+rev: 2
 prompt: |
   AWS's instance warm-up and Google's initialization period are both set to 3 minutes. What do they change for a new server during those minutes?
 choices:
   - "Its metrics are left out of decisions to add more servers"
   - "It is kept out of the balancer, so it takes no requests"
-  - "Nothing may be removed from the group until they are over"
+  - "Its CPU is capped, so starting up can't make it too busy"
   - "Its health checks run faster, so it is marked healthy soon"
 answer: 0
 explanation: |
-  A starting server's numbers (a busy CPU while it loads, say) would mislead the autoscaler, so for scaling out both clouds ignore its metrics until the time is up (Google: "For scale-out decisions, the autoscaler ignores usage data from instances that are still in their initialization period"). The server may already serve. AWS's warm-up is not on by default; Google's initialization period is 60 seconds unless set. Neither changes health checks.
+  A starting server's numbers (a busy CPU while it loads, say) would mislead the autoscaler, so for scaling out both clouds ignore its metrics until the time is up (Google: "For scale-out decisions, the autoscaler ignores usage data from instances that are still in their initialization period"). The server may already serve, and nothing caps its CPU. AWS's warm-up is not on by default; Google's initialization period is 60 seconds unless set. Neither changes health checks. (AWS also holds back scaling in while new instances warm up, so the group doesn't shrink in the middle of growing.)
 skills: [autoscaling]
