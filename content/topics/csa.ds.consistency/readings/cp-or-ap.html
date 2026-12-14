@@ -173,40 +173,6 @@ All of these lead to non-linearizable outcomes.</p>
 we haven’t been able to rigorously classify them as “AP” or “CP”, either because it depends on the
 particular operation or configuration, or because the system meets neither of the CAP theorem’s
 strict definitions of consistency or availability.</p>
-<h2>Case study: ZooKeeper</h2>
-<p>What about ZooKeeper? It uses a consensus algorithm, so people generally regard it as a
-<a href="https://web.archive.org/web/20160511230421/http://tech.knewton.com/blog/2014/12/eureka-shouldnt-use-zookeeper-service-discovery/">clear-cut case of choosing consistency over availability</a> (i.e. a “CP system”).</p>
-<p>However, if you look at the ZooKeeper docs, they make quite clear that ZooKeeper
-by default <em>does not</em> provide linearizable reads. Each client is connected to one of the server
-nodes, and when you make a read, you see only the data on that node, even if there are more
-up-to-date writes on another node. This makes reads much faster than if you had to assemble a quorum
-or contact the leader for every read, but it also means that ZooKeeper by default <em>does not</em> meet
-the CAP theorem’s definition of consistency.</p>
-<p>It is possible to make linearizable reads in ZooKeeper by preceding a read with a <code>sync</code>
-command. That isn’t the default though, because it comes with a performance penalty.
-People do use <code>sync</code>, but usually not all the time.</p>
-<p>What about ZooKeeper availability? Well, ZK requires a majority quorum in
-order to reach consensus, i.e. in order to process writes. If you have a partition with a majority
-of the nodes on one side and a minority on the other, then the majority side continues to function,
-but the nodes on the minority side can’t process writes, even though the nodes are up. Thus, writes
-in ZK are not CAP-available under a partition (even though the majority side can continue to process
-writes).</p>
-<p>To add to the fun, ZooKeeper 3.4.0 added a read-only mode, in which nodes on the
-minority side of a partition can continue serving read requests – no quorum needed! This read-only
-mode <em>is</em> CAP-available. Thus, ZooKeeper by default is neither CAP-consistent (CP) nor CAP-available
-(AP) – it’s really just “P”. However, you can optionally make it CP by calling <code>sync</code> if you want,
-and for reads (but not for writes) it’s actually AP, if you turn on the right option.</p>
-<p>But this is irritating. Calling ZooKeeper “not consistent”, just because it’s not linearizable by
-default, really badly misrepresents its features. It actually provides an excellent level of
-consistency! It provides atomic broadcast (which is reducible to consensus)
-combined with the session guarantee of causal consistency – which is stronger
-than <a href="https://www.researchgate.net/profile/Douglas_Terry3/publication/3561300_Session_guarantees_for_weakly_consistent_replicated_data/links/02e7e52cdbe60a6cb4000000.pdf">read your writes, monotonic reads</a> and <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2011/10/ConsistencyAndBaseballReport.pdf">consistent prefix reads</a> combined.
-The documentation says that it provides <a href="https://lamport.azurewebsites.net/pubs/multi.pdf">sequential consistency</a>, but it’s under-selling
-itself, because ZooKeeper’s guarantees are in fact much stronger than sequential consistency.</p>
-<p>As ZooKeeper demonstrates, it is quite reasonable to have a system that is neither CAP-consistent
-nor CAP-available in the presence of partitions, and by default isn’t even linearizable in the
-<em>absence</em> of partitions. (I guess that would be PC/EL in Abadi’s PACELC framework, but
-I don’t find that any more enlightening than CAP.)</p>
 <h2>CP/AP: a false dichotomy</h2>
 <p>The fact that we haven’t been able to classify even one datastore as unambiguously “AP” or “CP”
 should be telling us something: those are simply not the right labels to describe systems.</p>
@@ -232,10 +198,7 @@ rendered completely meaningless.</p>
 <p>A huge amount of subtlety is lost by putting a system in one of two buckets. There are many
 considerations of fault-tolerance, latency, simplicity of programming model, operability, etc.
 that feed into the design of a distributed systems. It is simply not possible to encode this
-subtlety in one bit of information. For example, even though ZooKeeper has an “AP” read-only mode,
-this mode still provides a total ordering of historical writes, which is a vastly stronger
-guarantee than the “AP” in a system like Riak or Cassandra – so it’s ridiculous to throw them
-into the same bucket.</p>
+subtlety in one bit of information.</p>
 </li>
 <li>
 <p>Even Eric Brewer admits that CAP is misleading and oversimplified. In 2000, it was meant

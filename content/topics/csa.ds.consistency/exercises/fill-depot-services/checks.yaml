@@ -13,7 +13,8 @@ checks:
     command: |
       f=/etc/netns/depot/postgresql-common/pg_service.conf
       [ -f "$f" ] || { echo "the depot has no service file"; exit 0; }
-      grep -q '___' "$f" && { echo "the depot's service file still has a ___ in it"; exit 0; }
+      # Only the settings count: the file's own comment says "___" too.
+      grep -v '^[[:space:]]*#' "$f" | grep -q '___' && { echo "the depot's service file still has a ___ in it"; exit 0; }
       r=$(/usr/local/lib/dslab/cons-check far-writes-reach-primary)
       [ "$r" = ok ] || { echo "$r"; exit 0; }
       /usr/local/lib/dslab/cons-check reads-are-local
