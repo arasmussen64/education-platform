@@ -180,10 +180,14 @@ def test_one_chrony_unit_runs_the_identity_bases_time_server_command() -> None:
     )
     assert "Wants=clock-follow@%i.service" in unit
     wrapper = (NET / "chronyd-machine").read_text(encoding="utf-8")
+    # chronyd under its second name, so a host's AppArmor profile for
+    # /usr/sbin/chronyd never confines it (chronyd-machine says why).
     assert wrapper.rstrip().endswith(
-        "exec /usr/sbin/chronyd -x -d -f /etc/chrony/chrony.conf"
+        "exec /usr/local/lib/netlab/chronyd -x -d -f /etc/chrony/chrony.conf"
     )
     assert wrapper.count("exec ") == 1
+    docker = (NET / "Dockerfile").read_text(encoding="utf-8")
+    assert "ln /usr/sbin/chronyd /usr/local/lib/netlab/chronyd" in docker
     follow = (NET / "units" / "clock-follow@.service").read_text(encoding="utf-8")
     assert "ConditionPathExists=/etc/netns/%i/faketimerc" in follow
     assert "BindsTo=chrony@%i.service" in follow
@@ -195,6 +199,11 @@ def test_the_kits_paths_are_the_network_bases() -> None:
     enter = (NET / "lab-enter").read_text(encoding="utf-8")
     assert "/usr/local/lib/netlab/faketime-noshm.so " in enter
     assert "idlab" not in enter
+    # No program a host's AppArmor profile confines (hostname, domainname)
+    # runs between the preload and the command: the shell names the machine.
+    last = enter.rstrip().splitlines()[-1]
+    assert "> /proc/sys/kernel/hostname" in last
+    assert 'hostname "' not in last and 'domainname "' not in last
     idlib = (BASES / "id" / "lib" / "idlib.sh").read_text(encoding="utf-8")
     assert "/usr/local/lib/netlab/machine-clock offset" in idlib
     for path in (NET / "c" / name for name in KIT_C):

@@ -5,7 +5,18 @@
 # a clock of its own (lab-enter has preloaded libfaketime) it also stamps
 # packets with that clock (daemon-timestamps.so) and reads the clock afresh
 # each time, so a correction shows at once.
+#
+# Started as /usr/local/lib/netlab/chronyd, the same program under a second
+# name (a hard link the Dockerfile makes), not as /usr/sbin/chronyd. AppArmor
+# picks a program's profile by the path it is started from, and a Linux
+# machine running chrony itself (GitHub's runner does) has a profile for
+# /usr/sbin/chronyd that confines every chronyd started from that path,
+# inside a privileged container too. That profile lets chronyd read neither
+# the preloads above nor /etc/faketimerc, so on a machine with a clock of its
+# own chronyd measured the real clock, found it right, and the machine's
+# clock never moved (2026-12-14, the faketime spike, #443). Docker Desktop
+# has no AppArmor, which is why it never showed there.
 if [[ -n ${LD_PRELOAD:-} ]]; then
   export LD_PRELOAD="/usr/local/lib/netlab/daemon-timestamps.so $LD_PRELOAD" FAKETIME_NO_CACHE=1
 fi
-exec /usr/sbin/chronyd -x -d -f /etc/chrony/chrony.conf
+exec /usr/local/lib/netlab/chronyd -x -d -f /etc/chrony/chrony.conf
