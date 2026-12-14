@@ -1,0 +1,44 @@
+id: est-two-share-a-queue
+type: estimate
+rev: 1
+prompt: |
+  Two workers share one queue. Each request takes 50 ms, and 30 arrive a second, at random. For two workers sharing a queue, mean time = service ÷ (1 − busy²), where busy is each worker's share. What is the mean time, in ms? Within 2%.
+unit: "ms"
+answer: 114.29
+tolerance: { percent: 2 }
+given: { ms: 50, rate: 30 }
+working: ms / (1 - (rate * ms / 1000 / 2) ** 2)
+mistakes:
+  - id: separate-lines
+    value: 200
+    working: ms / (1 - rate * ms / 1000 / 2)
+    why: |
+      That's two separate lines of 15 a second each. A shared queue never leaves a worker idle while someone waits, so it bends later.
+explanation: |
+  Each worker is 30 × 0.05 ÷ 2 = 0.75 busy. 50 ÷ (1 − 0.5625) = 114 ms, against 200 ms for the same two workers with a line each.
+skills: [utilization-curve]
+variants:
+  - id: b
+    prompt: |
+      Two workers share one queue. Each request takes 20 ms, and 80 arrive a second, at random. For two workers sharing a queue, mean time = service ÷ (1 − busy²), where busy is each worker's share. What is the mean time, in ms? Within 2%.
+    given: { ms: 20, rate: 80 }
+    answer: 55.56
+    mistakes:
+      - id: separate-lines
+        value: 100
+        why: |
+          That's two separate lines of 40 a second each. A shared queue never leaves a worker idle while someone waits, so it bends later.
+    explanation: |
+      Each worker is 0.8 busy. 20 ÷ (1 − 0.64) = 55.6 ms, against 100 ms with a line each.
+  - id: c
+    prompt: |
+      Two workers share one queue. Each request takes 100 ms, and 10 arrive a second, at random. For two workers sharing a queue, mean time = service ÷ (1 − busy²), where busy is each worker's share. What is the mean time, in ms? Within 2%.
+    given: { ms: 100, rate: 10 }
+    answer: 133.33
+    mistakes:
+      - id: separate-lines
+        value: 200
+        why: |
+          That's two separate lines of 5 a second each. A shared queue never leaves a worker idle while someone waits, so it bends later.
+    explanation: |
+      Each worker is 0.5 busy. 100 ÷ (1 − 0.25) = 133 ms, against 200 ms with a line each.

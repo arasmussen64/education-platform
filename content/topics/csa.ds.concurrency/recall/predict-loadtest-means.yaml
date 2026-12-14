@@ -1,0 +1,18 @@
+id: predict-loadtest-means
+type: predict_shell
+rev: 1
+prompt: |
+  `at-10.txt` and `at-14.txt` hold `loadtest 10 5` and `loadtest 14 5`, run on the worked example's one worker, whose service time is about 57 ms. The command prints each run's rate and its mean. What does it print?
+files:
+  at-10.txt: |
+    sent 50 ok 50 failed 0 mean_ms 90.2 (refused 0, gave up 0)
+  at-14.txt: |
+    sent 70 ok 70 failed 0 mean_ms 271.6 (refused 0, gave up 0)
+command: |-
+  cat at-10.txt at-14.txt | awk '{print $2 / 5 " a second: " $8 " ms"}'
+expected_output: |
+  10 a second: 90.2 ms
+  14 a second: 271.6 ms
+explanation: |
+  40% more load, three times the time. At 10 a second the worker is 57% busy and the formula says 57 ÷ 0.43 = 133 ms; at 14 it is 80% busy and the formula says 282. Each run sent only 50 or 70 requests, so a run can land well under or over its formula: a second run at 14 a second gave 181 ms. The curve is steep there, and so is the spread.
+skills: [utilization-curve]

@@ -1,0 +1,39 @@
+id: example-one-worker
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "One worker, and the curve"
+prompt: |
+  **The lab.** Two machines: `office` (10.0.9.2), the customers, and `api` (10.0.9.10), the shop's API, `shop-api@api` on port 8000. The API is Gunicorn running a small program of ours. Its settings are `/etc/shop/api.conf` inside the machine, a plain file it reads when it starts: here one worker (`WORKERS=1`), which works on one request at a time. Each request to `/order` waits for the stock service: 50 ms on average, some much shorter and a few much longer, as real waits are.
+
+  Two load tools: **`hey`**, which sends a request, waits for its answer, then sends the next (with `-c 1`, one at a time), and **`loadtest RATE SECONDS`**, the lab's own, which sends requests from the office at random moments, RATE a second on average, on a clock, whether or not the earlier ones have been answered, as customers do. It prints how many it sent, how many were answered and their mean time. (A tool that waits for each answer can never show a queue, because it never sends while one is waiting.)
+
+  The walkthrough measures the worker's service time; loads it to about half busy and to 80%, and compares each mean with the formula; overloads it and watches the queue at its door; gives it a second worker; and writes the measurements and the curve's sums on a sheet that `sheet-check` reads.
+
+  Type each line yourself and read what it prints before you type the next. Your numbers will differ from the notes' by a little, and the loaded ones by a lot: that is part of the lesson.
+steps:
+  - label: "Read the map and the settings"
+    lines: "1-2"
+    note: "`netlab show` lists the two machines and their addresses. `on api cat /etc/shop/api.conf` shows the API's settings: `WORKERS=1`, `THREADS=1`, `WORKER_CLASS=sync` (a worker that handles one request at a time) and `SHOP_MEAN_MS=50`, the stock service's average wait. It's the API's file inside the machine `api`, so it is read through `on api`."
+  - label: "One at a time: the service time"
+    lines: "3"
+    note: "`hey -n 100 -c 1` sends 100 requests one after another, so none ever waits for another. Its `Average` line is the service time, S: about `0.0571 secs`, 57 ms, a little over the 50 the settings give, because the tool and the network add a few milliseconds, and 100 random waits average out only roughly. Flat out, one worker can do 1000 ÷ 57 = 17.5 a second: its capacity. (Run straight after the lab starts, before the API is listening, hey prints `NaN`: run it again.)"
+  - label: "Half busy, then 80% busy"
+    lines: "4-6"
+    note: "10 a second: utilization 10 × 0.057 = 0.57, and the formula says 57 ÷ (1 − 0.57) = 133 ms. Measured: `mean_ms 114.4` in one run, 90 in another. 14 a second: utilization 0.8, and the formula says 57 ÷ 0.2 = 282 ms, five times the service time. Measured: 235, then 272, then 181 in three runs of the same load. Near the top of the curve the same load gives answers a third apart: few requests in 5 seconds, and bunches that come or don't. Two runs and their spread are worth more than one number."
+  - label: "Overload: the queue at the door"
+    lines: "7-8"
+    note: "30 a second is more than the worker's 17.5. In the lab run `loadtest 30 5` in one terminal and `on api ss -ltn 'sport = :8000'` in another, twice; the line here does both. `Recv-Q` on the listening socket is the **listen queue**: connections whose handshake is done, waiting for the worker. It read `30` after 2 seconds and `55` after 4, growing by about 12 a second (30 arriving, 17.5 served), and the run's mean was `1961.4` ms. Once the load stops, the queue drains, and line 8 reads `0`."
+  - label: "What the server thinks"
+    lines: "9"
+    note: "The API's own log, one line a request: the caller, the method, the path, the status, and the milliseconds the server spent on it. Even the overloaded run's last requests show a few to a few dozen milliseconds. The server starts its clock when the worker picks a request up; the seconds it waited at the door never appear in its log. That is why a server can report 50 ms while its customers see two seconds."
+  - label: "A second worker"
+    lines: "10-12"
+    note: "`sed -i` changes `WORKERS=1` to `WORKERS=2` in the file (in the lab you can use `on api nano /etc/shop/api.conf`), and the restart makes Gunicorn read it. 14 a second again: each worker is now about 40% busy, and the mean falls to about `65` ms, a quarter of what one worker gave. Two workers sharing one queue bend much later than one."
+  - label: "The sheet"
+    lines: "13-29"
+    note: "`cat > FILE <<'SHEET' ... SHEET` writes the lines between the two SHEETs into the file. Each line is `measured`, `given` or `calc`, a name, a number and a unit (`ms/request`, `requests/s`, `x` for a plain fraction); a `calc` line shows its sum after `=` from the names above it. Here: the service time measured; the capacity, 1000 ÷ S; for each rate, the utilization (rate × S ÷ 1000, the 1000 turning ms into seconds), the formula's prediction S ÷ (1 − utilization), and the mean measured; and the highest rate that keeps the mean at or under 150 ms: 1 − utilization must be at least S ÷ 150, so the rate is (1 − S ÷ 150) ÷ S, 10.9 a second. `answer limit limit` marks the line that answers the question. `sheet-check sums` checks every sum and prints `ok`; `sheet-check --help` prints the whole format. Type your own numbers in place of these."
+skills: [utilization-curve, find-the-queue]

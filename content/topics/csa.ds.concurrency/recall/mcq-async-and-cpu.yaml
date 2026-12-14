@@ -1,0 +1,14 @@
+id: mcq-async-and-cpu
+type: mcq
+rev: 1
+prompt: |
+  A service runs on one event loop and handles 2000 waiting requests well. A new endpoint computes for 800 ms each time it is called. What do the other requests see?
+choices:
+  - "Each waits up to 800 ms more whenever that endpoint runs"
+  - "Nothing, because the event loop switches away while it computes"
+  - "Only that endpoint's own callers wait the extra 800 ms"
+  - "The kernel moves the computing to a spare core by itself"
+answer: 0
+explanation: |
+  An event loop is one thread: it switches between requests only when one of them waits. A request that computes for 800 ms keeps the one thread busy, and every other request waits for it. Async is for waiting; computing needs cores (more processes, or a separate worker pool). The kernel can't split one thread over two cores.
+skills: [workers-and-async]

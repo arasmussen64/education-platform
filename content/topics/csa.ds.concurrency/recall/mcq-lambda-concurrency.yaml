@@ -1,0 +1,14 @@
+id: mcq-lambda-concurrency
+type: mcq
+rev: 1
+prompt: |
+  An AWS Lambda function takes 200 ms a request and gets 5000 requests a second. How many execution environments does it need at once?
+choices:
+  - "1000, since each environment handles only one request at a time"
+  - "5000, since every request a second needs its own environment"
+  - "25, since each environment works through 200 requests a second"
+  - "1, since Lambda handles many requests inside one environment"
+answer: 0
+explanation: |
+  A Lambda execution environment handles one request at a time, so the count is the number in progress: 5000 a second × 0.2 s = 1000, AWS's own worked example and its default limit for an account in a Region (Lambda's concurrency page, read on 2026-12-14). Cloud Run is the one that shares an instance among many requests (80 by default).
+skills: [workers-and-async]

@@ -1,0 +1,115 @@
+<Intro>
+
+<Puzzle question="A help desk has one agent. Calls arrive at random, and the agent is busy half the time. A caller spends 2 minutes on average from dialling to done. Calls grow until the agent is busy 90% of the time. How long does a caller spend now?">
+
+About 10 minutes, five times longer, though the agent works less than twice as hard. Calls don't arrive evenly: they bunch up, and the agent's idle minutes can't be saved for the next bunch. The busier the agent, the less slack there is to absorb one, so the wait grows faster and faster as "busy" nears 100%. For one worker the average time is the time a call takes divided by the idle share: 1 minute ÷ 0.5, then 1 minute ÷ 0.1. This lesson is about that curve, and about what "one worker" means inside a server.
+
+</Puzzle>
+
+When a system is slow under load, the first answer people reach for is a bigger machine: more cores. Sometimes that helps. Often it does nothing at all, because the requests weren't short of cores: they were waiting. This topic is about telling the two apart, about how a server keeps many requests going at once, about the database connections every one of those requests wants, and about the one curve that explains why a busy system gets slow so suddenly. It works in three parts, each about half an hour, and each ends where its labs begin.
+
+A word on the labs' software. The shop's API in them is **Gunicorn** (a real, widely used server for Python web programs) running a small program of ours that only waits or queries a database, as a stand-in for real work; you set it up and never read it. The database is PostgreSQL, the open-source database Module 4's labs used, and the pooler is PgBouncer, the one Azure builds in. `psql` is PostgreSQL's command-line client: you type a command to it and it prints the answer.
+
+## Part 1: doing more than one thing
+
+**Two words that sound the same.** A café with one barista who takes four orders, starting the second coffee while the first one's milk heats, has four orders in progress with one pair of hands: that is **concurrency**. A café with four baristas working at the same instant has **parallelism**. A computer's hands are its cores (Module 2): one core executes one thing at any instant, switching between many in turns (the context switches of Module 1). This topic's designer measured it on the module's lab machines: four large files hashed one after another on one core took 1.9 s; the same four started "at once" on that one core took 2.0 s; on four cores, 0.6 s. Four at once on one core is concurrency without parallelism, and nothing got faster.
+
+**Computing or waiting.** Work is **CPU-bound** when its time goes on computing (hashing, compressing, encoding video) and **I/O-bound** when it goes on waiting for something else: a disk, a database, another service across the network. A web request is mostly waiting. Waiting needs no core: one core can hold hundreds of waiting requests, because each one asks for the core only for the moments it has work to do. Computing needs a core for every thing computed at the same instant. So the question to ask of any slow system first is: is it short of hands, or is it waiting?
+
+<Check item="mcq-waiting-or-computing" />
+
+**Amdahl's law.** Even work that computes rarely splits perfectly. Most jobs have a part that can be shared between workers and a part that can't: taking a lock, reading one file from the start, merging the results at the end. With N workers the part that can be split takes 1/N of its time, and the rest takes exactly what it always took. Take a job of 60 minutes on one worker, 45 of which can be split. With 5 workers: 15 + 45 ÷ 5 = 24 minutes. That is a **speedup** (the time before divided by the time after) of 60 ÷ 24 = 2.5, not 5. With a thousand workers: just over 15 minutes, because the 15 that can't be split never shrink. The most any number of workers can give is 60 ÷ 15 = 4 times.
+
+Written as a formula, with p the share that can be split, this is **Amdahl's law**, presented by Gene Amdahl in 1967: speedup with N workers = 1 ÷ ((1 − p) + p ÷ N), and the limit, as N grows without end, is 1 ÷ (1 − p). If 95% of a job can be split, no number of workers beats 20 times.
+
+<Check item="est-amdahl-speedup" />
+
+An architect uses it two ways. **Working backwards:** a job that takes 100 s on one core and 40 s on four has t4 ÷ t1 = 0.4 = (1 − p) + p ÷ 4, so 0.6 = p × 3/4 and p = 0.8. It will never be more than 5 times faster, whatever is bought. **Knowing when to stop:** at p = 0.9, going from 8 cores to 16 cuts the time by about a quarter, not a half, and each doubling after that buys less. (When the problem grows with the machine, more data with the same part that can't be split, more workers keep paying for longer. That is a different question from making one job quicker.)
+
+**The same law for waiting work.** Amdahl's law isn't only about cores. It applies to anything with a part that can't overlap. The fill-in lab's nightly job first locks the ledger with one request of 3 s, during which nothing else may run, and then fetches 24 invoices of a quarter of a second each, several at a time. Measured in the lab: about 10 s one at a time, 5 s four at a time, 4.1 s eight at a time, where the law with p = 2/3 says 9, 4.5 and 3.75 (the rest is `curl` and the machines' own overhead). The invoices are waits, not computing, and they still obey it.
+
+## Part 2: how a server holds many requests
+
+**One at a time.** The simplest server takes a request, works on it to the end, then takes the next. Gunicorn's default "sync" worker is one: it "handles one request at a time". A request that arrives meanwhile waits in the kernel, in the **listen queue** of the server's port: its TCP handshake (Module 3) is already done, so the client thinks it is connected, and no one is serving it. `ss -ltn`, from Module 1, shows that queue's length as `Recv-Q` on a listening socket. In the worked example's lab, 30 requests a second arrive at one worker that can do about 17: `Recv-Q` reads 30 after two seconds of overload and 55 after four, and drains to 0 once the load stops.
+
+<Check item="predict-recv-q" />
+
+**More workers.** Start four copies of the program, four **workers**, and four requests are in progress at once. Or start **threads**: extra lines of execution inside one process, cheaper than more processes because they share its memory. (A software thread is not a hardware thread, Module 2's: it's work the operating system schedules onto whatever cores there are.) Either way, a worker holds a request from start to finish, including all the time it spends waiting. The designer measured the difference on the module's lab base: 1,000 requests that each wait half a second, sent 500 at a time. Four one-at-a-time workers answered 236 of them in a minute; one process with 500 threads answered all 1,000 in 1.4 s, using 502 kernel tasks and 33 MB more memory than when idle.
+
+**Why not a thread for everyone?** Each thread has a stack of memory, a task in the kernel, and turns on the scheduler, and it costs all of them even while it only waits. Ten thousand threads are ten thousand stacks and constant switching between them, spent on requests that are doing nothing. And the operating system caps how many threads there may be, so a count with no bound fails all at once, when the load is highest.
+
+<Story title="Amazon Kinesis in Northern Virginia, 2020" source="https://aws.amazon.com/message/11201/" sourceTitle="Summary of the Amazon Kinesis Event in the Northern Virginia (US-EAST-1) Region" license="linked, not copied">
+
+On 25 November 2020, AWS's Kinesis service in its largest region began failing to take in and hand out data, and the services built on it failed with it: Cognito, CloudWatch, EventBridge, and through them Lambda, ECS and EKS. The trigger was routine. Early that morning a small amount of capacity was added to Kinesis's front-end fleet. Each front-end server kept an operating-system thread for every other server in the fleet, so the threads each server needed grew with the fleet's size. The new servers took every server over the operating system's limit on threads. The servers could no longer build the maps they route requests with, and errors began at 5:15 AM.
+
+The cause was confirmed after 9:30. Rather than raise the limit untested, the team removed the new capacity and restarted the fleet a few hundred servers an hour. Afterwards AWS moved to fewer, larger servers, so each needs fewer threads, and added alarms on thread use. A thread for every peer is a pool with no bound, and it grew with something nobody was watching.
+
+</Story>
+
+So servers use a **thread pool** (or worker pool): a fixed number of workers with a queue in front. A request waits for a free worker instead of getting a new one. The pool's size is a decision, and part 3 turns it into arithmetic.
+
+<Check item="mcq-why-pool-is-bounded" />
+
+**Async I/O: one worker that never waits.** An **event loop** is one thread that starts a request's slow call (a query, a fetch), doesn't wait for it, and moves on to the next request; the kernel tells it when an answer is ready (`epoll` is Linux's name for that). Calls made this way are **async I/O**, asynchronous: nothing holds a worker while it waits. The same measurement with one process and one thread, Gunicorn's `gevent` event-loop worker: all 1,000 requests in 1.1 s, with 2 tasks and 7 MB more than idle. nginx and HAProxy (Module 3) and PgBouncer work this way, which is why one nginx worker holds hundreds of connections (its `worker_connections` is 512 by default). The catch: an event loop has one pair of hands. One request that computes for a second stops every other request for that second. Async is for waiting; cores are for computing.
+
+<Check item="mcq-async-and-cpu" />
+
+**How many workers?** In progress at once = arrival rate × the time each request holds a worker. 300 requests a second that each take 40 ms are 12 in progress on average: in every second, 300 arrive and each stays 0.04 s, so about 12 overlap at any moment. AWS's Lambda documentation gives the same sum as its concurrency formula. (Capacity, a later topic, gives this rule its name, Little's law, and its other uses.) A pool of exactly 12 is always full, and part 3 says how much bigger it must be. For work that computes, the answer is about the number of cores, whatever the arrival rate: Gunicorn's own advice is (2 × cores) + 1 processes, and "typically needs only 4–12 workers".
+
+**Where the clouds differ.** An AWS Lambda execution environment handles one request at a time, so a function's concurrency is the number of environments: rate × duration, up to 1,000 for an account in a region by default (5,000 requests a second of 200 ms each need 1,000). A Cloud Run instance takes up to 80 requests at once by default when deployed from the console (80 per vCPU from the command line, up to 1,000), so its setting decides how many share one instance's cores. Azure App Service and Container Apps run your own server, so the pool size is yours to choose, as in these labs. All figures read on each provider's page on 14 December 2026.
+
+## Part 3: pools and the curve
+
+**A connection is expensive.** PostgreSQL starts a whole process for each client connection and checks the client's password before the first query. The designer measured it on the module's lab base: a query on a connection kept open took 0.6 ms; the same query with a new connection each time took 21 ms, 19 of them connecting. So programs keep connections open and share them: a **connection pool**, connections opened once and lent to one query after another.
+
+**The database's own limit.** PostgreSQL's `max_connections` caps how many connections it takes at once (100 by default, set only at server start), because each one costs memory whether it is busy or idle. Three of them are kept back for superusers (administrators). Past the limit a client is refused at once, with `FATAL: sorry, too many clients already`, or `remaining connection slots are reserved for roles with the SUPERUSER attribute` when only the reserve is left. Nothing waits. And every pool in front of one database adds up: 12 API servers with pools of 25 ask for 300 connections, however small each pool looks. Raising the limit moves the problem into the database's memory, and Azure's own page advises against it. Every cloud sets the default from the instance's memory: RDS for PostgreSQL uses its memory in bytes ÷ 9,531,392, up to 5,000; Azure gives 859 for 8 GiB; Cloud SQL 100 from 3.75 GB to 1,000 from 120 GB.
+
+**A pooler in front.** A **connection pooler** is a program between the clients and the database. PgBouncer takes up to `max_client_conn` client connections (100 by default) and shares `default_pool_size` real ones (20 by default, for each database and user). It listens on port 6432, beside PostgreSQL's 5432. Its `pool_mode` says how long a client keeps a real connection: in **session** mode, the default, until the client disconnects, which pools nothing for a program that stays connected; in **transaction** mode only until its transaction ends, so a request that opens its connection at the start, spends 100 ms asking another service and then runs a 50 ms query holds a real one for just the 50 ms. A pooler turns "refused" into "wait": a client that finds every real connection in use waits in the pooler's own queue, which its console shows. `show pools` lists, for each pool, `cl_active` (clients connected and not waiting), `cl_waiting` (clients waiting for one), `sv_active` (real connections in use) and `sv_idle` (real connections spare).
+
+<Check item="predict-show-pools" />
+
+Waiting is a queue, and queues have a curve.
+
+**The curve.** Take one worker. Each request takes it S on average when no one is in the way: the **service time**. Requests arrive at random at a rate λ (the Greek letter lambda), the **arrival rate**. The worker's **utilization** is λ × S, the share of time it is busy: 40 requests a second of 20 ms each keep it 80% busy. The mean time a request spends, waiting and being served, is
+
+mean time = service time ÷ (1 − utilization)
+
+so at 80% busy, 20 ms ÷ 0.2 = 100 ms, of which 80 ms is **queueing delay**: time waiting before its own service starts. (This is the textbook's model of one worker with random arrivals and random service times, called M/M/1. It gives the mean; the tail, Latency's 99th percentile, is several times worse.) The table every architect carries:
+
+| Busy | Mean time, in service times |
+| --- | --- |
+| 50% | 2 |
+| 80% | 5 |
+| 90% | 10 |
+| 95% | 20 |
+| 100% | grows without end |
+
+<Check item="est-mm1-at-80" />
+
+**Why it bends.** If requests arrived exactly evenly and each took exactly S, a worker could run at 99% with no queue at all. They don't. Arrivals bunch up, and some requests take longer than others. While a bunch is worked off, a queue forms; when a gap comes, the worker sits idle, and **idle time can't be banked** for the next bunch. The busier the worker, the less idle time there is between bunches, so each bunch takes longer to clear and the next one arrives before it has. The worked example measures it on one Gunicorn worker whose requests average 50 ms: half busy, the mean was close to the formula's; at 80%, two runs of the same load differed by a third. Near the top of the curve a small error in the service time is a large error in the answer: at "90%" a worker whose real service time is 52 ms, not 50, is 94% busy. High utilization is slow and unpredictable.
+
+**One queue, many workers.** Two workers sharing one queue bend later than two workers with a line each, because a shared queue never leaves a worker idle while someone waits. For two workers at 75% busy each, the mean time is S ÷ (1 − 0.75²) = 2.3 × S, against 4 × S for two separate lines. That is why one pool in front of a database beats a small pool in every program. The bend never goes away, though: it only moves to the right.
+
+**Using it.** A latency target is a utilization target. To keep the mean at or under W on one worker, 1 − utilization must be at least S ÷ W: with S = 20 ms and W = 100 ms, utilization at most 0.8, so at most 40 requests a second. For a pool or a group of workers the same idea gives the rule behind Module 3's "each at 70%": size anything that holds requests so it is about 70% busy at the peak, never 100%. In progress at the peak ÷ 0.7 is the least it needs.
+
+And when something is slow: slow is waiting, so find the queue before changing any number. A request can wait at the server's door (`Recv-Q` in `ss -ltn`; the server's own log never sees this wait, so it says 50 ms while customers see a second), for a free worker, at the pooler for a connection (`cl_waiting` in `show pools`), or inside the database. Change the limit that is short, and check that every pool still fits inside the database's `max_connections`.
+
+<Check item="mcq-which-queue" />
+
+**Where the clouds differ, for pools.** AWS's RDS Proxy sits in front of RDS and Aurora: it "queues or throttles application connections that can't be served immediately from the connection pool", and past the limits you set it refuses them. Azure Database for PostgreSQL flexible server has PgBouncer built in, on port 6432, in transaction mode, on its General Purpose and Memory Optimized tiers (not Burstable); its page notes that it runs on the database's own machine, which makes it a possible single point of failure. Google's Cloud SQL has Managed Connection Pooling, in transaction mode by default. Read on each provider's page on 14 December 2026.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- **Concurrency is many in progress; parallelism is many at the same instant,** and needs more than one core. Work that computes (CPU-bound) gains from cores; work that waits (I/O-bound) gains from more in progress: workers, threads or an event loop.
+- **Amdahl's law:** with N workers the time is (1 − p) + p ÷ N of the old one, where p is the share that can be split, and the speedup never beats 1 ÷ (1 − p): 95% parallel, at most 20 times. It holds for waiting work with a part that can't overlap, too.
+- **A worker holds a request from start to finish, waits included.** Threads are cheaper than processes but still cost memory and scheduling, and the system caps them, so servers keep a bounded pool with a queue in front. An event loop holds thousands of waiting requests in one thread, and stalls on one that computes.
+- **In progress = arrival rate × time each holds one.** Size workers and pools from it and a target of about 70% busy at the peak: in progress ÷ 0.7.
+- **Connections are expensive and the database caps them;** every pool in front of one database adds up and must fit inside `max_connections` with the reserve and the other tools. A pooler shares a few real connections and turns refused into waiting; transaction mode lends one only for a transaction.
+- **For one worker, mean time = service time ÷ (1 − utilization):** 2 times at 50%, 5 at 80%, 10 at 90%, 20 at 95%. It bends because arrivals bunch and idle time can't be saved; a shared queue bends later.
+- **Slow is waiting: find the queue** (the door's `Recv-Q`, the workers, the pooler's `cl_waiting`, the database) before changing a number.
+
+</Recap>

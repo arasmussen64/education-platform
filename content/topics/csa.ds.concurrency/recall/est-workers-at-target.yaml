@@ -1,0 +1,57 @@
+id: est-workers-at-target
+type: estimate
+rev: 1
+prompt: |
+  Each worker handles one request at a time. Requests take 50 ms, and 150 arrive a second at the peak. The workers must be at most 70% busy. What is the fewest workers? Exactly.
+unit: "workers"
+answer: 11
+tolerance: { absolute: 0 }
+given: { rate: 150, ms: 50, limit: 70 }
+working: ceil(rate * ms / 1000 / (limit / 100))
+mistakes:
+  - id: always-full
+    value: 8
+    working: ceil(rate * ms / 1000)
+    why: |
+      That's enough workers for the average, 7.5 in progress, with every one busy all the time: the queue never clears.
+  - id: rounded-down
+    value: 10
+    working: floor(rate * ms / 1000 / (limit / 100))
+    why: |
+      10 workers holding 7.5 in progress are 75% busy, over the limit. Round a count of workers up.
+explanation: |
+  In progress: 150 × 0.05 = 7.5. To be at most 70% busy, the workers must be at least 7.5 ÷ 0.7 = 10.7, so 11: 7.5 ÷ 11 is 68% busy.
+skills: [workers-and-async]
+variants:
+  - id: b
+    prompt: |
+      Each worker handles one request at a time. Requests take 120 ms, and 90 arrive a second at the peak. The workers must be at most 65% busy. What is the fewest workers? Exactly.
+    given: { rate: 90, ms: 120, limit: 65 }
+    answer: 17
+    mistakes:
+      - id: always-full
+        value: 11
+        why: |
+          That's enough workers for the average, 10.8 in progress, with every one busy all the time: the queue never clears.
+      - id: rounded-down
+        value: 16
+        why: |
+          16 workers holding 10.8 in progress are 67.5% busy, over the limit. Round a count of workers up.
+    explanation: |
+      In progress: 90 × 0.12 = 10.8. To be at most 65% busy: 10.8 ÷ 0.65 = 16.6, so 17.
+  - id: c
+    prompt: |
+      Each worker handles one request at a time. Requests take 16 ms, and 400 arrive a second at the peak. The workers must be at most 75% busy. What is the fewest workers? Exactly.
+    given: { rate: 400, ms: 16, limit: 75 }
+    answer: 9
+    mistakes:
+      - id: always-full
+        value: 7
+        why: |
+          That's enough workers for the average, 6.4 in progress, with every one busy all the time: the queue never clears.
+      - id: rounded-down
+        value: 8
+        why: |
+          8 workers holding 6.4 in progress are 80% busy, over the limit. Round a count of workers up.
+    explanation: |
+      In progress: 400 × 0.016 = 6.4. To be at most 75% busy: 6.4 ÷ 0.75 = 8.5, so 9.

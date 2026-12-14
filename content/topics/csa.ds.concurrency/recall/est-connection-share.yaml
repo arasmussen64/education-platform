@@ -1,0 +1,57 @@
+id: est-connection-share
+type: estimate
+rev: 1
+prompt: |
+  Opening a database connection takes 20 ms and the query 2 ms. A program opens a new connection for every query. What percent of its time goes on connecting? Within 1.
+unit: "%"
+answer: 90.91
+tolerance: { absolute: 1 }
+given: { open: 20, query: 2 }
+working: open / (open + query) * 100
+mistakes:
+  - id: ratio
+    value: 10
+    working: query / open * 100
+    why: |
+      That compares the query with the connecting. The share is connecting out of the whole 22 ms.
+  - id: query-share
+    value: 9.09
+    working: query / (open + query) * 100
+    why: |
+      That's the share that goes on the query, the useful part.
+explanation: |
+  Each query costs 20 + 2 = 22 ms, of which 20 are connecting: 20 ÷ 22 = 90.9%. Kept connections, a pool, turn that 22 ms into about 2.
+skills: [connection-pools]
+variants:
+  - id: b
+    prompt: |
+      Opening a database connection takes 15 ms and the query 5 ms. A program opens a new connection for every query. What percent of its time goes on connecting? Within 1.
+    given: { open: 15, query: 5 }
+    answer: 75
+    mistakes:
+      - id: ratio
+        value: 33.33
+        why: |
+          That compares the query with the connecting. The share is connecting out of the whole 20 ms.
+      - id: query-share
+        value: 25
+        why: |
+          That's the share that goes on the query, the useful part.
+    explanation: |
+      Each query costs 15 + 5 = 20 ms, of which 15 are connecting: 75%.
+  - id: c
+    prompt: |
+      Opening a database connection takes 30 ms and the query 1.5 ms. A program opens a new connection for every query. What percent of its time goes on connecting? Within 1.
+    given: { open: 30, query: 1.5 }
+    answer: 95.24
+    mistakes:
+      - id: ratio
+        value: 5
+        why: |
+          That compares the query with the connecting. The share is connecting out of the whole 31.5 ms.
+      - id: query-share
+        value: 4.76
+        why: |
+          That's the share that goes on the query, the useful part.
+    explanation: |
+      Each query costs 30 + 1.5 = 31.5 ms, of which 30 are connecting: 95.2%.

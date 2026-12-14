@@ -1,0 +1,44 @@
+id: est-thread-stacks
+type: estimate
+rev: 1
+prompt: |
+  A server starts one thread for each open connection, and each thread holds 1 MB of memory. 12000 phones keep a connection open. How many GB is that (1 GB = 1000 MB)? Exactly.
+unit: "GB"
+answer: 12
+tolerance: { absolute: 0 }
+given: { conns: 12000, mb: 1 }
+working: conns * mb / 1000
+mistakes:
+  - id: megabytes
+    value: 12000
+    working: conns * mb
+    why: |
+      That's the answer in MB. 1000 MB make a GB.
+explanation: |
+  12000 threads × 1 MB = 12000 MB = 12 GB, held by connections that are nearly always idle. An event loop holds the same connections in one thread.
+skills: [workers-and-async]
+variants:
+  - id: b
+    prompt: |
+      A server starts one thread for each open connection, and each thread holds 0.5 MB of memory. 50000 sensors keep a connection open. How many GB is that (1 GB = 1000 MB)? Exactly.
+    given: { conns: 50000, mb: 0.5 }
+    answer: 25
+    mistakes:
+      - id: megabytes
+        value: 25000
+        why: |
+          That's the answer in MB. 1000 MB make a GB.
+    explanation: |
+      50000 threads × 0.5 MB = 25000 MB = 25 GB.
+  - id: c
+    prompt: |
+      A server starts one thread for each open connection, and each thread holds 2 MB of memory. 8000 browsers keep a connection open. How many GB is that (1 GB = 1000 MB)? Exactly.
+    given: { conns: 8000, mb: 2 }
+    answer: 16
+    mistakes:
+      - id: megabytes
+        value: 16000
+        why: |
+          That's the answer in MB. 1000 MB make a GB.
+    explanation: |
+      8000 threads × 2 MB = 16000 MB = 16 GB.
