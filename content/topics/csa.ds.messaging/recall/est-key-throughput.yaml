@@ -1,0 +1,57 @@
+id: est-key-throughput
+type: estimate
+rev: 1
+prompt: |
+  Each message takes 0.25 seconds to process, and with an ordering key on each account only one message for an account is processed at a time. If 40 accounts have messages waiting, at most how many messages a second are processed? Exactly.
+unit: messages a second
+answer: 160
+tolerance: { absolute: 0 }
+given: { seconds: 0.25, keys: 40 }
+working: "keys / seconds"
+mistakes:
+  - id: one-key
+    value: 4
+    working: "1 / seconds"
+    why: |
+      That is one account's most: one message every 0.25 s. The 40 accounts run in parallel.
+  - id: multiplied
+    value: 10
+    working: "keys * seconds"
+    why: |
+      One key gives 1 ÷ 0.25 = 4 a second; divide by the time, don't multiply by it.
+explanation: |
+  One key: 1 ÷ 0.25 = 4 messages a second. Keys run side by side: 40 × 4 = 160 a second, if there are workers enough. Order per key costs throughput per key, which is why a key with one very busy value is a bottleneck.
+skills: [ordering]
+variants:
+  - id: b
+    prompt: |
+      Each stock update takes 0.5 seconds to apply, and with an ordering key on each product only one update for a product is applied at a time. If 120 products have updates waiting, at most how many updates a second are applied? Exactly.
+    given: { seconds: 0.5, keys: 120 }
+    answer: 240
+    mistakes:
+      - id: one-key
+        value: 2
+        why: |
+          That is one product's most: one update every 0.5 s. The 120 products run in parallel.
+      - id: multiplied
+        value: 60
+        why: |
+          One key gives 1 ÷ 0.5 = 2 a second; divide by the time, don't multiply by it.
+    explanation: |
+      One key: 1 ÷ 0.5 = 2 a second; 120 keys side by side: 240 a second.
+  - id: c
+    prompt: |
+      Each chat message takes 0.1 seconds to deliver, and with an ordering key on each conversation only one message for a conversation is delivered at a time. If 15 conversations have messages waiting, at most how many messages a second are delivered? Exactly.
+    given: { seconds: 0.1, keys: 15 }
+    answer: 150
+    mistakes:
+      - id: one-key
+        value: 10
+        why: |
+          That is one conversation's most: one message every 0.1 s. The 15 conversations run in parallel.
+      - id: multiplied
+        value: 2
+        why: |
+          One key gives 1 ÷ 0.1 = 10 a second; divide by the time, don't multiply by it.
+    explanation: |
+      One key: 1 ÷ 0.1 = 10 a second; 15 keys side by side: 150 a second.

@@ -1,0 +1,32 @@
+id: write-stock-in-order
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Stock in order"
+prompt: |
+  The warehouse sends the shop's stock counts through the message broker. Six machines (`netlab show`):
+
+  - `wh` is the warehouse. Each time a product's stock changes, it publishes the product's new count on the subject `stock.PRODUCT` (`stock.kettle`), with the update's number in the field `seq`. The counts are absolute: "the kettle now has 37", not "one fewer".
+  - `mq` runs NATS with JetStream (`nats@mq`). The stream `STOCK` keeps the updates on the subjects `stock.>` as a work queue, and the workers share its consumer `apply`. The broker's own file is `/etc/nats/nats.conf` (`on mq nano /etc/nats/nats.conf`; after a change, `sudo systemctl reload nats@mq`).
+  - `st1`, `st2` and `st3` each run the shop's worker (`shop-worker@st1` and so on), which takes one update at a time from its consumer, sends it to the stock service and acknowledges it. Each machine has its own settings file, `/etc/shop/worker.conf` (`on st1 nano /etc/shop/worker.conf`), which names the consumer it takes from; a worker reads it only when it starts.
+  - `stock` runs the stock service (`shop-stock@stock`), which sets each product to the count it is sent, so the last update applied wins. Some updates take it longer than others. `journalctl -u shop-stock@stock -f` shows each update it applies, with the worker that sent it and how many updates it was applying at once.
+
+  `stock-burst` sends the warehouse's evening count: four new counts in a row for each of six products. Run it, wait a few seconds, and compare what it says each product should end at with `on wh curl -s http://stock.shop.test:8080/stock`. Some counts are wrong: with three workers, a product's later update can be applied before an earlier one, and then the earlier count wins.
+
+  Make every product's updates apply in the order the warehouse sent them, while all three workers still apply updates at the same time (one worker doing everything, or the workers taking turns one update at a time, is too slow for the shop). Keep all three workers running, don't change the shop's programs or the workers' units, and make it last a restart of the lab.
+
+  The lesson's way works here: an ordering key. Give each product a partition with a subject mapping in the broker's file (`nats server mapping 'SOURCE' 'DESTINATION' stock.kettle` tries a mapping on one subject without changing anything), give each partition a consumer of its own that takes only its subjects (`nats consumer add STOCK NAME --pull --ack explicit --wait 6s --filter 'SUBJECT' --defaults`), and have each worker take one partition. A work-queue stream gives each message to one consumer only, so its consumers' subjects may not overlap: remove `apply` once nothing needs it (`on mq nats consumer rm STOCK apply -f`).
+skills: [ordering]
+# Measured on the owner's PC, 2026-12-14, five times with other contracts
+# running: the reference applied all 24 updates in order in 5 to 7 s with 3
+# at once, against a limit of 18 s and at least 2 at once; one-at-a-time is
+# always 1 at once. The pristine lab applies a product's second update (0.2
+# s) before its first (0.8 s) every time, since three workers take a
+# product's first three updates together.
+# Cheats tried by hand: three consumers that each name two products by hand
+# (--filter stock.kettle --filter stock.mugs ...: a right answer, passes);
+# two workers sharing one partition's consumer and the third partition left
+# with none (refused: 16 of 24 applied).

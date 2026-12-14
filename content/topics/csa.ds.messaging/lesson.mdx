@@ -1,0 +1,135 @@
+<Intro>
+
+<Puzzle question="A payments worker takes an order from a queue, charges the card, and only then tells the queue it's done. It crashes in the half-second between the two. What happens to the customer, and why?">
+
+They're charged twice. The queue never heard "done", so after a while it hands the order to another worker, which charges it again. The queue can't tell "the worker died before charging" from "it died after", so it does what is safe for the order (never lose it) and wrong for the customer. No queue can fix this on its own: the charge itself has to recognise a repeat, by a key that is the same every time the order comes round.
+
+</Puzzle>
+
+**Why put a queue in the middle.** In Concurrency's labs the shop's checkout did its work while the customer waited. Suppose checkout also called the card network itself: when the bank is slow at lunchtime, checkout is slow; when the bank fails, orders fail. A **message broker** is a server whose job is to hold messages between programs: one program, the producer, hands it a **message** (here, an order: a few lines of data) and gets an answer at once, and other programs, the consumers, take messages from it when they are ready. With one between checkout and the bank, checkout answers the customer straight away, and payment workers charge cards at their own pace. The two sides now fail separately, a rush waits in line instead of timing out, and when the line grows you add workers. Picture a kitchen's order rail: the waiter clips the ticket and goes back to the tables, and the cooks take tickets as they free up.
+
+The broker gives messages three shapes, and choosing between them is the first decision:
+
+- A **message queue** gives each message to one consumer. Several workers taking from one queue share the work between them (a work queue, or "competing consumers"). Once a worker has finished a message, the queue deletes it. Use one for work that must be done once: charge this card.
+- **Publish-subscribe** gives every subscriber its own copy of each message. Payments, the warehouse and email each hear about every order. Use it for "tell everyone who cares".
+- An **event stream** keeps messages in order for a set time (a day, a week, longer), whether or not anyone has read them, and each reader keeps its own place in it, like a bookmark. A new reader can start from last Tuesday; a reader that crashed carries on from its bookmark. Use one when the history matters: several independent readers, or replaying the past through a new rule.
+
+| | Queue | Publish-subscribe | Event stream |
+| --- | --- | --- | --- |
+| AWS | SQS | SNS, EventBridge | Kinesis Data Streams |
+| Azure | Service Bus queues | Service Bus topics, Event Grid | Event Hubs |
+| Google Cloud | a Pub/Sub subscription | a Pub/Sub topic with several subscriptions | Pub/Sub with retention, or Managed Service for Apache Kafka |
+
+Pub/Sub does both of the first two: a topic gives every subscription a copy, and each subscription is a queue its workers share. This topic's labs use NATS with JetStream, an open-source message broker, which can do all three; where its words differ from the clouds', the lesson gives both. The workers, the bank and the warehouse's stock service in the labs are small programs written for them, which you configure through a settings file and never need to read.
+
+<Check item="mcq-which-shape" />
+
+**The acknowledgement decides the guarantee.** When a consumer takes a message, the broker doesn't delete it. It waits for the consumer's **acknowledgement**, its "done", and until then the message is unacknowledged and hidden from other consumers. If no acknowledgement comes within the **visibility timeout**, the broker assumes the consumer died and offers the message again: a **redelivery**. The clouds give the same idea different names: SQS calls it the visibility timeout, Service Bus the lock duration, Pub/Sub the acknowledgement deadline, and NATS the ack wait.
+
+So where the consumer acknowledges decides what a crash costs:
+
+- **Acknowledge first, then do the work.** A crash after the acknowledgement loses the message: the broker deleted it, and nobody did the work. That is **at-most-once** delivery: never repeated, sometimes lost.
+- **Do the work, then acknowledge.** A crash before the acknowledgement brings the message back, and another worker does the work again. That is **at-least-once**: never lost, sometimes repeated.
+
+For orders, losing one is worse than repeating one, if the repeat can be made harmless (below). So workers acknowledge after the work, and every cloud queue is at-least-once. AWS goes further about SQS's standard queues: a message may occasionally be delivered twice even when nothing crashed, so its guide tells you to make your consumers safe to repeat.
+
+<Check item="mcq-ack-before-work" />
+
+**Setting the timeout.** Too short, and a healthy but slow worker's message is handed to a second worker while the first is still working on it: two receipts, and maybe two charges. Too long, and a crashed worker's message sits hidden for the whole timeout before anyone takes it up. So set it above the slowest normal job, with a margin, and no longer: in the labs a charge and its receipt take 2 to 3 seconds and the timeout is 6. Defaults to know: SQS 30 seconds (up to 12 hours), Service Bus 1 minute, Pub/Sub 10 seconds (up to 600), NATS 30 seconds. A job that sometimes runs for many minutes doesn't get a huge timeout; it renews its lease as it goes, as all three clouds' libraries can.
+
+<Check item="est-visibility-timeout" />
+
+**Why exactly-once delivery can't be promised.** The **Two Generals problem** is an old thought experiment. Two armies on either side of a valley will win only if they attack together, and their messengers must cross the valley, where any of them can be caught. General A sends "attack at dawn". He can't attack until he knows it arrived, so B sends back "agreed". But B can't be sure his answer arrived, so A must confirm it, and B must confirm the confirmation. However many messages they exchange, whoever sent the last one can't know whether it got through.
+
+A worker's acknowledgement is that last messenger. If the worker charged the card and its "done" was lost (or the worker died a moment before sending it), the broker is in General B's place: it can't tell "charged, and the acknowledgement was lost" from "never charged". It has two choices, deliver again or give up, and they are at-least-once and at-most-once. No third choice exists, so no message broker can deliver every message exactly once when the work happens outside it.
+
+What is sold as **exactly-once** is narrower, and worth reading closely:
+
+- **Deduplication on the way in.** The broker drops a producer's resend of a message it already has, if the resend arrives within a time window: SQS FIFO queues for 5 minutes, Service Bus for a window you choose (10 minutes by default), NATS for 2 minutes by default.
+- **Pub/Sub's exactly-once delivery**, for pull subscriptions within one region: a message isn't redelivered once its acknowledgement succeeded, and the subscriber learns whether its acknowledgement did succeed. That still says nothing about a card charged by a worker that died before acknowledging.
+- **Kafka's transactions** make reading, processing and writing exactly once as long as everything stays inside Kafka. A card network isn't inside Kafka.
+
+What you can build is **effectively once**: at-least-once delivery, plus a consumer whose side effect recognises a repeat.
+
+<Check item="mcq-exactly-once-claim" />
+
+**Idempotency keys for messages.** In Module 3, an idempotency key was a value a client sends with every try of one `POST`, so the server can recognise a retry. A message needs the same idea, with one change: the key must be the same every time that piece of work arrives, whoever sent it and however often. So it is the business's own id, order A1043, never a number the broker made up. Our worker can send the bank one of three keys, and only one works:
+
+- the **delivery's number**, which the broker gives each attempt, is new at every redelivery;
+- the **message's number**, its place in the stream, is new when checkout resends the order as a new message;
+- the **order's id** is the same in every copy.
+
+Where the key is checked matters as much. It must be checked **where the side effect happens**, as part of doing it: the bank records each key with the charge it made and answers a repeat with the first answer ("replayed"), as card payment APIs do. A list kept in a worker's memory doesn't work, since it vanishes in exactly the crash that causes the repeat, and the other workers can't see it. Keep the keys longer than any repeat can arrive. The store's size is rate × time kept × bytes a key: 500 charges a second, kept a day, at 100 bytes is 4.32 GB.
+
+Repeats come from two places. **The producer resends** because it never heard the broker's answer (the answer was lost, not the message). The broker's **deduplication window** catches that, if the resend arrives inside it: the producer sends each message with an id (NATS's `Nats-Msg-Id` header, Service Bus's `MessageId`, SQS's deduplication id) and the broker drops a second message with the same id. **The consumer gets a redelivery** because a worker died or was slow. The window never sees that: it's the same message, handed out again. Only the key at the side effect catches both. The reading at the end of this page is Microsoft's own description of Service Bus's window, and it gives the same advice about ids: anchor them to the business process, such as a purchase order number.
+
+<Check item="mcq-which-key" />
+
+**Order.** One queue, one consumer, nothing redelivered: messages are handled in the order they arrived. Add consumers, and they work at once and finish when each finishes, so a quick later message can be done before a slow earlier one. A redelivery breaks order too: the message that comes back is handled after everything that went past it meanwhile. Most work doesn't care (two customers' charges can happen in either order). Some does. The warehouse sends "the kettle's stock is now 9", then "now 7": applied the other way round, the shop thinks it has 9.
+
+The answer is order **per key**. Each message carries an **ordering key** (the product, the account), and the broker hands out a key's messages one at a time, while different keys go to different consumers in parallel. Each cloud has it under its own name: SQS's **FIFO queue** with a message group id, Service Bus's sessions, Pub/Sub's ordering keys, and the partition key of Kinesis and Event Hubs, which works like Partitioning's partition key. NATS has no ordering key as such: a subject mapping in the broker's file gives each product a partition by a hash of its name, and one consumer for each partition, taking one message at a time, keeps each product in order. The write lab does exactly that:
+
+```
+mappings {
+  "stock.*": "stock.{{partition(3,1)}}.{{wildcard(1)}}"
+}
+```
+
+A message sent on `stock.kettle` is stored as `stock.0.kettle`, and the kettle always gets the same partition. Order has a price: one message at a time per key means one key's throughput is 1 ÷ (time a message). A key with one very busy value (one product everyone buys) is a hot partition, as Partitioning's lesson calls it. Pub/Sub expects far more ordering keys than partitions, and SQS FIFO allows 300 calls a second per partition without batching.
+
+<Check item="mcq-consumers-added" />
+
+**Poison messages and dead-letter queues.** A **poison message** fails every time it is tried: it can't be read, or it names a product that doesn't exist. A passing failure succeeds later: the bank was down for two minutes. At-least-once delivery offers a poison message again and again, wasting a worker each time, and under an ordering key it blocks every message behind it. So brokers count deliveries, and after the **maximum deliveries** they set the message aside, usually in a **dead-letter queue**: SQS moves it after its `maxReceiveCount`; Service Bus after its `MaxDeliveryCount` (10 by default), giving the reason `MaxDeliveryCountExceeded`; Pub/Sub sends it to a dead-letter topic after 5 to 100 attempts. Set the maximum high enough to outlast a passing outage, so it catches only real poison.
+
+Three habits go with a dead-letter queue. Put an alarm on its depth: every message in it is work nobody did. Keep its retention longer than the source queue's: SQS counts a message's age from when it first arrived, so a dead-letter queue with the same retention deletes it early. And after the fix, **redrive** the messages back to the source queue, expecting repeats.
+
+A poison message holds up its key for its deliveries × the timeout: with a 45-second lock and 4 deliveries, the rest of that session waits 3 minutes.
+
+NATS differs here, and the labs show it. After a consumer's maximum deliveries it doesn't move the message: it leaves it where it was and announces that it gave up, as a notice on a subject of its own (`$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.STREAM.CONSUMER`) naming the message's number. Notices are only seen by whoever is listening at that moment, so the labs keep them in a stream of their own, on disk. The clouds move the message; NATS points at it.
+
+<Check item="est-poison-holds-group" />
+
+**Backlog and backpressure.** The **backlog** is what is waiting: messages no consumer has finished yet (a stream calls it consumer lag). It grows at the rate of arrivals minus what the consumers finish. With 120 orders a second arriving for 30 minutes and workers finishing 100 a second, it grows by 20 a second for 1,800 seconds: 36,000 orders waiting. When the rush ends it drains at the difference the other way: at 70 arriving and 100 finished, 36,000 ÷ 30 = 1,200 seconds, 20 minutes. It's the same rate sum as Concurrency's queues, with a broker as the queue.
+
+A queue with no limit grows until memory, disk or its retention ends it, and retention ends it worst. Retention deletes messages older than it whether or not anyone handled them: SQS keeps them 4 days by default (14 at most), Pub/Sub 7 days, NATS for ever unless told otherwise. A backlog older than the retention is work lost without a sound.
+
+**Backpressure** is the consumers' slowness reaching the producer, so the producer can do something about it: slow down, tell the customer "busy, try again in a minute", keep the order itself. A **bounded queue** that refuses new messages when full does that: the producer's send fails, and it knows. A bounded queue that drops the oldest message to make room does the opposite: the producer is told "stored", and an order a customer already saw accepted vanishes. NATS's streams do the second by default (`discard old`); `discard new` makes them refuse. What a refused producer should then do is the next topic's subject, Handling failure, which owns load shedding.
+
+On the consumer's side, a limit on how many messages each worker holds unacknowledged at once (its **prefetch**; NATS's max ack pending, 1,000 by default) stops one slow worker sitting on hundreds of messages that all come back when it dies.
+
+<Check item="mcq-reject-or-drop" />
+
+<Story title="GitHub's five million webhooks, 2018" source="https://github.blog/news-insights/company-news/oct21-post-incident-analysis/" sourceTitle="October 21 post-incident analysis" license="linked, not copied">
+
+In October 2018 a network fault led GitHub to fail its databases over between the US coasts, and the site ran degraded for about a day. To protect data it already had, GitHub chose to pause sending webhooks (the messages it sends other companies' systems when something happens in a repository) and building Pages sites. The work didn't vanish: it waited in queues. When GitHub started again there were over five million webhook events and 80,000 Pages builds queued, and it had to drain them without flooding the partners who receive webhooks. Then a second problem showed: about 200,000 webhook payloads had been waiting longer than an internal time limit and were dropped. GitHub paused again, raised the limit, and had processed everything by 23:03 UTC the next evening. A queue buys time, and a retention limit quietly spends it: a backlog that outlives it loses work, and draining a backlog fast can overload whoever is downstream.
+
+</Story>
+
+**The three clouds side by side.**
+
+| | SQS | Service Bus | Pub/Sub |
+| --- | --- | --- | --- |
+| Visibility timeout | 30 s default, 0 s to 12 h | lock duration 1 min default, renewable | acknowledgement deadline 10 s default, up to 600 s |
+| Retention | 4 days default, 1 minute to 14 days | set per queue, as a message's time to live | 7 days default, up to 31 days |
+| Deduplication | FIFO queues: 5 minutes, fixed | duplicate detection: 10 minutes default, 20 s to 7 days | exactly-once delivery, pull, one region |
+| Ordering | FIFO queue, message group id | sessions | ordering keys |
+| Dead letters | dead-letter queue after `maxReceiveCount` | dead-letter queue after `MaxDeliveryCount` (10) | dead-letter topic after 5 to 100 attempts |
+| Largest message | 1 MiB | 256 KB (Standard), up to 100 MB (Premium) | 10 MB |
+
+One more thing these labs simplify: a message broker on one machine is a single point of failure. The clouds' services and real NATS or Kafka clusters keep each message on three or more machines, which is Replication's and Consensus's subject.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- A **message broker** sits between producers and consumers so they fail separately and a rush waits in line. A queue gives each message to one consumer; publish-subscribe gives every subscriber a copy; an event stream keeps a history each reader reads from its own place.
+- Acknowledge after the work: a crash then means a repeat, never a loss. A visibility timeout sits above the slowest normal job, and no higher.
+- No broker can deliver exactly once, because the last acknowledgement can be lost (the Two Generals problem). Effectively once is at-least-once plus a repeat-proof side effect.
+- The idempotency key is the business's own id, checked where the side effect happens, kept longer than any repeat can arrive (rate × time × bytes). A deduplication window catches only the producer's resends inside it.
+- Order holds per ordering key, one message at a time for each key, at 1 ÷ (time a message) for each key.
+- A poison message is set aside after a maximum number of deliveries, into a dead-letter queue with an alarm on it and a longer retention; NATS keeps a notice instead. Redrive after the fix.
+- A backlog grows at arrivals − service and drains at service − arrivals. Bound it so the producer is refused (backpressure); never drop the oldest, and never let retention delete work nobody did.
+
+</Recap>

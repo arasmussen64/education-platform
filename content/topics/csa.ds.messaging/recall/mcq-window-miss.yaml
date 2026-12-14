@@ -1,0 +1,14 @@
+id: mcq-window-miss
+type: mcq
+rev: 1
+prompt: |
+  An SQS FIFO queue; a till that heard no answer resends an order with the same deduplication id 7 minutes after the first. What happens?
+choices:
+  - "The queue takes it as a new message: only the bank's key can stop it"
+  - "The queue drops it as a duplicate, since the deduplication id matches"
+  - "The queue hands it to the consumer that took the first copy of it"
+  - "The queue moves it to the dead-letter queue as a repeated message"
+answer: 0
+explanation: |
+  SQS FIFO's deduplication window is 5 minutes. After that it has forgotten the id, so a resend 7 minutes later is stored and delivered like any new message. The worker that takes it will charge again unless the bank recognises the order's id as its idempotency key. A window catches quick resends; the key catches every repeat. Dead-lettering is about failed deliveries, not repeats.
+skills: [idempotency]

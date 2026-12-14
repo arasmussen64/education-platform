@@ -1,0 +1,54 @@
+id: example-charged-twice
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Charged twice"
+prompt: |
+  This topic's labs are the shop's back office, a few machines on one switch. This one is its payments:
+
+  - `shop` (10.0.5.10) is checkout, which publishes each order to the message broker.
+  - `mq` (`mq.shop.test`, 10.0.5.2) runs NATS with JetStream (`nats@mq`), the message broker. It keeps orders in the stream `ORDERS`, on the subjects `orders.>`, and the workers share its consumer `charge`. `on mq nats ...` runs the `nats` tool on `mq`, against its own server. JetStream saves a stream's and a consumer's settings to disk as they change, so they last a restart.
+  - `pay1`, `pay2` and `pay3` each run the shop's payments worker (`shop-worker@pay1` and so on). A worker takes one order at a time, asks the bank to charge it, sends the receipt (2 to 3 seconds in all), and only then acknowledges it. Its settings are in `/etc/shop/worker.conf`, which all three share and read only when they start; `IDEMPOTENCY_KEY` says what each charge sends the bank as its idempotency key, and it says `none` here. `journalctl -u 'shop-worker@*'` shows what they did.
+  - `bank` (`bank.shop.test`, 10.0.5.30) is the card network's stand-in (`shop-bank@bank`). It charges cards, and when a charge carries a key it has seen before it answers `replayed` and charges nothing. `ledger` prints every charge it made, with the key it was given; `ledger ID` prints one order's.
+
+  The workers and the bank are small programs written for these labs; you set them up through their settings and never need to read them. The lab's times are scaled down: the consumer's acknowledgement wait is 6 seconds (a real one is usually 30 seconds or more), and the stream's duplicate window is 10 seconds (NATS's default is 2 minutes).
+
+  The walkthrough reads the stream's and the consumer's settings, places an order, kills a worker between charging and acknowledging (twice: without a key, then with the order's id as the key), resends an order inside and after the duplicate window, and watches nine orders finish out of order.
+
+  Type each line yourself and read what it prints before you type the next. Your times and the workers' names will differ from the notes'.
+steps:
+  - label: "The map"
+    lines: "1"
+    note: "`netlab show` lists the six machines and their addresses; `mq` runs `nats`. The workers and the bank are services of the lab machine running inside `pay1` to `pay3` and `bank`, so they aren't listed beside them."
+  - label: "The stream and the consumer"
+    lines: "2-3"
+    note: "The stream: `Subjects: orders.>`, `Storage: File` (on disk), `Retention: WorkQueue` (an order is deleted once a worker acknowledges it), `Discard Policy: New` (when it's full it refuses new orders rather than dropping old ones), `Duplicate Window: 10.00s` and `Maximum Messages: 100`. The consumer: `Pull Mode: true` (workers ask for messages), `Ack Policy: Explicit` (each must be acknowledged), `Ack Wait: 6.00s` (the visibility timeout), `Max Ack Pending: 1,000` (the most handed out and not yet acknowledged), and `Waiting Pulls: 3`: the three workers, each waiting for an order."
+  - label: "One order"
+    lines: "4-6"
+    note: "`nats pub --jetstream` publishes an order and waits for the stream's answer, `Stored in Stream: ORDERS Sequence: 1`; `-H Nats-Msg-Id:A100` gives it a message id, as checkout does. A worker's journal says `charge A100 25: bank says done (message 1, delivery 1, key none); sending the receipt`, then `A100: receipt sent, acknowledged`. `message 1` is the order's place in the stream, `delivery 1` its first delivery. The ledger has one line, `c000001 charge A100 25 key=-`: charged once, with no key."
+  - label: "A crash between charge and acknowledgement"
+    lines: "7-9"
+    note: "Line 7 publishes A101, waits a second and a half (the bank has charged by then, and the worker is sending the receipt), and kills that worker: `systemctl kill -s KILL` ends it at once, as a crash would, and the `$(...)` part reads the worker's name from the journal (in a lab you could read it yourself and type it). systemd starts the worker again a second later. The broker never got an acknowledgement, so about 6 seconds after it handed A101 out, it hands it out again: the journal shows `pay3: charge A101 40 ... (message 2, delivery 1, key none)`, then `pay2: charge A101 40 ... (message 2, delivery 2, key none)` and a receipt. Same message, second delivery. With no key the bank can't tell, and `ledger A101` shows two charges. That's at-least-once: nothing lost, something repeated."
+  - label: "The key"
+    lines: "10-14"
+    note: "`sed` changes the shared file to `IDEMPOTENCY_KEY=order` (in the lab you'd use `nano`), and the restart makes the workers read it. The same crash with A102: `pay1: charge A102 40: bank says done (message 3, delivery 1, key A102)`, then after the kill `pay2: ... bank says replayed (message 3, delivery 2, key A102)`. The bank recognised the order's id and charged nothing the second time: `ledger A102` has one line, `key=A102`. The delivery's number changed between the two tries; the order's id didn't, which is why it is the key."
+  - label: "The producer resends"
+    lines: "15-16"
+    note: "Checkout sends A103 and, as if it had never heard the answer, sends it again with the same message id. The first answer is `Sequence: 4`; the second is `Sequence: 4 Duplicate: true`: the stream's deduplication window recognised the id and stored nothing."
+  - label: "After the window"
+    lines: "17-18"
+    note: "Eleven seconds later the window (10 seconds here) has forgotten A103's id, and the same resend is stored as a new message, `Sequence: 5`. A worker charges it again, and the bank says `replayed (message 5, delivery 1, key A103)`: `ledger A103` still has one line. The window caught the quick resend; only the key caught the late one."
+  - label: "Order"
+    lines: "19-20"
+    note: "`--count 9` publishes nine orders at once, S1 to S9 (`{{Count}}` is the tool's own counter). Three workers take S1, S2 and S3 together, and the bank takes longer over some than others, so `ledger` lists them as `S2`, `S3`, `S1`, and so on through the nine: each order charged once, in no particular order. For payments that's fine; for stock counts it isn't, and the write lab keeps them in order with an ordering key."
+skills: [delivery-guarantees, idempotency, ordering]
+# The checks read the end state: the ledger shows A101 charged twice and
+# A102 once (the walkthrough's two crashes), and three orders of the
+# check's own, handled by every worker, each carry the order's id as the
+# key. Two wrong fixes name key-is-order: the file edited but the workers
+# not restarted (after waiting until each has read its file, since a
+# learner's edit comes long after the boot), and the delivery's number as
+# the key.

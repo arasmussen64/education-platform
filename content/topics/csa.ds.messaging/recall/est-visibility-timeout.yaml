@@ -1,0 +1,57 @@
+id: est-visibility-timeout
+type: estimate
+rev: 1
+prompt: |
+  A worker's slowest normal job takes 40 seconds, and the team adds 50% to it as a margin. What is the smallest visibility timeout, in seconds, that meets that? Exactly.
+unit: seconds
+answer: 60
+tolerance: { absolute: 0 }
+given: { slowest: 40, margin: 50 }
+working: "slowest * (1 + margin / 100)"
+mistakes:
+  - id: no-margin
+    value: 40
+    working: "slowest"
+    why: |
+      That is the slowest job itself, with no margin: a job only a little slower than usual then races the timeout and is handed to a second worker.
+  - id: margin-only
+    value: 20
+    working: "slowest * margin / 100"
+    why: |
+      That is the margin alone. The timeout is the slowest job plus the margin.
+explanation: |
+  The slowest job plus half of it: 40 × 1.5 = 60 seconds. Longer still means a crashed worker's message waits longer before anyone takes it up.
+skills: [delivery-guarantees]
+variants:
+  - id: b
+    prompt: |
+      A report worker's slowest normal job takes 90 seconds, and the team adds 20% to it as a margin. What is the smallest visibility timeout, in seconds, that meets that? Exactly.
+    given: { slowest: 90, margin: 20 }
+    answer: 108
+    mistakes:
+      - id: no-margin
+        value: 90
+        why: |
+          That is the slowest job itself, with no margin: a job only a little slower than usual then races the timeout and is handed to a second worker.
+      - id: margin-only
+        value: 18
+        why: |
+          That is the margin alone. The timeout is the slowest job plus the margin.
+    explanation: |
+      The slowest job plus a fifth of it: 90 × 1.2 = 108 seconds.
+  - id: c
+    prompt: |
+      A thumbnail worker's slowest normal job takes 8 seconds, and the team adds 25% to it as a margin. What is the smallest visibility timeout, in seconds, that meets that? Exactly.
+    given: { slowest: 8, margin: 25 }
+    answer: 10
+    mistakes:
+      - id: no-margin
+        value: 8
+        why: |
+          That is the slowest job itself, with no margin: a job only a little slower than usual then races the timeout and is handed to a second worker.
+      - id: margin-only
+        value: 2
+        why: |
+          That is the margin alone. The timeout is the slowest job plus the margin.
+    explanation: |
+      The slowest job plus a quarter of it: 8 × 1.25 = 10 seconds.

@@ -1,0 +1,14 @@
+id: mcq-which-key
+type: mcq
+rev: 1
+prompt: |
+  Which idempotency key lets the bank recognise a repeated charge, whether it came from a redelivery or from checkout sending the order again as a new message?
+choices:
+  - "The order's own id, the same in every copy of that order"
+  - "The delivery's number, which the broker gives each attempt"
+  - "The broker's number for the message, its place in the stream"
+  - "A random value the worker makes up for each charge it sends"
+answer: 0
+explanation: |
+  Only the business's own id stays the same however the order comes round. The delivery's number is new at every redelivery, the broker's message number is new when checkout resends (a new message), and a random value per charge is new every time: with any of them, the bank sees a repeat as a new charge. In the labs these are the worker's `delivery` and `message` settings, and the debug's pay3 shows what they cost.
+skills: [idempotency]

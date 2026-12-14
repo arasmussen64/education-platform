@@ -1,0 +1,17 @@
+# The warehouse's stock updates: the warehouse publishes each product's new
+# count to the message broker; three workers take them and set the count at
+# the stock service.
+#   wh     10.0.5.10   the warehouse (publishes stock.PRODUCT)
+#   mq     10.0.5.2    NATS with JetStream: stream STOCK
+#   st1    10.0.5.21   st2 10.0.5.22   st3 10.0.5.23   the stock workers
+#   stock  10.0.5.30   the stock service, port 8080
+machine wh
+machine mq
+machine st1
+machine st2
+machine st3
+machine stock
+lan shop wh:eth0=10.0.5.10/24 mq:eth0=10.0.5.2/24 st1:eth0=10.0.5.21/24 st2:eth0=10.0.5.22/24 st3:eth0=10.0.5.23/24 stock:eth0=10.0.5.30/24
+name 10.0.5.2 mq.shop.test
+name 10.0.5.30 stock.shop.test
+run mq nats

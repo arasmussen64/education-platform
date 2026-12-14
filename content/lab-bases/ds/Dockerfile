@@ -103,5 +103,15 @@ RUN install -d -m 755 /usr/local/share/shop
 COPY --chmod=644 scenery/caching/catalog.sql /usr/local/share/shop/
 RUN awk 'BEGIN { for (i = 0; i < 10000; i++) printf "/product/%d%c", (i % 10 < 8) ? (i * 7) % 200 + 1 : (i * 7919) % 10000 + 1, 0 }' > /usr/local/share/shop/browse.uris \
  && chmod 644 /usr/local/share/shop/browse.uris
+# csa.ds.messaging: the shop's worker (a NATS pull consumer: charges,
+# refunds, emails or stock updates, by its /etc/shop/worker.conf), the card
+# network's stand-in (shop-bank, with its ledger), the warehouse's stock
+# service (shop-stock), their units and the labs' check helpers. Each lab
+# runs "run mq nats" and enables the units it needs.
+COPY --chmod=755 scenery/messaging/shop-worker scenery/messaging/shop-bank scenery/messaging/shop-stock \
+     scenery/messaging/ledger /usr/local/bin/
+COPY --chmod=644 scenery/messaging/shop-worker@.service scenery/messaging/shop-bank@.service \
+     scenery/messaging/shop-stock@.service /etc/systemd/system/
+COPY --chmod=644 scenery/messaging/messaging.sh /usr/local/lib/dslab/
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

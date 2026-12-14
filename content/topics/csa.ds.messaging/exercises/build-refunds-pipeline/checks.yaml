@@ -1,0 +1,145 @@
+checks:
+  - id: left-alone
+    description: "The shop's programs, the workers' units and the network are as the lab began, and both workers run and start at boot."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      intact > /dev/null || { netlab intact; exit 0; }
+      for m in ref1 ref2; do
+        u=shop-worker@$m
+        running "$u" || { echo "$u isn't running, or doesn't start at boot"; exit 0; }
+        [ -z "$(systemctl show -p DropInPaths --value "$u")" ] || { echo "$u has been changed by a drop-in"; exit 0; }
+      done
+      echo intact
+    expect:
+      equals: intact
+  - id: refunds-kept
+    description: "Refunds are kept on mq in the stream REFUNDS, on the subjects refunds.>, on disk, and each is removed once a worker has finished it."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      s=$(stream_json REFUNDS) || { echo "there is no stream REFUNDS"; exit 0; }
+      [ "$(json "d['config']['storage']" <<< "$s")" = file ] || { echo "REFUNDS is kept in memory, and a restart loses the refunds waiting"; exit 0; }
+      [ "$(json "'refunds.>' in d['config']['subjects']" <<< "$s")" = True ] || { echo "REFUNDS doesn't take the subjects refunds.>"; exit 0; }
+      case $(json "d['config']['retention']" <<< "$s") in
+        workqueue | interest) echo kept ;;
+        *) echo "REFUNDS keeps a refund after a worker has finished it" ;;
+      esac
+    expect:
+      equals: kept
+  - id: resend-stored-once
+    description: "A refund the till sends again within a minute, with the same message id, is stored once."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      stream_json REFUNDS > /dev/null || { echo "there is no stream REFUNDS"; exit 0; }
+      w=$(stream_json REFUNDS | json "d['config'].get('duplicate_window', 0) // 1000000000")
+      [ "$w" -ge 60 ] 2> /dev/null || { echo "a resend $w seconds after the first is stored again"; exit 0; }
+      id=$(newid chk)
+      a=$(pub refunds.new "{\"refund\":\"$id\",\"amount\":5}" "$id")
+      b=$(pub refunds.new "{\"refund\":\"$id\",\"amount\":5}" "$id")
+      [ -n "$(seq_of "$a")" ] && [[ $a != *Duplicate* ]] || { echo "the first copy wasn't stored: $a"; exit 0; }
+      case $b in *"Duplicate: true"*) echo once ;; *) echo "the second copy was stored as a new refund" ;; esac
+    expect:
+      equals: once
+  - id: resent-later-paid-once
+    description: "A refund the till sends again later, as a new message, is paid once, whichever worker takes each copy."
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      consumer_json REFUNDS refund > /dev/null || { echo "REFUNDS has no consumer refund"; exit 0; }
+      # Two copies of one refund at once, each a new message: two idle
+      # workers take one each. Rounds go on until both workers have handled
+      # a copy (four at most), so the answer never rests on who took what.
+      took=""
+      for round in 1 2 3 4; do
+        id=$(newid chk); c=$(cursor)
+        for copy in a b; do pub refunds.new "{\"refund\":\"$id\",\"amount\":20}" "$id-$copy" > /dev/null; done
+        two() { [ "$(count_in "$c" "^ref[0-9]: $id: receipt sent")" -ge 2 ]; }
+        wait_until 20 two || { echo "the two copies of a refund weren't both handled within 10 s"; exit 0; }
+        n=$(paid "$id"); [ "$n" = 1 ] || { echo "a refund sent twice was paid $n times"; exit 0; }
+        took="$took $(worked "$c" | grep -oE "^ref[0-9]: $id: receipt sent" | cut -d: -f1 | tr '\n' ' ')"
+        [[ " $took " == *" ref1 "* && " $took " == *" ref2 "* ]] && { echo once; exit 0; }
+      done
+      echo "the same worker took every copy in four rounds (took:$took)"
+    expect:
+      equals: once
+  - id: crash-picked-up
+    description: "When a worker dies in the middle of a refund, another takes it up within 10 seconds and it is paid once."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      consumer_json REFUNDS refund > /dev/null || { echo "REFUNDS has no consumer refund"; exit 0; }
+      id=$(newid chk); c=$(cursor)
+      pub refunds.new "{\"refund\":\"$id\",\"amount\":30}" "$id" > /dev/null
+      who() { worked "$c" | grep -m1 -oE "^ref[0-9]: refund $id " | cut -d: -f1; }
+      taken() { [ -n "$(who)" ]; }
+      wait_until 20 taken || { echo "nobody took the refund within 10 s"; exit 0; }
+      w=$(who); systemctl kill -s KILL "shop-worker@$w"; t=$(date +%s)
+      again() { [ "$(count_in "$c" "^ref[0-9]: refund $id ")" -ge 2 ]; }
+      wait_until 26 again || { echo "after a worker died mid-refund, nobody took it up again within 13 s"; exit 0; }
+      tu=$(($(date +%s) - t))
+      sent() { [ "$(count_in "$c" "^ref[0-9]: $id: receipt sent")" -ge 1 ]; }
+      wait_until 10 sent
+      n=$(paid "$id"); [ "$n" = 1 ] || { echo "a refund whose worker died was paid $n times"; exit 0; }
+      echo "once (taken up again $tu s after the kill)"
+    expect:
+      matches: "^once"
+  - id: unreadable-set-aside
+    description: "A refund no worker can read is tried at most 4 times, then given up with a notice kept on disk that names it by its number, and the refunds after it are still paid."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      consumer_json REFUNDS refund > /dev/null || { echo "REFUNDS has no consumer refund"; exit 0; }
+      bad=$(newid bad); c=$(cursor)
+      s=$(seq_of "$(pub refunds.new "{\"refund\":\"$bad\",\"amount\":\"lots\"}" "$bad")")
+      [ -n "$s" ] || { echo "the broker refused a refund"; exit 0; }
+      ok=$(newid chk); pub refunds.new "{\"refund\":\"$ok\",\"amount\":7}" "$ok" > /dev/null
+      ok_paid() { [ "$(paid "$ok")" -ge 1 ]; }
+      wait_until 30 ok_paid || { echo "a refund sent after an unreadable one wasn't paid within 15 s"; exit 0; }
+      # The notice: a stream on disk holding the broker's MAX_DELIVERIES
+      # advisory for REFUNDS/refund that names the unreadable refund.
+      found() {
+        local st
+        for st in $(js stream ls -n 2> /dev/null); do
+          js stream get "$st" --last-for '$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.REFUNDS.refund' 2> /dev/null \
+            | grep -q "\"stream_seq\": *$s[,}]" && { echo "$st"; return 0; }
+        done
+        return 1
+      }
+      wait_until 20 found || { echo "nothing kept a notice that the unreadable refund was given up"; exit 0; }
+      st=$(found)
+      [ "$(stream_json "$st" | json "d['config']['storage']")" = file ] || { echo "the notice is kept in memory only, and a restart loses it"; exit 0; }
+      sleep 2
+      t=$(count_in "$c" "message $s can't be read")
+      [ "$t" -ge 1 ] && [ "$t" -le 4 ] || { echo "the unreadable refund was tried $t times"; exit 0; }
+      echo set aside
+    expect:
+      equals: set aside
+  - id: backlog-bounded-not-lost
+    description: "At most 200 refunds wait at once; when the backlog is full the till is refused, and no refund already waiting is thrown away. (This check stops both workers for a few seconds.)"
+    timeout: 90
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      stream_json REFUNDS > /dev/null || { echo "there is no stream REFUNDS"; exit 0; }
+      fill() {
+        local first s1 refused n
+        first=$(newid drill)
+        s1=$(seq_of "$(pub refunds.drill "{\"refund\":\"$first\",\"amount\":0,\"drill\":true}" "$first")")
+        [ -n "$s1" ] || { echo "the broker refused a refund with nothing waiting"; return 0; }
+        # 210 more drills in one go; the tool stops at the first one refused.
+        refused=no
+        js pub --jetstream -q --count 210 refunds.drill '{"refund":"{{ID}}","amount":0,"drill":true}' > /dev/null 2>&1 || refused=yes
+        n=$(stream_json REFUNDS | json "d['state']['messages']")
+        [ "$n" -le 200 ] 2> /dev/null || { echo "$n refunds were waiting at once"; return 0; }
+        [ "$refused" = yes ] || { echo "the till was never refused"; return 0; }
+        js stream get REFUNDS "$s1" 2> /dev/null | grep -q "$first" || { echo "a refund that was waiting was thrown away to make room"; return 0; }
+        echo "bounded ($n waiting, then the till was refused)"
+      }
+      with_scenery_stopped shop-worker@ref1 shop-worker@ref2 -- fill
+    expect:
+      matches: "^bounded"

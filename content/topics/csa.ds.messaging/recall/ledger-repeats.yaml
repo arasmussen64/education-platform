@@ -1,0 +1,23 @@
+id: ledger-repeats
+type: predict_shell
+rev: 1
+prompt: |
+  `ledger.txt` is the bank's ledger from the labs, one line a charge: the bank's own id, `charge`, the order, the amount, and the idempotency key it was given (`key=-` for none). The command lists the orders that were charged more than once, and how many times. What is printed?
+files:
+  ledger.txt: |
+    c000001 charge A1 25 key=-
+    c000002 charge A2 40 key=-
+    c000003 charge A1 25 key=-
+    c000004 charge A3 15 key=A3
+    c000005 charge A4 30 key=-
+    c000006 charge A2 40 key=-
+    c000007 charge A2 40 key=-
+    c000008 charge A5 20 key=A5
+command: |-
+  awk '{print $3}' ledger.txt | sort | uniq -c | awk '$1 > 1 {print $2, $1}'
+expected_output: |
+  A1 2
+  A2 3
+explanation: |
+  The first `awk` keeps the third column, the order. `sort` puts each order's lines together and `uniq -c` counts them (`2 A1`, `3 A2`, `1 A3`...); the last `awk` keeps counts above 1 and prints the order first. A1 was charged twice and A2 three times, all with no key, so the bank couldn't recognise the repeats; A3 and A5, sent with their order ids as keys, were charged once.
+skills: [idempotency, delivery-guarantees]

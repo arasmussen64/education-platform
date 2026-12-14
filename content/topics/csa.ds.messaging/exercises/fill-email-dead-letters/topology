@@ -1,0 +1,12 @@
+# The shop's emails: the shop publishes each email to the message broker,
+# two workers send them.
+#   shop   10.0.5.10   the shop (publishes emails)
+#   mq     10.0.5.2    NATS with JetStream
+#   mail1  10.0.5.21   mail2 10.0.5.22   the email workers
+machine shop
+machine mq
+machine mail1
+machine mail2
+lan shop shop:eth0=10.0.5.10/24 mq:eth0=10.0.5.2/24 mail1:eth0=10.0.5.21/24 mail2:eth0=10.0.5.22/24
+name 10.0.5.2 mq.shop.test
+run mq nats

@@ -1,0 +1,47 @@
+checks:
+  - id: left-alone
+    description: "The shop's programs, the workers' units and the network are as the lab began, and all three stock workers run and start at boot."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      intact > /dev/null || { netlab intact; exit 0; }
+      for m in st1 st2 st3; do
+        u=shop-worker@$m
+        running "$u" || { echo "$u isn't running, or doesn't start at boot"; exit 0; }
+        [ -z "$(systemctl show -p DropInPaths --value "$u")" ] || { echo "$u has been changed by a drop-in"; exit 0; }
+      done
+      echo intact
+    expect:
+      equals: intact
+  - id: in-order-in-parallel
+    description: "Every product's updates are applied in the order the warehouse sent them, so its count ends at the last one sent, and all three workers apply updates at the same time."
+    timeout: 50
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
+      wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
+      # The warehouse's evening count, as stock-burst sends it, with update
+      # numbers no earlier run used: four counts in a row for each product.
+      b=$(date +%s); base=${b}0; start=$((RANDOM % 50 + 100)); c=$(journalctl -n 0 --show-cursor | sed -n 's/^-- cursor: //p')
+      t0=$(date +%s)
+      declare -A last
+      for p in kettle mugs teapot grill toaster oven; do
+        lines=""
+        for k in 1 2 3 4; do lines+="{\"product\":\"$p\",\"count\":$((start - k)),\"seq\":$((base + k))}"$'\n'; done
+        printf '%s' "$lines" | js pub --jetstream -q --send-on newline "stock.$p" > /dev/null 2>&1 \
+          || { echo "the broker refused the warehouse's updates for $p"; exit 0; }
+        last[$p]=$((start - 4)); start=$((start + 10))
+      done
+      applied() { journalctl --after-cursor "$c" -u shop-stock@stock -o cat --no-pager | grep -E "^applied [a-z]+ count=[0-9]+ seq=$b[1-4] "; }
+      all_in() { [ "$(applied | wc -l)" -ge 24 ]; }
+      wait_until 36 all_in || { echo "only $(applied | wc -l) of the warehouse's 24 updates were applied within 18 s"; exit 0; }
+      ta=$(($(date +%s) - t0))
+      a=$(applied)
+      for p in "${!last[@]}"; do
+        order=$(grep "^applied $p " <<< "$a" | sed -E 's/.* seq=[0-9]*([1-4]) .*/\1/' | tr -d '\n')
+        [ "$order" = 1234 ] || { echo "$p's updates were applied in the order $order, not 1234"; exit 0; }
+      done
+      for m in st1 st2 st3; do grep -q " by=$m " <<< "$a" || { echo "$m applied none of the updates"; exit 0; }; done
+      most=$(grep -oE 'at-once=[0-9]+' <<< "$a" | cut -d= -f2 | sort -n | tail -n 1)
+      [ "$most" -ge 2 ] || { echo "the updates were applied one at a time"; exit 0; }
+      echo "in order, $most at once, all 24 in $ta s"
+    expect:
+      matches: "^in order"

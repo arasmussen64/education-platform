@@ -106,6 +106,7 @@ def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
         "availability",
         "caching",
         "concurrency",
+        "messaging",
     ]
     assert not (DS / "units" / "shop-api@.service").exists()
 

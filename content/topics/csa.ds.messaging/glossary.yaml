@@ -1,0 +1,51 @@
+- term: message broker
+  definition: "A server that holds messages between programs: producers hand it messages and get an answer at once, and consumers take them when they're ready, so the two sides fail separately. SQS, Service Bus, Pub/Sub, NATS, Kafka."
+- term: message queue
+  aliases: [work queue]
+  definition: "A message broker's shape that gives each message to one consumer, so several workers share the work, and deletes it once it is acknowledged. For work that must be done once."
+- term: publish-subscribe
+  aliases: [pub/sub]
+  definition: "A message broker's shape that gives every subscriber its own copy of each message, so several services each hear about every event."
+- term: event stream
+  aliases: [message stream]
+  definition: "A message broker's shape that keeps messages in order for a set time, read or not, while each reader keeps its own place, so a new reader can start from the past. Kinesis, Event Hubs, Kafka."
+- term: redelivery
+  definition: "A broker handing a message out again because no acknowledgement came within the visibility timeout: the consumer died, or was too slow."
+- term: visibility timeout
+  aliases: [acknowledgement deadline, lock duration, ack wait]
+  definition: "How long a broker hides a message a consumer has taken while it waits for the consumer's acknowledgement; when it runs out, the message is offered again. Set above the slowest normal job."
+- term: at-most-once
+  definition: "A delivery guarantee from acknowledging before the work: a crash never repeats a message, but can lose it."
+- term: at-least-once
+  definition: "A delivery guarantee from acknowledging after the work: a crash never loses a message, but can repeat it, so consumers must recognise repeats. Every cloud queue's."
+- term: exactly-once
+  aliases: [effectively once]
+  definition: "Each message's work done once. No broker can promise it for work outside itself; effectively once is at-least-once delivery plus a side effect that recognises a repeat by its idempotency key."
+- term: Two Generals problem
+  definition: "A thought experiment: two armies whose messengers can be caught can never both be sure of a plan, since the last message's sender can't know it arrived. Why a lost acknowledgement leaves a broker in doubt."
+- term: deduplication window
+  aliases: [duplicate detection window, duplicate window]
+  definition: "How long a broker remembers each incoming message's id, dropping a resend with the same id: 5 minutes in SQS FIFO, 10 by default in Service Bus, 2 in NATS. A later resend, or a redelivery, gets past it."
+- term: ordering key
+  aliases: [message group]
+  definition: "A field (a product, an account) whose messages a broker hands out one at a time, while different keys go in parallel, so order holds for each key. SQS FIFO's message group id, Service Bus sessions, Pub/Sub ordering keys."
+- term: FIFO queue
+  definition: "First in, first out: SQS's queue type that keeps order within each message group and drops a resend with the same deduplication id within 5 minutes."
+- term: poison message
+  definition: "A message that fails every time it is tried, such as one that can't be read or names something that doesn't exist; unlike a passing failure, retrying never helps."
+- term: maximum deliveries
+  definition: "How many times a broker hands out one message before giving up on it: SQS's maxReceiveCount, Service Bus's MaxDeliveryCount (10 by default), Pub/Sub's 5 to 100 attempts."
+- term: dead-letter queue
+  aliases: [DLQ, dead-letter topic]
+  definition: "Where a broker puts a message it gave up on after its maximum deliveries. Alarm on its depth, keep it longer than the source queue, and redrive after the fix."
+- term: redrive
+  definition: "Moving the messages in a dead-letter queue back to their source queue once the cause is fixed, so they are processed after all. Expect repeats."
+- term: backlog
+  aliases: [consumer lag]
+  definition: "Work waiting to be done. For a queue, the messages no consumer has finished yet: it grows at arrivals minus service a second, and drains at service minus arrivals."
+- term: backpressure
+  definition: "Consumers' slowness reaching the producer, so it can act (slow down, tell the customer, keep the work): a bounded queue that refuses new messages does it; one that drops the oldest doesn't."
+- term: bounded queue
+  definition: "A queue with a limit on what may wait in it. When full it should refuse new messages, so the producer knows; dropping the oldest instead loses work silently."
+- term: prefetch
+  definition: "How many messages one consumer may hold unacknowledged at once (NATS's max ack pending). Every one comes back when the consumer dies, so keep it small."

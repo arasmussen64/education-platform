@@ -55,18 +55,28 @@ running() {
     && [[ $(systemctl is-enabled "$1" 2> /dev/null) == enabled ]]
 }
 
-# with_scenery_stopped UNIT -- COMMAND...: stops a scenery service (never one
-# the learner configures), runs COMMAND, and starts it again in an EXIT trap
-# whatever happens, waiting until it is active. For a check that must see what
-# the system does while a part is gone; it comes last in checks.yaml, as a
-# check that cuts a link does (ADR-0018, third amendment).
+# with_scenery_stopped UNIT [UNIT...] -- COMMAND...: stops scenery services
+# (never one the learner configures), runs COMMAND, and starts them again in
+# an EXIT trap whatever happens, waiting until each is active. For a check
+# that must see what the system does while a part is gone; it comes last in
+# checks.yaml, as a check that cuts a link does (ADR-0018, third amendment).
+# With one unit the "--" may be left out (UNIT COMMAND...).
 with_scenery_stopped() {
-  local unit=$1 status
+  local units=() status u list
+  if [[ " $* " == *" -- "* ]]; then
+    while [[ $1 != -- ]]; do
+      units+=("$1")
+      shift
+    done
+  else
+    units=("$1")
+  fi
   shift
-  [[ $1 == -- ]] && shift
-  # shellcheck disable=SC2064 # the unit is fixed now
-  trap "systemctl start '$unit'; for _ in \$(seq 1 40); do systemctl is-active --quiet '$unit' && break; sleep 0.25; done" EXIT
-  systemctl stop "$unit"
+  list=""
+  for u in "${units[@]}"; do list+=" '$u'"; done
+  # shellcheck disable=SC2064 # the units are fixed now
+  trap "systemctl start$list; for u in$list; do for _ in \$(seq 1 40); do systemctl is-active --quiet \"\$u\" && break; sleep 0.25; done; done" EXIT
+  systemctl stop "${units[@]}"
   status=0
   "$@" || status=$?
   return $status

@@ -1,0 +1,14 @@
+id: mcq-exactly-once-claim
+type: mcq
+rev: 1
+prompt: |
+  A vendor says its queue "delivers every message exactly once". Your workers charge cards. What does that still leave you to do?
+choices:
+  - "Give each charge a key the bank checks, for a worker that dies before acknowledging"
+  - "Nothing for the charges: the queue's promise makes the workers safe to repeat"
+  - "Keep all the workers in one zone, since the promise holds only inside one"
+  - "Keep each order under the queue's size limit, since only small ones count"
+answer: 0
+explanation: |
+  No promise from a queue can cover work done outside it. A worker that charged the card and died before its acknowledgement arrived leaves the queue unable to tell that case from "died before charging", so the order is handed out again. What such products really promise is narrower: deduplication of the producer's resends, or (Pub/Sub's exactly-once delivery) no redelivery of a message whose acknowledgement succeeded, within one region. The charge itself must recognise a repeat, with the order's id as its idempotency key. Zones and message sizes have nothing to do with it.
+skills: [delivery-guarantees, idempotency]

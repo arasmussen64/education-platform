@@ -1,0 +1,43 @@
+id: build-refunds-pipeline
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The refunds pipeline"
+prompt: |
+  The shop is moving refunds onto the message broker. Five machines (`netlab show`):
+
+  - `till` stands for the shop's tills, which publish each refund on a subject under `refunds.` (`refunds.new`), with the refund's own id as its message id (`Nats-Msg-Id`).
+  - `mq` runs NATS with JetStream (`nats@mq`), with nothing set up on it yet. `on mq nats ...` runs the `nats` tool there.
+  - `ref1` and `ref2` run the shop's refund worker (`shop-worker@ref1`, `shop-worker@ref2`). Each takes one refund at a time from the consumer `refund` on the stream `REFUNDS` (they already look for both), asks the bank to pay it back, sends the receipt (2 to 3 seconds in all), and then acknowledges it. A refund it can't read, it refuses, and the broker offers it again. Their shared settings are `/etc/shop/worker.conf`, whose comments say what each does; a worker reads it only when it starts. `journalctl -u 'shop-worker@*' -f` shows what they do.
+  - `bank` (`shop-bank@bank`) pays refunds and recognises a repeated idempotency key. `ledger` prints everything it paid.
+
+  Set it up so that:
+
+  1. Refunds are kept on `mq` in a stream called `REFUNDS`, on the subjects `refunds.>`, on disk, and each is removed once a worker has finished it. The workers take them through a consumer called `refund`.
+  2. A till that hears nothing back resends the refund with the same message id, sometimes up to a minute later: that resend must be stored once.
+  3. A till sometimes sends a refund again much later, as a new message. The customer must still be paid once, whichever worker takes each copy.
+  4. If a worker dies in the middle of a refund, the refund is taken up again within 10 seconds, and paid once.
+  5. A refund no worker can read is tried at most 4 times. Then the broker gives up on it, and the notice that it gave up, which names the refund's number in the stream, is kept on disk where the office can read it. The refunds after it keep flowing.
+  6. At most 200 refunds wait at once. When that many are waiting, the till is refused, so it can tell the customer; a refund already waiting is never thrown away to make room.
+  7. Everything lasts a restart of the lab. Don't change the shop's programs or the workers' units, and keep both workers running.
+
+  The lab's times are scaled down: a real till resends for a few minutes, and a real refund's work takes up to a minute. To try a refund yourself: `on mq nats pub --jetstream refunds.new '{"refund":"R1","amount":12}' -H Nats-Msg-Id:R1`. One of the checks stops both workers for a few seconds to fill the queue, and starts them again.
+skills: [delivery-guarantees, idempotency, dead-letters, backpressure]
+# The designer's prototype, rebased on the base's scenery (lab-base-ds,
+# scenery/messaging/). Wrong fixes trimmed from nine to six (the plan,
+# section 5): key-message (no-key is refused by the same check), unbounded
+# (the same check as discard-old) and dead-in-memory (the notice check
+# reads the storage) were dropped. refunds-kept, added for the designer's
+# attack (a REFUNDS stream in memory passes every behaviour and loses the
+# refunds waiting at a restart, which the restart trial can't see, since
+# the stream is empty then), reads the stream's own settings.
+# Measured on the owner's PC, 2026-12-14, five times with other contracts
+# running: crash-picked-up took the refund up again 5 to 6 s after the kill,
+# against 13 s; its refusals never take it up.
+# Cheats tried by hand: RECEIPT_SECONDS=0 in the workers' file with a 1 s
+# ack wait, and max deliver 1 (both refused by crash-picked-up); a notice
+# stream on every advisory, $JS.EVENT.ADVISORY.> (a right answer: passes
+# every check).

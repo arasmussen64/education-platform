@@ -1,0 +1,14 @@
+id: mcq-timeout-too-short
+type: mcq
+rev: 1
+prompt: |
+  A worker's slowest normal charge takes 40 seconds, and the queue's visibility timeout is 30 seconds. What happens to those slow charges?
+choices:
+  - "Another worker is handed them while the first is still on them"
+  - "The queue moves them to the dead-letter queue after 30 seconds"
+  - "They are lost, since the first worker's acknowledgement is late"
+  - "The queue waits for the first worker, since it is still working"
+answer: 0
+explanation: |
+  The visibility timeout is all the broker knows: no acknowledgement in 30 s looks exactly like a crashed worker, so it offers the message again, and a second worker starts the same charge. Two receipts, and a second charge unless the bank recognises the key. The late acknowledgement isn't a loss (the message was redelivered, not dropped), the broker can't see that a worker is still busy, and dead-lettering only follows the maximum number of deliveries. Set the timeout above the slowest normal job, with a margin, or have long jobs extend their lease.
+skills: [delivery-guarantees]
