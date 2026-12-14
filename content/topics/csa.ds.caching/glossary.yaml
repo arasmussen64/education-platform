@@ -1,0 +1,46 @@
+- term: cache
+  definition: A copy of answers kept somewhere closer or cheaper than where they come from, so a repeated question is answered without asking the source again.
+- term: cache hit
+  definition: A request the cache answers from its own copy, without asking the source.
+- term: cache miss
+  definition: A request the cache has no copy for, so the source (a database, an origin) answers it, and usually the cache keeps the answer for next time.
+- term: hit ratio
+  aliases: [hit rate]
+  definition: The share of requests a cache answers itself, hits ÷ (hits + misses). The rest, the miss ratio, is the share the source still feels.
+- term: working set
+  definition: The data actually being asked for in a period, such as the products viewed in a day; a cache that can't hold it keeps throwing out what it will soon need.
+- term: cache-aside
+  aliases: [lazy loading]
+  definition: The application looks in the cache first; on a miss it reads the database itself and puts the answer in the cache for next time.
+- term: read-through
+  definition: The application asks only the cache, and the cache fetches whatever it lacks from the source itself, as a CDN or nginx's proxy cache does.
+- term: write-through
+  definition: Every write goes to the database and the cache together, so reads see it at once, at the cost of slower writes and a cache full of data nobody reads.
+- term: write-around
+  definition: A write goes only to the database, and the cached copy is deleted, so the next read loads the new value.
+- term: write-behind
+  aliases: [write-back]
+  definition: Writes go to the cache and reach the database later, in batches. Fast, but whatever hadn't reached the database is lost if the cache dies.
+- term: refresh-ahead
+  definition: Reloading a popular cached item shortly before it expires, so readers never find it missing.
+- term: invalidation
+  definition: Removing or replacing a cached copy when its source changes, so readers don't keep seeing the old value until it expires.
+- term: eviction
+  definition: A cache removing an item to make room for a new one when it reaches its memory limit.
+- term: LRU
+  aliases: [least recently used]
+  definition: An eviction rule that removes the item used longest ago; Valkey's allkeys-lru does it approximately.
+- term: cache stampede
+  aliases: [thundering herd, dog-piling]
+  definition: Many requests missing the same cached item at the same moment, each going to the source, often more than it can take.
+- term: request coalescing
+  aliases: [request collapsing]
+  definition: Letting one request fetch a missing item while the others asking for it wait for that one answer, so the source sees one request, not many.
+- term: stale-while-revalidate
+  definition: Handing out an expired copy while one request fetches the new one, so nobody waits and the source sees one request. Also a Cache-Control extension (RFC 5861) that allows it for some seconds.
+- term: TTL jitter
+  definition: Giving each cached item a lifetime chosen from a range rather than one fixed number, so items loaded together don't all expire in the same second.
+- term: cache warming
+  definition: Loading a cache with what will be asked for before the traffic arrives, instead of letting the first requests miss.
+- term: cold cache
+  definition: A cache that is empty or nearly so, after a start, a restart or a new node, so almost every request misses.

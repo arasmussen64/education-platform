@@ -1,0 +1,21 @@
+id: typed-cache-aside
+type: typed
+rev: 1
+prompt: |
+  Name the caching pattern in which the application looks in the cache first, reads the database itself on a miss, and then stores the answer in the cache for next time.
+kind: text
+answers:
+  - "cache-aside"
+  - "lazy loading"
+  - "cache aside"
+  - "lazy-loading"
+mistakes:
+  - id: read-through
+    answers: ["read-through", "read through"]
+    why: "In read-through the cache fetches what it lacks itself; here the application does the fetching."
+  - id: write-through
+    answers: ["write-through", "write through"]
+    why: "Write-through is about writes: every write goes to the database and the cache together."
+explanation: |
+  Cache-aside (AWS calls it lazy loading): the cache sits beside the application, which does all the work. Only what is asked for is loaded, and losing the cache costs speed, not data. The shop's catalog does it with Valkey.
+skills: [choose-a-pattern]

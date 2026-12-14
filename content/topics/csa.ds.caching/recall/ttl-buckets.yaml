@@ -1,0 +1,26 @@
+id: ttl-buckets
+type: predict_shell
+rev: 1
+prompt: |
+  `ttls.txt` holds the TTLs, in seconds, of 12 keys read from a cache a moment after a warm-up loaded them, one a line (the build lab's check reads all 10,000 the same way). The command counts how many keys share each TTL and prints the TTL that most of them share, then how many share it. What is printed?
+files:
+  ttls.txt: |
+    61
+    60
+    62
+    60
+    59
+    60
+    61
+    63
+    60
+    62
+    61
+    60
+command: |-
+  sort -n ttls.txt | uniq -c | sort -rn | head -1 | awk '{print $2, $1}'
+expected_output: |
+  60 5
+explanation: |
+  `sort -n` puts equal TTLs next to each other, `uniq -c` counts each run (`5 60`: five keys have 60 seconds left), `sort -rn` puts the biggest count first, `head -1` keeps it and `awk` swaps the two columns. Five of the 12 keys expire in the same second: with no TTL jitter all 12 would. In the build lab, no second may hold more than a tenth of the products.
+skills: [stop-the-stampede, read-the-cache]

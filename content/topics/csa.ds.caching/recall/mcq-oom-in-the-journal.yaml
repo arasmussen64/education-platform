@@ -1,0 +1,14 @@
+id: mcq-oom-in-the-journal
+type: mcq
+rev: 1
+prompt: |
+  The catalog's journal is full of `cache-error product=812 OOM command not allowed when used memory > 'maxmemory'.`, and Valkey's hit ratio is 0. What is wrong?
+choices:
+  - "Valkey's memory limit is below what it already uses"
+  - "The cache machine has run out of memory for its programs"
+  - "Each product is too large for Valkey to store as one key"
+  - "The eviction policy allkeys-lru refuses every new key"
+answer: 0
+explanation: |
+  OOM ("out of memory") here is Valkey's own limit, `maxmemory`, not the machine's. An empty Valkey already uses about 1 MB, so a limit of 1 MB leaves no room even after evicting everything, and every write is refused. `INFO memory` shows `used_memory_human` above `maxmemory_human`. With room, allkeys-lru evicts the least recently used key and stores the new one; it never refuses.
+skills: [read-the-cache]

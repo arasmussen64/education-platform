@@ -101,7 +101,10 @@ def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
     # Each scenery program is written into the base by its owner topic's
     # first writer, from the prototype named in the README (the plan, 4.2),
     # into scenery/<owner>/. The shop API isn't there yet.
-    assert sorted(p.name for p in (DS / "scenery").iterdir()) == ["availability"]
+    assert sorted(p.name for p in (DS / "scenery").iterdir()) == [
+        "availability",
+        "caching",
+    ]
     assert not (DS / "units" / "shop-api@.service").exists()
 
 
@@ -129,6 +132,56 @@ def test_the_software_base_installs_the_pair_labs_scenery() -> None:
     )
     assert "scenery/availability/shop-app@.service /etc/systemd/system/" in text
     assert "scenery/availability/availability.sh /usr/local/lib/dslab/" in text
+
+
+CACHING = DS / "scenery" / "caching"
+
+
+def test_the_catalog_is_python_312() -> None:
+    data = (CACHING / "catalog").read_bytes()
+    assert data.startswith(b"#!/usr/bin/python3\n")
+    ast.parse(data.decode("utf-8"), feature_version=(3, 12))
+
+
+@pytest.mark.parametrize("name", ["app-load", "shop-admin", "db-watch"])
+def test_the_caching_tools_are_bash(name) -> None:
+    assert (CACHING / name).read_bytes().startswith(b"#!/bin/bash\n")
+
+
+def test_the_software_base_installs_the_caching_scenery() -> None:
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        "COPY --chmod=755 scenery/caching/catalog scenery/caching/app-load "
+        "scenery/caching/shop-admin scenery/caching/db-watch /usr/local/bin/" in text
+    )
+    assert "scenery/caching/catalog@.service /etc/systemd/system/" in text
+    assert "scenery/caching/caching.sh /usr/local/lib/dslab/" in text
+    assert "scenery/caching/catalog.sql /usr/local/share/shop/" in text
+    assert "/usr/local/share/shop/browse.uris" in text
+
+
+def test_the_apps_list_of_paths_is_the_designers() -> None:
+    # The awk line in the Dockerfile makes the app's 10,000 paths; the
+    # caching designer's file (2026-12-13) was the same bytes. Here the same
+    # arithmetic in Python: 8 in 10 requests to 200 popular products, 2,120
+    # products in all.
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert "(i % 10 < 8) ? (i * 7) % 200 + 1 : (i * 7919) % 10000 + 1" in text
+    ids = [
+        (i * 7) % 200 + 1 if i % 10 < 8 else (i * 7919) % 10000 + 1
+        for i in range(10000)
+    ]
+    assert len(set(ids)) == 2120
+    popular = sum(1 for i in ids if i <= 200)
+    assert 8000 <= popular < 8200
+
+
+def test_the_catalogs_unit_reads_the_machines_own_settings() -> None:
+    unit = (CACHING / "catalog@.service").read_text(encoding="utf-8")
+    assert "lab-enter %i /usr/local/bin/catalog" in unit
+    assert "LogRateLimitIntervalSec=0" in unit
+    catalog = (CACHING / "catalog").read_text(encoding="utf-8")
+    assert '"/etc/shop/catalog.conf"' in catalog
 
 
 # --- The clock kit, in the network base (the Module 5 plan, 4.1, PR N2) ----------

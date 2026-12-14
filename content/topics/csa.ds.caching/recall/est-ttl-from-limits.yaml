@@ -1,0 +1,70 @@
+id: est-ttl-from-limits
+type: estimate
+rev: 1
+prompt: |
+  The database team allows each popular product at most 4 reads from the database an hour. The cache refills an expired product with exactly one read. What is the shortest TTL, in seconds, that keeps to that? Exactly.
+unit: s
+answer: 900
+tolerance: { absolute: 0 }
+given: { reads: 4 }
+working: 3600 / reads
+mistakes:
+  - id: reads-not-seconds
+    value: 4
+    working: "reads"
+    why: |
+      That is the number of reads allowed. The TTL is the time between them.
+  - id: multiplied
+    value: 14400
+    working: 3600 * reads
+    why: |
+      Four reads an hour means one every quarter of an hour: divide the hour by the reads.
+  - id: minutes
+    value: 15
+    working: 60 / reads
+    why: |
+      That is the answer in minutes. The question asks for seconds.
+explanation: |
+  Each expiry costs one read, so 4 reads an hour means at most one expiry every 3600 ÷ 4 = 900 seconds. Any TTL from 900 seconds up to the staleness the business accepts will do; a longer one saves the database more, a shorter one keeps prices fresher, and invalidating on a write lets you have both.
+skills: [ttl-and-invalidation]
+variants:
+  - id: b
+    prompt: |
+      A database team allows each busy article at most 6 reads from the database an hour, and the cache refills an expired article with one read. What is the shortest TTL, in seconds, that keeps to that? Exactly.
+    given: { reads: 6 }
+    answer: 600
+    mistakes:
+      - id: reads-not-seconds
+        value: 6
+        why: |
+          That is the number of reads allowed. The TTL is the time between them.
+      - id: multiplied
+        value: 21600
+        why: |
+          Six reads an hour means one every ten minutes: divide the hour by the reads.
+      - id: minutes
+        value: 10
+        why: |
+          That is the answer in minutes. The question asks for seconds.
+    explanation: |
+      At most one expiry every 3600 ÷ 6 = 600 seconds.
+  - id: c
+    prompt: |
+      An airline's fare service may be read at most 12 times an hour for each route, and its cache refills an expired route with one read. What is the shortest TTL, in seconds, that keeps to that? Exactly.
+    given: { reads: 12 }
+    answer: 300
+    mistakes:
+      - id: reads-not-seconds
+        value: 12
+        why: |
+          That is the number of reads allowed. The TTL is the time between them.
+      - id: multiplied
+        value: 43200
+        why: |
+          Twelve reads an hour means one every five minutes: divide the hour by the reads.
+      - id: minutes
+        value: 5
+        why: |
+          That is the answer in minutes. The question asks for seconds.
+    explanation: |
+      At most one expiry every 3600 ÷ 12 = 300 seconds.

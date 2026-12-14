@@ -1,0 +1,55 @@
+id: example-follow-a-read
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Follow a read"
+prompt: |
+  This topic's labs are all one shop, five machines on one switch:
+
+  - `office` (10.0.5.2) holds the customers and the shop's mobile app.
+  - `edge` (`www.shop.test`, 10.0.5.10) is nginx, where customers' requests arrive. In this lab it passes every request on and keeps nothing.
+  - `api` (`api.shop.test`, 10.0.5.20) runs the **catalog** (`catalog@api`, port 8000), which answers product pages, `/product/ID`. It is the shop's own program, written for these labs: in a real service its caching would be code, or a library's options; here it is four settings in `/etc/shop/catalog.conf`, which it reads when it starts. Every answer carries an `X-Catalog-Cache` header (`hit`, `miss` or `off`), and its journal (`journalctl -u catalog@api`) has a line for every database query.
+  - `cache` (`cache.shop.test`, 10.0.5.30) runs Valkey (`valkey@cache`), the key-value store from Latency's labs. The catalog keeps each product there under the key `product:ID`.
+  - `db` (`db.shop.test`, 10.0.5.40) runs PostgreSQL (`postgres@db`) with the shop's 10,000 products. A product page costs it a query of about 0.3 seconds (it stands in for a page that joins stock, reviews and related products), and it allows 60 connections at once.
+
+  Three helpers: `app-load RATE SECONDS` sends the mobile app's traffic straight to the catalog (8 requests in 10 go to 200 popular products, the rest are spread over all 10,000); `db-watch [SECONDS]` prints, each second, how many queries the database finished and how many connections are open; `shop-admin price ID PRICE` changes a price through the catalog.
+
+  Here the catalog keeps products in the cache for 60 seconds and does nothing to its copy when a price changes. The walkthrough reads one product through the cache, a miss and then a hit; finds the copy in Valkey and its seconds left; measures the hit ratio of a cold cache and a warm one from Valkey's own counters; changes a price and watches the old one stay; then makes the catalog delete its copy on every price change.
+
+  Type each line yourself and read what it prints before you type the next. While lines 8 and 11 run, watch the database in a second shell with `db-watch 15`. Your numbers will differ from the notes' by a little.
+steps:
+  - label: "The map"
+    lines: "1"
+    note: "`netlab show` lists the five machines, their addresses and what each runs (the catalog is a service of the lab machine, so it isn't listed beside `api`)."
+  - label: "A miss, then a hit"
+    lines: "2-3"
+    note: "`curl -D -` prints the answer's headers, `-o /dev/null` throws the page away, and `-w` prints the time the whole request took. The first read of product 42 says `X-Catalog-Cache: miss` and took about 0.35 s: the catalog looked in Valkey, found nothing, asked the database (0.3 s) and stored the answer. The second says `hit` and took 0.004 to 0.01 s, about a hundred times quicker. The speed is the first thing a cache buys; the database's rest is the second, and usually the reason."
+  - label: "The copy itself"
+    lines: "4-5"
+    note: "`GET product:42` prints what the catalog stored: the page, about 750 bytes of JSON, with its price, `159.99`. `TTL product:42` prints the seconds the copy has left, here `59`: the catalog stored it for 60. When it reaches 0, Valkey deletes it and the next read is a miss again."
+  - label: "One query"
+    lines: "6"
+    note: "The catalog's journal: its start line with the settings it runs with (`cache=on ttl=60 jitter=0% on_write=none`), then one `db product=42`. Two reads, one query: the hit never reached the database."
+  - label: "A cold cache, then a warm one"
+    lines: "7-12"
+    note: "`CONFIG RESETSTAT` sets Valkey's counters to zero, so what follows counts only this run. `app-load 200 5` sends 1,000 of the app's requests in 5 seconds. `INFO stats` holds the counters; `grep` keeps two: `keyspace_hits:643`, `keyspace_misses:357`. A 64% hit ratio: every product the app asked for the first time was a miss, 357 different products, and the second shell's `db-watch` shows the database at 60 connections, its limit (in one run 16 answers were 503s: refused, and not stored). Then the counters are reset and `app-load 200 10` sends 2,000: the same 1,000 again and 1,000 more. `keyspace_hits:1803`, `keyspace_misses:197`: the repeats were all hits, and the misses are the new products, nearly all among the less popular ones."
+  - label: "The hit ratio, saved"
+    lines: "13-14"
+    note: "The hit ratio is hits ÷ (hits + misses). `tr -d '\\r'` takes out the carriage returns Valkey ends its lines with, and `awk -F:` splits each line at the colon, keeps the two numbers and prints 100 × hits ÷ (hits + misses) with one decimal: `90.2`. That is the warm run's ratio, saved in `~/hit-ratio.txt`. Ten requests in a hundred still reach the database; at 99% it would be one."
+  - label: "Memory"
+    lines: "15"
+    note: "`INFO memory`: `used_memory_human:1.61M` against `maxmemory_human:64.00M`, the limit in Valkey's file. About 550 products, each about 0.8 KB as Valkey stores it, and about 0.9 MB that an empty Valkey uses itself. The working set (the products actually being asked for) fits many times over."
+  - label: "A price changes, and the copy doesn't"
+    lines: "16-19"
+    note: "`shop-admin price 42 99.99` changes the price in the database. The next read still says `159.99`: it is a hit, from the copy stored before the change. `TTL` says how long the old price will last, here 38 seconds; the journal says `write product=42 price=99.99 on_write=none`. With no invalidation, the TTL is the most a copy can be out of date: in this lab a minute, in a real shop maybe an hour."
+  - label: "Delete on a write"
+    lines: "20-24"
+    note: "`sed -i` changes `ON_WRITE=none` to `ON_WRITE=delete` in the catalog's file (in the lab you'd use `on api nano /etc/shop/catalog.conf`), and the restart makes the catalog read it. Now `shop-admin price 42 89.99` updates the database and then deletes `product:42` from the cache, so the next read is a miss that loads `89.99` from the database and stores it, and the read after it is a `hit` again. `ON_WRITE=update` would also work (the catalog writes the new page into the cache); delete is the safer default, as the lesson explains. The checks read the end state: a price change shows within 2 seconds while products are still cached, and the warm run's hit ratio is in `~/hit-ratio.txt`."
+skills: [read-the-cache, ttl-and-invalidation, hit-ratio-math]
+# Measured on the owner's PC, 2026-12-14: the warm run's hit ratio 89.9 to
+# 90.2 in four runs (the cold run's 64.3), so ratio-saved accepts 80 to
+# 100, between the cold run and the warm one; miss-ratio writes 10.2 and is
+# refused every time (five runs).

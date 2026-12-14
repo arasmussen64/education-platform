@@ -1,0 +1,57 @@
+id: est-working-set-memory
+type: estimate
+rev: 1
+prompt: |
+  40000 different products are viewed in a day. Each takes 1.5 KB in the cache, counting 1 KB as 1000 bytes and 1 MB as 1000 KB. How many MB must the cache hold for the day's working set? Within 10%.
+unit: MB
+answer: 60
+tolerance: { percent: 10 }
+given: { n: 40000, kb: 1.5 }
+working: n * kb / 1000
+mistakes:
+  - id: kilobytes
+    value: 60000
+    working: n * kb
+    why: |
+      That is the size in KB. Divide by 1000 for MB.
+  - id: gigabytes
+    value: 0.06
+    working: n * kb / 1000000
+    why: |
+      That is the size in GB: one division by 1000 too many.
+explanation: |
+  40000 × 1.5 KB = 60000 KB, which is 60 MB. A real cache needs room on top (each key's name and the store's own bookkeeping; in this topic's lab 10000 product pages of 0.75 KB took 9.6 MB, about 0.8 KB each as Valkey stores them, on top of the 0.9 MB an empty Valkey uses), but the working set is where the sum starts.
+skills: [hit-ratio-math]
+variants:
+  - id: b
+    prompt: |
+      A shop's busy season brings 250000 different products viewed in a day, each 2 KB in the cache (1 KB = 1000 bytes, 1 MB = 1000 KB). How many MB must the cache hold for the day's working set? Within 10%.
+    given: { n: 250000, kb: 2 }
+    answer: 500
+    mistakes:
+      - id: kilobytes
+        value: 500000
+        why: |
+          That is the size in KB. Divide by 1000 for MB.
+      - id: gigabytes
+        value: 0.5
+        why: |
+          That is the size in GB: one division by 1000 too many.
+    explanation: |
+      250000 × 2 KB = 500000 KB, which is 500 MB, before the store's own overhead.
+  - id: c
+    prompt: |
+      A recipe site's visitors open 8000 different recipes a day, each 3 KB in the cache (1 KB = 1000 bytes, 1 MB = 1000 KB). How many MB must the cache hold for the day's working set? Within 10%.
+    given: { n: 8000, kb: 3 }
+    answer: 24
+    mistakes:
+      - id: kilobytes
+        value: 24000
+        why: |
+          That is the size in KB. Divide by 1000 for MB.
+      - id: gigabytes
+        value: 0.024
+        why: |
+          That is the size in GB: one division by 1000 too many.
+    explanation: |
+      8000 × 3 KB = 24000 KB, which is 24 MB, before the store's own overhead.

@@ -1,0 +1,31 @@
+#!/bin/bash
+# db-watch [SECONDS]: once a second, what the shop's database (on the machine
+# db, database shop) did in that second:
+#   queries      the transactions it finished (each catalog query is one;
+#                db-watch's own reading adds about one)
+#   connections  connections open at that moment, other than postgres's own
+# It reads PostgreSQL's own statistics as postgres, on the machine's socket:
+# PostgreSQL keeps a few connections back for its superuser, so db-watch
+# still answers when the shop's programs have used up the rest.
+# csa.ds.caching's scenery.
+n=${1:-30}
+[[ $n =~ ^[0-9]+$ ]] && ((n >= 1 && n <= 600)) || {
+  echo "usage: db-watch [SECONDS]   (1 to 600; 30 if left out)" >&2
+  exit 2
+}
+sample() {
+  on db runuser -u postgres -- psql -X -At -F ' ' -d shop -c \
+    "SELECT xact_commit, (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND usename <> 'postgres') FROM pg_stat_database WHERE datname = 'shop'" 2> /dev/null
+}
+read -r prev _ < <(sample)
+printf '%-9s %8s %12s\n' time queries connections
+for ((i = 0; i < n; i++)); do
+  sleep 1
+  read -r now conns < <(sample)
+  if [[ -z $now || -z $prev ]]; then
+    printf '%-9s %8s %12s\n' "$(date +%T)" "?" "?"
+  else
+    printf '%-9s %8s %12s\n' "$(date +%T)" "$((now - prev))" "$conns"
+  fi
+  prev=${now:-$prev}
+done

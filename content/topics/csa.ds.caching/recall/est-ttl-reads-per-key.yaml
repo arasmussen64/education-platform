@@ -1,0 +1,57 @@
+id: est-ttl-reads-per-key
+type: estimate
+rev: 1
+prompt: |
+  One popular product is read 50 times a second, all day. Its cached copy lives 30 seconds, and when it runs out exactly one request reads the database to refill it. How many database reads an hour does this product cost? Exactly.
+unit: reads an hour
+answer: 120
+tolerance: { absolute: 0 }
+given: { rate: 50, ttl: 30 }
+working: 3600 / ttl
+mistakes:
+  - id: every-read
+    value: 180000
+    working: rate * 3600
+    why: |
+      That is every read in the hour, as if nothing were cached. The database sees one read each time the copy runs out.
+  - id: a-minute
+    value: 2
+    working: 60 / ttl
+    why: |
+      That is the refills in a minute. An hour is 3600 seconds.
+explanation: |
+  The copy runs out once every 30 seconds, and each time one read refills it: 3600 ÷ 30 = 120 reads an hour, against 180000 without the cache. However popular the product, its cost to the database is set by its TTL (as long as only one request refills it, which is the stampede part of this topic).
+skills: [ttl-and-invalidation]
+variants:
+  - id: b
+    prompt: |
+      A help page is read 20 times a second around the clock. Its cached copy lives 120 seconds, and one request refills it when it runs out. How many database reads an hour does the page cost? Exactly.
+    given: { rate: 20, ttl: 120 }
+    answer: 30
+    mistakes:
+      - id: every-read
+        value: 72000
+        why: |
+          That is every read in the hour, as if nothing were cached. The database sees one read each time the copy runs out.
+      - id: a-minute
+        value: 0.5
+        why: |
+          That is the refills in a minute. An hour is 3600 seconds.
+    explanation: |
+      One refill every 120 seconds: 3600 ÷ 120 = 30 reads an hour, against 72000 without the cache.
+  - id: c
+    prompt: |
+      A sports score is read 200 times a second during a match. Its cached copy lives 10 seconds, and one request refills it when it runs out. How many database reads an hour does the score cost? Exactly.
+    given: { rate: 200, ttl: 10 }
+    answer: 360
+    mistakes:
+      - id: every-read
+        value: 720000
+        why: |
+          That is every read in the hour, as if nothing were cached. The database sees one read each time the copy runs out.
+      - id: a-minute
+        value: 6
+        why: |
+          That is the refills in a minute. An hour is 3600 seconds.
+    explanation: |
+      One refill every 10 seconds: 3600 ÷ 10 = 360 reads an hour, against 720000 without the cache.

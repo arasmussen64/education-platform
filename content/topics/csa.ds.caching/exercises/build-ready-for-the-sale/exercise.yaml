@@ -1,0 +1,52 @@
+id: build-ready-for-the-sale
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Ready for the sale"
+prompt: |
+  Friday is the shop's big sale, and its database won't survive it as things stand. The shop is the one from this topic's other labs:
+
+  - `office` holds the customers and the mobile app.
+  - `edge` (`www.shop.test`, nginx, `nginx@edge`) is where customers' requests arrive. It passes every request to the catalog and keeps nothing. Its file is `/etc/nginx/sites-enabled/default`.
+  - `api` (`api.shop.test:8000`) runs the catalog (`catalog@api`), the shop's own program, which answers product pages (`/product/ID`) and customers' account pages (`/account`). The mobile app calls it straight, not through the edge. Its settings are in `/etc/shop/catalog.conf`, whose comments list what it can do; it reads them when it starts.
+  - `cache` (`cache.shop.test`) runs Valkey (`valkey@cache`), which the catalog doesn't use yet.
+  - `db` runs PostgreSQL (`postgres@db`). Each product page costs it a query of about 0.3 seconds, it allows 60 connections at once, and its team says it can take about 15 of the catalog's queries a second.
+
+  The lab's clock runs fast: 3 seconds here stand for the 3 minutes a real edge might keep a page, and 60 to 90 seconds for an hour or so in a real cache. The policy for the sale:
+
+  1. Product pages (`/product/N`) are answered by the edge from its own copy, kept 3 seconds. A customer's own pages, such as `/account`, are never kept at the edge.
+  2. When a page's copy runs out while many customers are asking for it, or many customers ask at once for a page the edge has no copy of, at most 2 requests reach the catalog.
+  3. After the nightly warm-up (`shop-admin warm`), the app's traffic (`app-load 400 5`: 400 requests a second for 5 seconds, straight to the catalog) puts fewer than 15 queries a second on the database.
+  4. A price change (`shop-admin price ID PRICE`) shows in the catalog's answers within 2 seconds, and to customers through the edge within 6.
+  5. After the nightly warm-up (`shop-admin warm`), every product stays in the cache machine at least 60 and at most 90 seconds, and no single second sees more than a tenth of them expire.
+  6. Don't change the programs, the database or the network. Everything you do lasts a restart of the lab.
+
+  Your work is the edge's file and the catalog's settings. Commands you'll need, all met earlier in the topic: `on edge nano /etc/nginx/sites-enabled/default`, `on edge nginx -t`, `sudo systemctl reload nginx@edge`, `on api nano /etc/shop/catalog.conf`, `sudo systemctl restart catalog@api`, `curl -s -D - -o /dev/null` (from `office`, to see `X-Catalog-Cache`), `on office hey -n 240 -c 60 URL` (240 requests, 60 at a time), `app-load 400 5`, `db-watch 10` (the database's queries and connections each second; run it in a second shell), `on cache valkey-cli TTL product:ID`, `shop-admin price ID PRICE` and `shop-admin warm`.
+
+  The checks count what reaches the catalog with the catalog's own counter, and each check uses a product of its own, from 9001 to 10000.
+skills: [stop-the-stampede, ttl-and-invalidation, hit-ratio-math, choose-a-pattern]
+# Measured on the owner's PC (Docker Desktop 29.10.1, 8 CPUs), 2026-12-14,
+# each value five times or more with two to three other contracts or
+# measurements of this topic running beside it:
+# - one-fetch-at-a-time (at most 2): the reference 1 and 1, every time;
+#   lock-only 53 to 70 at expiry (once 35, and once 2 before the check
+#   removed the catalog's own copy before each burst: with the catalog's
+#   cache warm the edge's refill took milliseconds, too short a window for
+#   a herd, so the refusal was chance); stale-only 69 or 70 with no copy.
+# - app-traffic-within-budget (fewer than 15 a second): the reference 0
+#   every time; edge-only 179 to 287. The check warms with the catalog's own
+#   warm-up: warmed by the app's traffic at 400 a second, the cold run's
+#   refused requests (503s, not stored) left the reference at 20 to 24.
+# - price-change-shows: the catalog 0.4 to 0.8 s (limit 2), the edge 2.4 to
+#   4.5 s (limit 6); no-invalidation still old after 2 s every time.
+# - expiries-spread: the reference 60 to 90 s, at most 352 to 368 of 10,000
+#   in one second (limit 1,000); no-jitter 10,000 in one second.
+# - edge-keeps-copies brackets the edge's lifetime between 2 and about 4
+#   seconds: a copy kept 4 s passes (cheat tried, accepted as close enough).
+# Cheats tried by hand: /account cached per customer (a cache key with the
+# session cookie) is refused by account-never-kept, which reads the
+# catalog's page counter on a second visit; a lock timeout cut to 100 ms is
+# refused by one-fetch-at-a-time.

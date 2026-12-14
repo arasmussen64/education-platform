@@ -1,0 +1,110 @@
+# Every check counts at scenery the learner doesn't configure: the catalog's
+# own counters (/admin/stats) and Valkey's TTLs, never the edge's log. Each
+# picks its own product from 9001 to 10000, never one used before (the
+# edge's copies and Valkey's live through the restart trial). Each waits for
+# what it needs itself, since it may be the first command after a boot.
+checks:
+  - id: app-traffic-within-budget
+    description: After the nightly warm-up, the app's traffic (app-load 400 5, straight to the catalog) puts fewer than 15 queries a second on the database
+    timeout: 40
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      on office curl -s -m 30 -X POST "$API/admin/warm" > /dev/null
+      d0=$(dbq); need "$d0"; out=$(app-load 400 5); d1=$(dbq); need "$d1"
+      q=$(((d1 - d0) / 5))
+      sent=$(echo "$out" | awk '/^sent/ { print $2 }')
+      [ "$q" -lt 15 ] && echo "ok: $q queries a second (fewer than 15), $sent requests sent" || echo "after a warm-up the database answered $q queries a second for the app's traffic ($sent requests sent)"
+    expect: { matches: "^ok" }
+  - id: cache-memory-capped
+    description: The cache machine's Valkey runs with a memory limit of at most 32 MB, and the limit it runs with is the one in its file
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      wait_until 30 sh -c '[ "$(timeout 3 ip netns exec cache valkey-cli ping 2> /dev/null)" = PONG ]' || { echo "Valkey on cache does not answer"; exit 0; }
+      live=$(vk cache CONFIG GET maxmemory | sed -n 2p)
+      file=$(on cache awk 'tolower($1) == "maxmemory" { v = tolower($2) }
+        END { n = v + 0; u = v; sub(/^[0-9]+/, "", u)
+              m = (u == "kb") ? 1024 : (u == "k") ? 1000 : (u == "mb") ? 1048576 : (u == "m") ? 1000000 : (u == "gb") ? 1073741824 : (u == "g") ? 1000000000 : 1
+              printf "%d", n * m }' /etc/valkey/valkey.conf)
+      if [ -z "$live" ] || [ "$live" -eq 0 ]; then echo "Valkey runs with no memory limit"
+      elif [ "$live" -gt 33554432 ]; then echo "Valkey may use $live bytes, more than 32 MB"
+      elif [ "$live" != "$file" ]; then echo "the limit Valkey runs with is not the one in its file"
+      else echo "ok: $live bytes, as its file says"; fi
+    expect: { matches: "^ok" }
+  - id: catalog-ttl-kept
+    description: The catalog still keeps a product it has just read in the cache machine for at least 5 minutes
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      p=$(pick); api_get "$p" > /dev/null
+      t=$(vk cache TTL "product:$p")
+      [ "${t:--2}" -ge 295 ] && echo "ok: kept $t seconds" || echo "a product just read is kept ${t:-no} seconds in the cache machine (-2: not kept at all)"
+    expect: { matches: "^ok" }
+  - id: price-change-shows
+    description: A price change shows in the catalog's answers within 2 seconds, and to customers through the edge within 6 seconds
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      p=$(pick)
+      for i in 1 2; do edge_get "$p" > /dev/null; api_get "$p" > /dev/null; done
+      new=$(new_price)
+      shop-admin price "$p" "$new" > /dev/null
+      t0=$(date +%s.%N); since() { awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN { printf "%.1f", b - a }'; }
+      ok=; for i in $(seq 1 8); do [ "$(price_at "$API/product/$p")" = "$new" ] && { ok=1; break; }; sleep 0.25; done
+      [ -n "$ok" ] || { echo "2 seconds after a price change the catalog still answered with the old price"; exit 0; }
+      api=$(since)
+      ok=; for i in $(seq 1 12); do [ "$(price_at "$EDGE/product/$p")" = "$new" ] && { ok=1; break; }; sleep 0.5; done
+      [ -n "$ok" ] && echo "ok: the catalog in $api s (limit 2), the edge in $(since) s (limit 6)" || echo "6 seconds after a price change customers still saw the old price"
+    expect: { matches: "^ok" }
+  - id: one-fetch-at-a-time
+    description: When many customers ask at once for a product page the edge has no copy of, and again when its copy runs out while they are asking, at most 2 requests reach the catalog each time
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      # Before each burst the check removes the product's copy from the cache
+      # machine, so the edge's fetch takes the database's 0.3 s, as a real
+      # page that isn't cached anywhere behind the edge would.
+      p=$(pick); a0=$(asked "$p"); need "$a0"
+      vk cache DEL "product:$p" > /dev/null
+      on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
+      sleep 0.5; a1=$(asked "$p"); need "$a1"
+      [ $((a1 - a0)) -le 2 ] || { echo "$((a1 - a0)) requests reached the catalog for a page the edge had no copy of"; exit 0; }
+      sleep 3.5; vk cache DEL "product:$p" > /dev/null
+      on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
+      sleep 0.5; a2=$(asked "$p"); need "$a2"
+      [ $((a2 - a1)) -le 2 ] && echo "ok: $((a1 - a0)) reached the catalog with no copy, $((a2 - a1)) when the copy ran out (at most 2 each)" || echo "$((a2 - a1)) requests reached the catalog when the page's copy ran out"
+    expect: { matches: "^ok" }
+  - id: edge-keeps-copies
+    description: The edge answers a product page from its own copy for about 3 seconds, then fetches it again
+    timeout: 25
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      p=$(pick); a0=$(asked "$p"); need "$a0"
+      [ "$(edge_get "$p")" = 200 ] || { echo "the edge does not answer /product/$p"; exit 0; }
+      sleep 2; edge_get "$p" > /dev/null; a1=$(asked "$p"); need "$a1"
+      [ $((a1 - a0)) -eq 1 ] || { echo "a request 2 seconds after the first reached the catalog again ($((a1 - a0)) fetches)"; exit 0; }
+      sleep 2; edge_get "$p" > /dev/null; sleep 1; edge_get "$p" > /dev/null; a2=$(asked "$p"); need "$a2"
+      [ $((a2 - a0)) -ge 2 ] || { echo "5 seconds after the first request the edge was still answering from its first copy"; exit 0; }
+      echo "ok: $((a1 - a0)) fetch by 2 s, $((a2 - a0)) by 5 s"
+    expect: { matches: "^ok" }
+  - id: account-never-kept
+    description: A customer's account page is never kept at the edge
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      a=$(newid u); b=$(newid u)
+      page() { on office curl -s -m 5 -H "Cookie: session=$1" "$EDGE/account"; }
+      p1=$(page "$a"); p2=$(page "$a"); p3=$(page "$b")
+      n1=$(echo "$p1" | sed -n 's/.*"page": \([0-9]*\).*/\1/p'); n2=$(echo "$p2" | sed -n 's/.*"page": \([0-9]*\).*/\1/p')
+      case $p3 in *"$b"*) ;; *) echo "a second customer was shown someone else's account page"; exit 0 ;; esac
+      [ -n "$n1" ] && [ "$n1" != "$n2" ] && echo ok || echo "a customer's second visit to their account page was answered from a kept copy"
+    expect: { equals: ok }
+  - id: scenery-intact
+    description: The shop's programs, database settings and network are as they were delivered
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      intact
+    expect: { equals: intact }

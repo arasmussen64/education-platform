@@ -1,0 +1,57 @@
+id: est-hit-ratio-from-info
+type: estimate
+rev: 1
+prompt: |
+  Since its counters were reset, a Valkey cache's `INFO stats` reads `keyspace_hits:45600` and `keyspace_misses:2400`. What is its hit ratio, in percent? Within 0.1.
+unit: "%"
+answer: 95
+tolerance: { absolute: 0.1 }
+given: { hits: 45600, misses: 2400 }
+working: hits * 100 / (hits + misses)
+mistakes:
+  - id: misses-over-hits
+    value: 94.74
+    working: 100 - misses * 100 / hits
+    why: |
+      That divides the misses by the hits alone. The hit ratio is hits divided by every request: hits plus misses.
+  - id: miss-ratio
+    value: 5
+    working: misses * 100 / (hits + misses)
+    why: |
+      That is the miss ratio, the share the database still answers. The hit ratio is the other share.
+explanation: |
+  Every request is a hit or a miss, so there were 45600 + 2400 = 48000 requests, and 45600 ÷ 48000 = 0.95: 95%. Reset the counters (`CONFIG RESETSTAT`) or take the difference of two readings, since they count from the server's start.
+skills: [hit-ratio-math, read-the-cache]
+variants:
+  - id: b
+    prompt: |
+      An hour after a reset, a Valkey cache's `INFO stats` reads `keyspace_hits:18800` and `keyspace_misses:1200`. What is its hit ratio, in percent? Within 0.1.
+    given: { hits: 18800, misses: 1200 }
+    answer: 94
+    mistakes:
+      - id: misses-over-hits
+        value: 93.62
+        why: |
+          That divides the misses by the hits alone. The hit ratio is hits divided by every request: hits plus misses.
+      - id: miss-ratio
+        value: 6
+        why: |
+          That is the miss ratio, the share the database still answers. The hit ratio is the other share.
+    explanation: |
+      There were 18800 + 1200 = 20000 requests, and 18800 ÷ 20000 = 0.94: 94%.
+  - id: c
+    prompt: |
+      A session cache's `INFO stats`, read after `CONFIG RESETSTAT` and a busy morning, says `keyspace_hits:7200` and `keyspace_misses:800`. What is its hit ratio, in percent? Within 0.1.
+    given: { hits: 7200, misses: 800 }
+    answer: 90
+    mistakes:
+      - id: misses-over-hits
+        value: 88.89
+        why: |
+          That divides the misses by the hits alone. The hit ratio is hits divided by every request: hits plus misses.
+      - id: miss-ratio
+        value: 10
+        why: |
+          That is the miss ratio, the share the source still answers. The hit ratio is the other share.
+    explanation: |
+      There were 7200 + 800 = 8000 requests, and 7200 ÷ 8000 = 0.9: 90%.

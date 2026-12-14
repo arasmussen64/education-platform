@@ -1,0 +1,19 @@
+# The shop, on one switch.
+#   office 10.0.5.2 (customers, and the mobile app)
+#   edge   10.0.5.10  nginx, www.shop.test
+#   api    10.0.5.20  the catalog API, port 8000, api.shop.test
+#   cache  10.0.5.30  Valkey, port 6379, cache.shop.test
+#   db     10.0.5.40  PostgreSQL, port 5432, db.shop.test
+machine office
+machine edge
+machine api
+machine cache
+machine db
+lan shop office:eth0=10.0.5.2/24 edge:eth0=10.0.5.10/24 api:eth0=10.0.5.20/24 cache:eth0=10.0.5.30/24 db:eth0=10.0.5.40/24
+name 10.0.5.10 www.shop.test edge.shop.test
+name 10.0.5.20 api.shop.test
+name 10.0.5.30 cache.shop.test
+name 10.0.5.40 db.shop.test
+run edge nginx
+run db postgres
+run cache valkey

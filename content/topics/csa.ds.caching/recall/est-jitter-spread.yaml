@@ -1,0 +1,57 @@
+id: est-jitter-spread
+type: estimate
+rev: 1
+prompt: |
+  A warm-up loads 20000 keys at the same moment, each with a TTL of 600 seconds plus up to 50% more, chosen at random for each key. Once they start to expire, about how many expire each second, on average? Within 5%.
+unit: keys a second
+answer: 66.67
+tolerance: { percent: 5 }
+given: { keys: 20000, ttl: 600, jitter: 50 }
+working: keys / (ttl * jitter / 100)
+mistakes:
+  - id: no-jitter
+    value: 20000
+    working: "keys"
+    why: |
+      That is every key in one second, which is what happens without jitter. With it, the expiries spread over the jitter's range.
+  - id: whole-ttl
+    value: 33.33
+    working: keys / ttl
+    why: |
+      That spreads them over the whole TTL. Every key lives at least 600 seconds, so they expire only within the extra 50%, a 300-second window.
+explanation: |
+  Each key expires somewhere between 600 and 900 seconds after the warm-up, so the 20000 expiries spread over 300 seconds: 20000 ÷ 300 ≈ 66.7 a second, instead of 20000 in one second. That is what TTL jitter is for.
+skills: [stop-the-stampede]
+variants:
+  - id: b
+    prompt: |
+      A nightly job loads 12000 keys at the same moment, each with a TTL of 300 seconds plus up to 20% more, chosen at random. Once they start to expire, about how many expire each second, on average? Within 5%.
+    given: { keys: 12000, ttl: 300, jitter: 20 }
+    answer: 200
+    mistakes:
+      - id: no-jitter
+        value: 12000
+        why: |
+          That is every key in one second, which is what happens without jitter.
+      - id: whole-ttl
+        value: 40
+        why: |
+          That spreads them over the whole TTL. Every key lives at least 300 seconds, so they expire only within the extra 20%, a 60-second window.
+    explanation: |
+      Expiries spread over 300 × 20% = 60 seconds: 12000 ÷ 60 = 200 a second.
+  - id: c
+    prompt: |
+      A deploy fills a cache with 50000 keys at once, each with a TTL of 900 seconds plus up to 10% more, chosen at random. Once they start to expire, about how many expire each second, on average? Within 5%.
+    given: { keys: 50000, ttl: 900, jitter: 10 }
+    answer: 555.56
+    mistakes:
+      - id: no-jitter
+        value: 50000
+        why: |
+          That is every key in one second, which is what happens without jitter.
+      - id: whole-ttl
+        value: 55.56
+        why: |
+          That spreads them over the whole TTL. Every key lives at least 900 seconds, so they expire only within the extra 10%, a 90-second window.
+    explanation: |
+      Expiries spread over 900 × 10% = 90 seconds: 50000 ÷ 90 ≈ 556 a second. A small jitter still leaves a burst.

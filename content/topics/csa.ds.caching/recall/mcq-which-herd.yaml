@@ -1,0 +1,14 @@
+id: mcq-which-herd
+type: mcq
+rev: 1
+prompt: |
+  At 03:00 each night a job loads every product into the cache. At 03:10 the database has a burst of a few seconds, every night. Which herd is it, and what stops it?
+choices:
+  - "A mass expiry: a range of TTLs (jitter) spreads it out"
+  - "A hot key expiring: a lock on that one key stops it"
+  - "A cold cache: warming it before 03:00 stops the burst"
+  - "A cold cache: a second cache node in reserve stops it"
+answer: 0
+explanation: |
+  Everything loaded together with one TTL expires together, ten minutes later: a mass expiry. Jitter gives each key its own lifetime in a range, so the expiries spread out. A hot key's expiry would come back every TTL all day, not once a night. The cache isn't cold at 03:10: it was warmed at 03:00, which is the cause, not the cure.
+skills: [stop-the-stampede]

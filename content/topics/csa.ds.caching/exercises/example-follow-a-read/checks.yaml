@@ -1,0 +1,25 @@
+# The worked example's end state: the catalog deletes a product's cached
+# copy when its price changes (and still keeps products in the cache), and
+# the warm run's hit ratio is saved. Each check uses a product of its own.
+checks:
+  - id: invalidates-on-write
+    description: The catalog still keeps products in the cache machine, and a price change shows in its answers within 2 seconds
+    timeout: 25
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready || { echo "the catalog does not answer"; exit 0; }
+      p=$(pick); api_get "$p" > /dev/null; c=$(api_get "$p")
+      [ "$c" = hit ] || { echo "a product read twice was not answered from the cache the second time (X-Catalog-Cache: ${c:-nothing})"; exit 0; }
+      new=$(new_price); shop-admin price "$p" "$new" > /dev/null
+      for i in $(seq 1 8); do [ "$(price_at "$API/product/$p")" = "$new" ] && { echo ok; exit 0; }; sleep 0.25; done
+      echo "2 seconds after a price change the catalog still answered with the old price"
+    expect: { equals: ok }
+  - id: ratio-saved
+    description: ~/hit-ratio.txt holds the warm run's hit ratio, a percentage
+    command: |
+      f=/home/learner/hit-ratio.txt
+      [ -f "$f" ] || { echo "there is no ~/hit-ratio.txt"; exit 0; }
+      v=$(runuser -u learner -- cat "$f" 2> /dev/null | tr -d ' %\r' | head -1)
+      echo "$v" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || { echo "~/hit-ratio.txt does not hold one number: ${v:-nothing}"; exit 0; }
+      awk -v v="$v" 'BEGIN { exit !(v >= 80 && v <= 100) }' && echo ok || echo "$v is not the warm run's hit ratio: a warm cache answers more than 80 in 100"
+    expect: { equals: ok }

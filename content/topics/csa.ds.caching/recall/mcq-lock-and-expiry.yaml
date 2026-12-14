@@ -1,0 +1,14 @@
+id: mcq-lock-and-expiry
+type: mcq
+rev: 1
+prompt: |
+  An nginx edge has `proxy_cache_lock on`, yet each time a popular page's copy runs out, about 60 requests reach the API. Why?
+choices:
+  - "The lock covers only a page the edge has no copy of yet"
+  - "The lock's 5-second timeout is too short for a slow page"
+  - "The lock works only with proxy_cache_background_update"
+  - "Each nginx worker process takes a lock of its own"
+answer: 0
+explanation: |
+  nginx's documentation says the lock lets one request at a time "populate a new cache element". An expired copy isn't new, so every request that arrives while it's being fetched goes to the API. `proxy_cache_use_stale updating` hands out the expired copy instead while one request updates it. A longer timeout changes nothing here (in this topic's debug lab it didn't), background updates need `updating` to do anything, and the lock is shared by every worker.
+skills: [stop-the-stampede]

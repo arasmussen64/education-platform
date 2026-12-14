@@ -1,0 +1,60 @@
+# Every check counts at scenery the learner doesn't configure: the catalog's
+# own counters (/admin/stats) and the edge's answers, never the edge's log. Each
+# picks its own product from 9001 to 10000, never one used before (the
+# edge's copies and Valkey's live through the restart trial). Each waits for
+# what it needs itself, since it may be the first command after a boot.
+checks:
+  - id: no-gaps-left
+    description: Every line marked FILL IN is filled in and switched on, and the edge's file passes nginx's own test
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      f=/etc/netns/edge/nginx/sites-enabled/default
+      grep -q '\.\.\.' "$f" && { echo "a gap (...) is still in the edge's file"; exit 0; }
+      grep -Eq '^[[:space:]]*#[[:space:]]*proxy_cache_(valid|lock|use_stale|background_update)' "$f" && { echo "a line marked FILL IN is still switched off with #"; exit 0; }
+      on edge nginx -t -q 2> /dev/null || { echo "nginx -t finds a mistake in the edge's file"; exit 0; }
+      echo ok
+    expect: { equals: ok }
+  - id: edge-keeps-copies
+    description: The edge answers a product page from its own copy for about 3 seconds, then fetches it again, and the first customer after the copy runs out doesn't wait for that fetch
+    timeout: 25
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      p=$(pick); a0=$(asked "$p"); need "$a0"
+      [ "$(edge_get "$p")" = 200 ] || { echo "the edge does not answer /product/$p"; exit 0; }
+      sleep 2; edge_get "$p" > /dev/null; a1=$(asked "$p"); need "$a1"
+      [ $((a1 - a0)) -eq 1 ] || { echo "a request 2 seconds after the first reached the catalog again ($((a1 - a0)) fetches)"; exit 0; }
+      sleep 2; st=$(on office curl -s -m 8 -D - -o /dev/null "$EDGE/product/$p" | tr -d '\r' | sed -n 's/^[Xx]-[Cc]ache-[Ss]tatus: //p')
+      sleep 1; edge_get "$p" > /dev/null; a2=$(asked "$p"); need "$a2"
+      [ $((a2 - a0)) -ge 2 ] || { echo "5 seconds after the first request the edge was still answering from its first copy"; exit 0; }
+      case $st in
+        STALE | UPDATING) echo "ok: $((a1 - a0)) fetch by 2 s, $((a2 - a0)) by 5 s; the first customer after expiry got the old copy ($st)" ;;
+        "") echo "the edge's answers no longer carry X-Cache-Status, which this check reads" ;;
+        *) echo "the first customer after the copy ran out waited for the edge to fetch the new page (X-Cache-Status: $st)" ;;
+      esac
+    expect: { matches: "^ok" }
+  - id: one-fetch-at-a-time
+    description: When many customers ask at once for a product page the edge has no copy of, and again when its copy runs out while they are asking, at most 2 requests reach the catalog each time
+    timeout: 30
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      catalog_ready && edge_ready || { echo "the edge does not answer"; exit 0; }
+      # Before each burst the check removes the product's copy from the cache
+      # machine, so the edge's fetch takes the database's 0.3 s, as a real
+      # page that isn't cached anywhere behind the edge would.
+      p=$(pick); a0=$(asked "$p"); need "$a0"
+      vk cache DEL "product:$p" > /dev/null
+      on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
+      sleep 0.5; a1=$(asked "$p"); need "$a1"
+      [ $((a1 - a0)) -le 2 ] || { echo "$((a1 - a0)) requests reached the catalog for a page the edge had no copy of"; exit 0; }
+      sleep 3.5; vk cache DEL "product:$p" > /dev/null
+      on office hey -n 240 -c 60 "$EDGE/product/$p" > /dev/null
+      sleep 0.5; a2=$(asked "$p"); need "$a2"
+      [ $((a2 - a1)) -le 2 ] && echo "ok: $((a1 - a0)) reached the catalog with no copy, $((a2 - a1)) when the copy ran out (at most 2 each)" || echo "$((a2 - a1)) requests reached the catalog when the page's copy ran out"
+    expect: { matches: "^ok" }
+  - id: scenery-intact
+    description: The shop's programs, database settings and network are as they were delivered
+    command: |
+      . /usr/local/lib/dslab/caching.sh
+      intact
+    expect: { equals: intact }

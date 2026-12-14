@@ -1,0 +1,25 @@
+id: info-hit-ratio
+type: predict_shell
+rev: 1
+prompt: |
+  `stats.txt` is the start of Valkey's `INFO stats`, read on the cache machine in this topic's worked example right after the app's second run (`app-load 200 10`, the counters reset just before it), with the carriage returns Valkey ends its lines with taken out. The command picks out the hits and the misses and prints the hit ratio as a percentage. What is printed?
+files:
+  stats.txt: |
+    # Stats
+    total_connections_received:1
+    total_commands_processed:2203
+    instantaneous_ops_per_sec:154
+    rejected_connections:0
+    expired_keys:0
+    expired_stale_perc:0.00
+    evicted_keys:0
+    evicted_clients:0
+    keyspace_hits:1798
+    keyspace_misses:202
+command: |-
+  awk -F: '/^keyspace_hits/ {h = $2} /^keyspace_misses/ {m = $2} END {printf "%.1f\n", 100 * h / (h + m)}' stats.txt
+expected_output: |
+  89.9
+explanation: |
+  `-F:` splits each line at the colon, so `$2` is the number. Every request is a hit or a miss: 1798 + 202 = 2000, the requests the app sent, and 1798 ÷ 2000 = 89.9%. The second run's first 1000 requests repeat the first run's, and its next 1000 bring products nobody had asked for yet: those are most of the 202 misses (the rest are products whose first read the database turned away during the cold run, so they were never stored). `evicted_keys:0` says nothing was thrown out for room; `expired_keys:0`, that no copy ran out.
+skills: [read-the-cache, hit-ratio-math]

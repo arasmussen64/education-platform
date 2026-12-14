@@ -1,0 +1,57 @@
+id: est-herd-size
+type: estimate
+rev: 1
+prompt: |
+  A product page is asked for 400 times a second. When its cached copy runs out, reading it from the database takes 250 ms, and nothing stops the other requests from reading it too meanwhile. About how many database queries for it are running at once just after it expires? Within 10%.
+unit: queries at once
+answer: 100
+tolerance: { percent: 10 }
+given: { rate: 400, ms: 250 }
+working: rate * ms / 1000
+mistakes:
+  - id: whole-second
+    value: 400
+    working: "rate"
+    why: |
+      That is a whole second's requests. Only those that arrive before the first read comes back miss: a quarter of a second's worth.
+  - id: divided
+    value: 1600
+    working: rate * 1000 / ms
+    why: |
+      Requests in progress at once are the rate times the time each takes, not divided by it: 400 a second for 0.25 seconds.
+explanation: |
+  Every request that arrives before the first read finishes also misses: rate × refill time = 400 × 0.25 = 100 queries at once, each holding a database connection. Against a database that allows 60, that is an outage, from one popular key.
+skills: [stop-the-stampede]
+variants:
+  - id: b
+    prompt: |
+      A concert's ticket page is asked for 1200 times a second. Reading it from the database takes 150 ms, and nothing stops other requests from reading it at the same time when its cached copy runs out. About how many queries for it run at once just after the copy expires? Within 10%.
+    given: { rate: 1200, ms: 150 }
+    answer: 180
+    mistakes:
+      - id: whole-second
+        value: 1200
+        why: |
+          That is a whole second's requests. Only those that arrive before the first read comes back miss.
+      - id: divided
+        value: 8000
+        why: |
+          Requests in progress at once are the rate times the time each takes, not divided by it.
+    explanation: |
+      Rate × refill time: 1200 × 0.15 = 180 queries at once.
+  - id: c
+    prompt: |
+      A report is asked for 60 times a second, and building it from the database takes 2000 ms. When its cached copy runs out, nothing stops other requests from building it too. About how many builds run at once just after the copy expires? Within 10%.
+    given: { rate: 60, ms: 2000 }
+    answer: 120
+    mistakes:
+      - id: whole-second
+        value: 60
+        why: |
+          That is one second's requests, but the build takes two seconds: two seconds' worth of requests miss.
+      - id: divided
+        value: 30
+        why: |
+          Requests in progress at once are the rate times the time each takes, not divided by it.
+    explanation: |
+      Rate × refill time: 60 × 2 = 120 builds at once. A slow refill makes even a modest rate a herd.

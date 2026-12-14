@@ -1,16 +1,238 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.caching
 kind: topic
-status: planned
+status: ready
 title: Caching
-summary: Choose a caching pattern.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "What a cache buys and what it costs: the hit ratio's arithmetic and the miss ratio the database feels; who loads and who writes in the six patterns; a TTL as the bound on staleness, invalidation on a write, and layers that add up; the cache stampede in its three forms and the defences against each, configured for real in nginx; and reading a running cache's own numbers to find the layer that misses."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.caching.md). Through
+# its prerequisites the topic builds on csa.ds.latency (the ladder, p99, hey)
+# and csa.ds.concurrency (connections, max_connections, "in progress at once
+# = rate × time", which sizes a herd), and through Checkpoint 3 on
+# csa.net.http-semantics (an edge cache, origin, fresh and stale, max-age,
+# nginx's proxy_cache and X-Cache-Status, never re-taught here),
+# csa.net.dns and csa.net.layers (TTL, negative caching), csa.linux.memory
+# (page cache) and csa.hw.disks (memory hierarchy). Module 4 is not assumed.
+# This topic owns, for the module (the plan's 3.4): cache, cache hit, cache
+# miss, hit ratio, working set, the six patterns, invalidation, eviction,
+# LRU, cache stampede, request coalescing, stale-while-revalidate, TTL
+# jitter, cache warming (no warm-up alias: capacity owns instance warm-up)
+# and cold cache. TTL is csa.net.layers' (its definition widened by a clause
+# in this topic's pull request, the plan's 3.5, item 3).
+prerequisites: [csa.ds.latency, csa.ds.concurrency]
+# Worked out: the lesson about 28 minutes (about 3,600 words with its
+# tables and the puzzle, at 130 a minute), the copied article 8 (980
+# words), 28 practice quick questions at 1.5 each 42, then the worked
+# example 25, the fill-in 25, the write 20, the build 50, the debug 45 and
+# the explain 20: about 263. Nobody has done the labs from their prompts
+# yet; the cold review times them.
+estimated_minutes: 265
 rev: 1
 objectives:
-- Choose a caching pattern.
-- Set TTLs.
-- Prevent cache stampedes.
+  - "Choose a caching pattern (cache-aside, read-through, write-through, write-around, write-behind, refresh-ahead) for a use, and say what a lost cache node costs under it."
+  - "Work out a cache's arithmetic: mean response time from the hit ratio, database reads from the miss ratio, the factor between two hit ratios, the hit ratio from a cache's counters, and the memory a working set needs."
+  - "Set a TTL between a staleness limit and a database budget, invalidate on a write in the right order, add up the TTLs of caches in a row, and spread expiries with jitter."
+  - "Prevent a cache stampede of each kind (a hot key expiring, a cold cache, a mass expiry) with request coalescing, serving the stale copy while one request refreshes it, jitter and warming, and configure the first two in nginx, whose lock alone covers only a page it has no copy of."
+  - "Read a running cache (Valkey's INFO stats and INFO memory, TTL, the application's journal, the database's queries a second, nginx's X-Cache-Status), find the layer that misses, and bound its memory."
+# Facts the lesson and the items rely on, each read as text on 2026-12-14
+# unless a line says otherwise:
+# - nginx's proxy module: proxy_cache_lock lets "only one request at a time
+#   ... populate a new cache element"; proxy_cache_lock_timeout 5s by
+#   default, after which "the request will be passed to the proxied server,
+#   however, the response will not be cached"; proxy_cache_use_stale's
+#   updating "permits using a stale cached response if it is currently being
+#   updated"; proxy_cache_background_update starts "a background subrequest
+#   to update an expired cache item, while a stale cached response is
+#   returned", and needs stale use allowed:
+#   nginx.org/en/docs/http/ngx_http_proxy_module.html. The labs' nginx is
+#   Ubuntu 24.04's 1.24.0.
+# - Facebook, "More Details on Today's Outage" (Robert Johnson, 23
+#   September 2010): about 2.5 hours; a changed configuration value
+#   "interpreted as invalid"; every client tried to fix it from a database
+#   cluster "overwhelmed by hundreds of thousands of queries a second"; each
+#   failed query taken as an invalid value and the cache key deleted, a
+#   feedback loop; traffic to the cluster stopped, which meant turning off
+#   the site: engineering.fb.com/2010/09/23/uncategorized/more-details-on-today-s-outage/
+# - AWS ElastiCache, "Caching strategies" (the Memcached page): lazy
+#   loading; a new empty node "continue to function, though with increased
+#   latency"; write-through "Data in the cache is never stale", "Cache
+#   churn": docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+# - Microsoft, "Cache-Aside pattern" (updated 2026-11-24): write the store
+#   "and then invalidates the corresponding item in the cache"; "Update the
+#   data store before removing the item from the cache":
+#   learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside
+# - Valkey, "Key eviction": LRU, LFU and volatile-ttl are "approximated
+#   randomized algorithms"; "Use the allkeys-lru policy when you expect a
+#   power-law distribution": valkey.io/topics/lru-cache/. Ubuntu 24.04's
+#   valkey.conf ships maxmemory-policy noeviction as the default (the
+#   designer's image, 2026-12-13).
+# - RFC 5861 (2010): stale-while-revalidate and stale-if-error:
+#   rfc-editor.org/rfc/rfc5861.txt
+# - ElastiCache's SLA (last updated 16 October 2024): Serverless and
+#   Multi-AZ 99.99%, Cross-AZ and previous-generation Multi-AZ 99.9%,
+#   Single-AZ 99.5%: aws.amazon.com/elasticache/sla/
+# - ElastiCache's Redis OSS versions: 4 and 5 ended standard support on
+#   31 January 2026 (paid extended support to 31 January 2029), 6 ends it
+#   on 31 January 2027: docs.aws.amazon.com/AmazonElastiCache/latest/dg/engine-versions.html
+# - Amazon MemoryDB "is a durable, in-memory database service", with
+#   "Multi-AZ durability", usable "as a high-performance primary database":
+#   docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html
+# - Azure Cache for Redis retirement FAQ (updated 2026-08-18): Enterprise
+#   and Enterprise Flash retired on 31 March 2027; Basic, Standard and
+#   Premium on 30 September 2028:
+#   learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq
+# - Azure Managed Redis overview (updated 2026-11-17): an SLA for every
+#   tier, its percentage not on the page (not given in the lesson):
+#   learn.microsoft.com/en-us/azure/redis/overview
+# - Memorystore's SLA: multi-zone Memorystore for Valkey (and Redis
+#   Cluster) with high availability >= 99.99% (Stockholm 99.95%), single
+#   zone >= 99.9%: cloud.google.com/memorystore/sla
+# - CloudFront collapses requests for one object when it "isn't in the
+#   cache or the cached object is expired" ("request collapsing"):
+#   docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html
+# - Cloud CDN: "Request collapsing (also called coalescing)", one origin
+#   request per edge node, enabled by default for item requests (updated
+#   2026-12-10): cloud.google.com/cdn/docs/caching
+# - Azure Front Door's caching page (updated 2026-07-15) mentions no
+#   request collapsing: learn.microsoft.com/en-us/azure/frontdoor/front-door-caching
+# Tried in this topic's labs (lab-base-ds: nginx 1.24.0, Valkey 7.2.14,
+# PostgreSQL 16.16, hey 0.1.4, httperf 0.9.0 on Ubuntu 24.04), 2026-12-14:
+# every lab number the lesson, the worked example's notes and the predict
+# items quote, captured from the labs as built (each lab's notes).
+resources:
+  - title: "Cache stampede (Wikipedia): what a stampede is, and the three ways to prevent one"
+    url: https://en.wikipedia.org/wiki/Cache_stampede
+    type: reading
+    use: embed
+    license: "CC BY-SA 4.0"
+    text:
+      file: readings/cache-stampede.html
+      by: "Wikipedia contributors (the article's history lists them: https://en.wikipedia.org/w/index.php?title=Cache_stampede&action=history)"
+      license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+      retrieved: "2026-12-14"
+      words: 980
+      changes: "The article's text and its two boxes of pseudocode, as on the page, up to its references. The references, the external links and the edit links are left out; each footnote mark leads to the article's own note."
+  - title: "Cache-Aside pattern (Azure Architecture Center): the pattern, its write path, and the order of a write's two steps"
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside
+    type: reading
+    use: link
+    optional: true
+    license: "Microsoft Learn; its licence couldn't be confirmed on 2026-12-14, so linked, not copied"
+  - title: "Caching strategies (Amazon ElastiCache): lazy loading, write-through and adding a TTL, each with its costs"
+    url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services; linked, not copied"
+  - title: "Module ngx_http_proxy_module (nginx): proxy_cache_lock, proxy_cache_use_stale and proxy_cache_background_update"
+    url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock
+    type: reading
+    use: link
+    optional: true
+    license: "© F5, Inc. All rights reserved (the page); linked, not copied"
+  - title: "Key eviction (Valkey): maxmemory, the eviction policies, and how approximate LRU works"
+    url: https://valkey.io/topics/lru-cache/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated on the page; linked, not copied"
+practice:
+  - example-follow-a-read
+  - est-db-reads-saved
+  - est-effective-latency
+  - est-95-to-99
+  - info-hit-ratio
+  - est-hit-ratio-from-info
+  - typed-info-section
+  - est-working-set-memory
+  - mcq-pick-a-pattern
+  - typed-cache-aside
+  - mcq-read-through-which
+  - mcq-write-behind-risk
+  - mcq-delete-or-update
+  - mcq-order-of-steps
+  - est-worst-stale-layers
+  - est-worst-stale-swr
+  - est-ttl-reads-per-key
+  - est-ttl-from-limits
+  - est-herd-size
+  - mcq-errors-feed-herd
+  - mcq-lock-and-expiry
+  - typed-stale-parameter
+  - fill-stop-the-herd
+  - mcq-which-herd
+  - est-jitter-spread
+  - ttl-buckets
+  - mcq-oom-in-the-journal
+  - write-after-the-warm-up
+  - mcq-cdn-collapse
+  - mcq-memorydb
+  - mcq-azure-redis-now
+prove:
+  build: build-ready-for-the-sale
+  debug: debug-the-sale-hangover
+  explain:
+    prompt: |
+      The shop's catalog is getting slow and its database is near its limit. Explain to the team, in your own words: which caching pattern you would put in front of the database and why, and what two other patterns would cost here; how you would choose the TTL, what deleting the cached copy on a write changes, and how stale a customer's price can be with an edge cache in front; what a cache stampede is, the three ways one starts, and how you would prevent each, saying what each defence costs; and how you would tell from the cache's own numbers whether it is working. Name each cloud's managed cache, and say one way their CDNs differ.
+    rubric:
+      - id: pattern
+        required: true
+        description: "Cache-aside (or read-through at an edge) for a read-heavy catalogue, with the database reads as a sum (rate × miss ratio); write-through costs every write and fills the cache with what nobody reads; write-behind loses the writes not yet in the database when the cache dies."
+      - id: ttl-invalidation
+        required: true
+        description: "The TTL bounds staleness and costs one database read a key each time it runs out, so it sits between the staleness the business accepts and what the database can take; delete (or update) the copy on a write, database first; two caches in a row add their TTLs unless the inner one is invalidated."
+      - id: stampede
+        required: true
+        description: "Many requests missing one key at the same moment, each a query; a hot key expiring, a cold cache, a mass expiry; coalescing (a lock), serving the stale copy while one request refreshes, jitter, warming or refresh-ahead, each with its cost; errors must not make more misses."
+      - id: measure
+        required: true
+        description: "Hits and misses and the hit ratio from the cache's own counters, evictions and memory used against the limit, and the database's queries a second."
+      - id: clouds
+        required: false
+        description: "ElastiCache (or MemoryDB as a durable store), Azure Managed Redis (Azure Cache for Redis retiring), Memorystore; CloudFront and Cloud CDN collapse requests for an object they are fetching, where an nginx edge needs its lock and updating."
+    model_answer: |
+      The catalog is read far more than it changes, so I'd put a cache-aside cache beside it: the catalog looks in Valkey first, and on a miss reads the database and stores the answer. Only what's asked for is loaded, and losing the cache costs speed, not data. The database then sees only the misses: at 3,000 reads a second and a 95% hit ratio, 150 queries a second instead of 3,000. Write-through would slow every price change and fill the cache with products nobody looks at; write-behind would make price changes fast but lose any that hadn't reached the database if the cache died, which is fine for a view counter and never for a price.
+
+      The TTL is the most a copy can be out of date if nothing else happens, and each expiry costs one read. So I'd pick it between what the business accepts (a price: minutes at most) and what the database can take. Deleting the copy whenever a price changes, after the database is updated, removes most of the staleness, so the TTL can be longer. With an edge in front keeping pages 60 seconds and the catalog not invalidated, a customer could see an old price for 60 plus the catalog's TTL; with invalidation, 60.
+
+      A stampede is many requests missing the same key at the same moment, each one a query: 400 a second for a page that takes a quarter of a second to rebuild is 100 queries at once. It starts three ways: a hot key expires, a cache starts empty (a restart, a new node), or many keys loaded together expire together. Against the first, let one request fetch while the others wait (a lock), and hand out the old copy while one request refreshes it; in nginx that's the lock plus "use stale updating", since the lock alone only covers pages it has never had. Against a cold cache, warm it before traffic or let it fill behind a lock. Against mass expiry, jitter the TTLs. Each costs something: the lock makes the others wait, stale-serving shows old data for a moment, jitter makes freshness less predictable. And errors mustn't be cached as misses that ask again, or the herd feeds itself, as at Facebook in 2010.
+
+      To tell whether it works I'd read Valkey's INFO stats (hits, misses, so the hit ratio, and evicted keys) and INFO memory (used against maxmemory), and the database's queries a second.
+
+      On the clouds: ElastiCache (or MemoryDB when the data must be durable), Azure Managed Redis (Azure Cache for Redis is retiring), Memorystore. CloudFront and Cloud CDN collapse requests for an object they're already fetching on their own; an nginx edge needs its lock and "updating" for that.
+review_pool:
+  - typed-cache-aside
+  - mcq-write-behind-risk
+  - mcq-read-through-which
+  - mcq-memorydb
+  - est-95-to-99
+  - est-hit-ratio-from-info
+  - est-working-set-memory
+  - est-effective-latency
+  - est-worst-stale-layers
+  - est-ttl-from-limits
+  - mcq-order-of-steps
+  - mcq-replica-as-cache
+  - est-herd-size
+  - est-jitter-spread
+  - est-cold-start
+  - typed-lock-directive
+  - mcq-lock-and-expiry
+  - info-hit-ratio
+  - typed-info-section
+  - mcq-oom-in-the-journal
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - write-after-the-warm-up
+  - fill-stop-the-herd
+skills:
+  - id: choose-a-pattern
+    description: "The six patterns by who loads and who writes (cache-aside, read-through, write-through, write-around, write-behind, refresh-ahead); which fits a use; what a lost cache node costs under each; the shop's edge as read-through and its catalog as cache-aside; MemoryDB as a durable store; the clouds' managed caches and CDNs by name."
+  - id: hit-ratio-math
+    description: "Mean response time = h × hit + (1 − h) × miss; database reads = rate × (1 − h); the factor between two hit ratios is the ratio of their misses; the hit ratio from keyspace_hits and keyspace_misses; the memory a working set needs."
+  - id: ttl-and-invalidation
+    description: "A TTL as the bound on staleness and the price of one read an expiry; delete or update the copy on a write, database first; layers adding their TTLs; a stale window adding its seconds; choosing a TTL between a staleness limit and a database budget."
+  - id: stop-the-stampede
+    description: "The three herds (a hot key expiring, a cold cache, a mass expiry); a herd's size, rate × refill time, against max_connections; errors that feed it; request coalescing, serving stale while one request refreshes, refresh-ahead, TTL jitter and warming; nginx's lock, updating and background update; CloudFront's and Cloud CDN's collapsing."
+  - id: read-the-cache
+    description: "Valkey's INFO stats (hits, misses, evictions) and INFO memory (used against maxmemory), TTL on a key, the catalog's journal and X-Catalog-Cache, nginx's X-Cache-Status, db-watch; finding the layer that misses; a memory limit too small, below what is used, or set live but not saved."

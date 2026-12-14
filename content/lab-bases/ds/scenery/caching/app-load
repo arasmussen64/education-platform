@@ -1,0 +1,19 @@
+#!/bin/bash
+# app-load RATE SECONDS: the shop's mobile app, which calls the catalog API
+# straight (api.shop.test:8000, not through the edge): RATE requests a second
+# for SECONDS, from the office. The products it asks for are a fixed list,
+# read from its top every run: 8 requests in 10 go to 200 popular products,
+# the rest are spread over all 10,000 (2,120 different products in 10,000
+# requests). It prints how many requests it sent, the answers' status codes
+# and the mean response time. csa.ds.caching's scenery.
+rate=${1:-200} secs=${2:-10}
+if ! [[ $rate =~ ^[0-9]+$ && $secs =~ ^[0-9]+$ ]] || ((rate < 1 || rate > 1000 || secs < 1 || secs > 60)); then
+  echo "usage: app-load RATE SECONDS   (RATE 1 to 1000 a second, SECONDS 1 to 60)" >&2
+  exit 2
+fi
+on office httperf --hog --server api.shop.test --port 8000 \
+  --wlog=y,/usr/local/share/shop/browse.uris --rate "$rate" \
+  --num-conns $((rate * secs)) --num-calls 1 --timeout 5 2> /dev/null |
+  awk '/^Total:/ {print "sent", $5}
+       /^Reply status/ {print "answers:", $3, $4, $5, $6, $7}
+       /^Reply time/ {print "mean response ms:", $5}'
