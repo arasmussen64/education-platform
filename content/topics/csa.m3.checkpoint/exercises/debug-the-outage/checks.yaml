@@ -138,7 +138,7 @@ checks:
       # the way (an attempt that never arrives) isn't app2's doing.
       lo=$((61000 + ($(date +%s) % 40) * 100 + 50)) hi=$((lo + 9))
       seen=$(capture app2 eth0 "tcp port 80 and host 10.10.0.10 and portrange $lo-$hi" 3 -- \
-        bash -c "for p in \$(seq $lo $hi); do on pc nc -z -w 1 -p \$p 10.30.0.11 80 & done; wait")
+        bash -c "for p in \$(seq $lo $hi); do on pc nc -z -w 1 -p \$p 10.30.0.11 80 & done; wait") || { echo "the lab couldn't capture on app2, which is not your doing"; exit 0; }
       syn=$(echo "$seen" | grep -c "10\.10\.0\.10\.[0-9]* > 10\.30\.0\.11\.80: Flags \[S\]")
       synack=$(echo "$seen" | grep -c "10\.30\.0\.11\.80 > 10\.10\.0\.10\.[0-9]*: Flags \[S\.\]")
       [ "$syn" -ge 1 ] || { echo "none of ten connections from the office reached app2 at all"; exit 0; }

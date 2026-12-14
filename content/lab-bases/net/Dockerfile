@@ -61,7 +61,9 @@ RUN apt-get update \
 # each machine with a clock of its own from its hardware clock). chronyd
 # also gets a second name, /usr/local/lib/netlab/chronyd, a hard link that
 # chronyd-machine starts so that a host's AppArmor profile for
-# /usr/sbin/chronyd doesn't confine it (chronyd-machine says why).
+# /usr/sbin/chronyd doesn't confine it (chronyd-machine says why), and
+# tcpdump gets /usr/local/lib/netlab/tcpdump, the one the checks' pcap and
+# capture start, for the same reason (checklib.sh says why).
 COPY netlab network-up machine-state not-here plain-units lab-enter checklib.sh sysctl.d-README /usr/local/lib/netlab/
 COPY machine-clock chronyd-machine clock-follow /usr/local/lib/netlab/
 COPY --from=shims /src/faketime-noshm.so /src/daemon-timestamps.so /usr/local/lib/netlab/
@@ -75,6 +77,7 @@ RUN cd /usr/local/lib/netlab \
  && chmod 755 /usr/local/bin/on /usr/local/bin/looking-glass /usr/local/bin/holdconns /usr/local/bin/holdserver /usr/local/bin/web-svc /usr/local/bin/date \
  && ln -s /usr/local/lib/netlab/netlab /usr/local/bin/netlab \
  && ln /usr/sbin/chronyd /usr/local/lib/netlab/chronyd \
+ && ln /usr/bin/tcpdump /usr/local/lib/netlab/tcpdump \
  && ./plain-units \
  && mkdir -p /etc/netlab /etc/netns /var/lib/netlab/machines /usr/local/lib/netlab/services.d \
  && mkdir -p /etc/network /etc/clock && touch /etc/radvd.conf /etc/faketimerc \
