@@ -2,6 +2,52 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, a wrong fix names the check it must fail
+
+Step P1 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 7), built while the plan's pull request was in CI: [ADR-0018](decisions/0018-lab-checker-local-mode.md)'s fifth amendment, items 1 to 3.
+
+**What it does.** A lab's known-wrong fix may start with `# fails: CHECK-ID`. Then `labcheck test` applies it to a fresh container and runs only that check, which must fail by its own answer; a check that ran out of time refuses nothing, and says so. Before the wrong fixes, once the solution passes, each named check is run first and alone on a freshly solved lab and must pass, so a check can't lean on what an earlier one waited for. The validator refuses a name the lab doesn't have, or one named twice. A wrong fix without the line is tested exactly as before.
+
+**Why.** Today a wrong fix only has to fail some check, so one that slips past the check written for it still passes CI if something else breaks. And for Module 5, where checks wait for elections and load runs, running one check instead of all of them roughly halves a contract (the critic measured eight wrong fixes in 58 seconds against 265).
+
+**Checked.** Six new tests in `tools/tests/` with Docker stood in for: the line read, a named fix that slips past its check, a check that times out, a check that fails when it runs alone, and the old way kept; and the validator's two refusals. Then for real in Docker on `csa.linux.boot/build-close-the-hole`, whose four wrong fixes now name their checks: each ran only its check and was refused by it, and each named check passed alone on the solved lab. The full Python suite passes (943).
+
+**Author notes:**
+
+- _It doesn't save time on a lab with fast checks._ The boot build took 52 seconds against 37: the three stand-alone runs cost a boot each, more than skipping three quick checks saves. The saving is for slow checks, which Module 5 is full of; the plan's CI budget rests on Module 5's labs, not older ones.
+- _"First line", not "first comment line"._ No wrong fix has a shebang, and a first line is simpler to read and to check.
+- _Items 4 and 5 of the amendment need no code_ (checks that don't rest on chance; checks that stop scenery for a moment): they are rules for writers and land with Module 5's content guide (step P7). Item 6, naming the checks of the existing 1,500 wrong fixes, is a later chore.
+
+**What's next.** Step P2 of the plan: the network base's plumbing, proven by a full rerun of Modules 3 and 4 before it merges.
+
+## 2026-12-13, cloud Module 5's plan is merged
+
+Later the same day. The last three pieces of the plan, each by an agent that read the fifteen topic briefs: the shared lab base, Checkpoint 5, and the critic who merged everything into [MODULE-5-BRIEF.md](plans/cloud-module-5/MODULE-5-BRIEF.md). The plan's [README](plans/cloud-module-5/README.md) lists every file.
+
+**The base** (`lab-base-ds`, 1.34 GB, on the network base, and `lab-base-paper`, 268 MB) was built, and five topics' prototype labs were moved onto it and run whole: consistency's build, partitioning's build, consensus's build, messaging's debug and time's debug. All held, most faster than as prototypes. The first runs found two faults in the base, both fixed. The paper base has no `sudo`, so a learner can't replace a checker.
+
+**Checkpoint 5** is three paper proofs on one story (Pagewell, e-book lending for a group of libraries): an estimate sheet ending in servers per zone with a zone lost, a twelve-part design review with four planted flaws, and an availability budget with one design that meets the target within the money. Each part's whole contract held, with 19, 18 and 22 known-wrong answers, in about three minutes together.
+
+**The critic's rulings that change the most:**
+
+- _No sixteenth topic._ Two-phase commit and sagas stay in "Handling failure"; Module 14 already has a topic on sagas.
+- _Module 4 is not a prerequisite of Module 5_ (both wait on Checkpoint 3), so no Module 5 lesson may lean on a Module 4 word.
+- _One owner for every shared word,_ and host names are `shop.test` throughout. Two written glossaries change by a sentence when Module 5 is written.
+- _A hole in the checkpoint, found by experiment:_ its review checks said which part of a finding was wrong, so a learner could try the cures one by one. They now answer only pass or fail.
+- _CI: 180 minutes for the module,_ against about 415 as designed, with caps per lab (5 minutes a build or debug, 8 for a real cluster, 1 for a paper lab). It rests on ADR-0018's fifth amendment, Proposed: each known-wrong fix names the check it must fail, and only that check runs. Rerun on the messaging debug: eight wrong fixes in 58 seconds against 265. Without it the budget is 240 minutes.
+- _The network base's changes_ (a service list, links that keep their routes, the clock kit moved over) come in two pull requests, each passing a full rerun of Modules 3 and 4 before merging.
+
+**Done in this pull request:** the spec's Module 5 section replaced with the critic's text (five clauses and the checkpoint's order) and the outlines regenerated from it; ADR-0018's amendment added as Proposed; two entries under "Decided for you" in the owner queue; the plan, critique, base and checkpoint briefs committed. A local folder path in the checkpoint brief was removed before committing.
+
+**Not verified, plainly.** The critic read sections 1 to 3, 10 to 12 and "Not verified" of every brief, not the practice ladders item by item. It re-checked 40 facts as page text (all confirmed; one correction, Azure's autoscale cooldown has no default) and reran two experiments. Ten topics' labs have never run on the new base, nothing has run on a GitHub runner, and no lab was timed by a person. The coordinator read the critic's report, its owner-queue entries, its ADR text and the spec change, and not the 65 KB plan in full.
+
+**Author notes:**
+
+- _The amendment's status is Proposed,_ as ADRs are until the owner accepts them. The plan says what happens without it.
+- _Applying the spec change now_ keeps the map's outlines in step with the plan; `outline_cloud_track.py` touched five Module 5 outlines and nothing else.
+
+**What's next.** The plan's own order (its writing waves): the `labcheck` change for named checks, the network base's two pull requests with Modules 3 and 4 rerun, `lab-base-ds` and `lab-base-paper`, then the fifteen topics in waves, then Checkpoint 5.
+
 ## 2026-12-13, two cloud builds that repeated a practice lab, and the designers stopped by a usage limit
 
 The owner: "continue", after switching the session's model.
