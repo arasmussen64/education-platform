@@ -56,12 +56,12 @@ tcp_state() {
 # The checks' tcpdump: the same program as /usr/bin/tcpdump under a second
 # name, a hard link the Dockerfile makes. AppArmor picks a program's profile
 # by the path it is started from, even inside a privileged container, and
-# GitHub's ubuntu-26.04 runner enforces a profile for /usr/bin/tcpdump that
-# lets it write and read only some files (one whose name ends in .pcap, say).
-# A capture it can't write comes out empty, and an empty capture reads as
-# "nothing forbidden crossed": a check would pass whatever the learner did
-# (2026-12-14, the latency labs, #446). Started from this path, no profile
-# applies. Docker Desktop has no AppArmor, which is why it never showed there.
+# GitHub's ubuntu-26.04 runner enforces a profile for /usr/bin/tcpdump. A
+# capture that comes out empty reads as "nothing forbidden crossed", so a
+# check would pass whatever the learner did: a latency check's capture did
+# on the runner (2026-12-14, #446), though the base's README says the spike
+# (#450) saw the confined tcpdump capture fine. Started from this path, no
+# profile applies. Docker Desktop has no AppArmor at all.
 NETLAB_TCPDUMP=/usr/local/lib/netlab/tcpdump
 
 # pcap MACHINE IFACE FILTER SECONDS -- COMMAND...: captures on one machine's
