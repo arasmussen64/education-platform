@@ -142,7 +142,7 @@ Host names end in `.test` (`shop.test`, `db1.shop.test`); a `name ADDRESS NAME..
 
 ## Scenery
 
-A scenery program, one the learner runs against but never writes, lives in the base when two or more topics use it, or when one topic's several labs would otherwise each copy it. Each goes in `scenery/<owner>/` with its unit, sealed by the labs that use it, and none of them is the learner's to read. **None is here yet:** each is written into the base by its owner topic's first writer, from the prototype named (the plan, 4.2, question 5), with its test or a line here.
+A scenery program, one the learner runs against but never writes, lives in the base when two or more topics use it, or when one topic's several labs would otherwise each copy it. Each goes in `scenery/<owner>/` with its unit, sealed by the labs that use it, and none of them is the learner's to read. Each is written into the base by its owner topic's first writer, from the prototype named (the plan, 4.2, question 5), with its test or a line here, and installed by the `Dockerfile`'s last layer. **In the base so far:** availability's, in `scenery/availability/`: `shop-app` and `shop-app@.service` (one of a pair of app servers on port 8080: `/` and `/livez`, an `X-Served-By` header, its own counts of health checks and of users' requests in the machine's `/run/shop/`, and a `hiccup` switch that fails one check in four), `avprobe` (the probe), a copy of the paper base's `av-check` (`tools/tests/test_module5_bases.py` holds the two equal) and the pair labs' check helpers, `/usr/local/lib/dslab/availability.sh`.
 
 | Program | Owner (prototype) | Also used by |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ A scenery program, one the learner runs against but never writes, lives in the b
 | `dep-svc`, `shop-web` and units | degradation (`prototypes/shop/`) | |
 | `shop-worker`, `shop-bank`, `ledger` and units | messaging (`prototypes/base/`) | |
 | `shop-page`, `budget-check`, `latcheck`'s `measure` | latency (`prototypes/chain/`) | concurrency, caching, failure, capacity |
-| `avprobe`, `shop-app` | availability (`prototypes/pair/`) | |
+| `avprobe`, `shop-app`, a copy of `av-check`: **in the base** | availability (`prototypes/pair/`) | |
 | `stock-svc` | fallacies (the identity base's `stock-api` is taken) | |
 
 Partitioning's `shop-baskets` stays in its labs (sealed per lab; its seed removes itself).
@@ -162,7 +162,7 @@ Partitioning's `shop-baskets` stays in its labs (sealed per lab; its seed remove
 
 All seen on Docker Desktop on the owner's PC; **nothing on this base has run on a GitHub runner.** The plan's CI spike (P5) settles each: load tests four at once on four CPUs (`httperf --hog` spins a core), `sch_netem`, libfaketime with `daemon-timestamps.so` and `clock-follow` under chronyd, `eatmydata` under `lab-enter`, `@ih` matching in nftables, elections timed against a round trip, and disk (this base beside the identity base is about 2.7 GB of a runner's 14).
 
-**No lab uses this base yet, so CI doesn't build it.** `labcheck` builds a base only when it builds a lab whose `Dockerfile` names it (`build_image`, then `build_base` up the chain), and the Labs job runs `labcheck test --all`, which builds each lab's own chain. A change under `content/lab-bases/` still starts the Labs job (its `paths:`), so this folder's pull request reruns every lab on the other bases, but builds neither of Module 5's.
+**CI builds it for the labs that name it** (availability's pair labs were the first). `labcheck` builds a base only when it builds a lab whose `Dockerfile` names it (`build_image`, then `build_base` up the chain), and the Labs job runs `labcheck test --all`, which builds each lab's own chain. A change under `content/lab-bases/` starts the Labs job (its `paths:`), so a pull request that changes this folder reruns every lab, those on this base among them.
 
 ## What was tried, and what was not
 

@@ -1,0 +1,51 @@
+id: est-three-zones
+type: estimate
+rev: 1
+prompt: |
+  A service runs in three zones. Each zone is up 99.5% of the time, independently of the others, and any one zone can carry the service. How many seconds a 365-day year (31,536,000 seconds) are all three down at once, on average? Within 5%.
+unit: "seconds"
+answer: 3.94
+tolerance: { percent: 5 }
+given: { zone: 99.5 }
+working: ((100 - zone) / 100) ** 3 * 365 * 24 * 3600
+mistakes:
+  - id: two-zones
+    value: 788.4
+    working: ((100 - zone) / 100) ** 2 * 365 * 24 * 3600
+    why: "That is the time two zones are down together. All three must be down at once: multiply by the gap a third time."
+  - id: one-zone
+    value: 157680
+    working: (100 - zone) / 100 * 365 * 24 * 3600
+    why: "That is one zone's downtime. With three zones, one is enough, so the service is down only when all three are."
+explanation: |
+  All three are down together 0.005 × 0.005 × 0.005 of the time. Times 31,536,000 seconds that is **3.94 seconds** a year. A third copy buys a lot on paper: in practice what the zones share (a region's control plane, one deploy) sets the limit long before this.
+skills: [redundancy]
+variants:
+  - id: b
+    prompt: |
+      A queue is copied into three data centres. Each is up 99% of the time, independently, and any one can serve. How many seconds a 365-day year (31,536,000 seconds) are all three down at once, on average? Within 5%.
+    given: { zone: 99 }
+    answer: 31.54
+    mistakes:
+      - id: two-zones
+        value: 3153.6
+        why: "That is the time two zones are down together. All three must be down at once: multiply by the gap a third time."
+      - id: one-zone
+        value: 315360
+        why: "That is one zone's downtime. With three zones, one is enough, so the service is down only when all three are."
+    explanation: |
+      All three are down together 0.01 × 0.01 × 0.01 of the time. Times 31,536,000 seconds that is **31.54 seconds** a year. A third copy buys a lot on paper: in practice what the zones share (a region's control plane, one deploy) sets the limit long before this.
+  - id: c
+    prompt: |
+      A small company keeps its files on three cheap servers in three buildings. Each is up 98% of the time, independently, and any one is enough. How many seconds a 365-day year (31,536,000 seconds) are all three down at once, on average? Within 5%.
+    given: { zone: 98 }
+    answer: 252.29
+    mistakes:
+      - id: two-zones
+        value: 12614.4
+        why: "That is the time two zones are down together. All three must be down at once: multiply by the gap a third time."
+      - id: one-zone
+        value: 630720
+        why: "That is one zone's downtime. With three zones, one is enough, so the service is down only when all three are."
+    explanation: |
+      All three are down together 0.02 × 0.02 × 0.02 of the time. Times 31,536,000 seconds that is **252.29 seconds** a year. A third copy buys a lot on paper: in practice what the zones share (a region's control plane, one deploy) sets the limit long before this.

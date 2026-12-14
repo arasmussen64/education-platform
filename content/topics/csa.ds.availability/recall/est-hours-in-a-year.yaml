@@ -1,0 +1,51 @@
+id: est-hours-in-a-year
+type: estimate
+rev: 1
+prompt: |
+  An internal tool's target is 99.9% availability over a 365-day year. How many hours of downtime a year does that allow? Within 2%.
+unit: "hours"
+answer: 8.76
+tolerance: { percent: 2 }
+given: { sla: 99.9 }
+working: (100 - sla) / 100 * 365 * 24
+mistakes:
+  - id: a-month
+    value: 0.72
+    working: (100 - sla) / 100 * 30 * 24
+    why: "That is a 30-day month's allowance. A year has 365 days, so 8,760 hours."
+  - id: minutes
+    value: 525.6
+    working: (100 - sla) / 100 * 365 * 24 * 60
+    why: "That is the year's allowance in minutes. The question asks for hours."
+explanation: |
+  A 365-day year has 365 × 24 = 8,760 hours. The gap is 0.001 of them: 0.001 × 8,760 = **8.76 hours**. Three nines is "under 9 hours a year"; each extra nine divides it by ten.
+skills: [downtime-from-nines]
+variants:
+  - id: b
+    prompt: |
+      A reporting service's target is 99.5% availability over a 365-day year. How many hours of downtime a year does that allow? Within 2%.
+    given: { sla: 99.5 }
+    answer: 43.8
+    mistakes:
+      - id: a-month
+        value: 3.6
+        why: "That is a 30-day month's allowance. A year has 365 days, so 8,760 hours."
+      - id: minutes
+        value: 2628
+        why: "That is the year's allowance in minutes. The question asks for hours."
+    explanation: |
+      A 365-day year has 365 × 24 = 8,760 hours. The gap is 0.005 of them: 0.005 × 8,760 = **43.8 hours**. Three nines is "under 9 hours a year"; each extra nine divides it by ten.
+  - id: c
+    prompt: |
+      A booking site's provider promises 99.95% availability over a 365-day year. How many hours of downtime a year does that allow? Within 2%.
+    given: { sla: 99.95 }
+    answer: 4.38
+    mistakes:
+      - id: a-month
+        value: 0.36
+        why: "That is a 30-day month's allowance. A year has 365 days, so 8,760 hours."
+      - id: minutes
+        value: 262.8
+        why: "That is the year's allowance in minutes. The question asks for hours."
+    explanation: |
+      A 365-day year has 365 × 24 = 8,760 hours. The gap is 0.0005 of them: 0.0005 × 8,760 = **4.38 hours**. Three nines is "under 9 hours a year"; each extra nine divides it by ten.

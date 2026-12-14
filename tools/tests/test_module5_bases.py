@@ -97,11 +97,38 @@ def test_every_service_netlab_learns_has_its_unit() -> None:
         assert re.search(rf"^STATE_OF\[{service}\]=", registry, re.MULTILINE), service
 
 
-def test_no_scenery_is_in_the_base_yet() -> None:
+def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
     # Each scenery program is written into the base by its owner topic's
-    # first writer, from the prototype named in the README (the plan, 4.2).
-    assert not (DS / "scenery").exists()
+    # first writer, from the prototype named in the README (the plan, 4.2),
+    # into scenery/<owner>/. The shop API isn't there yet.
+    assert sorted(p.name for p in (DS / "scenery").iterdir()) == ["availability"]
     assert not (DS / "units" / "shop-api@.service").exists()
+
+
+AVAILABILITY = DS / "scenery" / "availability"
+
+
+def test_the_pair_labs_av_check_is_the_paper_bases() -> None:
+    # The pair labs write a budget beside a running pair, and a lab never
+    # needs both bases, so the software base carries a copy of av-check.
+    assert (AVAILABILITY / "av-check").read_bytes() == (PAPER / "av-check").read_bytes()
+
+
+@pytest.mark.parametrize("name", ["shop-app", "avprobe"])
+def test_the_pair_labs_programs_are_python_312(name) -> None:
+    data = (AVAILABILITY / name).read_bytes()
+    assert data.startswith(b"#!/usr/bin/python3\n")
+    ast.parse(data.decode("utf-8"), feature_version=(3, 12))
+
+
+def test_the_software_base_installs_the_pair_labs_scenery() -> None:
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        "COPY --chmod=755 scenery/availability/shop-app scenery/availability/avprobe "
+        "scenery/availability/av-check /usr/local/bin/" in text
+    )
+    assert "scenery/availability/shop-app@.service /etc/systemd/system/" in text
+    assert "scenery/availability/availability.sh /usr/local/lib/dslab/" in text
 
 
 # --- The clock kit, in the network base (the Module 5 plan, 4.1, PR N2) ----------

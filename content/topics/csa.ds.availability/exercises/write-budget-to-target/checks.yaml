@@ -1,0 +1,58 @@
+# The write's checks: av-check on the learner's budget, one part a check.
+# The design's reference is handed to av-check on its input, never a file
+# in the lab. The switch's seconds come from the drill's log: the longest
+# run of failed requests in a row, from the first to the request after the
+# last (11.9 s in the log as shipped), and a budget may say from half a
+# second under it to two over. av-check, the sheet and the log are checked
+# by Python's hashlib (the paper base's rule).
+checks:
+  - id: tool-intact
+    description: "av-check is the one the lab shipped."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/av-check 3e7577f829251c8a39d456da29f6299ad8f42e11643337f48e7026c03f9329a1 && echo intact || echo "av-check has been changed"
+    expect:
+      equals: intact
+  - id: budget-reads
+    description: "~/budget.av reads (av-check reads)."
+    command: |
+      av-check reads /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: sums-right
+    description: "Every group's availability and the downtime follow from the lines above them (av-check sums)."
+    command: |
+      av-check sums /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: design-is-the-sheets
+    description: "The budget is the shop as the sheet describes it, with what you bought: the parts and their numbers, only real stand-ins grouped together, and the database's switch as long as the drill showed."
+    command: |
+      log=/home/learner/drill/probe.log
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "$log" 29445ddb12e35ff7c0ca988fbc11fe9094823876ce40f624944557c76d5e568c 2> /dev/null || { echo "~/drill/probe.log isn't the log the lab shipped"; exit 0; }
+      s=$(awk '$2 != 200 { if (s == "") s = $1; l = $1 } $2 == 200 && s != "" { if (l - s + 0.1 > m) m = l - s + 0.1; s = "" } END { printf "%.1f", m + 0 }' "$log")
+      lo=$(awk -v s="$s" 'BEGIN { printf "%.1f", s - 0.5 }'); hi=$(awk -v s="$s" 'BEGIN { printf "%.1f", s + 2 }')
+      echo '{"parts": {"dns": 99.99, "lb": 99.99, "app": 99.9, "db": 99.95, "db2": 99.95, "pay": 99.5}, "catalogue": {"pay2": {"percent": 99.5, "cost": 150}, "app2": {"percent": 99.9, "cost": 200}, "lb-premium": {"percent": 99.999, "cost": 400, "replaces": "lb"}}, "alternatives": [["db", "db2"], ["pay", "pay2"], ["app", "app2"]], "switch": [{"pair": ["db", "db2"], "per_year": 4, "seconds": ['"$lo"', '"$hi"']}], "target": 99.9, "money": 400}' | av-check design /home/learner/budget.av -
+    expect:
+      equals: ok
+  - id: replace-first-right
+    description: "The part named first is the one whose failures now cost the shop most (av-check first)."
+    command: |
+      av-check first /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: meets-the-target-within-the-money
+    description: "The shop meets its 99.9% within the 400 a month there is to spend."
+    command: |
+      echo '{"parts": {"dns": 99.99, "lb": 99.99, "app": 99.9, "db": 99.95, "db2": 99.95, "pay": 99.5}, "catalogue": {"pay2": {"percent": 99.5, "cost": 150}, "app2": {"percent": 99.9, "cost": 200}, "lb-premium": {"percent": 99.999, "cost": 400, "replaces": "lb"}}, "target": 99.9, "money": 400}' | av-check target /home/learner/budget.av -
+    expect:
+      equals: ok
+  - id: sheet-and-log-unchanged
+    description: "~/design.md and ~/drill/probe.log are the ones the lab shipped."
+    command: |
+      for p in "design.md d507d19f0dcaac87ffe42df04be3530367936a587ee691e226be01e24d4e23c8" "drill/probe.log 29445ddb12e35ff7c0ca988fbc11fe9094823876ce40f624944557c76d5e568c"; do
+        set -- $p
+        python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "/home/learner/$1" "$2" 2> /dev/null || { echo "~/$1 isn't the one the lab shipped"; exit 0; }
+      done
+      echo unchanged
+    expect:
+      equals: unchanged

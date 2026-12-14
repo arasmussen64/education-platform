@@ -1,0 +1,41 @@
+# The fill-in's checks: av-check on the learner's budget, one part a check.
+# The design's reference is handed to av-check on its input, never a file
+# in the lab. av-check and the design sheet are checked by Python's hashlib
+# (the paper base's rule), not by a sha256sum a learner could replace.
+checks:
+  - id: tool-intact
+    description: "av-check is the one the lab shipped."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/av-check 3e7577f829251c8a39d456da29f6299ad8f42e11643337f48e7026c03f9329a1 && echo intact || echo "av-check has been changed"
+    expect:
+      equals: intact
+  - id: budget-reads
+    description: "~/budget.av reads, with no gap left (av-check reads)."
+    command: |
+      av-check reads /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: sums-right
+    description: "The shop's availability and its downtime follow from the lines above them (av-check sums)."
+    command: |
+      av-check sums /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: parts-are-the-designs
+    description: "The budget's parts are the design sheet's, with its numbers, and nothing the shop needs is left out."
+    command: |
+      echo '{"parts": {"dns": 99.99, "lb": 99.99, "app": 99.9, "db": 99.95, "pay": 99.5}, "target": 0}' | av-check design /home/learner/budget.av -
+    expect:
+      equals: ok
+  - id: replace-first-right
+    description: "The part named first is the one whose failures cost the shop most (av-check first)."
+    command: |
+      av-check first /home/learner/budget.av
+    expect:
+      equals: ok
+  - id: design-unchanged
+    description: "~/design.md is the sheet the lab shipped."
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /home/learner/design.md a71036d369157171ffe0d867f480ed92c3ccfe1e7ae7038ab2003cbd6147ed8f 2> /dev/null && echo unchanged || echo "~/design.md isn't the sheet the lab shipped"
+    expect:
+      equals: unchanged

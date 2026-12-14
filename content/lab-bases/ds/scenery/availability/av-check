@@ -1,0 +1,370 @@
+#!/usr/bin/python3
+"""av-check: checks an availability budget written as plain lines of text.
+
+  av-check PART BUDGET [REF.json | -] [--quiet]
+
+A budget is one fact a line, words separated by spaces; a word that starts
+with # begins a comment. A line can only use names that lines above it define.
+
+  part NAME PERCENT                  one part of the service and its availability
+  series NAME PERCENT A B ...        a group that needs every one of A B ...
+  parallel NAME PERCENT A B ...      a group where any one of A B ... is enough,
+                                     they fail independently and switching costs nothing
+  failover NAME PERCENT A B N SECS   A serves and B stands by: N switches a year,
+                                     each one SECS seconds with nobody served
+  whole NAME                         the group that is the whole service (once)
+  downtime MINUTES month|year        the downtime the whole service's availability
+                                     allows in a 30-day month or a 365-day year
+  first NAME                         the part to replace first (once)
+
+PERCENT on a group is the availability you worked out for it. Write
+percentages with at least four decimals where they have them (99.9401).
+
+Parts (each prints "ok" or one sentence):
+  reads     every line is one of the format's
+  sums      each group's PERCENT is what its line's rule gives; the downtime follows
+  design    (needs the lab's reference) the parts are the design's, with its numbers
+  first     the part named is the one whose failures cost the whole service most
+  target    (needs the lab's reference) the service meets its target within the money
+
+--quiet replaces each part's sentence with one fixed sentence for that part,
+so a check never says which kind of mistake is left (Checkpoint 5's copy;
+the availability brief asked for it, section 8.2).
+"""
+
+# Each sentence a learner reads stays whole on one line, so a search for
+# it finds it: the line-length rule is off here, and only here.
+# ruff: noqa: E501
+import json
+import sys
+from fractions import Fraction
+
+TOL = Fraction(1, 1000)  # percentage points
+YEAR = 365 * 24 * 3600
+KINDS = ("part", "series", "parallel", "failover", "whole", "downtime", "first")
+
+
+class Bad(Exception):
+    pass
+
+
+def pct(word, n):
+    try:
+        v = Fraction(word)
+    except (ValueError, ZeroDivisionError):
+        raise Bad(
+            f'line {n}: "{word}" should be a percentage, a number like 99.95'
+        ) from None
+    if not 0 < v <= 100:
+        raise Bad(
+            f'line {n}: an availability is above 0 and at most 100, and this one says "{word}"'
+        )
+    return v
+
+
+def num(word, n, what):
+    try:
+        v = Fraction(word)
+    except (ValueError, ZeroDivisionError):
+        raise Bad(
+            f'line {n}: {what} should be a number, and this says "{word}"'
+        ) from None
+    if v < 0:
+        raise Bad(f"line {n}: {what} can't be below 0")
+    return v
+
+
+def read(path):
+    """Returns the model: nodes in order, the whole, the downtime line, the first line."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        raise Bad("there is no budget at that path yet") from None
+    m = {
+        "nodes": {},
+        "order": [],
+        "whole": None,
+        "downtime": None,
+        "first": None,
+        "used": {},
+    }
+    for n, raw in enumerate(text.splitlines(), 1):
+        words = []
+        for w in raw.split():
+            if w.startswith("#"):
+                break
+            words.append(w)
+        if not words:
+            continue
+        if any("___" in w for w in words):
+            raise Bad(f"line {n}: this line still has a gap")
+        kind, rest = words[0], words[1:]
+        if kind not in KINDS:
+            raise Bad(
+                f'line {n}: a line starts with one of {" ".join(KINDS)}, and this one starts "{kind}"'
+            )
+        if kind in ("part", "series", "parallel", "failover"):
+            if len(rest) < 2:
+                raise Bad(
+                    f"line {n}: a {kind} line is written: {kind} NAME PERCENT ..."
+                )
+            name = rest[0]
+            if name in m["nodes"]:
+                raise Bad(
+                    f'line {n}: the name "{name}" is already taken by a line above'
+                )
+            node = {"kind": kind, "line": n, "stated": pct(rest[1], n), "kids": []}
+            kids = rest[2:]
+            if kind == "part":
+                kids = []
+            elif kind == "failover":
+                if len(rest) != 6:
+                    raise Bad(
+                        f"line {n}: a failover line is written: failover NAME PERCENT ACTIVE STANDBY SWITCHES-A-YEAR SECONDS"
+                    )
+                kids = rest[2:4]
+                node["per_year"] = num(rest[4], n, "the switches a year")
+                node["seconds"] = num(rest[5], n, "the seconds a switch costs")
+            elif len(kids) < 2:
+                raise Bad(f"line {n}: a {kind} group holds two things or more")
+            for k in kids:
+                if k not in m["nodes"]:
+                    raise Bad(f'line {n}: "{k}" is not the name of a line above')
+                if k in m["used"]:
+                    raise Bad(
+                        f'line {n}: "{k}" is already inside the group on line {m["used"][k]}. One thing stands in one place: what two groups both need goes in series with them, once'
+                    )
+                m["used"][k] = n
+            node["kids"] = kids
+            m["nodes"][name] = node
+            m["order"].append(name)
+        elif kind == "whole":
+            if m["whole"]:
+                raise Bad(f"line {n}: the whole service is named once")
+            if len(rest) != 1 or rest[0] not in m["nodes"]:
+                raise Bad(f"line {n}: a whole line names one group from a line above")
+            m["whole"] = rest[0]
+        elif kind == "downtime":
+            if m["downtime"]:
+                raise Bad(f"line {n}: the downtime is given once")
+            if len(rest) != 2 or rest[1] not in ("month", "year"):
+                raise Bad(
+                    f"line {n}: a downtime line is written: downtime MINUTES month, or downtime MINUTES year"
+                )
+            m["downtime"] = (num(rest[0], n, "the minutes"), rest[1], n)
+        elif kind == "first":
+            if m["first"]:
+                raise Bad(f"line {n}: one part is replaced first")
+            if (
+                len(rest) != 1
+                or rest[0] not in m["nodes"]
+                or m["nodes"][rest[0]]["kind"] != "part"
+            ):
+                raise Bad(f"line {n}: a first line names one part from a line above")
+            m["first"] = rest[0]
+    if not m["nodes"]:
+        raise Bad("the budget is empty")
+    return m
+
+
+def value(m, name, perfect=None):
+    """The exact availability of a node, as a fraction of 1. `perfect` names a part taken as never failing."""
+    node = m["nodes"][name]
+    if node["kind"] == "part":
+        return Fraction(1) if name == perfect else node["stated"] / 100
+    vals = [value(m, k, perfect) for k in node["kids"]]
+    if node["kind"] == "series":
+        out = Fraction(1)
+        for v in vals:
+            out *= v
+        return out
+    miss = Fraction(1)
+    for v in vals:
+        miss *= 1 - v
+    out = 1 - miss
+    if node["kind"] == "failover":
+        out -= node["per_year"] * node["seconds"] / YEAR
+    return out
+
+
+def leaves(m, name):
+    node = m["nodes"][name]
+    if node["kind"] == "part":
+        return [name]
+    return [x for k in node["kids"] for x in leaves(m, k)]
+
+
+def need_whole(m):
+    if not m["whole"]:
+        raise Bad("the budget doesn't say which group is the whole service yet")
+    return m["whole"]
+
+
+def part_sums(m, ref):
+    for name in m["order"]:
+        node = m["nodes"][name]
+        if node["kind"] == "part":
+            continue
+        if abs(value(m, name) * 100 - node["stated"]) > TOL:
+            return f"line {node['line']}: the availability written for this group is not what its rule gives from the lines it names"
+    whole = need_whole(m)
+    if not m["downtime"]:
+        return "the budget doesn't give the downtime yet"
+    minutes, per, n = m["downtime"]
+    exact = (1 - value(m, whole)) * (30 if per == "month" else 365) * 24 * 60
+    if abs(minutes - exact) > max(exact / 100, Fraction(1, 20)):
+        return f"line {n}: the downtime is not what the whole service's availability allows in a {per}"
+    return "ok"
+
+
+def part_design(m, ref):
+    whole = need_whole(m)
+    got = sorted(leaves(m, whole))
+    want = ref["parts"]
+    extra = ref.get("catalogue", {})
+    for name in got:
+        if name in want:
+            ok = [Fraction(str(want[name]))]
+        elif name in extra:
+            ok = [Fraction(str(extra[name]["percent"]))]
+        else:
+            return "the budget has a part the design doesn't have"
+        if m["nodes"][name]["stated"] not in ok:
+            return "a part's availability is not the one the design gives it"
+    replaced = {
+        extra[n]["replaces"] for n in got if n in extra and extra[n].get("replaces")
+    }
+    for name in want:
+        if name not in got and name not in replaced:
+            return "something the service needs is missing from the whole"
+        if name in got and name in replaced:
+            return "a part and its replacement are both in the budget"
+    # Only the design's alternatives may stand in a parallel or failover group.
+    allowed = [frozenset(a) for a in ref.get("alternatives", [])]
+    for name in m["order"]:
+        node = m["nodes"][name]
+        if node["kind"] in ("parallel", "failover"):
+            inside = frozenset(x for k in node["kids"] for x in leaves(m, k))
+            if not any(inside <= a for a in allowed):
+                return "a group treats things as stand-ins for each other that the design doesn't say can do each other's work"
+        if node["kind"] == "parallel" and ref.get("switch"):
+            inside = frozenset(x for k in node["kids"] for x in leaves(m, k))
+            if any(inside <= frozenset(s["pair"]) for s in ref["switch"]):
+                return "a pair that takes time to switch is written as if switching cost nothing"
+        if node["kind"] == "failover":
+            inside = frozenset(node["kids"])
+            for s in ref.get("switch", []):
+                if inside <= frozenset(s["pair"]):
+                    lo, hi = s["seconds"]
+                    if node["per_year"] != Fraction(str(s["per_year"])):
+                        return "a failover's switches a year are not the design's"
+                    if not Fraction(str(lo)) <= node["seconds"] <= Fraction(str(hi)):
+                        return (
+                            "a failover's seconds are not what the switch really takes"
+                        )
+                    break
+            else:
+                return "a failover group has no switch in the design"
+    return "ok"
+
+
+def part_first(m, ref):
+    whole = need_whole(m)
+    if not m["first"]:
+        return "the budget doesn't name the part to replace first yet"
+    base = value(m, whole)
+    gains = {p: value(m, whole, perfect=p) - base for p in leaves(m, whole)}
+    best = max(gains.values())
+    if gains.get(m["first"], -1) < best:
+        return "another part's failures cost the whole service more than the one named"
+    return "ok"
+
+
+def part_target(m, ref):
+    whole = need_whole(m)
+    extra = ref.get("catalogue", {})
+    cost = sum(extra[n]["cost"] for n in leaves(m, whole) if n in extra)
+    if value(m, whole) * 100 < Fraction(str(ref["target"])):
+        return "the whole service is below its target"
+    if "money" in ref and cost > ref["money"]:
+        return "the design costs more than there is to spend"
+    return "ok"
+
+
+QUIET = {
+    "reads": "the budget does not read yet",
+    "sums": "the budget's own sums don't all follow yet",
+    "design": "the budget is not yet the design as its sheet describes it",
+    "first": "the part named first is not yet the right one",
+    "target": "the design does not yet meet the target within the money",
+}
+
+PARTS = {
+    "reads": None,
+    "sums": part_sums,
+    "design": part_design,
+    "first": part_first,
+    "target": part_target,
+}
+NEEDS_REF = {"design", "target"}
+
+
+def main(argv):
+    """Runs a part; with --quiet, a sentence other than ok becomes the part's fixed one."""
+    quiet = "--quiet" in argv
+    argv = [a for a in argv if a != "--quiet"]
+    if not quiet:
+        return run(argv)
+    import contextlib
+    import io
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = run(argv)
+    text = buf.getvalue().strip()
+    if code == 0 and text != "ok" and len(argv) > 1 and argv[1] in QUIET:
+        text = QUIET[argv[1]]
+    print(text)
+    return code
+
+
+def run(argv):
+    if len(argv) >= 2 and argv[1] in ("--help", "-h"):
+        print(__doc__)
+        return 0
+    if len(argv) < 3 or argv[1] not in PARTS:
+        print(f"av-check PART BUDGET [REF]: PART is one of {' '.join(PARTS)}")
+        return 2
+    part, path = argv[1], argv[2]
+    ref = None
+    if len(argv) > 3:
+        try:
+            ref = json.load(sys.stdin if argv[3] == "-" else open(argv[3]))
+            ref["parts"], ref.get("target", 0)
+        except (OSError, ValueError, KeyError, TypeError):
+            print("the lab's reference is wrong, which is not your doing")
+            return 2
+    try:
+        m = read(path)
+    except Bad as e:
+        print(
+            str(e)
+            if part == "reads" or "empty" in str(e) or "no budget" in str(e)
+            else 'the budget doesn\'t read yet: "av-check reads" on it says where'
+        )
+        return 0
+    if part == "reads":
+        print("ok")
+        return 0
+    if part in NEEDS_REF and ref is None:
+        print("only the lab's checks hold the design's answers for this part")
+        return 0
+    try:
+        print(PARTS[part](m, ref))
+    except Bad as e:
+        print(str(e))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

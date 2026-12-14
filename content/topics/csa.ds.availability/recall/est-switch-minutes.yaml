@@ -1,0 +1,61 @@
+id: est-switch-minutes
+type: estimate
+rev: 1
+prompt: |
+  A database pair switches to its standby 12 times a year. Each time it takes 30 seconds to notice the failure, 45 seconds to promote the standby and 15 seconds for clients to reconnect. How many minutes a year is nobody served because of switches? Exactly.
+unit: "minutes"
+answer: 18
+tolerance: { absolute: 0 }
+given: { switches: 12, detect: 30, promote: 45, reconnect: 15 }
+working: switches * (detect + promote + reconnect) / 60
+mistakes:
+  - id: no-detection
+    value: 12
+    working: switches * (promote + reconnect) / 60
+    why: "That leaves out the 30 seconds before anyone notices. Detecting the failure is part of every switch."
+  - id: one-switch
+    value: 1.5
+    working: (detect + promote + reconnect) / 60
+    why: "That is one switch. It happens 12 times a year."
+  - id: seconds
+    value: 1080
+    working: switches * (detect + promote + reconnect)
+    why: "That is the year's total in seconds. Divide by 60 for minutes."
+explanation: |
+  Each switch costs 30 + 45 + 15 = 90 seconds: detect, switch, reconnect. 12 switches a year make 12 × 90 seconds, which is **18 minutes**. For a redundant pair, the switch is usually the biggest term in the downtime.
+skills: [failover-cost]
+variants:
+  - id: b
+    prompt: |
+      A message queue pair fails over 6 times a year. Each time it takes 10 seconds to notice, 20 seconds to make the standby active and 30 seconds for clients to find it. How many minutes a year is nobody served because of switches? Exactly.
+    given: { switches: 6, detect: 10, promote: 20, reconnect: 30 }
+    answer: 6
+    mistakes:
+      - id: no-detection
+        value: 5
+        why: "That leaves out the 10 seconds before anyone notices. Detecting the failure is part of every switch."
+      - id: one-switch
+        value: 1
+        why: "That is one switch. It happens 6 times a year."
+      - id: seconds
+        value: 360
+        why: "That is the year's total in seconds. Divide by 60 for minutes."
+    explanation: |
+      Each switch costs 10 + 20 + 30 = 60 seconds: detect, switch, reconnect. 6 switches a year make 6 × 60 seconds, which is **6 minutes**. For a redundant pair, the switch is usually the biggest term in the downtime.
+  - id: c
+    prompt: |
+      A cache pair switches 24 times a year. Each time it takes 60 seconds to notice, 30 seconds to promote the standby and 30 seconds for clients to reconnect. How many minutes a year is nobody served because of switches? Exactly.
+    given: { switches: 24, detect: 60, promote: 30, reconnect: 30 }
+    answer: 48
+    mistakes:
+      - id: no-detection
+        value: 24
+        why: "That leaves out the 60 seconds before anyone notices. Detecting the failure is part of every switch."
+      - id: one-switch
+        value: 2
+        why: "That is one switch. It happens 24 times a year."
+      - id: seconds
+        value: 2880
+        why: "That is the year's total in seconds. Divide by 60 for minutes."
+    explanation: |
+      Each switch costs 60 + 30 + 30 = 120 seconds: detect, switch, reconnect. 24 switches a year make 24 × 120 seconds, which is **48 minutes**. For a redundant pair, the switch is usually the biggest term in the downtime.
