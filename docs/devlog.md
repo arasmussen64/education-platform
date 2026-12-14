@@ -2,6 +2,25 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-13, Module 5's heaviest labs tried on GitHub's runners
+
+Step P5 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): before any of the module's labs is written, five of its heaviest prototypes ran on GitHub's runners as probe labs, in draft pull request #441, which stays a draft and is not merged. Each ran in CI's own Labs job, four labs at once, four times. The full report is [CI-SPIKE.md](plans/cloud-module-5/CI-SPIKE.md).
+
+**What it found:**
+
+- **A runner is as fast as the owner's PC** for these labs (0.7 to 1.07 times the PC's time, not the 1.0 to 1.6 the plan assumed). Boots take under 5 s, the largest probe held 171 MiB, and a runner has 82 GB of disk free. **The 180-minute budget holds**, at its low end.
+- **Two labs break their caps.** The failure topic's build takes 8 minutes against 5: under the amendment each named check runs alone on a fresh lab, and each of its checks repeats one 40-second measurement, so its checks are to be folded. The caching build sits right at 5 minutes and needs the trims its plan lists.
+- **Three thresholds in the failure build move:** `not-flooded` widens from 1.6 to 2.0; `survives-blips` drops to 97.5% (or the blip rises to 10%); and `front-page-stays` stutters by 2,000 ms, because at 300 ms a wrong fix once passed by chance. Every other threshold measured can stay.
+- **The clock kit doesn't work on a runner.** Inside a lab machine with a clock of its own, the loader refuses `faketime-noshm.so`, so the clocks never follow `chrony` and the loader's warning lands in the answers checks read. The time topic's labs can't be written until it is fixed. A builder is finding the cause on its own branch (a later entry says what it found). No lab on `main` fails today: the identity labs, the kit's other users, passed CI with it, but they may not read anything the warning would spoil.
+
+**Author notes:**
+
+- _The probes ran four times, not the plan's three or the ten gaps it asked for._ Ten measurements of each gap are left to each topic's writer, who measures the lab as written rather than its prototype.
+- _`tools/lab-seconds.json` was not refreshed from the probes,_ which will be replaced by the real labs; it is refreshed after the first writing wave, as the plan says.
+- _The probe topic sits in no track,_ so CI's content check fails on the draft on purpose.
+
+**Next:** the first writing wave, four topics at once, each by a writer agent: estimation, latency, availability and the fallacies. None of them needs the clock kit.
+
 ## 2026-12-13, one clock kit for every lab (#440)
 
 Step P4 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): the parts that give a lab machine a clock of its own (libfaketime with two small preloads, `machine-clock`, a `chrony@` unit that runs a real `chronyd`, `clock-follow@`) move from the identity base into the network base, so Module 4's identity labs and Module 5's time topic use one copy and one `chrony@`. Built by a builder agent in its own copy of the repository.

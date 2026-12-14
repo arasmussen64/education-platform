@@ -82,7 +82,9 @@ if [[ -e /etc/netns/$m/faketimerc && -e $faketime && -z ${NETLAB_REAL_CLOCK:-} ]
   # in /dev/shm for every command, name them in FAKETIME_SHARED (unset
   # above, in case this was started from a program that had one) and stop
   # any program that can neither open them nor make its own. On GitHub's
-  # runner that stopped every command on such a machine. A fixed offset
+  # runner that stopped every command on such a machine (it was the hostname
+  # program, which AppArmor refused /dev/shm: the end of this file says
+  # why it is no longer run). A fixed offset
   # doesn't need them, so faketime-noshm, loaded just before the library,
   # makes it do without (c/faketime-noshm.c says how).
   export LD_PRELOAD="/usr/local/lib/netlab/faketime-noshm.so $faketime"
@@ -92,4 +94,15 @@ fi
 # The machine's name, in a namespace of its own (the prompt reads root@r1),
 # and no domain name: given the container's, FRR would write a "domainname"
 # line into every configuration it saves.
-exec unshare --uts /bin/sh -c 'hostname "$0" && domainname "(none)" && exec "$@"' "$m" "$@"
+#
+# Written straight into the kernel's files by the shell, not with the
+# hostname and domainname programs. On a Linux machine whose AppArmor has a
+# profile for a program's path (GitHub's ubuntu-26.04 runner has ones named
+# hostname and /usr/sbin/chronyd), every run of that program is confined by
+# it, inside a privileged container too, and that profile lets it open
+# neither the clock kit's preloads nor /etc/faketimerc. On a machine with a
+# clock of its own, hostname then printed "ERROR: ld.so: object
+# .../faketime-noshm.so from LD_PRELOAD cannot be preloaded" twice into
+# every command's output (2026-12-14, the faketime spike, #443).
+# chronyd-machine says what the same profiles meant for chronyd.
+exec unshare --uts /bin/sh -c 'echo "$0" > /proc/sys/kernel/hostname && echo "(none)" > /proc/sys/kernel/domainname && exec "$@"' "$m" "$@"
