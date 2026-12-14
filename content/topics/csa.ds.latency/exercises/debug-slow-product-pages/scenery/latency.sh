@@ -123,10 +123,19 @@ measure() {
 }
 
 # served_by K: who answered K requests for product 1 through the edge, on
-# one connection, one name a line in the order they came.
+# one connection, one name a line in the order they came. Read from the
+# answer's body, which the API writes, never from the X-Served-By header,
+# which the learner's edge could add (a second X-Served-By made one server
+# look like two, 2026-12-14).
 served_by() {
-  on office curl -s -m 10 -o /dev/null -D - "$SITE/product/1?[1-$1]" 2> /dev/null \
-    | tr -d '\r' | awk -F': ' 'tolower($1) == "x-served-by" {print $2}'
+  on office curl -s -m 10 "$SITE/product/1?[1-$1]" 2> /dev/null \
+    | grep -o '"served_by": "[^"]*"' | cut -d'"' -f4
+}
+
+# served_by_of URL: who answered one request from the office, from the
+# answer's body (nothing when no product came back).
+served_by_of() {
+  on office curl -s -m 10 "$1" 2> /dev/null | grep -o '"served_by": "[^"]*"' | cut -d'"' -f4
 }
 
 # median_now N LIMIT: measure's median, alone, with its files removed. For

@@ -12,7 +12,7 @@ prompt: |
   - **`office`** is the customers, 5 ms from the edge each way.
   - **`edge`** is a new machine in Singapore. nginx is installed and not running; its site file, `/etc/nginx/sites-enabled/default`, is empty. Its certificate for `www.shop.test` is `/usr/local/share/shop/tls/www.crt` with the key `www.key` beside it, and the lab's own root certificate is in `/etc/ssl/certs/ca-certificates.crt`, which nginx can be told to trust. The edge logs each request with its times in `/var/log/nginx/access.log`.
   - **`api1` and `api2`** are the shop's API in Tokyo, 35 ms from the edge each way. **`apieu`** is its API in Frankfurt, 85 ms from the edge each way. Each runs `product-api@MACHINE`, which answers over TLS on port 8443 with a certificate for the name `api.shop.test` (and in plain HTTP on 8080), reads each product from the store its `/etc/shop/api.conf` names (`store = HOST`), three reads one after another, and works for 5 ms. It reads that file only when it starts.
-  - **The stores:** `replica.shop.test` in Tokyo's next zone, 2 ms from the Tokyo servers there and back, which Valkey keeps a copy of the primary; and `primary.shop.test` in Frankfurt, where products are written, 232 ms from Tokyo there and back. `apieu` reads from the primary on its own link in Frankfurt.
+  - **The stores:** `replica.shop.test` in Tokyo's next zone, 2 ms from the Tokyo servers there and back, which Valkey keeps as a copy of the primary; and `primary.shop.test` in Frankfurt, where products are written, 232 ms from Tokyo there and back. `apieu` reads from the primary on its own link in Frankfurt.
 
   **What must be true:**
 
