@@ -26,7 +26,7 @@ On the warehouse link, with 10% of packets lost in each direction, 100 calls mad
 
 The worst case is not loss but a cut. With the provider's cable cut, a call waits for an answer that will never come. Ours gave up after the 6 seconds we gave it; a call with no time limit of its own waits far longer, holding whatever it holds meanwhile. And the program can't tell why: a dead server, a slow one, a lost request and a lost reply all look the same from the caller's side. This is **partial failure**: some parts work and some don't, at the same moment, and nobody is told which.
 
-Cloudflare met it in November 2020, when a switch went wrong for six minutes in a way nobody had planned for: it stayed powered and answered some of its own protocols, but stopped passing part of the traffic. Three servers that had to agree on a leader could each reach some of the others but not all, and couldn't agree; its API and dashboard were impaired for six hours and 33 minutes. A design built for "up or down" had no answer for "partly".
+Cloudflare met it in November 2020, when a switch went wrong for six minutes in a way nobody had planned for: it stayed powered and answered some of its own protocols, but stopped passing part of the traffic. Three servers had to agree on a leader, the one of them that takes the decisions. Two of them could no longer reach each other, though both could still reach the third, so each saw a different picture, and they couldn't agree. Cloudflare's API and dashboard were impaired for six hours and 33 minutes. A design built for "up or down" had no answer for "partly".
 
 **The cure, in a sentence:** every call gets a time limit and a plan for no answer, and trying again must be safe. Time limits and retries are `csa.ds.failure`; making a repeat harmless is `csa.ds.messaging`.
 
@@ -36,7 +36,7 @@ Cloudflare met it in November 2020, when a switch went wrong for six minutes in 
 
 Latency is the time a message takes to get there; `csa.ds.latency` has its numbers. On one machine a call takes microseconds. Across a city it takes milliseconds, and across a continent tens of them, and nothing a program does can make light go faster.
 
-The warehouse link, on a far day, delays every packet 40 ms each way, so a round trip takes 80 ms. One call measured: connected after 0.081 s, answered after 0.162 s. That is two crossings: one to open the connection, one to ask and be answered. The sync makes 300 calls, one after another: 300 × 2 × 0.08 = 48 seconds, before the server has done any work at all. The sync has a 30-second deadline, and gave up after 173 of 300 figures. In the office a crossing took a fraction of a millisecond, so the same 600 crossings cost nothing anyone noticed.
+In the lab, the provider's link was set to delay every packet 40 ms each way, so a round trip took 80 ms. One call measured: connected after 0.081 s, answered after 0.162 s. That is two crossings: one to open the connection, one to ask and be answered. The sync makes 300 calls, one after another: 300 × 2 × 0.08 = 48 seconds, before the server has done any work at all. The sync has a 30-second deadline, and gave up after 173 of 300 figures. In the office a crossing took a fraction of a millisecond, so the same 600 crossings cost nothing anyone noticed.
 
 A design like that is **chatty**: it makes many small calls where one bigger call would do, so it pays the round trip again and again. The cure was already in the sync: its `batch` mode asks for all 300 figures in one request, and took 0.1 s over the same link.
 
@@ -46,7 +46,7 @@ A design like that is **chatty**: it makes many small calls where one bigger cal
 
 On 21 October 2018, engineers replacing failing optical equipment cut the link between GitHub's East Coast network hub and its main East Coast data centre. It came back after 43 seconds. In those seconds, the system that manages GitHub's databases decided the East Coast was gone and made the West Coast copies the main ones.
 
-When the link returned, GitHub's applications, still in the East, sent their writes across the country. A page there makes many database calls, one after another, and each now paid a cross-country round trip. The applications couldn't cope. Rather than throw away the writes already made on the West Coast, GitHub ran degraded while it put things back: 24 hours and 11 minutes in all. One busy database had 954 writes that never reached the West Coast, to be reconciled afterwards.
+When the link returned, GitHub's applications, still in the East, sent their writes across the country. A page there makes many database calls, and each now paid a cross-country round trip. The applications couldn't cope. Rather than throw away the writes already made on the West Coast, GitHub ran degraded while it put things back: 24 hours and 11 minutes in all. One busy database had 954 writes that never reached the West Coast, to be reconciled afterwards.
 
 GitHub's first change: never move a database's main copy across regions automatically again. The outage was 43 seconds of the first fallacy, and a day of the second.
 
@@ -80,7 +80,7 @@ The other half of the fallacy is believing only friends can reach you. In Februa
 
 ### 5. Topology doesn't change
 
-Servers are replaced, scaled out, moved to another zone; their addresses change with them, and routes move. On the warehouse network, `sudo lab-move-api` moved the stock service to another machine and changed its DNS record. By the old address, a call got `Couldn't connect to server` at once: nothing listens there now. By name, it got its answer. The record's TTL decides how long a client keeps using the old answer: 5 seconds in the lab, 300 in real life.
+Servers are replaced, scaled out, moved to another zone; their addresses change with them, and routes move. On the warehouse network, `sudo lab-move-api` moved the stock service to another machine and changed its DNS record. By the old address, a call got `Couldn't connect to server` at once: nothing listens there now. By name, it got its answer. The record's TTL decides how long a client keeps using the old answer: 5 seconds in the lab, and often minutes on a real record.
 
 Facebook met this fallacy at its largest, in October 2021. During routine maintenance a command meant to measure how much spare capacity its backbone had took every backbone link down; a tool meant to stop such commands had a bug. Facebook's DNS servers were built to stop announcing themselves when they couldn't reach the data centres, sensible when one site has trouble. With the whole backbone gone, every one of them withdrew at once, and Facebook vanished from the internet while its DNS servers were still running. The engineers' own tools needed the same network.
 
@@ -153,7 +153,7 @@ The trap is to accuse everything. A reviewer who files every element under some 
 
 <Recap>
 
-<Figure name="eight-on-the-path" alt="A drawing of the warehouse's path: the warehouse PC, its router, the provider's router, the data centre's router and the stock service. Eight numbered marks sit along it, each a measurement from the lab: a lost packet, 80 ms, a narrow 4 Mbit/s pipe, an eye on the provider's router, the service's old address crossed out, the provider's part shaded as not the shop's, 1,350,000 bytes, and 1,400 on one link among 1,500s." caption="The eight fallacies, each measured on one path from the warehouse to the stock service." />
+<Figure name="eight-on-the-path" alt="The warehouse's path: the warehouse PC, its router, the provider's router, the data centre's router and the stock service, the provider's part shaded as not the shop's. Eight numbered marks sit along it; a list underneath gives each one's measurement: one call in five slowed by a second, 80 ms a round trip, 4 Mbit/s, the token read at the provider, the old address refused, a part the shop doesn't run, 1,350,000 bytes for 7,359, and an MTU of 1,400." caption="The eight fallacies, each measured on one path from the warehouse to the stock service." />
 
 - The eight: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology doesn't change; there is one administrator; transport cost is zero; the network is homogeneous. Each holds on one machine and in a quiet test, and fails in production.
 - Lost packets rarely show as failed calls. They show as slow ones: at 10% loss each way, about one call in five took a second or more, and none failed.

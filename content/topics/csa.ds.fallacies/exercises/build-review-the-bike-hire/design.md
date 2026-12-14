@@ -25,8 +25,9 @@ not confirmed, try again", and no hire starts.
 
 E5. (sum, in minutes) At 03:00 each of a station's 40 docks uploads the
 day's log, 30 MB, over the station's one mobile link, which sends 2 Mbit/s.
-"Nights are quiet, so it will fit." How long does the station's link take
-to carry one night's logs?
+"Nights are quiet, so the logs will be in before the docks open to riders
+at 04:00." How long does the station's link take to carry one night's
+logs?
 
 E6. Docks and the API talk plain HTTP, "because the mobile operator's
 network is private".

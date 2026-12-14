@@ -1,26 +1,26 @@
 id: est-chatty-sync
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A nightly job asks a server for 300 stock figures, one call after another. Each call opens a new connection and then asks, so it crosses the link 2 times there and back: once to open, once to ask and be answered. One crossing there and back takes 80 ms. How many seconds does the job spend waiting on the link? Within 5%.
+  A morning job asks a supplier's server for 400 prices, one call after another. Each call opens a new connection and then asks, so it crosses the link 2 times there and back: once to open, once to ask and be answered. One crossing there and back takes 50 ms. How many seconds does the job spend waiting on the link? Within 5%.
 unit: seconds
-answer: 48
+answer: 40
 tolerance: { percent: 5 }
-given: { calls: 300, trips: 2, rtt: 80 }
+given: { calls: 400, trips: 2, rtt: 50 }
 working: calls * trips * rtt / 1000
 mistakes:
   - id: one-crossing
-    value: 24
+    value: 20
     working: calls * rtt / 1000
     why: That counts one crossing a call. Opening the connection costs a round trip of its own, before the question is even sent.
   - id: one-call
-    value: 0.16
+    value: 0.1
     working: trips * rtt / 1000
     why: That is one call. The job makes all of them one after another, so their waits add up.
 explanation: |
-  300 calls × 2 crossings × 80 ms = 48,000 ms, 48 seconds. In the office the same job took about 3 seconds, because a crossing there takes a fraction of a millisecond and nobody counted them.
+  400 calls × 2 crossings × 50 ms = 40,000 ms, 40 seconds, before the server does any work. On a link inside one building, where a crossing takes a fraction of a millisecond, the same 800 crossings would cost well under a second, and nobody would count them.
 
-  This topic's lab measured it: one call connected after 0.08 s and was answered after 0.16 s, two crossings, and the sync gave up at its 30-second deadline with 173 of 300 figures. Asking for all 300 in one call took about 0.1 s over the same link.
+  This topic's lab measured the same sum on the warehouse link: one call connected after 0.08 s and was answered after 0.16 s, two crossings, and the sync of 300 calls gave up at its 30-second deadline. One call for all 400 prices here would wait about 0.1 s.
 variants:
   - id: b
     prompt: |
