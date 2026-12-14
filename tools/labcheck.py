@@ -199,7 +199,88 @@ def find_labs(content: Path = CONTENT) -> list[tuple[str, str]]:
         data = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
         if data.get("runtime") == "lab":
             found.append((yaml_file.parents[2].name, yaml_file.parent.name))
+    # SPIKE ONLY, never merged: on GitHub's runners, run only the labs named.
+    if os.environ.get("GITHUB_ACTIONS"):
+        found = [lab for lab in found if f"{lab[0]}/{lab[1]}" in SPIKE_LABS or lab[0] in SPIKE_LABS]
     return found
+
+
+SPIKE_LABS: set[str] = {"csa.ds.fallacies"}
+
+SPIKE_PROBE = r'''#!/bin/bash
+# Spike probe: which AppArmor profiles a runner enforces on the lab bases' programs.
+set +e
+echo "== kernel $(uname -r)"
+[ -r /sys/kernel/security/apparmor/profiles ] || mount -t securityfs securityfs /sys/kernel/security
+echo "== enforced profiles (all)"
+grep '(enforce)' /sys/kernel/security/apparmor/profiles | sort
+echo "== named profiles of interest (any mode)"
+grep -Ei 'tcpdump|tshark|dumpcap|dig|nslookup|nc|netcat|frr|zebra|bgpd|ospf|staticd|named|unbound|chrony|hostname|curl|ping|nginx|haproxy|socat|iperf|mtr|traceroute|openssl|nft|ip$|dnsmasq|charon|swanctl|radvd|ssh' /sys/kernel/security/apparmor/profiles | sort
+echo "== counts by mode"; sed 's/.*(\(.*\))$/\1/' /sys/kernel/security/apparmor/profiles | sort | uniq -c
+mkdir -p /run/systemd /run/log /var/lib/netlab/machines
+ip netns add a; ip netns add b
+ip link add va type veth peer name vb
+ip link set va netns a; ip link set vb netns b
+ip -n a addr add 10.9.0.1/24 dev va; ip -n b addr add 10.9.0.2/24 dev vb
+ip -n a link set va up; ip -n b link set vb up; ip -n a link set lo up; ip -n b link set lo up
+ip netns exec b python3 -m http.server 80 --bind 10.9.0.2 > /dev/null 2>&1 &
+ip netns exec b dnsmasq --no-daemon --no-resolv --no-hosts --bind-interfaces --listen-address=10.9.0.2 --address=/x.test/10.9.0.7 > /dev/null 2>&1 &
+ln /usr/bin/tcpdump /tmp/hl-tcpdump 2>/dev/null || cp /usr/bin/tcpdump /tmp/hl-tcpdump
+sleep 2
+traffic() { for i in 1 2 3; do on a curl -s -m 2 -o /dev/null http://10.9.0.2/; done; }
+label() { [ -n "$1" ] || { echo "(no process)"; return; }; { cat /proc/$1/attr/apparmor/current 2>/dev/null || cat /proc/$1/attr/current 2>/dev/null; } | tr -d '\0'; }
+cap() { # PROG FILE: capture on b's vb while a fetches; prints count read back by both names
+  local prog=$1 f=$2 p
+  rm -f "$f"
+  on b timeout 5 "$prog" -Z root -nn -U -i vb -w "$f" tcp > /tmp/err 2>&1 &
+  local bg=$!
+  sleep 1.5
+  p=$(pgrep -f "$prog -Z root -nn -U -i vb -w $f" | tail -n 1)
+  echo "   label: $(label "$p")"
+  traffic; sleep 0.5; pkill -f "$prog -Z root -nn -U -i vb -w $f"; wait $bg
+  echo "   stderr: $(tr '\n' '|' < /tmp/err)"
+  echo "   file: $(ls -l "$f" 2>&1)"
+  echo "   read by /usr/bin/tcpdump: $(/usr/bin/tcpdump -nn -r "$f" 2>/dev/null | wc -l) / by hard link: $(/tmp/hl-tcpdump -nn -r "$f" 2>/dev/null | wc -l)"
+}
+echo "== tcpdump /usr/bin, /tmp/check-XXXXXX.pcap (checklib pcap's name)"; cap /usr/bin/tcpdump "$(mktemp -u /tmp/check-XXXXXX.pcap)"
+echo "== tcpdump /usr/bin, /tmp/chk-cap.XXXXXX (no suffix)"; cap /usr/bin/tcpdump "$(mktemp -u /tmp/chk-cap.XXXXXX)"
+echo "== tcpdump /usr/bin, /root/x.pcap"; cap /usr/bin/tcpdump /root/x.pcap
+echo "== tcpdump /usr/bin, /home/learner/x.pcap"; cap /usr/bin/tcpdump /home/learner/x.pcap
+echo "== tcpdump hard link, /tmp/chk-cap.XXXXXX"; cap /tmp/hl-tcpdump "$(mktemp -u /tmp/chk-cap.XXXXXX)"
+echo "== tcpdump plain 'tcpdump' via PATH to stdout (-l)"
+on b timeout 4 tcpdump -l -nn -i vb tcp > /tmp/out 2> /tmp/err & bg=$!; sleep 1.5; traffic; wait $bg
+echo "   lines: $(wc -l < /tmp/out) stderr: $(tr '\n' '|' < /tmp/err)"
+echo "== checklib capture (as on main)"
+. /usr/local/lib/netlab/checklib.sh
+echo "   lines: $(capture b vb tcp 4 -- traffic | wc -l)"
+echo "== tshark capture"
+on b timeout 5 tshark -i vb -w /tmp/ts.pcapng -f tcp > /tmp/err 2>&1 & bg=$!; sleep 2
+echo "   labels: tshark $(label "$(pgrep -x tshark | tail -n1)") dumpcap $(label "$(pgrep -x dumpcap | tail -n1)")"
+traffic; wait $bg; echo "   stderr: $(tr '\n' '|' < /tmp/err)"; echo "   tshark -r: $(tshark -r /tmp/ts.pcapng 2>/dev/null | wc -l)"
+f=$(mktemp /tmp/check-XXXXXX.pcap); on b timeout 4 /tmp/hl-tcpdump -Z root -nn -U -i vb -w "$f" tcp >/dev/null 2>&1 & bg=$!; sleep 1.5; traffic; wait $bg
+echo "   tshark -r of a hard-link capture: $(tshark -r "$f" 2>&1 | wc -l) ($(tshark -r "$f" 2>&1 | head -n 2 | tr '\n' '|'))"
+echo "== dig"; echo "   $(on a dig +short +time=2 +tries=1 @10.9.0.2 x.test 2>&1 | tr '\n' '|')"
+on a dig +time=4 +tries=1 @10.9.0.99 y.test > /dev/null 2>&1 & bg=$!; sleep 1; echo "   label: $(label "$(pgrep -x dig | tail -n1)")"; wait $bg
+echo "== nslookup"; echo "   $(on a nslookup x.test 10.9.0.2 2>&1 | tr '\n' '|')"
+on a nslookup -timeout=4 y.test 10.9.0.99 > /dev/null 2>&1 & bg=$!; sleep 1; echo "   label: $(label "$(pgrep -x nslookup | tail -n1)")"; wait $bg
+echo "== nc"; on a nc -z -w 2 10.9.0.2 80; echo "   nc -z open port exit $?"; on a nc -z -w 2 10.9.0.2 81; echo "   nc -z closed port exit $?"
+echo "   tcp_state open: $(tcp_state a 10.9.0.2 80) closed: $(tcp_state a 10.9.0.2 81)"
+on b timeout 5 nc -l 10.9.0.2 9000 > /tmp/ncout 2>&1 & bg=$!; sleep 1; echo "   label: $(label "$(pgrep -x nc | tail -n1)")"
+echo hello | on a nc -w 1 10.9.0.2 9000; wait $bg; echo "   nc received: $(cat /tmp/ncout)"
+echo "== curl / ping labels"; on a ping -c 1 -W 1 10.9.0.2 > /dev/null; echo "   ping exit $?"
+echo "== apparmor denials in the kernel log"; dmesg 2>/dev/null | grep -i 'apparmor="DENIED"' | sed 's/.*apparmor=/apparmor=/' | sort | uniq -c | head -40
+echo "== probe done"
+'''
+
+
+def spike_probe() -> None:
+    """SPIKE ONLY: prints which AppArmor profiles the runner enforces."""
+    build_base("net", CONTENT.parent / "lab-bases")
+    out = subprocess.run(
+        ["docker", "run", "--rm", "-i", "--privileged", "lab-base-net", "bash", "-s"],
+        input=SPIKE_PROBE, capture_output=True, text=True, timeout=600,
+    )
+    print("===== SPIKE PROBE =====\n" + out.stdout + out.stderr + "===== END PROBE =====", flush=True)
 
 
 # --- Talking to Docker -----------------------------------------------------------
@@ -1572,6 +1653,8 @@ def cmd_test(args: argparse.Namespace) -> int:
     if args.shard and not args.all:
         raise LabError("--shard goes with --all")
     if args.all:
+        if os.environ.get("GITHUB_ACTIONS") and str(args.shard).startswith("0/"):
+            spike_probe()
         targets = find_labs()
         if args.shard:
             targets = shard_of(targets, args.shard)
