@@ -38,10 +38,17 @@ mount --rbind "$run" /run
 mkdir -p "$state"
 exec 9> "$state.lock"
 flock 9
+# A base on this one adds its services' folders in services.d (netlab
+# reads the same files).
+declare -A ETC_OF=() STATE_OF=()
+for f in /usr/local/lib/netlab/services.d/*.sh; do
+  # shellcheck source=/dev/null
+  [[ -e $f ]] && . "$f"
+done
 for d in /var/cache/bind /var/lib/bind /var/lib/unbound /var/log/frr /var/lib/frr \
          /var/log/nginx /var/lib/nginx /var/lib/haproxy \
          /var/log/apache2 /var/lib/apache2 /var/cache/apache2 \
-         /var/lib/chrony /var/log/chrony; do
+         /var/lib/chrony /var/log/chrony ${STATE_OF[*]}; do
   [[ -d $d ]] || continue
   if [[ ! -d $state$d ]]; then
     mkdir -p "$state$d"
@@ -79,7 +86,8 @@ if [[ -e /etc/netns/$m/faketimerc && -e $faketime && -z ${NETLAB_REAL_CLOCK:-} ]
   # runner that stopped every command on such a machine. A fixed offset
   # doesn't need them, so the identity base's faketime-noshm, loaded just
   # before the library, makes it do without (its source says how).
-  noshm=/usr/local/lib/idlab/faketime-noshm.so
+  noshm=/usr/local/lib/netlab/faketime-noshm.so
+  [[ -e $noshm ]] || noshm=/usr/local/lib/idlab/faketime-noshm.so
   if [[ -e $noshm ]]; then
     export LD_PRELOAD="$noshm $faketime"
   else

@@ -56,7 +56,7 @@ Names: machines up to 8 characters, lans up to 15, `machine.interface` up to 15 
 
 ## The topology file
 
-`/etc/netlab/topology` is bash calling ten words, one a line, so it reads as the network diagram in text. It is scenery: seal it.
+`/etc/netlab/topology` is bash calling eleven words, one a line, so it reads as the network diagram in text. It is scenery: seal it.
 
 ```bash
 machine r1 router                    # a machine; a router forwards IPv4 and IPv6
@@ -69,8 +69,11 @@ sysctl r1 net.ipv4.conf.all.rp_filter=1
 netem isp eth2 delay 20ms loss 1%    # delay and loss on one end of a link (egress only)
 mtu r1 eth1 1400
 tunnel cloud vti0 vti local 203.0.113.2 remote 198.51.100.2 key 7 addr 169.254.10.2/30
+name 10.0.9.1 www.shop.test          # a name in every machine's /etc/hosts that the lab doesn't give one
 run r1 frr                           # services: frr strongswan named unbound nginx haproxy nftables radvd web-svc
 ```
+
+A base built on this one adds services of its own with a file in `/usr/local/lib/netlab/services.d/` (`lab-base-ds` adds PostgreSQL, Valkey, etcd, NATS and others): each sets the service's `/etc` folders and state folders as `netlab` does for its own, and may give a machine what the package's defaults can't (a database cluster of its own) when `netlab enable` runs. `lab-enter` reads the same files, so each machine keeps its own state folders for them.
 
 At every boot `netlab up` sets every kernel setting a lab depends on explicitly, in every machine, because a new namespace copies the settings of the machine Docker runs on and Docker Desktop and a CI runner differ: `ip_forward` and IPv6 forwarding first (1 on a router, 0 on a host), then `rp_filter` 0, redirects off, `accept_dad` 0 (IPv6 addresses usable at once; a lab can turn it back on with a `sysctl` word), `accept_ra` off on routers, the ephemeral port range 32768 to 60999, CUBIC and `ping_group_range`. IPv6 addresses are added `nodad`. A `tunnel` line of type `vti` also sets the tunnel's `disable_policy`.
 
@@ -135,8 +138,10 @@ The lab's Dockerfile copies it and runs `systemctl enable shop-api@app`. A unit 
 | --- | --- |
 | `netlab show` | the machines, what each runs, and their interfaces that are up |
 | `sudo netlab restart` | rebuild the network as a reboot would |
-| `sudo netlab link M IF down` / `up` | unplug or plug in M's cable on IF; both ends see it at once |
+| `sudo netlab link M IF down` / `up` | unplug or plug in M's cable on IF; both ends see it at once. M's own routes over that cable are kept aside and come back with `up` or `restore`, as after a real cable is plugged back in (before 2026-12, `down` lost them for good, so labs used `silent` instead; either is safe now) |
 | `sudo netlab link M IF silent` | the cable stays plugged in, but everything M sends over it vanishes as it arrives at the far end (the far machine, or the switch for a lan port): a dead path nothing notices at once |
+| `sudo netlab link M IF cut` | `silent` in both directions: the cable is plugged in and nothing crosses it either way. This is the word for a **network partition**, and what Module 5's labs use |
+| `sudo netlab power M off` / `on` | pull M's plug: every cable down at once and its services killed, as in a power cut; `on` plugs the cables back, restores the routes and starts its enabled services |
 | `sudo netlab link M IF restore` | plugged in and passing traffic again |
 | `sudo netlab verify [M...] [-- COMMAND...]` | build a throwaway copy of every machine from its files, without services, and compare (below) |
 | `netlab intact` | `intact`, or the sealed scenery files that changed (and then exits 1) |

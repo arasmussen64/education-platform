@@ -11,7 +11,11 @@ case $daemon in
   bind9) daemon=named example="sudo systemctl restart named@ns1" ;;
   # The two below are the identity-lab base's (content/lab-bases/id).
   apache2) example="sudo systemctl restart apache2@app, journalctl -u apache2@app" ;;
-  chrony) example="systemctl status chrony@ntp (a lab's time server; a machine's own clock is set by its time sync, timesync@MACHINE)" ;;
+  chrony) example="systemctl status chrony@ntp, sudo systemctl restart chrony@app (chrony on a machine: a time server, or a machine's time sync)" ;;
+  # lab-base-ds's (content/lab-bases/ds): the package's unit name, then the machines'.
+  postgresql) daemon=postgres example="sudo systemctl restart postgres@db1, journalctl -u postgres@db1; psql on a machine: on db1 sudo -u postgres psql" ;;
+  valkey-server) daemon=valkey example="sudo systemctl restart valkey@cache, on cache valkey-cli ping" ;;
+  nats-server) daemon=nats example="sudo systemctl restart nats@mq, journalctl -u nats@mq" ;;
   *) example="sudo systemctl restart $daemon@r1, systemctl status $daemon@r1, journalctl -u $daemon@r1" ;;
 esac
 echo "$daemon doesn't run on the lab machine here: each machine runs its own, as $daemon@MACHINE. For example: $example. netlab show lists the machines and what each runs." >&2
