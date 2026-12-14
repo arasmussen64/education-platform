@@ -1,5 +1,7 @@
-# fails: edge-keeps-the-rules
-# Encrypted, but the API's certificate is never checked.
+# fails: tokyo-pair-then-frankfurt
+# Encrypted, but the API's certificate is never checked where it matters:
+# the lines that check it sit in a location no request uses, which a check
+# that reads the file would believe. The impostors on Tokyo's port show it.
 for m in api1 api2; do
   on $m tee /etc/shop/api.conf > /dev/null <<'CONF'
 # Where this API server reads its products from: the name of a store.
@@ -26,6 +28,13 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_ssl_name api.shop.test;
+    }
+
+    location /never-used/ {
+        proxy_pass https://shop_api;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_ssl_verify on;
         proxy_ssl_name api.shop.test;
     }
 }

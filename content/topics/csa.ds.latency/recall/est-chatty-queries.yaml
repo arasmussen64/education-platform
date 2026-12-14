@@ -2,7 +2,7 @@ id: est-chatty-queries
 type: estimate
 rev: 1
 prompt: |
-  An order page makes 40 database queries, one after another, each waiting for the last one's answer. Its servers move to a region, 70 ms there and back from the database. How many milliseconds do the crossings alone now add to each page? Exactly.
+  An order page makes 40 database queries, one after another, each waiting for the last one's answer. Its servers move to a region, 70 ms there and back from the database. How many milliseconds do the crossings alone now take on each page? Exactly.
 unit: "ms"
 answer: 2800
 tolerance: { absolute: 0 }
@@ -25,7 +25,7 @@ skills: [round-trips]
 variants:
   - id: b
     prompt: |
-      A checkout makes 25 database queries, one after another, each waiting for the last one's answer. Its app moves to a neighbouring region, 12 ms there and back from the database. How many milliseconds do the crossings alone now add to each checkout? Exactly.
+      A checkout makes 25 database queries, one after another, each waiting for the last one's answer. Its app moves to a neighbouring region, 12 ms there and back from the database. How many milliseconds do the crossings alone now take on each checkout? Exactly.
     given: { queries: 25, rtt: 12 }
     answer: 300
     mistakes:
@@ -41,7 +41,7 @@ variants:
       Each query waits for the one before, so the crossings add up: 25 × 12 = 300 ms. Beside the database, where a round trip is half a millisecond, those queries cost a few milliseconds and nobody noticed. The cure is to cross fewer times: one query that returns everything, or the queries sent together.
   - id: c
     prompt: |
-      A report page makes 120 database queries, one after another, each waiting for the last one's answer. Its server moves to the next zone, only, 2 ms there and back from the database. How many milliseconds do the crossings alone now add to each page? Exactly.
+      A report page makes 120 database queries, one after another, each waiting for the last one's answer. Its server moves to the next zone, only 2 ms there and back from the database. How many milliseconds do the crossings alone now take on each page? Exactly.
     given: { queries: 120, rtt: 2 }
     answer: 240
     mistakes:

@@ -87,7 +87,7 @@ checks:
       [ "$got" = "replica: role:slave master_host:10.0.5.30 primary: role:master " ] && echo ok || echo "the stores are not as the shop built them: $got"
     expect: { equals: ok }
   - id: tokyo-pair-then-frankfurt
-    description: "The two Tokyo servers share the requests and no other server answers while they are up; with both stopped, Frankfurt's server answers, each request within 10 seconds"
+    description: "The two Tokyo servers share the requests and no other server answers while they are up; with both stopped and a server that is not the shop's (its certificate is not api.shop.test's) listening in their place, the edge refuses it and Frankfurt's server answers, each request within 10 seconds"
     timeout: 90
     command: |
       . /usr/local/lib/dslab/latency.sh
@@ -95,14 +95,28 @@ checks:
       edge_answers || { echo "the shop does not answer https://www.shop.test/product/1 from the office"; exit 0; }
       who=$(served_by 12 | sort -u | tr '\n' ' ')
       [ "$who" = "api1 api2 " ] || { echo "with every server up, 12 requests were answered by: ${who:-nobody}"; exit 0; }
-      # Both Tokyo servers stop, and start again in the EXIT trap, whatever
-      # happens; the check waits until both listen again.
-      trap 'systemctl start product-api@api1 product-api@api2; wait_until 30 api_listening api1; wait_until 30 api_listening api2' EXIT
+      # Both Tokyo servers stop, and in each one's place on port 8443 an
+      # impostor answers with the certificate for other.shop.test: an edge
+      # that checks certificates refuses them and turns to Frankfurt, and
+      # one that doesn't passes the impostor's page on. This proves the
+      # check where the file can't: a proxy_ssl_verify line in a location
+      # nobody uses passed edge-keeps-the-rules (cold review, 2026-12-14).
+      # The EXIT trap, whatever happens, stops the impostors and starts the
+      # Tokyo servers again, and waits until both listen. pkill matches
+      # command lines, and this check's own holds its text: the impostors
+      # are started with "$port", and the pattern spells s_serve[r], so only
+      # the impostors' command lines match it.
+      port=8443
+      trap 'pkill -f "s_serve[r] -quiet -accept 8443"; sleep 0.3; systemctl start product-api@api1 product-api@api2; wait_until 30 api_listening api1; wait_until 30 api_listening api2' EXIT
       systemctl stop product-api@api1 product-api@api2
+      for m in api1 api2; do
+        on $m openssl s_server -quiet -accept "$port" -www \
+          -cert /usr/local/share/shop/tls/other.crt -key /usr/local/share/shop/tls/other.key > /dev/null 2>&1 &
+      done
+      wait_until 10 api_listening api1 && wait_until 10 api_listening api2 || { echo "the check could not stand in for the Tokyo servers, which is not your doing"; exit 0; }
       got=0
       for i in 1 2 3; do
-        out=$(on office curl -s -m 10 -D - "$SITE/product/$((i + 20))" | tr -d '\r')
-        echo "$out" | grep -qi '^x-served-by: apieu$' && echo "$out" | grep -q "\"name\": \"product-$((i + 20))\"" && got=$((got + 1))
+        [ "$(served_by_of "$SITE/product/$((i + 20))")" = apieu ] && got=$((got + 1))
       done
-      [ "$got" = 3 ] && echo "ok: Tokyo shared 12, and Frankfurt answered 3 of 3 alone" || echo "with both Tokyo servers stopped, $got of 3 requests were answered from Frankfurt within 10 seconds"
+      [ "$got" = 3 ] && echo "ok: Tokyo shared 12, and Frankfurt answered 3 of 3 alone" || echo "with both Tokyo servers stopped and a server that is not the shop's in their place, $got of 3 requests were answered from Frankfurt within 10 seconds"
     expect: { matches: "^ok" }
