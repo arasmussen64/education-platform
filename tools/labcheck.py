@@ -1731,7 +1731,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     test.add_argument(
         "--shard",
-        help="with --all: this machine's share of the topics, as I/N (CI: 0/10 to 9/10)",
+        help="with --all: this machine's share of topics, as I/N (CI: 0/10 to 9/10)",
     )
     test.set_defaults(run=cmd_test)
 
