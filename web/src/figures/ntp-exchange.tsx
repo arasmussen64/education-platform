@@ -23,6 +23,9 @@ const SERVER_GAP = 22 // the server's 2 ms, not to scale
 const LABEL = 'fill-ink font-mono text-[14px]'
 const NAME = 'fill-ink text-[14px] font-semibold'
 const NOTE = 'fill-muted text-[14px]'
+// A trip's label sits on a patch of the card's colour, so its arrow, which
+// runs through it, never makes it hard to read.
+const TRIP = 'fill-muted stroke-card text-[14px]'
 const LANE = 'stroke-line-strong'
 const ARROW = 'fill-none stroke-ink'
 
@@ -124,7 +127,9 @@ export default function NtpExchange() {
           x={(CLIENT + SERVER) / 2}
           y={(y1 + y2) / 2 - 6}
           textAnchor="middle"
-          className={NOTE}
+          className={TRIP}
+          strokeWidth="4"
+          paintOrder="stroke"
         >
           out {out} ms
         </text>
@@ -132,7 +137,9 @@ export default function NtpExchange() {
           x={(CLIENT + SERVER) / 2}
           y={(y3 + y4) / 2 + 16}
           textAnchor="middle"
-          className={NOTE}
+          className={TRIP}
+          strokeWidth="4"
+          paintOrder="stroke"
         >
           back {back} ms
         </text>

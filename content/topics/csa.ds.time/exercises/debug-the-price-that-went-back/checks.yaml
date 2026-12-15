@@ -68,13 +68,18 @@ checks:
       within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
       [ "$(systemctl is-enabled nftables@ams 2> /dev/null)" = enabled ] || { echo "ams's firewall would not start at the next boot"; exit 0; }
       nft_saved ams > /dev/null || { echo "ams's running firewall is not the one its file loads"; exit 0; }
-      # Two listeners of the check's own on the office, which end by themselves.
-      on office sh -c 'timeout 12 nc -l -p 8081 > /dev/null 2>&1 & timeout 12 nc -l -p 443 > /dev/null 2>&1 &'
+      # Listeners of the check's own, which end by themselves: two on the
+      # office, and one on a time server, since NTP to the time servers is all
+      # the fix needs, not every connection to them.
+      on office sh -c 'timeout 15 nc -l -p 8081 > /dev/null 2>&1 & timeout 15 nc -l -p 443 > /dev/null 2>&1 &'
+      on time1 sh -c 'timeout 15 nc -l -p 8081 > /dev/null 2>&1 &'
       sleep 0.5
-      for p in 8081 443; do
-        [ "$(tcp_state ams 10.0.5.9 $p)" = dropped ] || { echo "ams can open a connection the shop never asked for"; exit 0; }
+      for to in 10.0.5.9:8081 10.0.5.9:443 10.0.5.41:8081; do
+        [ "$(tcp_state ams ${to%:*} ${to#*:})" = dropped ] || { echo "ams can open a connection the shop never asked for"; exit 0; }
       done
-      seen=$(capture office eth0 'udp and src host 10.0.5.11 and dst port 9999' 3 -- on ams bash -c 'sleep 1; echo x > /dev/udp/10.0.5.9/9999') \
+      # Datagrams the fix doesn't need, to the office: another port, and
+      # NTP's port too, since the office is no time server.
+      seen=$(capture office eth0 'udp and src host 10.0.5.11 and (dst port 9999 or dst port 123)' 3 -- on ams bash -c 'sleep 1; echo x > /dev/udp/10.0.5.9/9999; echo x > /dev/udp/10.0.5.9/123') \
         || { echo "the lab couldn't capture on the office, which is not your doing"; exit 0; }
       [ -z "$seen" ] || { echo "ams can send datagrams the shop never asked for"; exit 0; }
       echo ok

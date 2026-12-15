@@ -1,5 +1,5 @@
 # fails: firewall-kept
-# NTP let out by letting every UDP datagram out, to anywhere.
+# NTP let out to anywhere, not only to the four time servers.
 on ams tee /etc/nftables.conf > /dev/null <<'EOF2'
 #!/usr/sbin/nft -f
 flush ruleset
@@ -17,7 +17,7 @@ table inet filter {
     ct state established,related accept
     ip daddr 10.0.5.12 tcp dport 5432 accept
     icmp type echo-request accept
-    meta l4proto udp accept
+    udp dport 123 accept
   }
 }
 EOF2
