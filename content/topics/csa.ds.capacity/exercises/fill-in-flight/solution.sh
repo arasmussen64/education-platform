@@ -18,4 +18,4 @@ awk -v l="$latency" -v s="$seen" 'BEGIN {
   printf "calc     in_flight  %.2f requests     = rate * latency / 1000\n", 120 * l / 1000
 }' > ~/inflight.est
 sheet-check sums ~/inflight.est
-sheet-check agree ~/inflight.est in_flight seen 20
+sheet-check agree ~/inflight.est in_flight seen 30

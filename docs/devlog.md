@@ -32,6 +32,35 @@ Runs differ by about 5% for labs nobody touched. Most of the rise was the Lynis 
 
 **Next:** Module 2's backfill, the same way.
 
+## 2026-12-15, cloud Module 5 finished: wave 4 and Checkpoint 5
+
+The last of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): wave 4's three topics and Checkpoint 5, written and cold-reviewed as the earlier waves were, with CI split ten ways (#477, step P9).
+
+| Item | Written | Reviewed | Labs' CI time (run 49470230883) | Plan's line |
+| --- | --- | --- | --- | --- |
+| `csa.ds.degradation` | #479 | #482 | 519 s | about 10 min |
+| `csa.ds.time` | #480 | #483 | 525 s | about 10 min |
+| `csa.ds.consensus` | #481 | #484 | 1,293 s (six labs) | about 16 min |
+| `csa.m5.checkpoint` | #485 | (its own writer attacked every part) | 302 s (eleven labs) | about 6 min |
+
+**The whole module's labs take 177 minutes of CI against the plan's budget of 180,** and with ten shares the longest share took about 22 minutes. Two proofs sit over their caps on a runner: latency's build (381 s against 300) and, until its review, consensus's debug (616 s, now 466 s against 480). `tools/lab-seconds.json` is refreshed from that run (386 labs, 14.8 hours).
+
+**The clock kit worked on a runner,** in the time topic's six labs: no loader warning in the logs, every clock check passed. That closes what the CI spike found and #444 fixed.
+
+**What the reviews found** (fixed unless said): a firewall rule widened round the time debug's check (two ways, both now refused); a prompt that gave the till lab's answer; a worked example whose command could never show what its note said; a block put in the reviews' place that degradation's build accepted; Google's June 2025 report told as an access check failing open, where the report says a new quota check; consensus's debug, whose app list could name members by host name; mojibake in eight consensus items; eleven placed checks where the rule allows eight.
+
+**Two labs that broke every pull request's CI on a runner, found while landing the reviews:** consensus's write lab (`writer-paused` restarted the writer inside the check's 12 s window; the check now counts systemd's start lines) and messaging's build (`ack-wait-short` passed when a runner finished a refund before the 1 s wait ran out; the check now reads the wait itself). Both had passed their own pull requests' CI: a runner's speed decides such races, so a check that refuses by timing alone refuses only sometimes.
+
+**A checker that gave answers away:** run by the learner on a reference of their own, `av-check` and `clock-check` printed the plain sentences a proof's `--quiet` hides. Both now say only the fixed sentence to the learner (#485, #486); `sheet-check` and `design-check` were checked and can't be used that way (their references hold workings a learner can't copy from a brief).
+
+**Author notes:**
+
+- _Checkpoint 5's Part 2 numbers moved off the designer's,_ because consensus's practice estimate used exactly its quorum numbers, and a proof never reuses practice numbers.
+- _Consensus's debug lost its separate leader-plus-another-site round_ to get under its cap; every wrong fix and the restart trial stay.
+- _Known cheats left, each giving the right answer anyway:_ the time till's bound can still be read from `chronyc sources`; capacity's forged `inflight` line; concurrency's ideal Amdahl times.
+
+**Next:** step P8, the `# fails:` lines for every lab written before Module 5, one pull request; then Module 6 (its plan first, the way Modules 3 to 5 were planned).
+
 ## 2026-12-15, cloud Module 5's third wave: four more topics
 
 Wave 3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md), written and cold-reviewed as waves 1 and 2 were. Each writer and reviewer this time waited for its own pull request's CI and fixed what failed on a runner before handing back.
