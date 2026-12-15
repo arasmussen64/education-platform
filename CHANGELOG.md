@@ -36,6 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- `clock-check`, the time topic's paper checker, gave a learner its plain verdicts (naming the wrong stamp) when they ran it on a reference of their own, which undid a proof's `--quiet` checks; run by the lab's learner with a reference, it now says only its fixed sentence, as `av-check` does since #485. The time labs' pinned hashes follow.
 - With `LABCHECK_NAMES` set, `labcheck status` and `stop --all` now see only that copy's lab containers; `stop --all` in one worktree had removed every lab on the machine, another agent's running lab among them.
 - On GitHub's ubuntu-26.04 runners, a lab machine with a clock of its own kept the real time: the host's AppArmor profiles for `hostname` and `/usr/sbin/chronyd`, which apply inside our containers by program path, refused the clock kit's preloads. The network base now names a machine without `hostname` and starts chronyd through a second path (#444).
 - The network base's capture helpers start tcpdump through a second path too, wait until it is listening, and fail when a capture couldn't start, so a check that counts forbidden packets can no longer pass on an empty capture; six labs that capture now say so when that happens (#452).

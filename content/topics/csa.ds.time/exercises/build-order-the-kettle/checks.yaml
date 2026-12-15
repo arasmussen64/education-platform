@@ -12,7 +12,7 @@ checks:
   - id: tool-intact
     description: "The lab's checker and the three logs are as they were given, and the logs can be read"
     command: |
-      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/clock-check f5f2b127dda4fccd7bc4e1a2c9a1247d0177ecf257b5cb1da059a62d47d637b2 || { echo "the lab's checker is not as it was given"; exit 0; }
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/clock-check 3cc1333809354a46914a00091d3f29a9120f7f50e06a8ec5285929179b70a747 || { echo "the lab's checker is not as it was given"; exit 0; }
       for f in ams nyc sgp; do runuser -u learner -- cat /home/learner/sale/$f.log > /dev/null 2>&1 || { echo "~/sale/$f.log can't be read"; exit 0; }; done
       runuser -u learner -- test -w /home/learner/sale || { echo "~/sale can't be written in"; exit 0; }
       echo intact
