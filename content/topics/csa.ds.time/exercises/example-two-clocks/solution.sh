@@ -15,7 +15,7 @@ shop-price kettle
 journalctl -u postgres@ams | grep -A1 CONFLICT | tail -n 2 | tee ~/example/conflict.txt
 sudo systemctl enable --now chrony@nyc
 sleep 8
-journalctl -u chrony@nyc | grep -E 'wrong by|stepped by' | head -n 2
+journalctl -u chrony@nyc -u clock-follow@nyc | grep -E 'wrong by [0-9]|stepped by' | head -n 2
 on nyc chronyc tracking
 shop-price ams toaster 30
 sleep 3

@@ -4,7 +4,7 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "Two clocks"
 prompt: |
   **What a clock lab is.** Every machine in a lab shares one real clock, the clock of Docker's whole computer, and nothing here may set it: `date -s` is refused, because it would move the time for everything else running on the computer. So a machine that needs a wrong clock gets one of its own, kept as an offset from the real time. Its time sync is real chrony, run as on any server, except that chrony only measures (`chronyd -x`) and a small helper of the lab's does the kernel's part: it moves the machine's clock by the correction chrony works out. Everything you type and read is chrony's own.
@@ -30,7 +30,7 @@ steps:
     note: "ams sets the kettle to 12; three seconds later nyc sets it to 15. But nyc's commit time reads about **five seconds earlier** than ams's (`00:53:08` against `00:53:13`), because nyc's clock is 8 s slow. `shop-price kettle`: **ams holds 12, nyc holds 15**. ams's journal says why: `CONFLICT: remote UPDATE ... Resolution: keep_local`, and the DETAIL line gives both timestamps: its own (the later, by its clock) won. nyc logged nothing: ams's change reached it before nyc's own, so nyc saw no conflict and kept its own write. The two servers now **disagree for good**. A store that compares stamps on every write would instead have thrown the later write away on both; pglogical compares only when it sees a conflict, so it can leave the two sides apart. Both outcomes exist."
   - label: "Mend the clock"
     lines: "16-19"
-    note: "Time sync on, and on at every boot. The journal: `System clock wrong by 7.98... seconds`, then `System clock of nyc stepped by 8.000... seconds`: the lab's helper made the step. (A few lines around the step say `Detected falseticker` and `Reset all sources`: samples taken just before and just after a step disagree, and chrony starts its sources afresh; seconds later it settles.) `on nyc chronyc tracking` now reads a *System time* of microseconds."
+    note: "Time sync on, and on at every boot. The journal of nyc's time sync and of the lab's helper (`clock-follow@nyc`): `System clock wrong by 8.000... seconds`, chrony's measurement, then `System clock of nyc stepped by 8.000... seconds`: the helper made the step. (The `[0-9]` leaves out a line you may see in the whole journal, `wrong by -7.99...`: chrony measured once more just as the helper moved the clock, before it was told.) (A few lines around the step say `Detected falseticker` and `Reset all sources`: samples taken just before and just after a step disagree, and chrony starts its sources afresh; seconds later it settles.) `on nyc chronyc tracking` now reads a *System time* of microseconds."
   - label: "The later write wins"
     lines: "20-24"
     note: "The same two writes three seconds apart, now with the toaster: **both servers hold 35**, nyc's later price. ams's journal logs this one too, as `Resolution: apply_remote`: the remote change's stamp was the newer, so it won. Right clocks make last-write-wins pick the change that really came last, as long as the writes are further apart than the clocks' error."
