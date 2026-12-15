@@ -1216,8 +1216,18 @@ class Started:
     role: str
 
 
+def is_this_copys(name: str) -> bool:
+    """Whether a container named NAME belongs to this copy of the repository
+    (always, when LABCHECK_NAMES isn't set)."""
+    suffix = names_suffix()
+    return not suffix or name.endswith((suffix, f"{suffix}-test"))
+
+
 def started_containers() -> list[Started]:
-    """Every container on this machine that carries this tool's labels."""
+    """Every container on this machine that carries this tool's labels. With
+    LABCHECK_NAMES set, only this copy's: those whose names end in its suffix
+    (a test run's scratch container adds "-test"), so `status` and
+    `stop --all` in one worktree never touch another worktree's labs."""
     listed = docker(
         "ps",
         "-a",
@@ -1231,7 +1241,7 @@ def started_containers() -> list[Started]:
     found = []
     for line in listed.stdout.splitlines():
         parts = line.strip().split("|")
-        if len(parts) == 4:
+        if len(parts) == 4 and is_this_copys(parts[0]):
             found.append(Started(*parts))
     return sorted(found, key=lambda started: (started.role, started.lab))
 
