@@ -35,9 +35,10 @@ checks:
       saved=$(f ams-bound.txt | tr -d ' \r' | grep -Eo '^-?[0-9]+(\.[0-9]+)?' | head -n 1)
       [ -n "$saved" ] || { echo "~/example/ams-bound.txt should hold one number, in milliseconds"; exit 0; }
       # The bound as chrony gives it now, once it has settled: synchronised,
-      # and its root dispersion under 1 ms (just after a boot or a step it is
-      # briefly far larger).
-      bound() { on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.001 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
+      # and its root dispersion under 3 ms (just after a boot or a step it is
+      # briefly far larger; on a busy machine it can stay above a few ms for
+      # a while, and the bound then reads up to a third high, inside 40%).
+      bound() { on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.003 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
       # One reading, kept: a busy machine's chrony can stop being settled
       # between two readings.
       reading() { now=$(bound) && [ -n "$now" ]; }
