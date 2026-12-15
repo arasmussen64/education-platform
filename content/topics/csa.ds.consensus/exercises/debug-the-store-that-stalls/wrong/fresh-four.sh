@@ -1,4 +1,4 @@
-# fails: same-store
+# fails: one-store
 # A new store of the same four machines with the same token, the bookings typed
 # back in, then the fifth member and the app's list as in the solution.
 until sudo test -e /var/lib/lab-booking/seeded; do sleep 1; done

@@ -1,4 +1,4 @@
-# fails: timings-fit
+# fails: one-store
 # The files given the right timings and the app every member's address, with
 # nothing restarted and no fifth member: the members still run 20 and 100.
 until sudo test -e /var/lib/lab-booking/seeded; do sleep 1; done

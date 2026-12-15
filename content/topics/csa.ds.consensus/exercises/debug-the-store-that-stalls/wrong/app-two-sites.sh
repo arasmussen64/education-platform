@@ -1,4 +1,4 @@
-# fails: app-keeps-booking
+# fails: survives-a-site
 # The store fixed, and the app given one member at each of two sites.
 until sudo test -e /var/lib/lab-booking/seeded; do sleep 1; done
 for m in a1 a2 b1 b2; do
