@@ -1,0 +1,18 @@
+id: write-stamp-the-transfer
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Stamp the stock transfer"
+prompt: |
+  Head office moved 20 kettles from the Leeds warehouse to the York one. `~/transfer/` holds the three sites' logs (`hq.log`, `leeds.log`, `york.log`), each in its own site's clock's time. A `send` or `recv` line is a message leaving or arriving (the message's name says which `send` a `recv` is); every other line is something that happened on that site alone, a local event.
+
+  Write `~/transfer/transfer.txt` (`nano ~/transfer/transfer.txt`), from a blank file, in the format of this topic's diagrams (`clock-check --help` prints it):
+
+  - the sites as machines, in the order hq, leeds, york;
+  - every log line as an event, named by its site's first letter and its line number in that log (`h1` is the first line of `hq.log`), with its Lamport time and its vector;
+  - one line for each of these three pairs: `l1` and `h4`, `y1` and `l2`, `h2` and `y3`: `order` with the earlier event first, or `concurrent`.
+
+  `clock-check reads ~/transfer/transfer.txt` says whether the file is in shape; then press Check, and the checks say which part, and which event, isn't right yet.
+skills: [lamport-clocks, vector-clocks, latest-write]

@@ -1,0 +1,57 @@
+id: est-serial-commits
+type: estimate
+rev: 1
+prompt: |
+  Every commit to one row must wait 5 ms before the next commit to that row may start. At most how many commits a second can that row take? Within 2%.
+unit: commits a second
+answer: 200
+tolerance: { percent: 2 }
+given: { wait: 5 }
+working: 1000 / wait
+mistakes:
+  - id: the-wait
+    value: 5
+    working: wait
+    why: |
+      5 is the milliseconds each commit waits; a second holds 1,000 of them.
+  - id: halved-wait
+    value: 400
+    working: 2000 / wait
+    why: |
+      Each commit waits the whole 5 ms, one after another: 1,000 ÷ 5.
+explanation: |
+  One commit every 5 ms is 1,000 ÷ 5 = 200 a second at most, before any other work. Waits on different rows overlap, so a whole database does far more; one busy row can't.
+skills: [truetime]
+variants:
+  - id: b
+    prompt: |
+      Each commit to one counter row waits 20 ms before the next commit to it may start. At most how many commits a second can that row take? Within 2%.
+    given: { wait: 20 }
+    answer: 50
+    mistakes:
+      - id: the-wait
+        value: 20
+        why: |
+          20 is the milliseconds each commit waits; a second has 1,000.
+      - id: halved-wait
+        value: 100
+        why: |
+          Each commit waits the whole 20 ms: 1,000 ÷ 20.
+    explanation: |
+      1,000 ÷ 20 = 50 a second.
+  - id: c
+    prompt: |
+      A design makes each commit to one row wait 12.5 ms before the next one to it may begin. At most how many commits a second can that row take? Within 2%.
+    given: { wait: 12.5 }
+    answer: 80
+    mistakes:
+      - id: the-wait
+        value: 12.5
+        why: |
+          12.5 is the milliseconds each commit waits; a second has 1,000.
+      - id: halved-wait
+        value: 160
+        why: |
+          Each commit waits the whole 12.5 ms: 1,000 ÷ 12.5.
+    explanation: |
+      1,000 ÷ 12.5 = 80 a second.

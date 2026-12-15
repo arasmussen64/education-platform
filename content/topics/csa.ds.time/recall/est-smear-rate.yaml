@@ -1,0 +1,57 @@
+id: est-smear-rate
+type: estimate
+rev: 1
+prompt: |
+  A leap second is spread evenly over 24 hours, so every clock that follows the smear runs slow by the same small rate for the whole time. What is that rate, in ppm (parts per million)? Within 2%.
+unit: ppm
+answer: 11.57
+tolerance: { percent: 2 }
+given: { hours: 24 }
+working: 1000000 / (hours * 3600)
+mistakes:
+  - id: per-hour
+    value: 41666.67
+    working: 1000000 / hours
+    why: |
+      That spreads the second over 24 seconds, not 24 hours: an hour is 3,600 seconds.
+  - id: per-thousand
+    value: 0.0116
+    working: 1000 / (hours * 3600)
+    why: |
+      That counts parts per thousand. ppm is parts per million: 1,000,000 ÷ the seconds of the smear.
+explanation: |
+  One second spread over 24 × 3,600 = 86,400 seconds is 1 ÷ 86,400 of a second each second, which is 1,000,000 ÷ 86,400 ≈ 11.57 millionths: about 11.6 ppm, within what quartz clocks drift anyway, which is why software never notices.
+skills: [wall-and-monotonic]
+variants:
+  - id: b
+    prompt: |
+      Suppose a cloud spread a leap second evenly over 20 hours. By what rate, in ppm (parts per million), would its clocks run slow during the smear? Within 2%.
+    given: { hours: 20 }
+    answer: 13.89
+    mistakes:
+      - id: per-hour
+        value: 50000
+        why: |
+          That spreads the second over 20 seconds: an hour is 3,600 seconds.
+      - id: per-thousand
+        value: 0.0139
+        why: |
+          ppm is parts per million: 1,000,000 ÷ the seconds of the smear.
+    explanation: |
+      1,000,000 ÷ (20 × 3,600) = 1,000,000 ÷ 72,000 ≈ 13.89 ppm.
+  - id: c
+    prompt: |
+      A company smears a leap second evenly over 10 hours. By what rate, in ppm (parts per million), do its clocks run slow during the smear? Within 2%.
+    given: { hours: 10 }
+    answer: 27.78
+    mistakes:
+      - id: per-hour
+        value: 100000
+        why: |
+          That spreads the second over 10 seconds: an hour is 3,600 seconds.
+      - id: per-thousand
+        value: 0.0278
+        why: |
+          ppm is parts per million: 1,000,000 ÷ the seconds of the smear.
+    explanation: |
+      1,000,000 ÷ 36,000 ≈ 27.78 ppm: a shorter smear changes the rate more.

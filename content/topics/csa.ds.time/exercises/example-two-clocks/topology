@@ -1,0 +1,31 @@
+# Two clocks (csa.ds.time's worked example): the shop's two price
+# databases and four time servers, one far away.
+#
+#   time1 .41  time2 .42  time3 .43     time servers next door: 10 ms each way
+#   time-far .44                        far away: 10 ms there, 90 ms back
+#   ams .11 (PostgreSQL)  nyc .12 (PostgreSQL)
+#                     all on one switch: 10.0.5.0/24
+#
+# netem delays what leaves an interface, so a delay on the client's own
+# interface is the way there and a delay on the server's is the way back.
+machine time1
+machine time2
+machine time3
+machine time-far
+machine ams
+machine nyc
+lan core time1:eth0=10.0.5.41/24 time2:eth0=10.0.5.42/24 time3:eth0=10.0.5.43/24 time-far:eth0=10.0.5.44/24 ams:eth0=10.0.5.11/24 nyc:eth0=10.0.5.12/24
+netem ams eth0 delay 10ms
+netem nyc eth0 delay 10ms
+netem time1 eth0 delay 10ms
+netem time2 eth0 delay 10ms
+netem time3 eth0 delay 10ms
+netem time-far eth0 delay 90ms
+run time1 chrony
+run time2 chrony
+run time3 chrony
+run time-far chrony
+run ams chrony
+run nyc chrony
+run ams postgres
+run nyc postgres

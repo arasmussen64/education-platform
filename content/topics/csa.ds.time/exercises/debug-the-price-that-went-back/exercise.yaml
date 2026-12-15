@@ -1,0 +1,22 @@
+id: debug-the-price-that-went-back
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The price that went back"
+prompt: |
+  The shop keeps its prices on two database servers, **ams** and **nyc** (PostgreSQL). Each takes price changes and passes them to the other, and when both changed one price, the change with the newer commit time is kept. `shop-price ams kettle 12` sets a price on a server; `shop-price kettle` shows what each server holds, with the commit time each recorded. The shop's four time servers are `time1` to `time4.shop.test`, and its rule is that **every server asks all four**.
+
+  Since March the buyers report three things: a price set in New York a few seconds after one set in Amsterdam is sometimes thrown away; sometimes the two servers end up holding different prices for good; and it is the same after every reboot. **There are three faults.**
+
+  Everything you need to read is on the machines. For M as ams or nyc: `on M chronyc tracking`, `on M chronyc sources`, `systemctl status chrony@M`, `journalctl -u chrony@M`, `journalctl -u postgres@M`, and `on M nft list ruleset` for a firewall. A machine's time sync reads its `/etc/chrony/chrony.conf` (`on M nano /etc/chrony/chrony.conf`), and a firewall is its machine's `/etc/nftables.conf` (`on M nano /etc/nftables.conf`). After changing either, restart the service that reads it (`sudo systemctl restart chrony@M`, `sudo systemctl restart nftables@M`).
+
+  The rules of the fix:
+
+  - The time servers are not yours to change.
+  - Set no clock by hand: time sync sets the clocks.
+  - ams's firewall must go on refusing everything it refuses today, except what the fix needs.
+  - The way the two databases replicate, and settle a conflict, stays as it is.
+skills: [clock-sync, latest-write]

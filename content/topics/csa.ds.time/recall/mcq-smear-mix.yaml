@@ -1,0 +1,14 @@
+id: mcq-smear-mix
+type: mcq
+rev: 1
+prompt: |
+  A server's `chrony.conf` lists Google's public time servers, which smear leap seconds, beside an ordinary time server that doesn't. Why is that a mistake?
+choices:
+  - "Around a leap second they disagree by up to half a second"
+  - "chrony converts the smeared ones to UTC and doubles the error"
+  - "Smeared servers only answer clients that run Windows Time"
+  - "The ordinary server is then treated as stratum 16 by chrony"
+answer: 0
+explanation: |
+  During the 24-hour smear, Google's clocks run about 11.6 ppm slow while an unsmeared server keeps UTC and then steps at the leap second; at the leap itself the two are half a second apart. chrony can't tell which is right and may call either a falseticker. Google's own page says mixing its smeared NTP with non-smeared services is not recommended, and AWS says the same of its own.
+skills: [wall-and-monotonic]

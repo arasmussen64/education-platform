@@ -1,0 +1,24 @@
+id: sources-who-is-wrong
+type: predict_shell
+rev: 1
+# sources.txt is real chronyc output, captured on 2026-12-15 in this topic's
+# debug lab (chrony 4.5) on nyc after the reference fix, with the time
+# server 10.0.5.44 stopped for half a minute.
+prompt: |
+  `sources.txt` is what `chronyc -n sources` printed on a server that asks four time servers. The command picks out the lines whose second character is `x` or `?` and prints their first two columns. What does it print?
+files:
+  sources.txt: |
+    MS Name/IP address         Stratum Poll Reach LastRx Last sample
+    ===============================================================================
+    ^* 10.0.5.41                     8   1   377     0  +3420ns[+6992ns] +/-   44us
+    ^x 10.0.5.42                     8   1   377     2  -3000ms[-3000ms] +/-   78us
+    ^+ 10.0.5.43                     8   0   377     1    +21us[  +24us] +/-   72us
+    ^? 10.0.5.44                     0   1     0     -     +0ns[   +0ns] +/-    0ns
+command: |-
+  grep '^\^[x?]' sources.txt | awk '{print $1, $2}'
+expected_output: |
+  ^x 10.0.5.42
+  ^? 10.0.5.44
+explanation: |
+  `^x` is a falseticker: 10.0.5.42's samples are 3,000 ms away from the other three's, so the majority outvotes it and chrony ignores it. `^?` is a source chrony can't use: 10.0.5.44 has Reach 0 (no answer to any of the last eight requests) and stratum 0 (it never answered at all). The server follows 10.0.5.41 (`*`) and combines 10.0.5.43 (`+`): two good sources left out of four, which is why the course asks for four.
+skills: [clock-sync]

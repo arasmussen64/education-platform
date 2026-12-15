@@ -1,0 +1,71 @@
+# The worked example's end state, in one check (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab, and the plan caps a worked example at 3 minutes, so the end states
+# are folded; it says which part is missing): nyc's time sync, the three
+# files the walkthrough saves, and a later change that wins. A file the
+# learner saved is read as the learner. A command run on ams or nyc reads
+# stdout only: on a host with AppArmor a confined program prints a loader
+# warning on stderr there (the network base's README).
+#
+# Measured on the owner's PC, 2026-12-15, five readings with six other lab
+# containers running: ams's bound by chronyc tracking 10.16 to 10.19 ms (its
+# root dispersion 0.03 to 0.04 ms; just after the first sync up to about
+# 0.5 ms, so about 10.6), the same sum with the round trip unhalved about
+# 20.3 ms; nyc's clock 0.02 ms from the true time once mended, 8 s before.
+# So the saved bound may be 6 to 14 ms, 10 ms within 40% (the middle of the
+# gap to the unhalved 20.3, twice it), and the clock within 50 ms. Under a
+# PC loaded far beyond CI's four labs, ams's live bound once read 18 and 57
+# ms (chrony briefly following the far server), so the check compares with
+# the path's fixed figure, not a live reading.
+checks:
+  - id: walkthrough-done
+    description: "nyc's time sync starts at boot, is synchronised to a time server and holds nyc's clock within 50 ms of the true time; ~/example/ams-bound.txt holds the most ams's clock can be wrong, in milliseconds, by chronyc tracking's three numbers (within 40%); ~/example/conflict.txt holds a CONFLICT line PostgreSQL logged in this lab with Resolution: keep_local; ~/example/kettle.txt is the kettle's diagram, stamped by the rules; and of two changes to one price made two seconds apart, one on each server, both servers keep the later"
+    timeout: 90
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      # within SECONDS CMD...: tries CMD every half second until it works or
+      # SECONDS have passed (by the clock, however long each try takes).
+      within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
+      [ "$(systemctl is-enabled chrony@nyc 2> /dev/null)" = enabled ] || { echo "nyc's time sync would not start at the next boot"; exit 0; }
+      near() { awk -v o="$(clock_offset nyc)" 'BEGIN { exit !(o < 0.05 && o > -0.05) }'; }
+      # Synchronised to one of the time servers (not to its own clock), and
+      # the clock within 50 ms.
+      shop() { on nyc chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $2 ~ /^10\.0\.5\.4[1-4]$/ { ok = 1 } END { exit !ok }'; }
+      ready() { shop && near; }
+      within 20 ready || { echo "nyc's time sync is not synchronised, or nyc's clock is more than 50 ms from the true time"; exit 0; }
+      f() { runuser -u learner -- cat "/home/learner/example/$1" 2> /dev/null; }
+      saved=$(f ams-bound.txt | tr -d ' \r' | grep -Eo '^-?[0-9]+(\.[0-9]+)?' | head -n 1)
+      [ -n "$saved" ] || { echo "~/example/ams-bound.txt should hold one number, in milliseconds"; exit 0; }
+      # The lab's path to its time servers is fixed (10 ms each way, by the
+      # topology's netem lines), so the bound chronyc tracking gives once
+      # synchronised is 10 ms and a little more, measured as at the top of this file. The
+      # check takes the middle of the gap to the unhalved sum (20 ms, twice
+      # it): 6 to 14. It reads no live value, so a busy machine whose chrony
+      # briefly follows another server can't move the answer.
+      awk -v a="$saved" 'BEGIN { exit !(a >= 6 && a <= 14) }' \
+        || { echo "~/example/ams-bound.txt holds $saved, which is not the most ams's clock can be wrong by chronyc tracking's three numbers"; exit 0; }
+      line=$(f conflict.txt | tr -d '\r' | grep 'CONFLICT: remote UPDATE on relation public.prices' | grep 'Resolution: keep_local' | head -n 1)
+      [ -n "$line" ] || { echo "~/example/conflict.txt holds no CONFLICT line with Resolution: keep_local"; exit 0; }
+      journalctl -u postgres@ams -u postgres@nyc --no-pager 2> /dev/null | grep -qF -- "$line" \
+        || journalctl -u postgres@ams -u postgres@nyc --no-pager -o cat 2> /dev/null | grep -qF -- "$line" \
+        || { echo "the CONFLICT line in ~/example/conflict.txt is not one PostgreSQL logged in this lab"; exit 0; }
+      f kettle.txt > /tmp/chk-kettle.txt 2> /dev/null || true
+      for part in reads same lamport vector pairs; do
+        said=$(/usr/local/bin/clock-check $part /tmp/chk-kettle.txt - <<'REF'
+      {"machines":["ams","nyc"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","recv","m2"],["n1","nyc","recv","m1"],["n2","nyc","local",null],["n3","nyc","send","m2"]],"pairs":[["a1","n2"]]}
+      REF
+        )
+        [ "$said" = ok ] || { rm -f /tmp/chk-kettle.txt; echo "~/example/kettle.txt: $said" | sed 's#/tmp/chk-kettle.txt#~/example/kettle.txt#'; exit 0; }
+      done
+      rm -f /tmp/chk-kettle.txt
+      q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2> /dev/null; }
+      up() { [ "$(q ams -c 'select status from pglogical.show_subscription_status()')" = replicating ] && [ "$(q nyc -c 'select status from pglogical.show_subscription_status()')" = replicating ]; }
+      within 20 up || { echo "the two databases are not replicating to each other"; exit 0; }
+      sku=chk-$(newid)
+      forget() { for m in ams nyc; do q $m -c "delete from prices where sku = '$sku'" > /dev/null; done; }
+      trap forget EXIT
+      held() { [ "$(q ams -c "select price from prices where sku = '$sku'")/$(q nyc -c "select price from prices where sku = '$sku'")" = "$1/$1" ]; }
+      shop-price ams $sku 10 > /dev/null 2>&1; sleep 2; shop-price nyc $sku 20 > /dev/null 2>&1
+      within 4 held 20 || { echo "of two changes two seconds apart, the later was thrown away, or the two servers disagree"; exit 0; }
+      echo ok
+    expect: { equals: ok }

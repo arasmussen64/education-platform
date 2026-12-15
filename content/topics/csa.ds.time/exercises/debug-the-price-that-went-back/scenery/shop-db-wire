@@ -1,0 +1,17 @@
+#!/bin/bash
+# At the first boot: the shop's database on both servers, each replicating
+# price changes to the other (pglogical), conflicts settled by the newer
+# commit time. Later boots find it done.
+set -euo pipefail
+[[ -e /var/lib/shop/.wired ]] && exit 0
+q() { local m=$1; shift; ip netns exec "$m" /usr/local/lib/netlab/lab-enter "$m" psql -h 127.0.0.1 -U postgres -q -At "$@"; }
+for m in ams nyc; do
+  for i in $(seq 30); do q $m -c 'select 1' > /dev/null 2>&1 && break; sleep 0.5; done
+  q $m -c "create database shop"
+  q $m -d shop -c "create extension pglogical" -c "create table prices (sku text primary key, price numeric not null, set_on text not null)"
+done
+q ams -d shop -c "select pglogical.create_node(node_name := 'ams', dsn := 'host=10.0.5.11 dbname=shop user=postgres')" -c "select pglogical.replication_set_add_table('default', 'prices')" > /dev/null
+q nyc -d shop -c "select pglogical.create_node(node_name := 'nyc', dsn := 'host=10.0.5.12 dbname=shop user=postgres')" -c "select pglogical.replication_set_add_table('default', 'prices')" > /dev/null
+q nyc -d shop -c "select pglogical.create_subscription(subscription_name := 'from_ams', provider_dsn := 'host=10.0.5.11 dbname=shop user=postgres', synchronize_structure := false, synchronize_data := false, forward_origins := '{}')" > /dev/null
+q ams -d shop -c "select pglogical.create_subscription(subscription_name := 'from_nyc', provider_dsn := 'host=10.0.5.12 dbname=shop user=postgres', synchronize_structure := false, synchronize_data := false, forward_origins := '{}')" > /dev/null
+touch /var/lib/shop/.wired

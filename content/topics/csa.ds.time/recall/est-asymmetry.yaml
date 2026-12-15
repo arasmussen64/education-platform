@@ -1,0 +1,57 @@
+id: est-asymmetry
+type: estimate
+rev: 1
+prompt: |
+  A client and a time server have exactly the same time. A request takes 70 ms to reach the server, and the answer 10 ms to come back. By how many ms will NTP's sum say the server is ahead? Exactly.
+unit: ms
+answer: 30
+tolerance: { absolute: 0 }
+given: { out: 70, back: 10 }
+working: (out - back) / 2
+mistakes:
+  - id: not-halved
+    value: 60
+    working: out - back
+    why: |
+      NTP averages the two legs, so a lopsided trip shows up as half the difference between them.
+  - id: the-bound
+    value: 40
+    working: (out + back) / 2
+    why: |
+      Half the whole round trip is the most NTP can be wrong, its bound. The error here is half the difference between the two trips.
+explanation: |
+  NTP assumes the trip out took as long as the trip back. Here it took 60 ms longer, and the sum puts half of that, 30 ms, into the offset: it says the server is 30 ms ahead when the true offset is 0. The error is within the bound of 40 ms (half the 80 ms round trip), as it always is.
+skills: [clock-sync]
+variants:
+  - id: b
+    prompt: |
+      A client and a time server have exactly the same time. A request takes 45 ms to reach the server, and the answer 5 ms to come back. By how many ms will NTP's sum say the server is ahead? Exactly.
+    given: { out: 45, back: 5 }
+    answer: 20
+    mistakes:
+      - id: not-halved
+        value: 40
+        why: |
+          NTP averages the two legs: the error is half the difference.
+      - id: the-bound
+        value: 25
+        why: |
+          Half the round trip is the bound, the most it could be wrong.
+    explanation: |
+      (45 − 5) ÷ 2 = 20 ms of error, within the 25 ms bound.
+  - id: c
+    prompt: |
+      Two machines with exactly the same time, linked by a path that is slow one way: 120 ms there, 20 ms back. By how many ms will NTP's sum say the far machine is ahead? Exactly.
+    given: { out: 120, back: 20 }
+    answer: 50
+    mistakes:
+      - id: not-halved
+        value: 100
+        why: |
+          NTP averages the two legs: the error is half the difference.
+      - id: the-bound
+        value: 70
+        why: |
+          Half the round trip is the bound, the most it could be wrong.
+    explanation: |
+      (120 − 20) ÷ 2 = 50 ms of error, within the 70 ms bound.

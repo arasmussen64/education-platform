@@ -1,0 +1,57 @@
+id: est-edits-lost
+type: estimate
+rev: 1
+prompt: |
+  A server's clock is 7 seconds fast. Someone saves a price on it. Then, every 2 seconds, someone saves a new price on another server, whose clock is right. Under last-write-wins, how many of those later saves lose to the first one? Exactly.
+unit: saves
+answer: 3
+tolerance: { absolute: 0 }
+given: { fast: 7, every: 2 }
+working: fast // every
+mistakes:
+  - id: one-a-second
+    value: 7
+    working: fast
+    why: |
+      Saves come every 2 seconds, not every second: count how many fit inside the 7 seconds.
+  - id: rounded-up
+    value: 4
+    working: fast // every + 1
+    why: |
+      The save at 8 s carries a stamp 1 s past the fast one, so it wins. Only the saves at 2, 4 and 6 s lose.
+explanation: |
+  The first save is stamped 7 s ahead. Saves at 2, 4 and 6 seconds carry smaller stamps and are thrown away; the one at 8 s is the first to win. 7 ÷ 2 = 3 whole saves lost, each with no error.
+skills: [latest-write]
+variants:
+  - id: b
+    prompt: |
+      A server's clock is 9 seconds fast. A stock count is saved on it; then a new count is saved every 4 seconds on a server whose clock is right. Under last-write-wins, how many of those later saves lose to the first? Exactly.
+    given: { fast: 9, every: 4 }
+    answer: 2
+    mistakes:
+      - id: one-a-second
+        value: 9
+        why: |
+          Saves come every 4 seconds: count how many fit inside the 9 seconds.
+      - id: rounded-up
+        value: 3
+        why: |
+          The save at 12 s is stamped past the fast one, so it wins: only 4 and 8 s lose.
+    explanation: |
+      Saves at 4 and 8 s lose; at 12 s one wins. 9 ÷ 4 = 2 whole saves.
+  - id: c
+    prompt: |
+      A laptop's clock is 14 seconds fast. Its owner saves a shared note; then a colleague, whose clock is right, saves a change every 3 seconds. Under last-write-wins, how many of the colleague's saves lose to the first one? Exactly.
+    given: { fast: 14, every: 3 }
+    answer: 4
+    mistakes:
+      - id: one-a-second
+        value: 14
+        why: |
+          Saves come every 3 seconds: count how many fit inside the 14 seconds.
+      - id: rounded-up
+        value: 5
+        why: |
+          The save at 15 s is stamped past the fast one, so it wins: 3, 6, 9 and 12 s lose.
+    explanation: |
+      Saves at 3, 6, 9 and 12 s lose; 14 ÷ 3 = 4 whole saves.

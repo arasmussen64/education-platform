@@ -1,0 +1,14 @@
+id: mcq-one-source
+type: mcq
+rev: 1
+prompt: |
+  A server's `chrony.conf` names one time server, and that time server's clock is 3 seconds fast. What does the server's chrony do?
+choices:
+  - "Follows it: moves its clock 3 s fast and reports itself in sync"
+  - "Marks it a falseticker, and keeps its own clock where it was"
+  - "Refuses to sync at all: chrony needs three sources at the least"
+  - "Slews towards it for a day, then logs that the source is bad"
+answer: 0
+explanation: |
+  With one source there is nothing to compare it with, so chrony trusts it: it moves the clock 3 s fast and `chronyc tracking` says `Leap status : Normal`, synchronised. A falseticker can only be found by a majority of others. chrony's FAQ asks for at least three servers "for reliable operation" but syncs happily to one. That is why this course asks for four: one can be wrong while another is down.
+skills: [clock-sync]

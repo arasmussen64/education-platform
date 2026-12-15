@@ -1,0 +1,14 @@
+id: mcq-max-offset
+type: mcq
+rev: 1
+prompt: |
+  A CockroachDB node finds its clock 450 ms from at least half of the other nodes. The cluster's maximum clock offset is the default, 500 ms. What does the node do?
+choices:
+  - "It shuts itself down, being past 80% of the maximum"
+  - "It slews its clock back into line over the next minute"
+  - "It carries on: 450 ms is still under the 500 ms limit"
+  - "It keeps serving reads but starts to refuse every write"
+answer: 0
+explanation: |
+  CockroachDB's FAQ: a node whose clock is out of sync with at least half of the others by 80% of the maximum offset shuts itself down. 80% of 500 ms is 400 ms, and 450 is past it. The default is 500 ms; for new multi-region clusters Cockroach Labs recommends lowering it to 250 ms. Running on a clock it can't trust would risk the database's ordering, so stopping is the safe failure.
+skills: [truetime]

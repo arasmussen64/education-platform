@@ -1,0 +1,21 @@
+id: write-sync-the-till
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Sync the till"
+prompt: |
+  The shop has a new server, **till**. Nothing keeps its clock right yet: its time sync's file, `/etc/chrony/chrony.conf`, holds only a comment, and its time sync (`chrony@till`) is neither running nor switched on for boot. The shop's four time servers are `time1` to `time4.shop.test`, 30 ms away each way.
+
+  Set up till's time sync to the shop's policy:
+
+  - every server asks **all four** of the shop's time servers, so that one of them can be wrong and be outvoted;
+  - time sync starts by itself at every boot;
+  - each server line keeps the lab's fast asking, `iburst minpoll 0 maxpoll 1` at its end (the file's comment says why).
+
+  Edit the file with `on till nano /etc/chrony/chrony.conf`, then start and enable `chrony@till`. `on till chronyc tracking` and `on till chronyc sources` show what it makes of the four. Set no clock by hand, and leave the time servers as they are.
+
+  When till is in sync, work out from `on till chronyc tracking` the most its clock can now be wrong, in milliseconds, and write that one number in `~/till/bound.txt` (`nano ~/till/bound.txt`).
+skills: [clock-sync]

@@ -1,0 +1,17 @@
+#!/bin/bash
+# shop-price SERVER SKU PRICE   set a price on one of the shop's database servers
+# shop-price SKU                show what each server holds, with the commit time it recorded
+set -euo pipefail
+q() { local m=$1; shift; sudo -n ip netns exec "$m" /usr/local/lib/netlab/lab-enter "$m" psql -h 127.0.0.1 -U postgres -d shop -q -At "$@"; }
+if [[ $# -eq 3 ]]; then
+  case $1 in ams | nyc) ;; *) echo "shop-price: the servers are ams and nyc" >&2; exit 2 ;; esac
+  [[ $2 =~ ^[a-z0-9-]+$ && $3 =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "usage: shop-price SERVER SKU PRICE" >&2; exit 2; }
+  q "$1" -c "insert into prices values ('$2', $3, '$1') on conflict (sku) do update set price = excluded.price, set_on = excluded.set_on"
+  echo "$2 set to $3 on $1 at $(q "$1" -c "select to_char(pg_xact_commit_timestamp(xmin), 'HH24:MI:SS.MS') from prices where sku = '$2'") by $1's clock"
+elif [[ $# -eq 1 ]]; then
+  for m in ams nyc; do
+    echo "$m holds: $(q $m -F ' ' -c "select sku, price, '(set on ' || set_on || ', commit time ' || to_char(pg_xact_commit_timestamp(xmin), 'HH24:MI:SS.MS') || ')' from prices where sku = '$1'")"
+  done
+else
+  echo "usage: shop-price SERVER SKU PRICE | shop-price SKU" >&2; exit 2
+fi
