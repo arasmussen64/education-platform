@@ -38,8 +38,10 @@ checks:
       # and its root dispersion under 1 ms (just after a boot or a step it is
       # briefly far larger).
       bound() { on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.001 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
-      within 20 bound || { echo "ams's time sync has not settled, so its bound can't be read now"; exit 0; }
-      now=$(bound)
+      # One reading, kept: a busy machine's chrony can stop being settled
+      # between two readings.
+      reading() { now=$(bound) && [ -n "$now" ]; }
+      within 20 reading || { echo "ams's time sync has not settled, so its bound can't be read now"; exit 0; }
       awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
         || { echo "~/example/ams-bound.txt holds $saved; the bound by chronyc tracking's three numbers is now about $now ms"; exit 0; }
       line=$(f conflict.txt | tr -d '\r' | grep 'CONFLICT: remote UPDATE on relation public.prices' | grep 'Resolution: keep_local' | head -n 1)

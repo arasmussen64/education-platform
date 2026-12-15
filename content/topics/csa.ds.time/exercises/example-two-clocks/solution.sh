@@ -2,7 +2,7 @@ netlab show
 until on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.001 { ok = 1 } END { exit !ok }'; do sleep 1; done
 on ams chronyc tracking
 mkdir -p ~/example
-on ams chronyc -c tracking | awk -F, '{ s = $5 < 0 ? -$5 : $5; printf "%.2f\n", (s + $12 + $11 / 2) * 1000 }' > ~/example/ams-bound.txt
+until on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.001 { s = $5 < 0 ? -$5 : $5; printf "%.2f\n", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }' > ~/example/ams-bound.txt; do sleep 1; done
 cat ~/example/ams-bound.txt
 on ams chronyc sources
 date; on nyc date

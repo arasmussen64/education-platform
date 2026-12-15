@@ -53,8 +53,10 @@ checks:
       # and its root dispersion under 3 ms (just after a boot or a step it is
       # briefly far larger).
       bound() { on till chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.003 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
-      within 20 bound || { echo "till's time sync has not settled, so its bound can't be read now"; exit 0; }
-      now=$(bound)
+      # One reading, kept: a busy machine's chrony can stop being settled
+      # between two readings.
+      reading() { now=$(bound) && [ -n "$now" ]; }
+      within 20 reading || { echo "till's time sync has not settled, so its bound can't be read now"; exit 0; }
       awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
         || { echo "~/till/bound.txt holds $saved, which is not the bound chronyc tracking's three numbers give now"; exit 0; }
       echo "ok: saved $saved, now $now"
