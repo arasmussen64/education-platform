@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Changed
 
+- CI's Labs job runs on ten machines instead of eight (step P9 of cloud Module 5's plan): one machine's share had reached 33 minutes, with three Module 5 topics and the checkpoint still to come.
 - The content guide has a section on cloud Module 5's labs (step P7 of [its plan](docs/plans/cloud-module-5/MODULE-5-BRIEF.md)): the `ds` and `paper` bases, the rules their labs add, and where GitHub's runners differ from Docker Desktop (the host's AppArmor, a newer `sort`, slower boots, checks that run as root). A placed estimate never asks the sum the paragraph above has just worked out.
 - The clock kit (a machine of its own clock under a real `chronyd`, from libfaketime) moves into the network lab base (step P4 of [Module 5's plan](docs/plans/cloud-module-5/MODULE-5-BRIEF.md)), with one `chrony@` unit for the identity labs and Module 5's time topic. The identity base and `lab-base-ds` drop their copies.
 - The network lab base learns what cloud Module 5's labs need (step P2 of [its plan](docs/plans/cloud-module-5/MODULE-5-BRIEF.md)): `netlab link M IF down` keeps a machine's routes and gives them back on `up` or `restore` (it used to lose them for good); `cut`, silent both ways, for a network partition; `netlab power M off|on`; a `name` word for every machine's hosts file; and a `services.d/` folder through which a base built on it adds services with their own per-machine folders. Every Module 3 and 4 lab runs on it again in CI.
