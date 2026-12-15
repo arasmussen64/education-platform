@@ -1,3 +1,4 @@
+# fails: cleans-up
 # Wrong: the temp directory is made but never cleaned up; there's no trap,
 # so a long-running server would leak a temp dir every deploy.
 cat > ~/bin/deploy <<'EOF'

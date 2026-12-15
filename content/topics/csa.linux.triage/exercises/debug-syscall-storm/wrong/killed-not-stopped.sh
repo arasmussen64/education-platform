@@ -1,3 +1,4 @@
+# fails: runaway-stopped
 # Wrong: killed the process instead of stopping the service. The unit has
 # Restart=always, so systemd brings it straight back and the CPU is eaten
 # again.

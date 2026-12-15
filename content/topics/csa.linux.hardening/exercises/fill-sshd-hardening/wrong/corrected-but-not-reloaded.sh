@@ -1,3 +1,4 @@
+# fails: running-server-refuses-passwords
 # Wrong: the gaps were first filled with passwords left on, and SSH was
 # restarted with that. Then the file was corrected, but the server was never
 # told: sshd -T reads the corrected file, while the SSH server that is

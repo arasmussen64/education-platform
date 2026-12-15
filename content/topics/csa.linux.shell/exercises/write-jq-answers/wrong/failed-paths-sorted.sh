@@ -1,3 +1,4 @@
+# fails: failed-paths
 # Wrong: the failed paths are right but sorted, not in the log's order.
 mkdir -p ~/jq
 cd /var/log/shop

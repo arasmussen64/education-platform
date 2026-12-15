@@ -1,3 +1,4 @@
+# fails: once-per-instance
 # Wrong: the walkthrough rebooted twice and never launched a new instance,
 # so first-boot.txt still has one line and once.txt is 1.
 cloud-init status --long > /dev/null

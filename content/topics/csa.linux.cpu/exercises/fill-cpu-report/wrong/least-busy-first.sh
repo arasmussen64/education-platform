@@ -1,3 +1,4 @@
+# fails: top-process-line
 # Wrong: --sort=%cpu without the minus puts the idlest process first.
 cat > ~/bin/cpu-report <<'EOF'
 #!/bin/bash

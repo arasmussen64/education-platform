@@ -1,3 +1,4 @@
+# fails: available-line
 # Wrong: MemFree leaves out the cache the kernel would give back, so it
 # says the machine has far less than it does.
 cat > ~/bin/memory-report <<'EOF'

@@ -1,3 +1,4 @@
+# fails: reboot-file
 # Wrong: the reboot answer is a guess, not what the machine says, and the
 # kernel package did change.
 sudo apt update

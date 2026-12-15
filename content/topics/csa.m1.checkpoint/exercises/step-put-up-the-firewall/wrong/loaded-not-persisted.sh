@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the rules are loaded into the running kernel but never written to
 # /etc/nftables.conf or enabled, so the next reboot comes up without them.
 sudo nft -f - <<'NFT'

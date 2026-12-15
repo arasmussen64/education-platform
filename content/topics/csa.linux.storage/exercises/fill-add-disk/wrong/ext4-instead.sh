@@ -1,3 +1,4 @@
+# fails: xfs
 # Wrong: ext4 where the team standardised on XFS for data volumes.
 cat > ~/bin/add-disk <<'EOF'
 #!/bin/bash

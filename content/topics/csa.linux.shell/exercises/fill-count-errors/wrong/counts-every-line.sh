@@ -1,3 +1,4 @@
+# fails: app-log
 # Wrong: counts every line of the log, not the error lines.
 cat > ~/bin/count-errors <<'EOF'
 #!/usr/bin/env bash

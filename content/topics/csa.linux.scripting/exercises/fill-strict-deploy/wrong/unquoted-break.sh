@@ -1,3 +1,4 @@
+# fails: shellcheck-clean
 # Wrong: the copy destination is left unquoted and without the temp path, so
 # ShellCheck flags it and the build step doesn't go where the next line
 # expects.

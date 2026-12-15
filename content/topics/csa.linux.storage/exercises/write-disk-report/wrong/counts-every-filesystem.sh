@@ -1,3 +1,4 @@
+# fails: deleted-line
 # Wrong: the deleted-but-open line counts every deleted file on the
 # machine, not just the ones on the filesystem it was asked about.
 mkdir -p ~/bin

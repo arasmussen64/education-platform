@@ -1,3 +1,4 @@
+# fails: reachable-from-outside
 # Wrong: default-deny with both of the gateway's ports and no rule for SSH.
 # A login to localhost still works, because it never leaves the machine;
 # from the office, port 22 gets no answer, so nobody can reach the server

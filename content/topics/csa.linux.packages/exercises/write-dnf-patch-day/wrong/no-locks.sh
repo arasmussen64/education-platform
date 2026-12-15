@@ -1,3 +1,4 @@
+# fails: held
 # Wrong: the report tool is put back and the dashboard installed at the
 # older version, but nothing is locked, so the upgrade that follows moves
 # both straight to the newest version.

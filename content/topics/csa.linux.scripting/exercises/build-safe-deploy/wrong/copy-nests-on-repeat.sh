@@ -1,3 +1,4 @@
+# fails: repeat-is-safe
 # Wrong: the build is copied with cp -r BUILD releases/VERSION. The first
 # time, that makes releases/VERSION a copy of the build. When the same
 # version is deployed again, releases/VERSION already exists, so cp puts a

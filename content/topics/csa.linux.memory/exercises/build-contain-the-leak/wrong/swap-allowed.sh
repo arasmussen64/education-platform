@@ -1,3 +1,4 @@
+# fails: swap-off
 # Wrong: with swap allowed, a leaking service can push its pages to disk
 # instead of being stopped, and take the whole machine with it slowly.
 peak=/sys/fs/cgroup/system.slice/shop-indexer.service/memory.peak

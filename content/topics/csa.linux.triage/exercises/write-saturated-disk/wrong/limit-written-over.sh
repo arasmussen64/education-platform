@@ -1,3 +1,4 @@
+# fails: disk-limit
 # Wrong: the trace is switched off, which is the right fix, but the limit
 # was also written over in the kernel's own file for the slice
 # (/sys/fs/cgroup/shop.slice/io.max). systemd's settings still say 100, so

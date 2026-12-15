@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the firewall is loaded into the running kernel but not saved to
 # /etc/nftables.conf or enabled, so the first reboot comes up with no
 # firewall.

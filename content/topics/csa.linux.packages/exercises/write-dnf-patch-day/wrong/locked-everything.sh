@@ -1,3 +1,4 @@
+# fails: rest-upgraded
 # Wrong: every one of the shop's packages is locked, the agent included,
 # so the upgrade has nothing it may change and the agent's fix is never
 # installed. A lock is for the packages that mustn't move, not for all of

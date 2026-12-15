@@ -1,3 +1,4 @@
+# fails: names-the-job
 # Wrong: $$ is the script's own PID. The job's is $!.
 cat > ~/bin/run-report <<'EOF'
 #!/usr/bin/env bash

@@ -1,3 +1,4 @@
+# fails: ssh-group-only
 # Wrong: instead of a rule about who may log in, Kit's installed key was
 # deleted. Kit is turned away today, but the runbook's rule, only the
 # ssh-users group, isn't on the server: the next account with a key gets in.

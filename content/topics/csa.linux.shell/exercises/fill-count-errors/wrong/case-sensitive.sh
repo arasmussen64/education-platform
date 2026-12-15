@@ -1,3 +1,4 @@
+# fails: app-log
 # Wrong: without -i, the lowercase "error" lines are missed.
 cat > ~/bin/count-errors <<'EOF'
 #!/usr/bin/env bash

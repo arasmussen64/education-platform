@@ -1,3 +1,4 @@
+# fails: ssh-still-hardened
 # Wrong: every fault was fixed, but password logins were turned back on
 # along the way ("in case the key trouble comes back"), which opens SSH
 # to password guessing.

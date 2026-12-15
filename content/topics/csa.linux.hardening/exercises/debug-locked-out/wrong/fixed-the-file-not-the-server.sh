@@ -1,3 +1,4 @@
+# fails: settings-loaded
 # Wrong: the number is fixed and SSH restarted, which starts the server with
 # the wrong group and key login still off. Then the rest of the file is
 # corrected, but the server is never told: sshd -T reads the corrected file

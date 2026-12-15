@@ -1,3 +1,4 @@
+# fails: access-top-two
 # Wrong: no sort before uniq -c, so only neighbouring repeats are counted.
 cat > ~/bin/top-paths <<'EOF'
 #!/usr/bin/env bash

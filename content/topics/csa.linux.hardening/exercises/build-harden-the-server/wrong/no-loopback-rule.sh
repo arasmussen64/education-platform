@@ -1,3 +1,4 @@
+# fails: loopback-and-replies
 # Wrong: nothing accepts traffic arriving on lo, so the server can't talk to
 # itself: anything it sends to 127.0.0.1 that isn't SSH is dropped.
 printf 'PasswordAuthentication no\nPermitRootLogin no\nAllowGroups ssh-users\nMaxAuthTries 3\n' | sudo tee /etc/ssh/sshd_config.d/90-hardening.conf

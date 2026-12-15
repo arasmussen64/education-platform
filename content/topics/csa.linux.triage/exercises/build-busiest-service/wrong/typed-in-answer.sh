@@ -1,3 +1,4 @@
+# fails: finds-a-new-service
 # Wrong: the answer for this machine, worked out once and typed into the
 # script. It measures nothing, so it can't see a service that wasn't there
 # when it was written.

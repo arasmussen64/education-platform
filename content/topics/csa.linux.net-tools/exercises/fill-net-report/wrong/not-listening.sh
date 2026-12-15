@@ -1,3 +1,4 @@
+# fails: ports-line
 # Wrong: without -l, ss lists the connections that exist right now, not the
 # sockets that are listening, so the ports line is wrong or empty.
 cat > ~/bin/net-report <<'EOF'

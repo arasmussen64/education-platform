@@ -1,3 +1,4 @@
+# fails: busiest-is-the-worker
 # Wrong: sorts the deltas smallest first, so the busiest line names the
 # idlest service.
 cat > ~/bin/busiest-service <<'EOF'

@@ -1,3 +1,4 @@
+# fails: another-account
 # Wrong: the names typed in by hand, so the second account gets the first one's folder.
 cat > ~/bin/add-service-account <<'EOF'
 #!/bin/bash

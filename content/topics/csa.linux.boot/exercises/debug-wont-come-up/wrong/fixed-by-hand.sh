@@ -1,3 +1,4 @@
+# fails: launched-from-your-file
 # Wrong: this one server is put right by hand (the package installed, the
 # settings written, the marker made) and then rebooted, after which
 # cloud-init says "done": the once-per-instance steps are skipped on a

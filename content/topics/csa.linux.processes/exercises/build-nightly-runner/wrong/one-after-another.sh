@@ -1,3 +1,4 @@
+# fails: side-by-side
 # Wrong: the jobs run one after another, so the night takes three times as long.
 mkdir -p ~/bin
 cat > ~/bin/nightly <<'EOF'

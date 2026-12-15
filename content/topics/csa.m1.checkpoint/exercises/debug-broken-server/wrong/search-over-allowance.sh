@@ -1,3 +1,4 @@
+# fails: search-limits-kept
 # Wrong: shop-search stays up and isn't throttled, but it was given more
 # CPU than its allowance: a whole CPU, where at most half was allowed, so
 # it can take CPU the API needs.

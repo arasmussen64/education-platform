@@ -1,3 +1,4 @@
+# fails: deployers-can-restart
 # Wrong: a new rule lets Ben restart the API, but the group's rule still
 # names a service that doesn't exist, so Ana, the other deployer, still
 # can't.

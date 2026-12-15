@@ -1,3 +1,4 @@
+# fails: grown-not-remade
 # Wrong: the group was made from both disks at once and the volume was
 # 192 MB from its first minute, so nothing was ever grown. The end looks
 # the same; the lab is about the day the second disk arrives later.

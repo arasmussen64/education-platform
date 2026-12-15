@@ -1,3 +1,4 @@
+# fails: sync-at-full-speed
 # Wrong: the trace stays on, and shop-sync is given a write cap of its own
 # on the data disk, 20 writes a second, in a drop-in that lasts. Orders are
 # quick again, because the disk's queue is no longer full, but every worker

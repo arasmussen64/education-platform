@@ -1,3 +1,4 @@
+# fails: disk-limit
 # Wrong: the trace is left on, and shop-sync is moved out of the shop's
 # slice (to system.slice) with a drop-in that lasts. Its writes no longer
 # count against the slice's allowance, so orders are quick on the lab

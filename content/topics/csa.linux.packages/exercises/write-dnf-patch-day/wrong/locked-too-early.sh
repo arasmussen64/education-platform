@@ -1,3 +1,4 @@
+# fails: report-back
 # Wrong: shop-report is locked before it is put back. versionlock locks the
 # version that is installed, 2.1, the broken one, and the downgrade that
 # follows then finds nothing it is allowed to install: dnf says "cannot

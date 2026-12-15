@@ -1,3 +1,4 @@
+# fails: port-exception
 # Wrong: the exception names the finding and gives no reason for it.
 # (The scans here run only the tests in question, which takes seconds.)
 mkdir -p ~/scan

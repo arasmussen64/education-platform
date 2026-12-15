@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: passwords were turned off and the SSH server reloaded, and then
 # root logins were turned off in the same file with no second reload. The
 # files say no to root; the server that is running still has its old

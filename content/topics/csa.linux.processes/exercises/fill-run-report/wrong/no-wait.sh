@@ -1,3 +1,4 @@
+# fails: broken-run
 # Wrong: without wait, the script reports before the job has finished, and
 # the status it reads is the shell's, not the job's.
 cat > ~/bin/run-report <<'EOF'

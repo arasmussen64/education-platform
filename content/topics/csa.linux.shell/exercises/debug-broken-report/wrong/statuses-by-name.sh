@@ -1,3 +1,4 @@
+# fails: other-log
 # Wrong: the failed count names the two statuses seen in access.log, 500 and
 # 503, so the 502s in old-access.log are missed.
 cat > ~/bin/report <<'EOF'

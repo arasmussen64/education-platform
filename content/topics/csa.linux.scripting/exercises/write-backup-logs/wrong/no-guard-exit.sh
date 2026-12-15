@@ -1,3 +1,4 @@
+# fails: missing-source-exits-2
 # Wrong: no guard on a missing source. Asked to back up a directory that
 # doesn't exist, tar makes an empty archive and the script reports success,
 # so nothing exits 2.

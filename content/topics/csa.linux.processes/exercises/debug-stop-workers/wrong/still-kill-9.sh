@@ -1,3 +1,4 @@
+# fails: cleaned-up
 # Wrong: the matching and the report are fixed, but KILL still skips the
 # workers' cleanup, so their PID files stay behind.
 cat > ~/bin/stop-workers <<'EOF'

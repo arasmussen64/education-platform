@@ -1,3 +1,4 @@
+# fails: comes-back-after-a-crash
 # Wrong: a restart policy was set, but the wrong one. on-abort restarts a
 # service only when a signal it didn't catch kills it; the ledger's crash
 # is an exit with an error, which on-abort leaves alone.

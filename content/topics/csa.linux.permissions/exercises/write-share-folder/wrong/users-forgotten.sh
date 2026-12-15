@@ -1,3 +1,4 @@
+# fails: members-added
 # Wrong: the folder is set up but nobody is added to the group.
 mkdir -p ~/bin
 cat > ~/bin/share-folder <<'EOF'

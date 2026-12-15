@@ -1,3 +1,4 @@
+# fails: list-refreshed
 # Wrong: without apt update, apt knows of no packages at all: nothing to
 # install, nothing waiting.
 apt list --upgradable

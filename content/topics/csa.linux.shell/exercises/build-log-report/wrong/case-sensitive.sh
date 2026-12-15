@@ -1,3 +1,4 @@
+# fails: errors-file
 # Wrong: only the capitalised ERROR lines, missing the lowercase ones.
 mkdir -p ~/report
 cd /var/log/shop

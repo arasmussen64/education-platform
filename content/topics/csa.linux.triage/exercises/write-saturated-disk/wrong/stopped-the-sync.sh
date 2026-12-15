@@ -1,3 +1,4 @@
+# fails: sync-at-full-speed
 # Wrong: the evidence and the finding are right, and then shop-sync is
 # stopped and disabled. Orders are quick, because nothing else writes to
 # the disk, but the search page no longer gets its products: the service's

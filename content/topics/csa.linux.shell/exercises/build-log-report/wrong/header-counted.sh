@@ -1,3 +1,4 @@
+# fails: unique-users
 # Wrong: the header line "user" is counted as a user.
 mkdir -p ~/report
 cd /var/log/shop

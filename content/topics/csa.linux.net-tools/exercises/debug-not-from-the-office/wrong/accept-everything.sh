@@ -1,3 +1,4 @@
+# fails: still-a-firewall
 # Wrong: the firewall is "fixed" with a rule at the end of the input chain
 # that accepts everything, in the file and loaded. The policy still reads
 # drop, and it's never reached: every port is let in, and the office's

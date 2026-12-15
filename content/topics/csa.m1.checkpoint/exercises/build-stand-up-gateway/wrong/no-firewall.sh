@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the service and SSH are done, but no firewall was put up.
 sudo mkdir -p /etc/systemd/system/gateway.service.d
 printf '[Service]\nEnvironment=BIND=0.0.0.0\n' | sudo tee /etc/systemd/system/gateway.service.d/override.conf > /dev/null

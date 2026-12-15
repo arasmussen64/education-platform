@@ -1,3 +1,4 @@
+# fails: finding
 # Wrong: the fix is right, but the finding names shop-orders, the service
 # that is slow, instead of the one whose writes fill the disk's queue. The
 # slow service is where the symptom shows, not where the cause is, and the

@@ -1,3 +1,4 @@
+# fails: loopback-and-replies
 # Wrong: the firewall has no rule for established and related connections,
 # so the replies to anything this server starts itself are dropped on their
 # way back in: it can no longer reach the office's monitoring endpoint (or,

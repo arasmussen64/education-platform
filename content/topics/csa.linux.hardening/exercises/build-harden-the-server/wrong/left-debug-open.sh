@@ -1,3 +1,4 @@
+# fails: debug-door-closed
 # Wrong: SSH and the firewall are done, but shop-debug was left running, so
 # the door is still listening (behind the firewall, but a baseline closes
 # the service, not just filters it).

@@ -1,3 +1,4 @@
+# fails: fixes-follow-the-scan
 # Wrong: the scan before was forgotten. Once the fixes were in, a scan was
 # taken and the three findings were typed into its report by hand to make
 # a "before"; a second scan made the "after". The reports look right, but

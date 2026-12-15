@@ -1,3 +1,4 @@
+# fails: db-protected
 # Wrong: both limits are fixed, but the database is still the kernel's
 # first choice of victim.
 sudo mkdir -p /etc/systemd/system/shop-cache.service.d /etc/systemd/system/shop-indexer.service.d

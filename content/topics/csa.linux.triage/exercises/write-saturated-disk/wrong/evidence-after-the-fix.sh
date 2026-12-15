@@ -1,3 +1,4 @@
+# fails: evidence
 # Wrong: the fix is right, but iostat's reports are saved after it. They
 # show a quiet disk, which is proof of nothing: the evidence of the
 # saturation went with the fault.

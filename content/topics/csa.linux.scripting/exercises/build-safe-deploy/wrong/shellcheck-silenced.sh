@@ -1,3 +1,4 @@
+# fails: shellcheck-clean
 # Wrong: the script works (IFS set to a newline, so the loop over ls
 # survives a path with a space), but it loops over the output of ls, and
 # ShellCheck was told to keep quiet about it instead of the loop being

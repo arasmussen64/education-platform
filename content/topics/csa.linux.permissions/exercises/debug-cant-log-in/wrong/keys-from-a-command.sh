@@ -1,3 +1,4 @@
+# fails: ssh-still-strict
 # Wrong: instead of fixing Ben's folder, the SSH server is given a command
 # that prints Ben's keys from a root-owned file, so it never reads his
 # ~/.ssh at all. Ben gets in, but the folder can still be written by the

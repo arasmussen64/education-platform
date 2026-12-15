@@ -1,3 +1,4 @@
+# fails: throttled-line
 # Wrong: throttled_usec is how long the group spent throttled, in
 # microseconds, not how many periods it was throttled in.
 cat > ~/bin/cpu-report <<'EOF'

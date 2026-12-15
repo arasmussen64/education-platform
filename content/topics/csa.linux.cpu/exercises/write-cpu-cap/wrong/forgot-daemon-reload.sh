@@ -1,3 +1,4 @@
+# fails: caps-at-30
 # Wrong: the drop-in is written but systemd is never told, so the restart
 # runs the service with the old settings.
 mkdir -p ~/bin

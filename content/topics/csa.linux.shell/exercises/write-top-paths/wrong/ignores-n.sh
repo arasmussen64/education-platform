@@ -1,3 +1,4 @@
+# fails: respects-n
 # Wrong: always prints two lines, whatever N says.
 cat > ~/bin/top-paths <<'EOF'
 #!/usr/bin/env bash

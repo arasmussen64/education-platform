@@ -1,3 +1,4 @@
+# fails: first-errors
 # Wrong: grep without -i misses the lowercase error lines.
 mkdir -p ~/example
 cd /var/log/shop

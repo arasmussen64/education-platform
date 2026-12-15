@@ -1,3 +1,4 @@
+# fails: comes-back-after-a-crash firewall-default-deny key-login-works
 # Wrong: the checkpoint's build, pasted from its steps with only the names
 # changed (shop-api to ledger, 8080 to 7000, ben to ana). The result is the
 # shop's server, not this one: nothing restarts the ledger after a crash;

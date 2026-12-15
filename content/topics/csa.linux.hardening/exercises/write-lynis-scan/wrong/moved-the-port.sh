@@ -1,3 +1,4 @@
+# fails: port-exception
 # Wrong: the Port finding was made to go away by moving SSH to port
 # 2222. The scanner is quieter, the server is no safer, and everyone who
 # logs in on port 22 is now turned away.

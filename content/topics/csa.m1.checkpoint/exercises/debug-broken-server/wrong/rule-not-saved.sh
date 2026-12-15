@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the rule for the API's port was added to the running firewall
 # only. /etc/nftables.conf still lacks it, so the port is blocked again
 # after the next reboot.

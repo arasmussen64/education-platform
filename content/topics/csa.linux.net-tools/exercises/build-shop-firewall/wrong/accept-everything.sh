@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: the policy says drop, and the chain ends with a rule that accepts
 # everything, "to be tightened later". The policy is never reached, so the
 # office can reach every port: the database's and the unused one are

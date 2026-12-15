@@ -1,3 +1,4 @@
+# fails: reachable-from-outside
 # Wrong: default-deny with SSH and the gateway's port 9090, but the health
 # page's port, 9191, was left out, so the office's monitoring can't read it.
 sudo mkdir -p /etc/systemd/system/gateway.service.d

@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: the service and firewall are done, but SSH was never hardened, so
 # passwords are still accepted.
 sudo systemctl enable --now shop-api

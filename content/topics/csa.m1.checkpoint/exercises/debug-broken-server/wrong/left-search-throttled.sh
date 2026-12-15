@@ -1,3 +1,4 @@
+# fails: search-not-throttled
 # Wrong: the memory limit was raised, so shop-search stays up, but the CPU
 # quota was left at 5%, so it is still throttled in nearly every period.
 sudo rm -f /srv/shop/export-2019.bin

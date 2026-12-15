@@ -1,3 +1,4 @@
+# fails: fstab-by-uuid
 # Wrong: without nofail, a detached volume stops the whole boot.
 sudo mkfs.ext4 -q /dev/lab/data1
 sudo mkdir -p /data && sudo mount /dev/lab/data1 /data

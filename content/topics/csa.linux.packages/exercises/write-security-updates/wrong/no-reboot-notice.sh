@@ -1,3 +1,4 @@
+# fails: first-run
 # Wrong: installs the fixes but never says the kernel needs a reboot, so the
 # fix isn't actually running.
 mkdir -p ~/bin

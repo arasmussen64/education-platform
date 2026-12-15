@@ -1,3 +1,4 @@
+# fails: killed-at-limit
 # Wrong: the limit is printed but never set, so nothing is ever killed.
 mkdir -p ~/bin
 cat > ~/bin/limited-run <<'EOF'

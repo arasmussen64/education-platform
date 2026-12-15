@@ -1,3 +1,4 @@
+# fails: interrupted-cleans-up
 # Wrong: no temp directory at all. The script copies src straight into the
 # release, so it has nothing to clean up, but a copy that stops part way
 # leaves a half-made release where a finished one should be.

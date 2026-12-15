@@ -1,3 +1,4 @@
+# fails: key-usable
 # Wrong: instead of fixing the key file, a new key pair is made in its place
 # and installed for Ben. The login works with the new key, but Ben's own key,
 # the one on his laptop, is no longer the one in ~/keys/ben.

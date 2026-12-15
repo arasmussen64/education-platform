@@ -1,3 +1,4 @@
+# fails: idempotent-one-file
 # Wrong: the archive is named with a counter that climbs each run, so a
 # second run leaves two files instead of replacing the one.
 cat > ~/bin/backup-logs <<'EOF'

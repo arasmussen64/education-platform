@@ -1,3 +1,4 @@
+# fails: service-running
 # Wrong: the listening address, the firewall and SSH are done, but the
 # service was never enabled or started.
 sudo mkdir -p /etc/systemd/system/gateway.service.d

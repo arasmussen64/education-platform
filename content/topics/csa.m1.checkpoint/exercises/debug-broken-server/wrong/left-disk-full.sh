@@ -1,3 +1,4 @@
+# fails: disk-has-space
 # Wrong: six faults fixed, but the data area was never cleared, so it is
 # still full.
 sudo sed -i 's#^ExecStart=/usr/bin/shop-api#ExecStart=/usr/local/bin/shop-api#' /etc/systemd/system/shop-api.service

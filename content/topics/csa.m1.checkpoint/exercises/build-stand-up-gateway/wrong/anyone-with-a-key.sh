@@ -1,3 +1,4 @@
+# fails: ssh-group-only
 # Wrong: passwords and root logins are off and the server was reloaded, but
 # nothing says who may log in, so Kit's key still works.
 sudo mkdir -p /etc/systemd/system/gateway.service.d

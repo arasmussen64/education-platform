@@ -1,3 +1,4 @@
+# fails: disk-limit
 # Wrong: the disk's limit is lifted instead of the load being taken off
 # it. set-property gives shop.slice a setting of "infinity" for the disk,
 # which takes effect at once and is kept for every boot after, and the

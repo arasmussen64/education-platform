@@ -1,3 +1,4 @@
+# fails: line-format
 # Wrong: the header line isn't skipped, so the first line is "COMMAND %CPU"
 # and the count is off by one.
 cat > ~/bin/top-cpu <<'EOF'

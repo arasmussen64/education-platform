@@ -1,3 +1,4 @@
+# fails: running-server-keys-only
 # Wrong: passwords were turned on while getting ben in, SSH was restarted
 # with that, and then the file was put back to "no" without a reload.
 # sshd -T reads the file and says passwords are off; the server that is

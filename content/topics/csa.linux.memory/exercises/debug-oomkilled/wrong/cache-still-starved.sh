@@ -1,3 +1,4 @@
+# fails: cache-stays-up
 # Wrong: the indexer and the database are fixed, but the cache's 32 MB
 # limit still kills it every time it warms up.
 sudo mkdir -p /etc/systemd/system/shop-indexer.service.d /etc/systemd/system/shop-db.service.d

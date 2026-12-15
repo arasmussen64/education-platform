@@ -1,3 +1,4 @@
+# fails: by-path
 # Wrong: no -r, so jq prints each path and user in its JSON quotes, and
 # the saved lines read "/api/cart" where /api/cart was asked for.
 mkdir -p ~/jq

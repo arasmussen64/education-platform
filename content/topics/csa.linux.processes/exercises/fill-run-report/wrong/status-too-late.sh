@@ -1,3 +1,4 @@
+# fails: broken-run
 # Wrong: $? is read after an echo, so it's always echo's 0.
 cat > ~/bin/run-report <<'EOF'
 #!/usr/bin/env bash

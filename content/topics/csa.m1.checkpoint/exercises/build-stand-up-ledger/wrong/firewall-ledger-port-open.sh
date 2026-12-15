@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the firewall has a rule for the service's port, as the shop's did.
 # But the ledger is for this machine alone, and with the rule every machine
 # on the network can read and write the company's payments.

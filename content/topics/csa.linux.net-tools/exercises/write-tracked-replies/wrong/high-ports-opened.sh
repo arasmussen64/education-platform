@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: instead of the connection-tracking rule, the whole range the
 # kernel picks client ports from is opened. Replies get in, and so does
 # anyone who calls a port in that range.

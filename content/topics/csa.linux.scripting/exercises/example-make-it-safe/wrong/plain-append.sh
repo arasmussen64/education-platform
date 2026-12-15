@@ -1,3 +1,4 @@
+# fails: idempotent-one-line
 # Wrong: the append has no guard, so running the loop twice writes the line
 # twice and runs.txt has two lines.
 mkdir -p ~/example

@@ -1,3 +1,4 @@
+# fails: report-held
 # Wrong: the report tool isn't held, so the untested 2.1 goes in with the rest.
 cat > ~/bin/patch-server <<'EOF'
 #!/bin/bash

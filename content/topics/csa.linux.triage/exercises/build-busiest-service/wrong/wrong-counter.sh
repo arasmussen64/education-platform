@@ -1,3 +1,4 @@
+# fails: busiest-is-the-worker
 # Wrong: reads a counter that doesn't exist (user_usec), so every delta is
 # empty, the measurement is nonsense, and all but one service drops out.
 cat > ~/bin/busiest-service <<'EOF'

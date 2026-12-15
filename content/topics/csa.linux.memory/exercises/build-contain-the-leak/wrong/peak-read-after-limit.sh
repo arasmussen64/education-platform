@@ -1,3 +1,4 @@
+# fails: peak-reported
 # Wrong: everything is contained, but the peak was saved after the limit
 # was on. The restart gave the service a new cgroup, whose memory.peak
 # started again from nothing and can't pass 128 MB, so the report says

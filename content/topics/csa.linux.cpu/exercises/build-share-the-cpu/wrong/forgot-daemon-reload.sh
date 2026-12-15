@@ -1,3 +1,4 @@
+# fails: report-capped
 # Wrong: the drop-ins are written but systemd is never told about them, so
 # the restarted services run with their old settings.
 sudo mkdir -p /etc/systemd/system/shop-report.service.d /etc/systemd/system/shop-api.service.d

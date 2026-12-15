@@ -1,3 +1,4 @@
+# fails: inodes-freed
 # Wrong: the uploads volume still has no inodes left; "No space left" was
 # read as bytes, and bytes it had.
 sudo rm /srv/shop/logs/old/*.log

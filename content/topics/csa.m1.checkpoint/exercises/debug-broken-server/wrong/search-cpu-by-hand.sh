@@ -1,3 +1,4 @@
+# fails: search-limits-kept
 # Wrong: the memory limit was fixed in the unit, but the CPU quota was
 # changed by writing to the cgroup's cpu.max by hand. It works until
 # the service next restarts, when the unit's 5% comes back.

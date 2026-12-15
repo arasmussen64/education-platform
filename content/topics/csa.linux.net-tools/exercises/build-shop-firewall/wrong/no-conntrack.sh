@@ -1,3 +1,4 @@
+# fails: replies-accepted
 # Wrong: without the connection-tracking rule, the replies to connections
 # this machine makes are dropped on their way in, so it can't reach the
 # office's monitoring endpoint (or anything else).

@@ -1,3 +1,4 @@
+# fails: ssh-still-hardened
 # Wrong: sshd was told to stop checking permissions (StrictModes no) and
 # reloaded, and then the setting was deleted again without a reload. The
 # files look right, but the server that is running still has the loose

@@ -1,3 +1,4 @@
+# fails: file-written
 # Wrong: the file is written to /etc/shop/env instead of /etc/shop/report.env,
 # so the config isn't where it belongs.
 cat > ~/user-data.yaml <<'EOF'

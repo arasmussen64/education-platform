@@ -1,3 +1,4 @@
+# fails: after-report
 # Wrong: both scans were taken first and the fixes made afterwards, so
 # the report called "after" still carries the three findings.
 # (The scans here run only the tests in question, which takes seconds.)

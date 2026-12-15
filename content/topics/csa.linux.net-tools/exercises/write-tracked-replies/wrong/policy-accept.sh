@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: the input chain's policy is changed to accept. The replies get
 # in because everything does.
 mkdir -p ~/conntrack

@@ -1,3 +1,4 @@
+# fails: cap-kept
 # Wrong: the cap is raised to exactly the one CPU the work needs, with no
 # headroom. The kernel still stops the service a few times every ten
 # seconds, because a job that uses all of its quota runs out now and then.

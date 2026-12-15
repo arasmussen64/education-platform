@@ -1,3 +1,4 @@
+# fails: proof-saved
 # Wrong: everything was done, but nothing was written down, so there's no
 # record of the runbook's result.
 sudo systemctl enable --now blog-web

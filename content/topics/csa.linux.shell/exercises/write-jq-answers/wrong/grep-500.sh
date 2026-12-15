@@ -1,3 +1,4 @@
+# fails: failed-paths
 # Wrong: grep picks the lines with 500 anywhere in them: a request that
 # took 500 or 1500 ms, a note that says 'after 500 ms'. And it misses
 # the 502s and 503s.

@@ -1,3 +1,4 @@
+# fails: busiest-is-the-worker
 # Wrong: names the first service alphabetically as busiest, without
 # measuring anything, so it blames shop-api.
 cat > ~/bin/busiest-service <<'EOF'

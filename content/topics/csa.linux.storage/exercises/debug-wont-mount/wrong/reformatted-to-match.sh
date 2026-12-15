@@ -1,3 +1,4 @@
+# fails: backups-mounted
 # Wrong: fstab says ext4 for /srv/backups and the disk is XFS, so the disk
 # was reformatted to match the file (keeping its UUID). mount -a is quiet
 # now, and everything that was on the backups disk is gone.

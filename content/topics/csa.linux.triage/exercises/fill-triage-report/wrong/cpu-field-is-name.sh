@@ -1,3 +1,4 @@
+# fails: busiest-cpu-is-a-high-percentage
 # Wrong: the busiest-cpu line reads field 1 (the process name) instead of
 # field 2 (its CPU percentage), so it prints a name where a number belongs.
 cat > ~/bin/triage-report <<'INNER'

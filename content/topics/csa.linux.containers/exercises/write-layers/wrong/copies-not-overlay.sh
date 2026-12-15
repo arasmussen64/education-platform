@@ -1,3 +1,4 @@
+# fails: is-an-overlay
 # Wrong: copies the layers into the mount point instead of overlaying them,
 # so there's no overlay, and writes change the copy that then has to be
 # cleaned up by hand.

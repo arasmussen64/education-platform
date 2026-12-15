@@ -1,3 +1,4 @@
+# fails: report-alive
 # Wrong: stopping the report "fixes" the CPU and loses the report.
 sudo mkdir -p /etc/systemd/system/shop-report.service.d /etc/systemd/system/shop-api.service.d
 printf '[Service]\nCPUQuota=25%%\n' | sudo tee /etc/systemd/system/shop-report.service.d/override.conf > /dev/null

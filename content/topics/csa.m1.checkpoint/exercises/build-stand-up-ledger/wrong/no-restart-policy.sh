@@ -1,3 +1,4 @@
+# fails: comes-back-after-a-crash
 # Wrong: everything else is right, but the unit was left as installed, with
 # no restart policy. The ledger runs until its first crash and then stays
 # down.

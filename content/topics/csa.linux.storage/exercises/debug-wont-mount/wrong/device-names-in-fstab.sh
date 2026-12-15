@@ -1,3 +1,4 @@
+# fails: fstab-by-uuid
 # Wrong: the three lines now name the disks by device instead of by UUID.
 # Everything mounts today; after a reboot a device name can belong to a
 # different disk, or to nothing.

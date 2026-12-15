@@ -1,3 +1,4 @@
+# fails: access-top-two
 # Wrong: counts the status field instead of the path.
 cat > ~/bin/top-paths <<'EOF'
 #!/usr/bin/env bash

@@ -1,3 +1,4 @@
+# fails: by-path
 # Wrong: no sort before uniq -c, so only neighbouring repeats are counted.
 mkdir -p ~/jq
 cd /var/log/shop

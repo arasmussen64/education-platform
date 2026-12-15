@@ -1,3 +1,4 @@
+# fails: merged-view
 # Wrong: the writable layer is a plain folder on this machine's root
 # filesystem, which is itself an overlay, so the mount is refused.
 mkdir -p ~/bin

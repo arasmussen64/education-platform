@@ -1,3 +1,4 @@
+# fails: films-intact
 # Wrong: after extending the volume, df showed the old size, so a new
 # filesystem was made on it "to use the space". mkfs erased the first
 # batch, which had been moved here and is nowhere else.

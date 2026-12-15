@@ -1,3 +1,4 @@
+# fails: top-layer-wins
 # Wrong: the layers are listed bottom to top, so the base layer hides the
 # others wherever they share a file.
 mkdir -p ~/bin

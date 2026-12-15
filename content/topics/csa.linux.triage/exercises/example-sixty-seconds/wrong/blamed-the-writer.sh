@@ -1,3 +1,4 @@
+# fails: culprit-is-the-worker
 # Wrong: the verdict blames shop-logger, the disk writer, instead of the CPU
 # hog. shop-logger does write steadily, but the disk isn't saturated and the
 # machine is short of CPU, not disk.

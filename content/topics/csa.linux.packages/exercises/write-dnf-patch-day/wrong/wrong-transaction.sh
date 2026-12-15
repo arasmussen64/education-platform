@@ -1,3 +1,4 @@
+# fails: bad-transaction
 # Wrong: everything is patched and held correctly, but the file names the
 # newest transaction in the history as it stood, 3, which reinstalled
 # shop-agent, instead of the one that upgraded shop-report.

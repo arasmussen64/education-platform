@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: the drop-in is correct, but the SSH server was already running
 # (the first login started it) and was never reloaded, so the server that
 # is actually answering still accepts passwords.

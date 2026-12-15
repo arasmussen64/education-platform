@@ -1,3 +1,4 @@
+# fails: firewall-allows-api
 # Wrong: six faults fixed, but the firewall still has no rule for the API's
 # port, so the API answers on the server and not from the office.
 sudo rm -f /srv/shop/export-2019.bin

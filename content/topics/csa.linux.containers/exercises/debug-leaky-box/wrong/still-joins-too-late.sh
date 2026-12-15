@@ -1,3 +1,4 @@
+# fails: limit-holds
 # Wrong: the namespaces are fixed, but the cgroup join still comes after
 # the exec, so it never runs and the limit never applies.
 sudo hostname lab

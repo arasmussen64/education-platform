@@ -1,3 +1,4 @@
+# fails: before-report
 # Wrong: the fixes were made first and both scans taken afterwards, so
 # there is no report of how the server was: nothing to compare with.
 # (The scans here run only the tests in question, which takes seconds.)

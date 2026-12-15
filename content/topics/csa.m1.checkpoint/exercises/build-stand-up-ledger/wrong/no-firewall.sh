@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the service and SSH are done, but no firewall was put up, so the
 # office can reach the ledger and anything else that listens.
 sudo mkdir -p /etc/systemd/system/ledger.service.d

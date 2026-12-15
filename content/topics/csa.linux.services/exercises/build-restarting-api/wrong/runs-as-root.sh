@@ -1,3 +1,4 @@
+# fails: runs-as-shop
 # Wrong: no User= line, so the API runs as root.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

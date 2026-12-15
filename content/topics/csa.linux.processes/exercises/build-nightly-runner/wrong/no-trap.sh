@@ -1,3 +1,4 @@
+# fails: interrupted
 # Wrong: no trap, so an interrupted runner dies and leaves its jobs running.
 mkdir -p ~/bin
 cat > ~/bin/nightly <<'EOF'

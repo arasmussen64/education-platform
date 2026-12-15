@@ -1,3 +1,4 @@
+# fails: api-weighted
 # Wrong: the weight went on the report instead of the API, so under
 # contention the batch job wins.
 sudo mkdir -p /etc/systemd/system/shop-report.service.d

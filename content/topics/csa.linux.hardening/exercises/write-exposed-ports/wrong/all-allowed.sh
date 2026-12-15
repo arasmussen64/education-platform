@@ -1,3 +1,4 @@
+# fails: debug-flagged
 # Wrong: marks every port allowed, so the open debug door isn't flagged.
 cat > ~/bin/exposed-ports <<'EOF'
 #!/bin/bash

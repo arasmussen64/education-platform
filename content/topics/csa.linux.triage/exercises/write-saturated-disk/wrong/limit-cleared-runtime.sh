@@ -1,3 +1,4 @@
+# fails: disk-limit
 # Wrong: the trace is switched off, which is the right fix, but on the way
 # the slice's limit was cleared with set-property --runtime and never put
 # back. The setting sits under /run until the next reboot: for now the

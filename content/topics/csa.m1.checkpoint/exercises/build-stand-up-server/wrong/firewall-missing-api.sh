@@ -1,3 +1,4 @@
+# fails: reachable-from-outside
 # Wrong: the firewall is default-deny but has no rule for the API's port, so
 # 8080 is blocked from outside even though the service runs.
 sudo systemctl enable --now shop-api

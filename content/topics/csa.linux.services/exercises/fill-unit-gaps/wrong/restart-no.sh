@@ -1,3 +1,4 @@
+# fails: restart-policy
 # Wrong: Restart=no means the first crash is the last.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

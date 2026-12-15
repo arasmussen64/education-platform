@@ -1,3 +1,4 @@
+# fails: permissions-closed
 # Wrong: sshd_config was closed, the two cron folders were not, so
 # FILE-7524 still reports.
 # (The scans here run only the tests in question, which takes seconds.)

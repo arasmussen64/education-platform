@@ -1,3 +1,4 @@
+# fails: off-the-data-disk
 # Wrong: the settings file is corrected and the service is never
 # restarted. shop-sync read the file when it started, so it is still
 # tracing, the disk is still saturated and orders are still slow.

@@ -1,3 +1,4 @@
+# fails: cleaned-up
 # Wrong: everything is set up but nothing is taken down, so every run
 # leaves a tmpfs, an overlay mount and a cgroup behind.
 mkdir -p ~/bin

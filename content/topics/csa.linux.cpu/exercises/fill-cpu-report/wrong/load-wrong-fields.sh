@@ -1,3 +1,4 @@
+# fails: load-line
 # Wrong: the fourth field of /proc/loadavg is running/total tasks, not a load average.
 cat > ~/bin/cpu-report <<'EOF'
 #!/bin/bash

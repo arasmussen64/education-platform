@@ -1,3 +1,4 @@
+# fails: shellcheck-clean
 # Wrong: the script works (mkdir -p, a guard, and IFS set to a newline so
 # the spaced name survives), but the variables are still unquoted and
 # ShellCheck was told to keep quiet about it instead.

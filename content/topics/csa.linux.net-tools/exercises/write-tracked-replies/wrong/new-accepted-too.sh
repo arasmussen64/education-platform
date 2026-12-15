@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: `new` is in the list of states, so the first packet of every new
 # connection is accepted as well: the firewall lets everything in.
 mkdir -p ~/conntrack

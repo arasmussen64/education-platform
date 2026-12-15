@@ -1,3 +1,4 @@
+# fails: bottleneck-is-cpu
 # Wrong: guessed "memory" without checking; free -m and vmstat's si/so would
 # have shown memory is fine. The verdict names the wrong resource.
 mkdir -p ~/triage

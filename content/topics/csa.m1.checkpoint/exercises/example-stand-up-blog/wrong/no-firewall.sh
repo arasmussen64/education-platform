@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the service and SSH were done and the proof written, but the
 # firewall steps were skipped.
 sudo systemctl enable --now blog-web

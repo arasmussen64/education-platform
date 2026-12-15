@@ -1,3 +1,4 @@
+# fails: first-run
 # Wrong: never refreshes the list, so on this server it finds nothing waiting.
 mkdir -p ~/bin
 cat > ~/bin/security-updates <<'EOF'

@@ -1,3 +1,4 @@
+# fails: key-login-works
 # Wrong: Ana's key was copied into place, but her ~/.ssh was left writable
 # by everyone. sshd ignores the keys in a folder that someone else could
 # change, so her login is refused.

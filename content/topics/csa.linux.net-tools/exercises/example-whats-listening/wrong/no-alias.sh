@@ -1,3 +1,4 @@
+# fails: name-recorded
 # Wrong: the name looked up is shop.internal, not www.shop.internal, so the
 # answer has no CNAME line; the walkthrough's point was that www is an
 # alias.

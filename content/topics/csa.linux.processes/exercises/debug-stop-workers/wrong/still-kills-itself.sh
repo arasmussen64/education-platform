@@ -1,3 +1,4 @@
+# fails: reports-all-three
 # Wrong: TERM and the report are fixed, but `pgrep worker` still matches
 # this script's own name, so it still stops itself halfway.
 cat > ~/bin/stop-workers <<'EOF'

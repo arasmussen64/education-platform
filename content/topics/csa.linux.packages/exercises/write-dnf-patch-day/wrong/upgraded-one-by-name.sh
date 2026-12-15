@@ -1,3 +1,4 @@
+# fails: held
 # Wrong: nothing is locked, and only shop-agent is upgraded, by name. Every
 # package is at the right version today, but nothing holds the other two:
 # the next "dnf upgrade", by a person or by a nightly job, moves both.

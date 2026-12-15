@@ -1,3 +1,4 @@
+# fails: key-login-works
 # Wrong: SSH was hardened, but Ana's public key was never installed. With
 # passwords off and no key in place, nobody can log in at all.
 sudo mkdir -p /etc/systemd/system/ledger.service.d

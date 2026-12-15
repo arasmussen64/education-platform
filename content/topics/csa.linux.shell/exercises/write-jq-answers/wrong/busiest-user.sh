@@ -1,3 +1,4 @@
+# fails: top-failing-user
 # Wrong: the user with the most requests of any kind, not the one with
 # the most failed requests. The select is missing.
 mkdir -p ~/jq

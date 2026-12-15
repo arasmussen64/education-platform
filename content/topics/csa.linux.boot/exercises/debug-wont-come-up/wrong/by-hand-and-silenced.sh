@@ -1,3 +1,4 @@
+# fails: launched-from-your-file
 # Wrong: the three things are done by hand on this server, the lines that
 # failed are taken out of the user data so that cloud-init has nothing to
 # complain about, and a fresh instance is launched from what is left. It

@@ -1,3 +1,4 @@
+# fails: no-login
 # Wrong: /bin/bash as the shell means someone who gets the account's
 # password, or a key into it, gets a working login.
 cat > ~/bin/add-service-account <<'EOF'

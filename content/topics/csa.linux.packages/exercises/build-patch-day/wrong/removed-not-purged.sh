@@ -1,3 +1,4 @@
+# fails: theme-purged
 # Wrong: remove keeps the configuration file and leaves dpkg's "rc" record.
 sudo apt update
 sudo apt-mark hold shop-report

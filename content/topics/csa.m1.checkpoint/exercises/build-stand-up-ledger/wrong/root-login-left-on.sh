@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: Ana's key is installed and passwords are off, but PermitRootLogin
 # was left at its default, which still lets root in with a key.
 sudo mkdir -p /etc/systemd/system/ledger.service.d

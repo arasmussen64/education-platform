@@ -1,3 +1,4 @@
+# fails: restart-policy
 # Wrong: no Restart= line. The crash is permanent, and nothing counts a restart.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

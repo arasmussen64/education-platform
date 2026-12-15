@@ -1,3 +1,4 @@
+# fails: interrupted-cleans-up
 # Wrong: the trap is on ERR, not EXIT, with the temp directory removed by a
 # line at the end. A run that finishes and a run whose copy fails both
 # clean up, but a run stopped by Ctrl+C runs neither, and leaves the temp

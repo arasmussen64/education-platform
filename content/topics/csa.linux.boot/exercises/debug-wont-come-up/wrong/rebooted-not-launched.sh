@@ -1,3 +1,4 @@
+# fails: launched-from-your-file
 # Wrong: the user data is fixed, but the instance was only rebooted, not
 # launched fresh, so the per-instance modules saw the same instance id and
 # skipped everything; nothing got reconfigured.

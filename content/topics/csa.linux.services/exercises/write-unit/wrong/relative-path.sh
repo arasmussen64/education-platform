@@ -1,3 +1,4 @@
+# fails: active
 # Wrong: ExecStart= with no path. systemd looks for a program called
 # worker.sh on its own PATH, which has no /srv/shop-worker in it.
 sudo tee /etc/systemd/system/shop-worker.service > /dev/null <<'EOF'

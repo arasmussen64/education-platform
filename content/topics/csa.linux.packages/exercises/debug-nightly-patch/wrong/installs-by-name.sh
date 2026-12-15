@@ -1,3 +1,4 @@
+# fails: next-night-upgrades
 # Wrong: instead of upgrading everything but shop-report, the script
 # installs last night's two security fixes by name. That's right tonight,
 # but an update for any other package is never installed.

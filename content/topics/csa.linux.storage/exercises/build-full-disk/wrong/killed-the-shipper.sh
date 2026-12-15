@@ -1,3 +1,4 @@
+# fails: shipper-alive
 # Wrong: stopping the shipper frees the space, and takes the shop's log
 # shipping down with it.
 sudo rm /srv/shop/logs/old/*.log

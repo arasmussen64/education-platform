@@ -1,3 +1,4 @@
+# fails: sudo-rule
 # Wrong: NOPASSWD: ALL lets every deployer do anything as root, not just
 # restart the API.
 sudo chown -R shop:shop /srv/shop/secrets

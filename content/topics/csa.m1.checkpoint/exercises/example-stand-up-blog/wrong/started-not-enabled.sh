@@ -1,3 +1,4 @@
+# fails: service-running
 # Wrong: the service was started but not enabled, so it won't survive a
 # reboot; everything else, proof included, was done.
 sudo systemctl start blog-web

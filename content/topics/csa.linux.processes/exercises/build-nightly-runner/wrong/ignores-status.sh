@@ -1,3 +1,4 @@
+# fails: bad-night
 # Wrong: waits for the jobs but never looks at how they ended, so every
 # night is "ok".
 mkdir -p ~/bin

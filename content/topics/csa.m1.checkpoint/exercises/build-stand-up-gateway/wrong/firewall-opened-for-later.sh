@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: default-deny, saved and enabled, with SSH and both of the
 # gateway's ports, but also the web's two ports, 80 and 443, "in case the
 # gateway needs them later". Nobody asked for them, so anything that ever

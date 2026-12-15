@@ -1,3 +1,4 @@
+# fails: passwords-off
 # Wrong: root login and the group are set, but password authentication was
 # left on, so guessing attacks still work.
 printf 'PermitRootLogin no\nAllowGroups ssh-users\nMaxAuthTries 3\n' | sudo tee /etc/ssh/sshd_config.d/90-hardening.conf

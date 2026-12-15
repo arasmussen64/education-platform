@@ -1,3 +1,4 @@
+# fails: disk-limit
 # Wrong: the trace is switched off, which is the right fix, but the file
 # that gives shop.slice the disk's allowance was deleted on the way.
 # Nothing shows it today, because the kernel keeps the limit it was given

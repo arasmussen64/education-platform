@@ -1,3 +1,4 @@
+# fails: no-version-exits-2
 # Wrong: no version guard. With no argument, set -u makes $1 an error and
 # the script dies with status 1, not an honest 2 with a usage message.
 cat > ~/bin/deploy <<'EOF'

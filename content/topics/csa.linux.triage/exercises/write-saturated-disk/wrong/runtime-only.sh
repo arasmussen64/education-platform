@@ -1,3 +1,4 @@
+# fails: off-the-data-disk
 # Wrong: the trace is switched off with a drop-in under /run, as
 # "sudo systemctl edit --runtime shop-sync" makes one, pointing the
 # service at a copy of its settings there. Everything is right until the

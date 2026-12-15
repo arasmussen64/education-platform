@@ -1,3 +1,4 @@
+# fails: ssh-still-strict
 # Wrong: instead of fixing Ben's folder, StrictModes is switched off, so the
 # server trusts keys in a folder anyone in the deploy group can change. Ben
 # gets in, but the server is less strict than it was.

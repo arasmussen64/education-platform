@@ -1,3 +1,4 @@
+# fails: hog-killed
 # Wrong: with a 512 MB limit the hog fits, finishes, and nothing is learned
 # about the OOM killer.
 sudo systemd-run --unit=hog -p MemoryMax=512M -p MemorySwapMax=0 memhog 200 2

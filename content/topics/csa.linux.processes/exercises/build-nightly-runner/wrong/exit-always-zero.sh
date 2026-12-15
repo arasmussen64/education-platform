@@ -1,3 +1,4 @@
+# fails: bad-night
 # Wrong: reports the failure in words but exits 0, so whatever runs nightly
 # (cron, a service) thinks it succeeded.
 mkdir -p ~/bin

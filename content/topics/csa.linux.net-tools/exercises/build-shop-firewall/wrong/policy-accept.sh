@@ -1,3 +1,4 @@
+# fails: policy-drop
 # Wrong: the policy is accept with one drop rule, so every other port is
 # wide open (and an unused port is refused, not dropped).
 sudo tee /etc/nftables.conf > /dev/null <<'EOF'

@@ -1,3 +1,4 @@
+# fails: zone-and-region
 # Wrong: the zone and region come from the top-level meta-data paths, which
 # don't exist; placement/ is where they live. The lines come out empty.
 cat > ~/bin/instance-facts <<'EOF'

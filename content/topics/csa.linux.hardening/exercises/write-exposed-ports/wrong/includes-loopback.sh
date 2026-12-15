@@ -1,3 +1,4 @@
+# fails: loopback-skipped
 # Wrong: doesn't filter to public addresses, so the loopback-only database
 # on 5432 is listed as if it were exposed.
 cat > ~/bin/exposed-ports <<'EOF'

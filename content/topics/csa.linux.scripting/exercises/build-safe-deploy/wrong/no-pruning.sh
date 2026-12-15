@@ -1,3 +1,4 @@
+# fails: keeps-three
 # Wrong: never prunes, so all five releases pile up instead of the newest
 # three.
 cat > ~/bin/deploy <<'EOF'

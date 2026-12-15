@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: passwords are off and only ssh-users may log in, but PermitRootLogin
 # was left at its default, which still lets root in with a key.
 sudo mkdir -p /etc/systemd/system/gateway.service.d

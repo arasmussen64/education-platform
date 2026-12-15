@@ -1,3 +1,4 @@
+# fails: facts-saved
 # Wrong: the saved facts leave out the hostname line cloud-init set from the
 # metadata, so configured.txt is missing "hostname: shop-1".
 lab-reboot > /dev/null

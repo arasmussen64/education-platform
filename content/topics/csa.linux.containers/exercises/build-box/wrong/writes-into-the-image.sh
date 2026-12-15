@@ -1,3 +1,4 @@
+# fails: writes-vanish
 # Wrong: no overlay, so the box writes straight into the image folder and
 # every run sees the last one's leftovers.
 mkdir -p ~/bin

@@ -1,3 +1,4 @@
+# fails: next-night-upgrades
 # Wrong: the hold is taken out of the script, and shop-report is kept at 2.0
 # by a pin file made by hand at the prompt instead. Tonight that works, but
 # the script itself keeps nothing back, so on a server without that file (a

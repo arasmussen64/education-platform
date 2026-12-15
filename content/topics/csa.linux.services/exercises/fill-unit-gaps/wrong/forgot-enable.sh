@@ -1,3 +1,4 @@
+# fails: enabled
 # Wrong: the unit is right and the service runs, but nothing starts it at boot.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

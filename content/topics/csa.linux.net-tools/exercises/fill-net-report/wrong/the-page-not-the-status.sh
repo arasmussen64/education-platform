@@ -1,3 +1,4 @@
+# fails: answers-line
 # Wrong: plain curl prints the page the API answers with, where the status
 # code was wanted.
 cat > ~/bin/net-report <<'EOF'

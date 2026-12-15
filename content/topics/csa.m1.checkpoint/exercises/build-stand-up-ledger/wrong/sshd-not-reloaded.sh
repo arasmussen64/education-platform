@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: everything is in place and the SSH drop-in is correct, but the SSH
 # server was already running (Ana's first login started it) and was never
 # reloaded. sshd -t and sshd -T read the files and look fine; the server

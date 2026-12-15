@@ -1,3 +1,4 @@
+# fails: persisted
 # Wrong: the rule is added to the running rules only. It works until the
 # next reboot, when the file, which never got the rule, is loaded again.
 mkdir -p ~/conntrack

@@ -1,3 +1,4 @@
+# fails: by-path
 # Wrong: counted, but never sorted by the count, so the paths come out in
 # alphabetical order and not biggest first.
 mkdir -p ~/jq

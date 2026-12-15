@@ -1,3 +1,4 @@
+# fails: runaway-stays-off
 # Wrong: the runaway is stopped through its service, so it stays down for
 # now, but the service is still enabled: after the next reboot it is back,
 # eating a CPU again.

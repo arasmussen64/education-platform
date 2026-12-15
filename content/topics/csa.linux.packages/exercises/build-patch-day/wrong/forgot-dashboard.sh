@@ -1,3 +1,4 @@
+# fails: dashboard-installed
 # Wrong: everything but the new package.
 sudo apt update
 sudo apt-mark hold shop-report

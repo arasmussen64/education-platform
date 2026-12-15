@@ -1,3 +1,4 @@
+# fails: running-server-refuses-passwords
 # Wrong: the drop-in is written and sshd -t and sshd -T both look right, but
 # the SSH server was already running (the first login started it) and was
 # never reloaded, so it still has the settings it started with and still

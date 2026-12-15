@@ -1,3 +1,4 @@
+# fails: says-reboot
 # Wrong: the order and the hold are fixed, but the script still looks for
 # the reboot note in /etc, so it never says one is needed.
 cat > ~/bin/nightly-patch <<'EOF'
