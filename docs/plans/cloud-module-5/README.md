@@ -2,6 +2,8 @@
 
 The writing plan for Module 5, "Distributed systems for architects" (fifteen topics and Checkpoint 5), being made the way Modules [3](../cloud-module-3/README.md) and [4](../cloud-module-4/README.md) were: a designer briefs each topic without sight of the others' work, then the shared lab base and the checkpoint are designed from those briefs, and a critic checks them against each other and the house rules and writes one plan.
 
+**Built, 2026-12-15:** every topic and Checkpoint 5 are written, cold-reviewed and `ready` (the devlog's entries of 2026-12-14 and 15 say what each wave found). This folder is now the record of how they were planned.
+
 **Start with [MODULE-5-BRIEF.md](MODULE-5-BRIEF.md).** It decides; the designers' briefs hold the detail. Where they disagree, the plan wins, and it says so. Then read [CRITIQUE.md](CRITIQUE.md), whose first section says what the critic read and didn't.
 
 | File | What it is | State |
