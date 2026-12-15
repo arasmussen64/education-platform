@@ -68,8 +68,8 @@ checks:
       echo "one store"
     expect: { equals: "one store" }
   - id: survives-a-site
-    description: "With any one site cut off, the other sites accept a write within 15 seconds and the cut-off site accepts none; with two machines switched off (the leader and one at another site), the rest accept a write within 15 seconds; the store is whole again within 20 seconds of everything coming back; and the booking app keeps recording bookings with both of North's machines switched off, with both of South's, and with any two of the store's machines it uses switched off"
-    timeout: 300
+    description: "With any one site cut off, the other sites accept a write within 15 seconds and the cut-off site accepts none; with both of North's machines switched off, and with both of South's, the rest accept a write within 15 seconds and the booking app keeps recording bookings; it also does with any two of the store's machines it uses switched off; and the store is whole again within 20 seconds of everything coming back"
+    timeout: 240
     command: |
       STORE="a1 a2 b1 b2 c1"
       . /usr/local/lib/dslab/consensus.sh
@@ -83,29 +83,18 @@ checks:
         out=""
         for m in $M; do if [ "${m:0:1}" = $s ]; then in+="$m "; else out+="$m "; fi; done
         cut_leg wan ${LEG[$s]}
+        # The cut-off side is tried while the others elect, not after.
+        r=0
+        if [ -n "$in" ]; then refuses $in & r=$!; fi
         { [ -n "$out" ] && write_ok $out; } || { echo "with one site cut off, the other two did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
         got+="$s cut: a write in $WAITED s"
-        [ -z "$in" ] || refuses $in || { echo "a cut-off site accepted a write"; exit 0; }
+        [ $r = 0 ] || wait $r || { echo "a cut-off site accepted a write"; exit 0; }
         restore
         wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of a site coming back"; exit 0; }
         got+=", whole in $WAITED s; "
       done
-      lead() { L=$(etcd_leaders $M | head -n 1 | cut -d' ' -f1); [ -n "$L" ]; }
-      wait_until 40 lead || { echo "the store has no leader"; exit 0; }
-      O=""
-      for m in $M; do [ "${m:0:1}" != "${L:0:1}" ] && { O=$m; break; }; done
-      [ -n "$O" ] || { echo "every member is at one site"; exit 0; }
-      rest=""
-      for m in $M; do [ $m != $L ] && [ $m != $O ] && rest+="$m "; done
-      power_off $L
-      power_off $O
-      { [ -n "$rest" ] && write_ok $rest; } || { echo "with two machines off, the rest did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
-      got+="two off: a write in $WAITED s"
-      restore
-      wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of the machines coming back"; exit 0; }
-      echo "measured: survives-a-site: $got, whole in $WAITED s" >&2
+      echo "measured: site cuts: $got" >&2
       netlab intact > /dev/null || { echo "the booking app's program is not as the lab made it"; exit 0; }
-      wait_healthy 20 $M || { echo "the store is not healthy to begin with (waited $WAITED s)"; exit 0; }
       last() { local m; for m in $M; do ec $m get booking/last --print-value-only --consistency=s && return; done; }
       # moves: the app's count rises within 20 seconds.
       moves() {
@@ -126,11 +115,15 @@ checks:
       for e in $(sed -n 's/^endpoints=//p' /etc/netns/office/booking/store.conf | tail -n 1 | tr -d ' "' | tr ',' ' '); do
         a=${e#*://}
         a=${a%%:*}
+        # A name, not an address: as the app on office would look it up.
+        case "$a" in *[!0-9.]*) a=$(ip netns exec office getent ahostsv4 "$a" | awk 'NR == 1 {print $1}') ;; esac
         for m in $M; do [ "$(ipof $m)" = "$a" ] && case " $listed " in *" $m "*) ;; *) listed+="$m " ;; esac; done
       done
       set -- $listed
+      # The app's own members first: an app that can't carry on is found
+      # before the two sites' rounds.
       rounds="a b"
-      [ $# -le 2 ] && rounds+=" listed"
+      [ $# -le 2 ] && rounds="listed a b"
       got=""
       for r in $rounds; do
         if [ $r = listed ]; then
@@ -139,11 +132,22 @@ checks:
           for m in $M; do [ "${m:0:1}" = $r ] && power_off $m; done
         fi
         t0=$(date +%s.%N)
+        # Both of one site's machines off is one of "any two machines": the
+        # rest must take a write, the leader among the two or not.
+        if [ $r != listed ]; then
+          rest=""
+          for m in $M; do [ "${m:0:1}" != $r ] && rest+="$m "; done
+          { [ -n "$rest" ] && write_ok $rest; } || { echo "with two machines off, the rest did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
+          got+="$r off: a write in $WAITED s, "
+        fi
         moves || { echo "with machines switched off, the app stopped recording bookings while the store could still take them"; exit 0; }
-        got+="$r off: a booking in $(since $t0) s; "
+        got+="a booking in $(since $t0) s; "
         restore
+        # After the last round the trap's restore is enough: the earlier
+        # rounds have each shown the store whole again.
+        [ $r = "${rounds##* }" ] && break
         wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of the machines coming back"; exit 0; }
       done
-      echo "measured: app-keeps-booking: $got" >&2
+      echo "measured: machines off: $got" >&2
       echo survives
     expect: { equals: survives }

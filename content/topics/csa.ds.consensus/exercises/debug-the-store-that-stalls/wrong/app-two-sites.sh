@@ -1,5 +1,6 @@
 # fails: survives-a-site
-# The store fixed, and the app given one member at each of two sites.
+# The store fixed, and the app given one member at each of two sites, one of
+# them by a name office's hosts file gives it (so the check must look names up).
 until sudo test -e /var/lib/lab-booking/seeded; do sleep 1; done
 for m in a1 a2 b1 b2; do
   on $m sed -i 's/^heartbeat-interval:.*/heartbeat-interval: 100/; s/^election-timeout:.*/election-timeout: 1500/' /etc/etcd/etcd.conf.yml
@@ -25,5 +26,6 @@ sudo systemctl enable --now etcd@c1
 until on c1 etcdctl endpoint health 2> /dev/null; do sleep 1; done
 on a1 etcdctl member list -w table
 
-on office sed -i 's/^endpoints=.*/endpoints=10.7.1.11:2379,10.7.2.11:2379/' /etc/booking/store.conf
+echo '10.7.1.11 a1.booking.test' | on office tee -a /etc/hosts > /dev/null
+on office sed -i 's/^endpoints=.*/endpoints=a1.booking.test:2379,10.7.2.11:2379/' /etc/booking/store.conf
 sudo systemctl restart booking-app@office

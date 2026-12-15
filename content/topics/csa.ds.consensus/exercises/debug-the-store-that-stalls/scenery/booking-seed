@@ -21,10 +21,13 @@ import json, sys
 d = json.load(sys.stdin)
 print(d["header"]["cluster_id"])
 print(" ".join(sorted(str(m["ID"]) for m in d["members"])))' > $REC/store
-until ec a1 put booking/opened 2026-11-02 > /dev/null; do sleep 1; done
-for i in $(seq 1 40); do
-  until ec a1 put booking/seat/$i "row $((i % 9 + 1)) seat $((i % 12 + 1))" > /dev/null; do sleep 1; done
-done
+# All 41 keys in one transaction: one commit across the sites, not 41.
+ops() {
+  printf '\nput booking/opened 2026-11-02\n'
+  for i in $(seq 1 40); do printf 'put booking/seat/%s "row %s seat %s"\n' $i $((i % 9 + 1)) $((i % 12 + 1)); done
+  printf '\n\n'
+}
+until ops | ec a1 txn | grep -qx SUCCESS; do sleep 1; done
 # Last Thursday's change, "for faster failover".
 for m in a1 a2 b1 b2; do
   sed -i 's/^heartbeat-interval:.*/heartbeat-interval: 20/; s/^election-timeout:.*/election-timeout: 100/' /etc/netns/$m/etcd/etcd.conf.yml
