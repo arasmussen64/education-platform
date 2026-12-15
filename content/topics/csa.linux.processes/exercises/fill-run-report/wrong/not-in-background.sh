@@ -1,3 +1,4 @@
+# fails: names-the-job
 # Wrong: no &, so the job runs in the foreground and $! is nobody.
 cat > ~/bin/run-report <<'EOF'
 #!/usr/bin/env bash

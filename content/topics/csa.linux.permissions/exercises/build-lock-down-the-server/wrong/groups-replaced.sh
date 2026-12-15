@@ -1,3 +1,4 @@
+# fails: deploy-group
 # Wrong: usermod -G without -a, so ada is in deploy but no longer in developers.
 sudo chown -R shop:shop /srv/shop/secrets
 sudo chmod 700 /srv/shop/secrets

@@ -1,3 +1,4 @@
+# fails: runs-as-shop
 # Wrong: the service runs as root. A bug in it would then own the machine.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

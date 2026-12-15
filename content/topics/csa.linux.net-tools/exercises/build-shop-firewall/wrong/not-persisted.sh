@@ -1,3 +1,4 @@
+# fails: persisted
 # Wrong: the rules are loaded from a file in the home folder and the
 # service isn't enabled, so the first reboot leaves the server with no
 # firewall at all.

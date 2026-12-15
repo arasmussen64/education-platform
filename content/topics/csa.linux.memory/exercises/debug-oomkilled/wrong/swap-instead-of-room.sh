@@ -1,3 +1,4 @@
+# fails: no-swap
 # Wrong: the indexer and the database are fixed, but the cache keeps its
 # 32 MB limit and is allowed to swap instead. It stays up, with most of
 # its 100 MB pushed out to disk, which is no way for a cache to run.

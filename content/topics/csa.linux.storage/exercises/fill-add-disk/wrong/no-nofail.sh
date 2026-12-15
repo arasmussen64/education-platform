@@ -1,3 +1,4 @@
+# fails: fstab-by-uuid
 # Wrong: without nofail, a detached volume stops the whole boot.
 cat > ~/bin/add-disk <<'EOF'
 #!/bin/bash

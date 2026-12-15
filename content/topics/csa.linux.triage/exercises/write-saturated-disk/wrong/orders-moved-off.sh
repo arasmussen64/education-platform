@@ -1,3 +1,4 @@
+# fails: orders-on-the-data-disk
 # Wrong: instead of taking the load off the data disk, the orders are
 # moved off it, to a folder on the server's own disk. shop-orders no
 # longer waits in the data disk's queue, so orders are quick, but they are

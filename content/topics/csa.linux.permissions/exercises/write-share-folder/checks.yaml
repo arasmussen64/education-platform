@@ -1,6 +1,8 @@
 # The checks for "Write share-folder": the first runs it for the deploy
 # group and looks at the folder; the rest look at the people; the last runs
-# it again for another group.
+# it again for another group. Each that looks at the deploy group runs the
+# script first if no check has yet, so it can run first and alone against a
+# wrong fix that names it (ADR-0018, fifth amendment).
 checks:
   - id: shared-folder
     description: "After share-folder deploy /srv/app ada ben, the folder's group is deploy and its mode 770 (or 2770)."
@@ -12,18 +14,23 @@ checks:
   - id: members-added
     description: "ada and ben are in the deploy group."
     command: |
+      getent group deploy > /dev/null || /home/learner/bin/share-folder deploy /srv/app ada ben > /dev/null
       for user in ada ben; do id -nG "$user" | tr ' ' '\n' | grep -qx deploy || { echo "$user is not in deploy"; exit 1; }; done
       echo "both in deploy"
     expect:
       equals: both in deploy
   - id: other-groups-kept
     description: "ada is still in developers: the script added a group rather than replacing hers."
-    command: id -nG ada | tr ' ' '\n' | grep -x developers
+    command: |
+      getent group deploy > /dev/null || /home/learner/bin/share-folder deploy /srv/app ada ben > /dev/null
+      id -nG ada | tr ' ' '\n' | grep -x developers
     expect:
       equals: developers
   - id: others-kept-out
     description: "carol, who isn't in the group, can't look inside /srv/app."
-    command: runuser -u carol -- ls /srv/app
+    command: |
+      getent group deploy > /dev/null || /home/learner/bin/share-folder deploy /srv/app ada ben > /dev/null
+      runuser -u carol -- ls /srv/app
     expect:
       exit: 2
   - id: another-group

@@ -1,3 +1,4 @@
+# fails: named-unit
 # Wrong: every run is a unit called "limited", so the journal can't tell
 # one run from another and two at once would collide.
 mkdir -p ~/bin

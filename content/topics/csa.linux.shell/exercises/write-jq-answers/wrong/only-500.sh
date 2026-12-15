@@ -1,3 +1,4 @@
+# fails: failed-paths
 # Wrong: tests for a status of exactly 500, which misses the 502s and
 # 503s. The server's failures are every status from 500 up.
 mkdir -p ~/jq

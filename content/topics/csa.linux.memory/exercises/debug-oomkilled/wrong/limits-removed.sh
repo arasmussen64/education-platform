@@ -1,3 +1,4 @@
+# fails: cache-limit-kept indexer-limit-kept
 # Wrong: nothing is killed any more because both limits are gone
 # (MemoryMax=infinity). The cache and the indexer stay up, and nothing
 # protects the rest of the machine from the next leak.

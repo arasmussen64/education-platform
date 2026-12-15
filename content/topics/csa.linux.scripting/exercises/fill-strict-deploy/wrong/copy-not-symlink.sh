@@ -1,3 +1,4 @@
+# fails: current-is-a-symlink
 # Wrong: current is made a copy of the release instead of a symlink, so
 # readlink finds nothing and a later deploy can't just repoint it.
 cat > ~/bin/deploy <<'EOF'

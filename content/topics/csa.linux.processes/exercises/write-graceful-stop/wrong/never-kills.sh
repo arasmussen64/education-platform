@@ -1,3 +1,4 @@
+# fails: stubborn
 # Wrong: TERM and hope. A process that ignores TERM is still running afterwards.
 mkdir -p ~/bin
 cat > ~/bin/graceful-stop <<'EOF'

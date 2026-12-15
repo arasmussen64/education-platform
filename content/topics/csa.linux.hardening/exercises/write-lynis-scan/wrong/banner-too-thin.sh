@@ -1,3 +1,4 @@
+# fails: after-report
 # Wrong: /etc/issue was replaced with a line that warns nobody: Lynis
 # looks for the words of a legal notice and finds fewer than five.
 # (The scans here run only the tests in question, which takes seconds.)

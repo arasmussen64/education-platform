@@ -1,3 +1,4 @@
+# fails: others-kept-out
 # Wrong: 777 lets every account on the machine read and change the service's files.
 cat > ~/bin/add-service-account <<'EOF'
 #!/bin/bash

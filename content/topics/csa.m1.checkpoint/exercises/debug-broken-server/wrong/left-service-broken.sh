@@ -1,3 +1,4 @@
+# fails: service-running
 # Wrong: six faults fixed, but shop-api's unit still names a program that
 # isn't there, so the service stays failed.
 sudo rm -f /srv/shop/export-2019.bin

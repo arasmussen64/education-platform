@@ -1,3 +1,4 @@
+# fails: both-disks-in-group
 # Wrong: the second disk never joined the group. It got a filesystem of its
 # own, mounted in a folder inside /srv/media, and the second batch went
 # there: two small filesystems, where one that grows was asked for.

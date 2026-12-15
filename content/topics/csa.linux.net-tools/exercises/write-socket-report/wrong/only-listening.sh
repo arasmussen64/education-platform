@@ -1,3 +1,4 @@
+# fails: states-listed
 # Wrong: ss -ltn lists only the sockets that are listening, so no other
 # state is ever counted and the leak is invisible.
 cat > ~/bin/socket-report <<'EOF'

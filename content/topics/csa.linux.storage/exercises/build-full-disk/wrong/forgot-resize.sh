@@ -1,3 +1,4 @@
+# fails: grown
 # Wrong: the volume is bigger but the filesystem was never told, so df
 # still shows the old size.
 sudo rm /srv/shop/logs/old/*.log

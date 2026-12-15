@@ -1,3 +1,4 @@
+# fails: other-log
 # Wrong: the failed count takes any status with a 5 in it, so the 405s in
 # old-access.log are counted as failures.
 cat > ~/bin/report <<'EOF'

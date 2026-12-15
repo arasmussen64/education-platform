@@ -1,3 +1,4 @@
+# fails: resolves-line
 # Wrong: dig without +short prints its whole report, header, question and
 # answer sections, where one address was wanted.
 cat > ~/bin/net-report <<'EOF'

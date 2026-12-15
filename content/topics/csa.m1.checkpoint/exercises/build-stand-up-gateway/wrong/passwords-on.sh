@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: root logins are off and only ssh-users may log in, but password
 # logins were never turned off, so the server still takes passwords from
 # the group's members.

@@ -1,3 +1,4 @@
+# fails: held-file-emptied
 # Wrong: the rotated logs are gone, but the deleted log the shipper holds
 # open still takes its space, and nobody looked for it.
 sudo rm /srv/shop/logs/old/*.log

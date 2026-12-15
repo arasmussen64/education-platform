@@ -1,3 +1,4 @@
+# fails: address-line
 # Wrong: the second field of ip -br addr is the interface's state (UP), not
 # its address.
 cat > ~/bin/net-report <<'EOF'

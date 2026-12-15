@@ -1,3 +1,4 @@
+# fails: keeps-every-log
 # Wrong: mkdir -p and the guard are fixed, but the files are still listed
 # with an unquoted $(ls), so the spaced log is split and dropped (and
 # ShellCheck still complains).

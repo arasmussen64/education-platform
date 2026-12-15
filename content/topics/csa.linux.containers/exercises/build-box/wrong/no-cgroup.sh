@@ -1,3 +1,4 @@
+# fails: limits-applied
 # Wrong: namespaces and an overlay, but no cgroup, so nothing limits the box.
 mkdir -p ~/bin
 cat > ~/bin/box <<'EOF'

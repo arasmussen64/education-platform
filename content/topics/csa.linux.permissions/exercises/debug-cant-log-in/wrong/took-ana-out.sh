@@ -1,3 +1,4 @@
+# fails: deployers-can-restart
 # Wrong: instead of fixing Ben's folder, Ana is taken out of the deploy
 # group. With only Ben left in the group, Ubuntu's sshd accepts the folder,
 # but Ana can no longer deploy.

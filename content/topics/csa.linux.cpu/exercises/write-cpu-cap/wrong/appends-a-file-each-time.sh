@@ -1,3 +1,4 @@
+# fails: replaces-the-cap
 # Wrong: a new drop-in file per run, so the caps pile up and the last one
 # written wins by alphabetical accident.
 mkdir -p ~/bin

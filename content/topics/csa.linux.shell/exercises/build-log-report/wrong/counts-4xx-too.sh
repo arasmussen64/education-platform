@@ -1,3 +1,4 @@
+# fails: failed-count
 # Wrong: counts every error status, 4xx as well as 5xx.
 mkdir -p ~/report
 cd /var/log/shop

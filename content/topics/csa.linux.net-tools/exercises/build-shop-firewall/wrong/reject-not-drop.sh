@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: the database port is rejected, which answers the office at once
 # with a reset and tells it the port exists; the spec said drop silently.
 sudo tee /etc/nftables.conf > /dev/null <<'EOF'

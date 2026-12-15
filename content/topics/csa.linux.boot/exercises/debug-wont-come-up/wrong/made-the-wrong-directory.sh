@@ -1,3 +1,4 @@
+# fails: marker-created
 # Wrong: the package and the settings path are fixed, and the failing
 # command is made to succeed by creating the folder it names. cloud-init
 # finishes without errors, and the marker is at /var/lib/shop-data/ready,

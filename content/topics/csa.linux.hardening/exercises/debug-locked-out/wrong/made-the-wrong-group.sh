@@ -1,3 +1,4 @@
+# fails: still-hardened
 # Wrong: the number and the key setting are fixed, but the group in
 # AllowGroups is left as it was, and ben is put in a new group of that name
 # to match. He gets in, but the rule the hardening was meant to set, only

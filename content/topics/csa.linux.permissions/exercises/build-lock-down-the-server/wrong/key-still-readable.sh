@@ -1,3 +1,4 @@
+# fails: api-key
 # Wrong: everything but the secret, which everyone can still read.
 sudo groupadd deploy
 sudo usermod -aG deploy ada

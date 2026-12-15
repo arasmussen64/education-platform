@@ -1,3 +1,4 @@
+# fails: biggest-line
 # Wrong: the biggest line prints the size instead of the folder.
 mkdir -p ~/bin
 cat > ~/bin/disk-report <<'EOF'

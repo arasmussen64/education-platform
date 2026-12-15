@@ -1,3 +1,4 @@
+# fails: held
 # Wrong: instead of locking the two packages, the repository is switched
 # off once the agent is upgraded. dnf then offers no updates for anything,
 # so nothing moves, but nothing can be patched or installed either: the

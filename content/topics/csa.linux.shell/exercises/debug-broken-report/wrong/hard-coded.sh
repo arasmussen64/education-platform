@@ -1,3 +1,4 @@
+# fails: other-log
 # Wrong: the right answers for access.log typed in by hand, so every other log
 # gets the same three lines.
 cat > ~/bin/report <<'EOF'

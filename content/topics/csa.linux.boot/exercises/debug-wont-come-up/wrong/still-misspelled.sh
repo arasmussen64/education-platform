@@ -1,3 +1,4 @@
+# fails: package-installed
 # Wrong: the path and the marker are fixed, but the package name is still
 # misspelled, so shop-report isn't installed and cloud-init still errors.
 cat > ~/user-data.yaml <<'EOF'

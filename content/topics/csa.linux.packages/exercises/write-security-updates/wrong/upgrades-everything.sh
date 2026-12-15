@@ -1,3 +1,4 @@
+# fails: others-untouched
 # Wrong: upgrades every waiting package, so the untested report tool changes too.
 mkdir -p ~/bin
 cat > ~/bin/security-updates <<'EOF'

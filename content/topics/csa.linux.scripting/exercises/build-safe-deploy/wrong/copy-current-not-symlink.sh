@@ -1,3 +1,4 @@
+# fails: deploys-a-release
 # Wrong: current is made a copy, not a symlink, so readlink finds no target
 # and the "atomic swap" isn't one.
 cat > ~/bin/deploy <<'EOF'

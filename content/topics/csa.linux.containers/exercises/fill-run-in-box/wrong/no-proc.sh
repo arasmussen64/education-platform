@@ -1,3 +1,4 @@
+# fails: own-pid-numbers
 # Wrong: the wrong filesystem type for /proc, so nothing is mounted there and
 # ps has nothing to read.
 cat > ~/bin/run-in-box <<'EOF'

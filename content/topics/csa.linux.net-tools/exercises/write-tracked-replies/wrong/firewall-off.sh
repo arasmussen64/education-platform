@@ -1,3 +1,4 @@
+# fails: dropped-silently
 # Wrong: the firewall is emptied and switched off. The download works,
 # and nothing is protected.
 mkdir -p ~/conntrack

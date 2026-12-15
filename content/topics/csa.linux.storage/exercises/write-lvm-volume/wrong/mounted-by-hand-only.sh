@@ -1,3 +1,4 @@
+# fails: fstab-line
 # Wrong: everything was built and grown, but the volume was mounted by hand
 # and never added to /etc/fstab, so the next boot won't mount it.
 sudo pvcreate /dev/lab/disk1

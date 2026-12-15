@@ -1,3 +1,4 @@
+# fails: db-protected
 # Wrong: the leak is contained, but the database is protected only on the
 # running process, through /proc. Its unit says nothing, so the next
 # restart puts it back to 0, as likely a victim as anything else.

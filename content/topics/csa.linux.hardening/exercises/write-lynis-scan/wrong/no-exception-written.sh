@@ -1,3 +1,4 @@
+# fails: port-exception
 # Wrong: the three fixes are made and proved, and the finding that was
 # left, the port, is written down nowhere.
 # (The scans here run only the tests in question, which takes seconds.)

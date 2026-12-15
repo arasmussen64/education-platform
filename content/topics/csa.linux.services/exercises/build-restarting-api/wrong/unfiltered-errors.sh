@@ -1,3 +1,4 @@
+# fails: errors-file
 # Wrong: errors.txt is the whole journal for the unit, not just the errors.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

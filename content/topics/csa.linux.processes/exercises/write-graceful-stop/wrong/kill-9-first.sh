@@ -1,3 +1,4 @@
+# fails: polite
 # Wrong: KILL straight away. The process never gets to clean up, and the
 # script calls that "politely".
 mkdir -p ~/bin

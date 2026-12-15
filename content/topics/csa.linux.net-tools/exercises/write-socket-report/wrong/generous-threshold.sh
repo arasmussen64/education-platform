@@ -1,3 +1,4 @@
+# fails: leak-flagged
 # Wrong: the threshold is 50, so thirty leaked connections pass as healthy.
 cat > ~/bin/socket-report <<'EOF'
 #!/bin/bash

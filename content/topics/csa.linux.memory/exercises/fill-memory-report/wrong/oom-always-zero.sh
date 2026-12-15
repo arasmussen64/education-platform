@@ -1,3 +1,4 @@
+# fails: oom-kills-line
 # Wrong: the oom kills line prints 0 instead of counting the kernel's log,
 # which passes on a fresh machine where nothing has been killed yet.
 cat > ~/bin/memory-report <<'EOF'

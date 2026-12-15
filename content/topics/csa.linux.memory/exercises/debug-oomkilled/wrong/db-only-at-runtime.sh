@@ -1,3 +1,4 @@
+# fails: db-protected
 # Wrong: both limits are fixed in drop-ins, but the database is protected
 # only on the running process, through /proc. Its unit still says 1000, so
 # the next restart makes it the kernel's first choice of victim again.

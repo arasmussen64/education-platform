@@ -1,3 +1,4 @@
+# fails: db-protected
 # Wrong: the leak is contained, but the database is as likely a victim as
 # anything else the next time memory runs out.
 peak=/sys/fs/cgroup/system.slice/shop-indexer.service/memory.peak

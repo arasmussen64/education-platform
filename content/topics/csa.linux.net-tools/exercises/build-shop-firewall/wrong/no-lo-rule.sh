@@ -1,3 +1,4 @@
+# fails: lo-accepted
 # Wrong: nothing accepts traffic on lo, so the machine can't talk to itself:
 # its own database and its own name server are unreachable.
 sudo tee /etc/nftables.conf > /dev/null <<'EOF'

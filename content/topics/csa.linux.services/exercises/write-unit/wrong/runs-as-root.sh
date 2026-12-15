@@ -1,3 +1,4 @@
+# fails: runs-as-shop
 # Wrong: no User= line, so the worker runs as root.
 sudo tee /etc/systemd/system/shop-worker.service > /dev/null <<'EOF'
 [Unit]

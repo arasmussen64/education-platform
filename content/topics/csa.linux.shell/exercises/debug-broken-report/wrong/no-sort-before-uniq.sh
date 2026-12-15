@@ -1,3 +1,4 @@
+# fails: top-line
 # Wrong: two bugs fixed, but uniq -c still runs without a sort first.
 cat > ~/bin/report <<'EOF'
 #!/usr/bin/env bash

@@ -1,3 +1,4 @@
+# fails: shipper-never-stopped
 # Wrong: restarting the shipper makes it let go of the deleted log, so the
 # space comes back and the service is running again at the end. But it was
 # down in between, and the prompt says it must keep running throughout.

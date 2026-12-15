@@ -1,3 +1,4 @@
+# fails: security-fixes-in
 # Wrong: the hold and the path are fixed, but upgrade still runs before
 # update, so on a fresh night it still finds nothing.
 cat > ~/bin/nightly-patch <<'EOF'

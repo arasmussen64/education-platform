@@ -1,3 +1,4 @@
+# fails: active
 # Wrong: the section and the port are fixed, but User= still names an
 # account that doesn't exist.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'

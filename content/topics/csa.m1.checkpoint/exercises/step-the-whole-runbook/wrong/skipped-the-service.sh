@@ -1,3 +1,4 @@
+# fails: service-running
 # Wrong: did the firewall and SSH, skipped the service step of the outline.
 sudo tee /etc/nftables.conf > /dev/null <<'NFT'
 #!/usr/sbin/nft -f

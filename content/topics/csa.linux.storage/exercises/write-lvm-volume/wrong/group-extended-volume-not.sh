@@ -1,3 +1,4 @@
+# fails: volume-size
 # Wrong: the second disk joined the group, and there it sits: the group has
 # 96 MB free, and the logical volume was never extended into it.
 sudo pvcreate /dev/lab/disk1

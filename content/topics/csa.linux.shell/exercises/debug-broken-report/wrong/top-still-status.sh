@@ -1,3 +1,4 @@
+# fails: top-line
 # Wrong: two bugs fixed, but the top line still uses the status field.
 cat > ~/bin/report <<'EOF'
 #!/usr/bin/env bash

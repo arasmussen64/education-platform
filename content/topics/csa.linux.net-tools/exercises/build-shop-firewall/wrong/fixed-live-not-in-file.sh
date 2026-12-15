@@ -1,3 +1,4 @@
+# fails: persisted
 # Wrong: the file was written without the name server's port and loaded;
 # when the office couldn't resolve names, the missing rule was added to the
 # running firewall with nft add rule, and never to the file. Everything

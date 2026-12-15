@@ -1,3 +1,4 @@
+# fails: deploys-a-release
 # Wrong: the releases and the symlink are made by hand, as the try-out
 # would leave them, and the script only knows how to refuse a missing
 # version. Run for any other app, it deploys nothing.

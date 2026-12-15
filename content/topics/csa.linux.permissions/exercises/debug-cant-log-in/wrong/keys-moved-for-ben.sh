@@ -1,3 +1,4 @@
+# fails: ssh-still-strict
 # Wrong: instead of fixing Ben's folder, the SSH server is told to read
 # Ben's keys from a root-owned file elsewhere, in a "Match User ben" block.
 # Ben gets in, but his ~/.ssh can still be written by the deploy group, and

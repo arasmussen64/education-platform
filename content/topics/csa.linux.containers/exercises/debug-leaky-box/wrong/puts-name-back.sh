@@ -1,3 +1,4 @@
+# fails: own-hostname
 # Wrong: the fork and the cgroup join are fixed, but instead of giving the
 # box a hostname of its own, the script renames the machine back to "lab"
 # once the box has finished. For as long as a box runs, the machine is

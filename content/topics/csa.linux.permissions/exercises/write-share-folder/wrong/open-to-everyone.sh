@@ -1,3 +1,4 @@
+# fails: others-kept-out
 # Wrong: 777 means the group was pointless; everyone can do everything.
 mkdir -p ~/bin
 cat > ~/bin/share-folder <<'EOF'

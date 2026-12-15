@@ -1,3 +1,4 @@
+# fails: own-hostname
 # Wrong: without --uts, naming the box renames the lab machine.
 mkdir -p ~/bin
 cat > ~/bin/box <<'EOF'

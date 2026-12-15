@@ -1,3 +1,4 @@
+# fails: runs-twice-clean
 # Wrong: the quoting and the guard are fixed, but mkdir still has no -p, so
 # the second run errors on the folder that's already there.
 cat > ~/bin/archive-logs <<'EOF'

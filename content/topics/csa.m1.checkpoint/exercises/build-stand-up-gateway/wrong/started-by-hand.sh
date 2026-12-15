@@ -1,3 +1,4 @@
+# fails: listens-on-every-address
 # Wrong: the unit was left on 127.0.0.1, and a second copy of the program
 # was started by hand on the network address. The office gets its answers,
 # from a program that nothing starts at boot and nothing restarts.

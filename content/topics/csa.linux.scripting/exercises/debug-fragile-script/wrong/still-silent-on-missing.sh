@@ -1,3 +1,4 @@
+# fails: missing-source-exits-2
 # Wrong: the idempotency and quoting are fixed, but there's still no guard,
 # so a missing source makes an empty archive and the script exits 0.
 cat > ~/bin/archive-logs <<'EOF'

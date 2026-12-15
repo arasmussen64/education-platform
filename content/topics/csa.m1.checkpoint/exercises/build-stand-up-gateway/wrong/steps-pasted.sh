@@ -1,3 +1,4 @@
+# fails: listens-on-every-address ssh-group-only
 # Wrong: the checkpoint's build, pasted from its steps with only the names
 # changed (shop-api to gateway, 8080 to 9090). Every command works, and the
 # result is the shop's server, not this one: the gateway is still bound to

@@ -1,3 +1,4 @@
+# fails: swap-line
 # Wrong: the second column of the Swap line is the total, not what's used.
 cat > ~/bin/memory-report <<'EOF'
 #!/bin/bash

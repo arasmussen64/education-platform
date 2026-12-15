@@ -1,3 +1,4 @@
+# fails: agent-upgraded
 # Wrong: upgrade runs before update, so apt works from an old (here, empty)
 # list and finds nothing to upgrade.
 cat > ~/bin/patch-server <<'EOF'

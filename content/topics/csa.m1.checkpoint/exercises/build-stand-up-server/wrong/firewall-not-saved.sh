@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the right rules are loaded into the running kernel, but they were
 # never written to /etc/nftables.conf and nftables isn't enabled, so the
 # next reboot comes up with no firewall.

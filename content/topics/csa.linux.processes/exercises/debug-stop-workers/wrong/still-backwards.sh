@@ -1,3 +1,4 @@
+# fails: reports-all-three
 # Wrong: the matching and the signal are fixed, but the report still reads
 # pgrep's exit status the wrong way round.
 cat > ~/bin/stop-workers <<'EOF'

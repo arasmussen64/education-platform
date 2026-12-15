@@ -1,3 +1,4 @@
+# fails: by-status
 # Wrong: the pipeline stops before sort -rn, so the counts are in the order
 # of the statuses, not biggest first.
 mkdir -p ~/example

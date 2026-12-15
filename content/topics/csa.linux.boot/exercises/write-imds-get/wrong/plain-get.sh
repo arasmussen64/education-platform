@@ -1,3 +1,4 @@
+# fails: uses-a-token
 # Wrong: the facts are read with plain GETs and no token. It works while the
 # service still allows plain requests, but breaks the moment tokens are
 # required, which is exactly what the lab is about.

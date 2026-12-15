@@ -1,3 +1,4 @@
+# fails: uses-a-token
 # Wrong: the token request leaves out the TTL header, so the metadata
 # service answers the PUT with a 400 and no token; every GET then goes out
 # with an empty token and is refused once tokens are required.

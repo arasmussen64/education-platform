@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: default-deny, saved and enabled, with SSH, but also the web's two
 # ports, 80 and 443, "in case the ledger gets a web page later". Nobody
 # asked for them, so anything that ever listens there is open to every

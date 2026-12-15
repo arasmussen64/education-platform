@@ -1,3 +1,4 @@
+# fails: enabled
 # Wrong: started, never enabled, so the next boot won't start it.
 sudo tee /etc/systemd/system/shop-worker.service > /dev/null <<'EOF'
 [Unit]

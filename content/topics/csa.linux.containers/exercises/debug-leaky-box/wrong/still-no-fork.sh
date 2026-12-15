@@ -1,3 +1,4 @@
+# fails: own-processes
 # Wrong: the uts namespace and the cgroup join are fixed, but --pid still
 # has no --fork, so the shell inside can't start anything.
 sudo hostname lab

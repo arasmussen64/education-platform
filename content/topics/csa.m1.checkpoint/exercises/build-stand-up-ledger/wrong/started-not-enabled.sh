@@ -1,3 +1,4 @@
+# fails: service-running
 # Wrong: the service was started but never enabled, so it runs now and is
 # gone after the next reboot.
 sudo mkdir -p /etc/systemd/system/ledger.service.d

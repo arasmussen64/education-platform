@@ -1,3 +1,4 @@
+# fails: deleted-line
 # Wrong: lsof without sudo sees only your own processes, so the deleted log
 # another process holds is never counted.
 mkdir -p ~/bin

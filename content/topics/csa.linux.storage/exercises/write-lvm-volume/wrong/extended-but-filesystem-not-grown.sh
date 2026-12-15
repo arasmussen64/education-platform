@@ -1,3 +1,4 @@
+# fails: filesystem-size
 # Wrong: the volume was extended without -r and the filesystem was never
 # told, so df still shows the old size and the second batch doesn't fit.
 sudo pvcreate /dev/lab/disk1

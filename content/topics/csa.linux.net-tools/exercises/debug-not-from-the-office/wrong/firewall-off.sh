@@ -1,3 +1,4 @@
+# fails: still-a-firewall
 # Wrong: the "fix" for the firewall is to switch it off. The API works from
 # the office now, and so does everything else, the database included.
 sudo sed -i 's/^host-record=shop.internal,.*/host-record=shop.internal,10.0.9.1/' /etc/dnsmasq.d/shop.conf && sudo systemctl restart dnsmasq

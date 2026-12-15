@@ -1,3 +1,4 @@
+# fails: search-stays-up
 # Wrong: the CPU quota was raised, but the memory limit was left at 128 MB,
 # below what the index needs, so shop-search is still killed every time
 # it loads.

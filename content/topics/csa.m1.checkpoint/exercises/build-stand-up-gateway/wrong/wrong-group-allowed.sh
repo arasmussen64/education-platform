@@ -1,3 +1,4 @@
+# fails: key-login-works
 # Wrong: the group rule names a group that doesn't exist (ssh-user, without
 # the s). sshd -t finds nothing wrong with it, Kit is turned away, and so
 # is Ben: nobody can log in at all.

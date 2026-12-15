@@ -1,3 +1,4 @@
+# fails: not-running
 # Wrong: says the process isn't running but exits 0, so a script calling
 # this one would think it succeeded.
 mkdir -p ~/bin

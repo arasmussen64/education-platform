@@ -1,3 +1,4 @@
+# fails: own-pid-numbers
 # Wrong: --pid without --fork, so the shell inside can't start anything:
 # "can't fork: Cannot allocate memory".
 cat > ~/bin/run-in-box <<'EOF'

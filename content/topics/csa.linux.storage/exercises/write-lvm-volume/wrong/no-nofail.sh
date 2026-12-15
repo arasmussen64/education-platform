@@ -1,3 +1,4 @@
+# fails: fstab-line
 # Wrong: the fstab line has no nofail, so a boot without this volume would
 # stop and wait for it.
 sudo pvcreate /dev/lab/disk1

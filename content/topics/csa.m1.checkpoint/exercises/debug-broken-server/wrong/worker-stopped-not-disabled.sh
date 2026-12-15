@@ -1,3 +1,4 @@
+# fails: runaway-stopped
 # Wrong: the retired worker was stopped but is still enabled, so the next
 # reboot starts it again.
 sudo rm -f /srv/shop/export-2019.bin

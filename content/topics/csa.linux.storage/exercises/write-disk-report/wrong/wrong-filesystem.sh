@@ -1,3 +1,4 @@
+# fails: used-line
 # Wrong: df is asked about the root filesystem, not the one named.
 mkdir -p ~/bin
 cat > ~/bin/disk-report <<'EOF'

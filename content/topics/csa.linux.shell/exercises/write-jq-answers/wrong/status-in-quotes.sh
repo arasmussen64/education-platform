@@ -1,3 +1,4 @@
+# fails: failed-paths
 # Wrong: "500" in quotes is a string, and to jq every number is smaller
 # than every string, so no status passes the test. jq gives no error:
 # the file is simply empty.

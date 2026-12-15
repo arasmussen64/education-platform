@@ -1,3 +1,4 @@
+# fails: fstab-by-uuid
 # Wrong: the device name in fstab instead of the UUID.
 cat > ~/bin/add-disk <<'EOF'
 #!/bin/bash

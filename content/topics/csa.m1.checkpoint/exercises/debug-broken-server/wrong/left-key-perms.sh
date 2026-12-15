@@ -1,3 +1,4 @@
+# fails: key-login-works
 # Wrong: six faults fixed, but ben's ~/.ssh is still writable by everyone,
 # so sshd keeps refusing his key.
 sudo rm -f /srv/shop/export-2019.bin

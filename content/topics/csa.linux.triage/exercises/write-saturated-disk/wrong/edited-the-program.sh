@@ -1,3 +1,4 @@
+# fails: programs-as-shipped
 # Wrong: the trace is switched off by editing the program itself, so that
 # it ignores its TRACE setting. Orders are quick, but the settings file
 # still says TRACE=on, which is now a lie, and the next release of the

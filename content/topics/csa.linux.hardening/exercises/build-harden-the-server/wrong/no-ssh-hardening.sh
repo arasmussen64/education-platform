@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: the firewall and the door are done, but SSH was never hardened, so
 # passwords and root login are still on.
 sudo tee /etc/nftables.conf > /dev/null <<'NFT'

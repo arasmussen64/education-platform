@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: Ana's key is installed and root logins are off, but password
 # logins were never turned off.
 sudo mkdir -p /etc/systemd/system/ledger.service.d

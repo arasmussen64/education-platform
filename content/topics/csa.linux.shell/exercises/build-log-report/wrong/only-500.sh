@@ -1,3 +1,4 @@
+# fails: failed-count
 # Wrong: counts the status 500 alone, missing the other statuses in the 500s.
 mkdir -p ~/report
 cd /var/log/shop

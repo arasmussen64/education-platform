@@ -1,3 +1,4 @@
+# fails: search-limits-kept
 # Wrong: shop-search was given limits that fit, but with set-property
 # --runtime, which keeps them only until the next reboot. Then the unit's
 # 128 MB and 5% come back, and so do the kills and the throttling.

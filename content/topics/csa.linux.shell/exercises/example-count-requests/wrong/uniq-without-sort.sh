@@ -1,3 +1,4 @@
+# fails: by-status
 # Wrong: uniq -c without sort first counts only neighbouring repeats.
 mkdir -p ~/example
 cd /var/log/shop

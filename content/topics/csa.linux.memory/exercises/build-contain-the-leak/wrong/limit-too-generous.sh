@@ -1,3 +1,4 @@
+# fails: limit-set
 # Wrong: a 2 GB limit never bites, so the leak carries on eating the server.
 peak=/sys/fs/cgroup/system.slice/shop-indexer.service/memory.peak
 for _ in $(seq 1 30); do [ "$(cat "$peak")" -gt 150000000 ] && break; sleep 1; done

@@ -1,3 +1,4 @@
+# fails: no-zombies
 # Wrong: the wait is on the line after the exec. exec replaces the script
 # with the mailer, so nothing after it ever runs.
 cat > /srv/shop/bin/start-mailer <<'EOF'

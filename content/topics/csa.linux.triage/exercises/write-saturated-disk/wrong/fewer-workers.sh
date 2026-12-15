@@ -1,3 +1,4 @@
+# fails: sync-at-full-speed
 # Wrong: the trace stays on and shop-sync is cut from 32 workers to 2.
 # Two writers can't fill the disk's queue, so orders are quick again, but
 # the search page now gets about 20 products a second instead of 320, and

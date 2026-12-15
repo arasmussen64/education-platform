@@ -1,3 +1,4 @@
+# fails: kept-after-restart
 # Wrong: all three are changed on the running service only (renice, and
 # the cgroup's cpu.max and cpu.weight written directly), and the unit still
 # says 5%, 19 and 1. It looks fixed now; the next restart or reboot brings

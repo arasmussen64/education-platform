@@ -1,3 +1,4 @@
+# fails: persistent-journal
 # Wrong: the folder is made with a plain mkdir, so journald's files in it
 # belong to root alone and nobody else can read the logs; systemd-tmpfiles
 # would have given it the systemd-journal group.

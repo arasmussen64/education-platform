@@ -1,3 +1,4 @@
+# fails: ssh-files
 # Wrong: Ben's key is installed but readable by everyone (755 and 644),
 # not the 700 and 600 a key file needs.
 sudo chown -R shop:shop /srv/shop/secrets

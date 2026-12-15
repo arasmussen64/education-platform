@@ -1,3 +1,4 @@
+# fails: restart-policy
 # Wrong: without Restart=, a crash is permanent.
 sudo tee /etc/systemd/system/shop-worker.service > /dev/null <<'EOF'
 [Unit]

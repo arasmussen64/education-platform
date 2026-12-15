@@ -1,3 +1,4 @@
+# fails: report-held
 # Wrong: the agent is held instead of the report tool, so the security fix
 # is skipped and the untested report goes in.
 cat > ~/bin/patch-server <<'EOF'

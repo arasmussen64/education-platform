@@ -1,3 +1,4 @@
+# fails: reachable-from-outside
 # Wrong: default-deny with SSH kept, but the rule for the API's port 8080
 # was left out, so the API is unreachable from outside.
 sudo tee /etc/nftables.conf > /dev/null <<'NFT'

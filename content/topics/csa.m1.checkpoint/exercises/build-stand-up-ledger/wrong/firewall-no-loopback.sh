@@ -1,3 +1,4 @@
+# fails: answers-on-this-machine
 # Wrong: default-deny with SSH kept, but without the rule that accepts the
 # machine's own traffic (iif lo accept). The office is kept out of the
 # ledger, and so is this machine: localhost:7000 gets no answer, so the

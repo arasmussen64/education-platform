@@ -1,3 +1,4 @@
+# fails: name-right
 # Wrong: the firewall and the API are fixed, and the name is "fixed" with a
 # line in /etc/hosts. curl looks there before it asks any name server, so
 # the test passes on this machine; the shop's name server still hands the

@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the policy says drop, but the chain ends with a rule that accepts
 # everything, so the policy is never reached and every port is let in. The
 # ruleset reads as default-deny at a glance and isn't.

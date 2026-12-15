@@ -1,3 +1,4 @@
+# fails: failed-line
 # Wrong: the failed count looks for the status 500 alone, so a 503 is missed.
 cat > ~/bin/report <<'EOF'
 #!/usr/bin/env bash

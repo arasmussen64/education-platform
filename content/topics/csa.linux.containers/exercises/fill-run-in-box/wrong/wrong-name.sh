@@ -1,3 +1,4 @@
+# fails: own-hostname
 # Wrong: the box is named after the machine, so you can't tell inside from out.
 cat > ~/bin/run-in-box <<'EOF'
 #!/bin/bash

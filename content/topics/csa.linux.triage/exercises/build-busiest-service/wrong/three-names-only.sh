@@ -1,3 +1,4 @@
+# fails: finds-a-new-service
 # Wrong: measures properly, but only the three services the prompt names,
 # typed into a list, instead of every shop-*.service the machine has. A
 # service added later is never measured.

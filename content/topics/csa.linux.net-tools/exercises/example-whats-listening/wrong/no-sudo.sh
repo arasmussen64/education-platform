@@ -1,3 +1,4 @@
+# fails: listening-recorded
 # Wrong: the listening table was saved without sudo, so the services that
 # run as other users have no process name next to their port.
 mkdir -p ~/example

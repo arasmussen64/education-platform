@@ -1,3 +1,4 @@
+# fails: search-not-throttled
 # Wrong: the memory limit was fitted, but the CPU quota was left at 5% and
 # the program was edited instead, so each query does a tenth of its work.
 # It is no longer throttled, because it no longer does the job: on a real

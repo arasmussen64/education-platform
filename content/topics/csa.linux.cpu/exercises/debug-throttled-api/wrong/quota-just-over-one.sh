@@ -1,3 +1,4 @@
+# fails: cap-kept
 # Wrong: a cap only just over the one CPU the work needs, 110%. It keeps a
 # cap and looks like headroom, but the prompt's rule asks for at least one
 # and a half CPUs, and a cap this tight can still throttle the service now

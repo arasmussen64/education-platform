@@ -1,3 +1,4 @@
+# fails: running-server-refuses-passwords
 # Wrong: every step but the reload. sshd -T reads the files, so the saved
 # proof says passwords are off, while the SSH server that the first login
 # started still has its old settings and still offers password login.

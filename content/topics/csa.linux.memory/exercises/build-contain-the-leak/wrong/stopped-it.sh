@@ -1,3 +1,4 @@
+# fails: still-supervised
 # Wrong: stopping the indexer frees the memory and stops the shop's indexing.
 peak=/sys/fs/cgroup/system.slice/shop-indexer.service/memory.peak
 for _ in $(seq 1 30); do [ "$(cat "$peak")" -gt 150000000 ] && break; sleep 1; done

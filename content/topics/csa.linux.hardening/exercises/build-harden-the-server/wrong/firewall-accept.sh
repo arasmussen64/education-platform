@@ -1,3 +1,4 @@
+# fails: firewall-default-deny
 # Wrong: the firewall's policy is accept with a single drop rule, so it's
 # not default-deny at all; everything but 9000 is wide open.
 printf 'PasswordAuthentication no\nPermitRootLogin no\nAllowGroups ssh-users\nMaxAuthTries 3\n' | sudo tee /etc/ssh/sshd_config.d/90-hardening.conf

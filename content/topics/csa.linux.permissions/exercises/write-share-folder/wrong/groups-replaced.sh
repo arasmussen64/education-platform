@@ -1,3 +1,4 @@
+# fails: other-groups-kept
 # Wrong: usermod -G without -a REPLACES the user's groups, so ada drops out
 # of developers.
 mkdir -p ~/bin

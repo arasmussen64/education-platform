@@ -1,3 +1,4 @@
+# fails: no-zombies
 # Wrong: the start script is corrected, but the service was never
 # restarted. The running mailer was started by the old script, and its five
 # zombies are still there.

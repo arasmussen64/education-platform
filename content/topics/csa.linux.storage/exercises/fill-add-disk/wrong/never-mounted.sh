@@ -1,3 +1,4 @@
+# fails: mounted
 # Wrong: the fstab line is written but never tried, so the disk isn't
 # mounted and a typo would only show at the next boot.
 cat > ~/bin/add-disk <<'EOF'

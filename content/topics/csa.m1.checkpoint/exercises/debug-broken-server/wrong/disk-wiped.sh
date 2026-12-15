@@ -1,3 +1,4 @@
+# fails: disk-has-space
 # Wrong: the data area was emptied to make room, which deleted the shop's
 # order database along with the old export.
 sudo sh -c 'rm -rf /srv/shop/*'

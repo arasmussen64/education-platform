@@ -1,3 +1,4 @@
+# fails: firewall-still-closed
 # Wrong: the API's port was opened, and the web's two ports, 80 and 443,
 # with it, "in case the shop needs them later". Nobody asked for them, so
 # from outside more than SSH and the API can be reached: anything that

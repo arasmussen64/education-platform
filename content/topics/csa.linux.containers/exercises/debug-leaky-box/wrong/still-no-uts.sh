@@ -1,3 +1,4 @@
+# fails: own-hostname
 # Wrong: the fork and the cgroup join are fixed, but the box still shares the
 # machine's hostname, so naming it renames the machine.
 sudo hostname lab

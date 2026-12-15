@@ -1,3 +1,4 @@
+# fails: comes-back-after-a-crash
 # Wrong: the drop-in went under /run/systemd/system, which holds settings
 # for this boot only (it is where systemctl edit --runtime writes). The
 # ledger is restarted after a crash now, and not after a reboot, because

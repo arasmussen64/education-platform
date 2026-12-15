@@ -1,3 +1,4 @@
+# fails: key-login-still-works
 # Wrong: AllowGroups was set to a group ben isn't in, so the settings look
 # hardened but ben, the person who needs access, is locked out. The login
 # proof fails.

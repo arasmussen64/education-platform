@@ -1,3 +1,4 @@
+# fails: culprit-is-the-worker
 # Wrong: the bottleneck is called CPU, but no culprit process was found, so
 # there's nothing to act on.
 mkdir -p ~/triage

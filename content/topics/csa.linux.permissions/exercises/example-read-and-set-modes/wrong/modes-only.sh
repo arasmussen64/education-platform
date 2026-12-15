@@ -1,3 +1,4 @@
+# fails: api-key
 # Wrong: the modes are right but the files still belong to root, so the
 # shop's own service can't read its key.
 sudo chmod 750 /srv/shop/deploy.sh

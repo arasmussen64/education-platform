@@ -1,3 +1,4 @@
+# fails: failed-line
 # Wrong: two bugs fixed, but the failed count still greps for "500" anywhere.
 cat > ~/bin/report <<'EOF'
 #!/usr/bin/env bash

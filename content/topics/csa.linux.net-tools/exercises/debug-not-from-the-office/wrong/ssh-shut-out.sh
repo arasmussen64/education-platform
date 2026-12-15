@@ -1,3 +1,4 @@
+# fails: still-a-firewall
 # Wrong: the name and the API are fixed, and the firewall's TCP rule is
 # rewritten in a hurry for the API alone. The ticket is closed, and the
 # office's administrators can no longer reach SSH: their connections to

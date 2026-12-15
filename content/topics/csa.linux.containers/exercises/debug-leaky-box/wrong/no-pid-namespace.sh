@@ -1,3 +1,4 @@
+# fails: own-processes
 # Wrong: the hostname and the cgroup join are fixed, and "can't fork" is
 # made to go away by dropping --pid instead of adding --fork. ps works, but
 # the box shares the machine's process numbers and sees every process on

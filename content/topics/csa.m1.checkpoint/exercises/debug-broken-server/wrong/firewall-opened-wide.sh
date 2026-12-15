@@ -1,3 +1,4 @@
+# fails: firewall-still-closed
 # Wrong: the API's port was opened, and so was everything else: an accept
 # rule for every port sits beside "policy drop", so the firewall reads
 # as default-deny and keeps nothing out. Saved and loaded, so it lasts.

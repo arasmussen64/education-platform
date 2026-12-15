@@ -1,3 +1,4 @@
+# fails: comes-back-after-a-crash
 # Wrong: the drop-in with the restart policy was written, but systemd was
 # never told to read it (no daemon-reload), so the policy it is using is
 # still the unit's: none. The drop-in is written last here because

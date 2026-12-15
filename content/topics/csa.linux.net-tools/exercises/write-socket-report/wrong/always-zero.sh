@@ -1,3 +1,4 @@
+# fails: leak-flagged
 # Wrong: the verdict is printed but never becomes the exit status, so
 # anything that runs this script thinks all is well.
 cat > ~/bin/socket-report <<'EOF'

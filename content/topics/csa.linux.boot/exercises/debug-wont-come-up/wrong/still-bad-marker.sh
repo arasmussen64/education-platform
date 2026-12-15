@@ -1,3 +1,4 @@
+# fails: marker-created
 # Wrong: the package and the path are fixed, but the marker is still written
 # into a directory that doesn't exist, so runcmd fails and cloud-init ends
 # degraded.

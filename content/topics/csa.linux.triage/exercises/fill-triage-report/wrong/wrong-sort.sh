@@ -1,3 +1,4 @@
+# fails: busiest-is-the-worker
 # Wrong: the sort key is ascending (%cpu), so the busiest line names an idle
 # process instead of the worker.
 cat > ~/bin/triage-report <<'INNER'

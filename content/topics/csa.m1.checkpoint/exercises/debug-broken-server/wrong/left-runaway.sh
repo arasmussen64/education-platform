@@ -1,3 +1,4 @@
+# fails: runaway-stopped
 # Wrong: six faults fixed, but the retired worker is still pegging a CPU.
 sudo rm -f /srv/shop/export-2019.bin
 sudo sed -i 's#^ExecStart=/usr/bin/shop-api#ExecStart=/usr/local/bin/shop-api#' /etc/systemd/system/shop-api.service

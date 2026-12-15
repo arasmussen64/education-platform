@@ -1,7 +1,8 @@
 # The checks for "Write security-updates". The first puts the server back to
 # the morning's state (the old versions, no reboot note) and runs the script
 # once, so it's always a real first run; the rest look at the result and at
-# a second run.
+# a second run. others-untouched runs the script itself when the first check
+# hasn't, so it can run first and alone (ADR-0018, fifth amendment).
 checks:
   - id: first-run
     description: "On a server with the updates waiting, it names the two security updates and says a reboot is needed."
@@ -22,7 +23,9 @@ checks:
       equals: "1.1 6.8.0-2"
   - id: others-untouched
     description: "shop-report, whose update isn't a security fix, is still 2.0."
-    command: dpkg-query -W -f='${Version}' shop-report
+    command: |
+      [ -e /tmp/labcheck-sec.out ] || /home/learner/bin/security-updates > /tmp/labcheck-sec.out 2>&1
+      dpkg-query -W -f='${Version}' shop-report
     expect:
       equals: "2.0"
   - id: second-run

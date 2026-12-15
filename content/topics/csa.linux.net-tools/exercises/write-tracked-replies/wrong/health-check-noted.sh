@@ -1,3 +1,4 @@
+# fails: dashboard-port
 # Wrong: the right rule, but the port noted is from a line whose state is
 # TIME_WAIT: one of the dashboard's health checks, already closed, not
 # the connection it keeps open.

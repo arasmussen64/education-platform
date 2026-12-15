@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the right rules are loaded into the running kernel, and nftables
 # is enabled, but the rules were never written to /etc/nftables.conf. The
 # file still holds what the server came with, so that is what the next

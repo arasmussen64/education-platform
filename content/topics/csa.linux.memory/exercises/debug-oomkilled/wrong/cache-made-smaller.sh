@@ -1,3 +1,4 @@
+# fails: programs-do-their-work
 # Wrong: the indexer and the database are fixed, but instead of giving the
 # cache a limit it fits in, its program was edited to hold 20 MB instead of
 # 100 MB. It stays up inside the 32 MB limit, and it is no longer much of a

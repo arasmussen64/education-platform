@@ -1,3 +1,4 @@
+# fails: persistent-journal
 # Wrong: everything but the persistent journal; a reboot would lose the logs.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

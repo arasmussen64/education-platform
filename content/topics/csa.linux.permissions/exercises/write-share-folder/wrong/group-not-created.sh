@@ -1,3 +1,4 @@
+# fails: shared-folder
 # Wrong: assumes the group already exists, so for a new group chgrp and
 # usermod both fail and the folder stays root's.
 mkdir -p ~/bin

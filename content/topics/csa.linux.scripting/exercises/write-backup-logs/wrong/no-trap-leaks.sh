@@ -1,3 +1,4 @@
+# fails: cleans-up-temp
 # Wrong: the temp directory is never removed (no trap), so every run leaves
 # one behind under /tmp.
 cat > ~/bin/backup-logs <<'EOF'

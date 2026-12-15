@@ -1,3 +1,4 @@
+# fails: top-path
 # Wrong: uniq -c without sorting first only counts neighbouring repeats.
 mkdir -p ~/report
 cd /var/log/shop

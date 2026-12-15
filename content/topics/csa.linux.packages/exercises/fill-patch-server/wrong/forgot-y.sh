@@ -1,3 +1,4 @@
+# fails: agent-upgraded
 # Wrong: without -y, apt asks "Do you want to continue?", and a script
 # nobody is watching gets no answer, so nothing is upgraded.
 cat > ~/bin/patch-server <<'EOF'

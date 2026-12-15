@@ -1,3 +1,4 @@
+# fails: owns-folder
 # Wrong: the folder stays root's, so the service can't write to its own folder.
 cat > ~/bin/add-service-account <<'EOF'
 #!/bin/bash

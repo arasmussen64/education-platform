@@ -1,3 +1,4 @@
+# fails: debug-door-closed
 # Wrong: shop-debug was stopped but left enabled, so the door is closed now
 # and open again after the next reboot.
 printf 'PasswordAuthentication no\nPermitRootLogin no\nAllowGroups ssh-users\nMaxAuthTries 3\n' | sudo tee /etc/ssh/sshd_config.d/90-hardening.conf

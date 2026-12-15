@@ -1,3 +1,4 @@
+# fails: active
 # Wrong: the section and the user are fixed, but PORT=80800 isn't a port, so
 # the program exits at once and systemd restarts it over and over.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'

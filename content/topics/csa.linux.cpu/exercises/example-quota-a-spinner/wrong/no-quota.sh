@@ -1,3 +1,4 @@
+# fails: throttled-recorded
 # Wrong: run as a service but with no quota, so it takes a whole CPU and is
 # never throttled.
 sudo systemd-run --unit=spin spin

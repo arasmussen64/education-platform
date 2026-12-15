@@ -1,3 +1,4 @@
+# fails: evidence
 # Wrong: iostat is run without an interval, so it prints one report, the
 # average since the machine started, in which a disk that has been
 # saturated for the last few minutes looks nearly idle. The fix itself is

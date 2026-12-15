@@ -1,3 +1,4 @@
+# fails: active
 # Wrong: the user and the port are fixed, but the section is still [Services],
 # so systemd still sees no ExecStart=.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'

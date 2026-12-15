@@ -1,3 +1,4 @@
+# fails: replies-accepted
 # Wrong: the rule is in the file, but the file was never loaded, so the
 # running rules are the old ones.
 mkdir -p ~/conntrack

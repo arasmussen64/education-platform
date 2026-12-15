@@ -1,3 +1,4 @@
+# fails: untracked-dropped
 # Wrong: instead of the connection-tracking rule, every TCP packet that
 # isn't an opening packet (a bare SYN) is accepted, which is how firewalls
 # guessed at replies before they kept a table. Replies get in, and so

@@ -1,3 +1,4 @@
+# fails: grown-not-remade
 # Wrong: the group was made from both disks at once, with the volume on
 # half of it, and the volume was extended later. The filesystem did grow,
 # but no disk ever joined a group that was already in use, which is the

@@ -1,3 +1,4 @@
+# fails: slow-count
 # Wrong: without -c or a single field, jq prints each matching object
 # over eight or nine rows, and wc -l counts the rows, not the requests.
 mkdir -p ~/jq

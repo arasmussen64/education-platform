@@ -1,3 +1,4 @@
+# fails: dashboard-older
 # Wrong: the dashboard is installed by name alone, which gives the newest
 # version, 1.1, the one that needs a database the shop doesn't run. The
 # lock then holds it at the wrong version.

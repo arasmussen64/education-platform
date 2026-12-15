@@ -1,3 +1,4 @@
+# fails: replies-accepted
 # Wrong: instead of the connection-tracking rule, a rule for packets that
 # come FROM the two office ports this machine is known to call. A
 # connection to any other port still gets no reply, and anyone who calls

@@ -1,3 +1,4 @@
+# fails: restart-delay
 # Wrong: RestartSec=30 leaves the shop without its API for half a minute.
 sudo tee /etc/systemd/system/shop-api.service > /dev/null <<'EOF'
 [Unit]

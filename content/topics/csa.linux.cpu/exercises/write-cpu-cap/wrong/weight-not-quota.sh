@@ -1,3 +1,4 @@
+# fails: caps-at-30
 # Wrong: CPUWeight is a share under contention, not a cap; on an idle
 # machine the worker still takes a whole CPU.
 mkdir -p ~/bin

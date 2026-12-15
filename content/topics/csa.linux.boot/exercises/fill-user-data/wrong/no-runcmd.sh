@@ -1,3 +1,4 @@
+# fails: ready-marked
 # Wrong: the readiness marker is left out of runcmd, so /var/lib/shop/ready
 # never appears.
 cat > ~/user-data.yaml <<'EOF'

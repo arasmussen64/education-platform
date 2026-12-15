@@ -1,3 +1,4 @@
+# fails: settings-written
 # Wrong: the package and the marker are fixed, but the config is still
 # written to /etc/shop/report.conf, not the .env the app reads.
 cat > ~/user-data.yaml <<'EOF'

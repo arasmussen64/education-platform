@@ -1,3 +1,4 @@
+# fails: ssh-from-outside
 # Wrong: default-deny with the machine's own traffic accepted and no rule
 # for SSH. A login to localhost still works, because it never leaves the
 # machine; from the office, port 22 gets no answer, so nobody can reach

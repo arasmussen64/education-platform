@@ -1,3 +1,4 @@
+# fails: listens-on-every-address
 # Wrong: everything else is right, but the unit's BIND=127.0.0.1 was left
 # alone. The gateway answers curl on this machine and the firewall lets its
 # ports in, and from the office the connection is refused: nothing listens

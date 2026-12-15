@@ -1,3 +1,4 @@
+# fails: ssh-still-hardened
 # Wrong: instead of fixing the permissions on ben's ~/.ssh, sshd was told
 # to stop checking them (StrictModes no). Ben can log in, and so could
 # anyone who writes a key of their own into that folder.

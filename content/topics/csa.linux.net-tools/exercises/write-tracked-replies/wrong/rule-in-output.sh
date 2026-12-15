@@ -1,3 +1,4 @@
+# fails: replies-accepted
 # Wrong: the rule is in the output chain, which sees what leaves. The
 # replies arrive through the input chain, where nothing accepts them.
 mkdir -p ~/conntrack

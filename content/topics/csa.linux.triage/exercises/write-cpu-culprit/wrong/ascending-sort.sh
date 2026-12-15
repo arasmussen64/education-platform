@@ -1,3 +1,4 @@
+# fails: busiest-first
 # Wrong: sorted ascending (+%cpu), so the first line is the most idle
 # process, not the busiest.
 cat > ~/bin/top-cpu <<'EOF'

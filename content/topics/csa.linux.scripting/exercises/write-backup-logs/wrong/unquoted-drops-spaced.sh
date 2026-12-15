@@ -1,3 +1,4 @@
+# fails: archive-has-the-logs
 # Wrong: the logs are listed with an unquoted $(ls), so the file whose name
 # has a space is split in two and never makes it into the archive. (It also
 # fails ShellCheck.)

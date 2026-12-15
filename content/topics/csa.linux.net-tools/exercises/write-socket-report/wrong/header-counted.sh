@@ -1,3 +1,4 @@
+# fails: no-header
 # Wrong: the header line of ss is counted as a state called "State".
 cat > ~/bin/socket-report <<'EOF'
 #!/bin/bash

@@ -1,3 +1,4 @@
+# fails: firewall-persisted
 # Wrong: the rules are saved in /etc/nftables.conf and loaded, but the
 # nftables service was never enabled, so nothing loads the file at boot.
 sudo mkdir -p /etc/systemd/system/gateway.service.d

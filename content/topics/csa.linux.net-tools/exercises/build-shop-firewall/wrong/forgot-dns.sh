@@ -1,3 +1,4 @@
+# fails: open-from-office
 # Wrong: the office can reach SSH and the API by address, but its name
 # server is this machine, and UDP 53 is dropped, so no name resolves there.
 sudo tee /etc/nftables.conf > /dev/null <<'EOF'

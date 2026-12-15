@@ -1,3 +1,4 @@
+# fails: ssh-hardened
 # Wrong: Ana's ~/.ssh was left writable by everyone, and instead of fixing
 # the permissions, sshd was told to stop checking them (StrictModes no).
 # Ana can log in, and so can anyone who writes a key of their own into

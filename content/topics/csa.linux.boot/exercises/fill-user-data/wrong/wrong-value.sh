@@ -1,3 +1,4 @@
+# fails: file-written
 # Wrong: the tier is left as the placeholder instead of web, so the config
 # line is SHOP_TIER=app.
 cat > ~/user-data.yaml <<'EOF'
