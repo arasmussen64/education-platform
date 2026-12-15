@@ -1,30 +1,121 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
+# Checkpoint 5 ends Module 5, "Distributed systems for architects". Its plan
+# is docs/plans/cloud-module-5/MODULE-5-BRIEF.md, section 6, and the
+# designer's brief docs/plans/cloud-module-5/csa.m5.checkpoint.md: three
+# paper proofs in one story (Pagewell, a city region's e-book lending), in
+# three slots (prove.build, prove.debug and prove.more, ADR-0012 as amended
+# 2026-11-11), each a plain lab on the paper base (content/lab-bases/paper),
+# proven locally and for free.
+#
+# - Part 1, build-napkin-the-lending: an estimate sheet (sheet-check): the
+#   busiest hour, the servers a zone with a zone lost, storage, bandwidth
+#   and a month's bill.
+# - Part 2, debug-review-the-holds: a colleague's design for the holds
+#   service, twelve elements with four flaws planted (a retry storm, a hot
+#   partition, and two single points of failure, one of them a lock service
+#   split two and two over two zones), each with its number and its cure
+#   (design-check).
+# - Part 3, build-budget-the-borrowing: an availability budget to a target
+#   within a money limit, with a failover's seconds from a real drill
+#   (av-check).
+#
+# The spec's parts 2 and 3 swap places on the page (the plan, section 6):
+# the review is the debug, which the page shows as Part 2.
+#
+# Facts: no cloud number is asked by a part; every price and amount is made
+# up and says so. The explain's cloud numbers (DynamoDB's 1,000 write units
+# a partition; Cosmos DB's 10,000 RU/s and 20 GB a logical partition) are
+# csa.ds.partitioning's, read on 2026-12-12 and re-read by the plan's critic
+# on 2026-12-13; "set per rule" for Azure's autoscale cooldown is
+# csa.ds.capacity's. The drill logs of part 3 and its fresh version were
+# captured on csa.ds.availability's pair lab on 2026-12-14 (each lab's
+# Dockerfile says how).
+#
+# Counted (estimated_minutes): part 1 60, part 2 45, part 3 40 (each the
+# target its prompt states) and the explain 20: 165 of work, and about 15
+# more for starting three plain labs and running their checks more than
+# once. 180.
 id: csa.m5.checkpoint
 kind: checkpoint
-status: planned
-title: 'Checkpoint 5: the napkin design'
-summary: From a short brief, estimate the load, the servers it needs with any one zone lost, the storage and the cost.
+status: ready
+title: "Checkpoint 5: the napkin design"
+summary: "Size an e-book lending service on a napkin: its busiest hour, the servers it needs with a zone lost, its storage, its bandwidth and a month's bill; review a colleague's design for its holds service and find a retry storm, a hot partition and the single points of failure, with the number that shows each and the change that answers it; and design its borrowing to an availability target inside a money limit, with the switch a real failover took."
 prerequisites:
-- csa.ds.estimation
-- csa.ds.latency
-- csa.ds.concurrency
-- csa.ds.availability
-- csa.ds.fallacies
-- csa.ds.consistency
-- csa.ds.replication
-- csa.ds.consensus
-- csa.ds.time
-- csa.ds.partitioning
-- csa.ds.caching
-- csa.ds.messaging
-- csa.ds.failure
-- csa.ds.degradation
-- csa.ds.capacity
-estimated_minutes: 480
+  - csa.ds.estimation
+  - csa.ds.latency
+  - csa.ds.concurrency
+  - csa.ds.availability
+  - csa.ds.fallacies
+  - csa.ds.consistency
+  - csa.ds.replication
+  - csa.ds.consensus
+  - csa.ds.time
+  - csa.ds.partitioning
+  - csa.ds.caching
+  - csa.ds.messaging
+  - csa.ds.failure
+  - csa.ds.degradation
+  - csa.ds.capacity
+estimated_minutes: 180
 rev: 1
 objectives:
-- From a short brief, estimate the load, the servers it needs with any one zone lost, the storage and the cost. The estimates are checked within a tolerance.
-- 'Find the flaws in someone else''s design: a retry storm, a hot partition and a single point of failure, with the number that shows each and the change that answers it.'
-- Design for the availability target within a budget, with the math shown.
+  - "From a one-page brief, estimate a service's busiest hour, the servers it needs in each zone with any one zone lost, its storage, its bandwidth and a month's bill, every number from a stated fact or a stated assumption, aiming for 60 minutes on your own clock."
+  - "Review someone else's design element by element: find each flaw under its name (a retry storm, a hot partition, a single point of failure), give the number that shows how bad it is and the change that answers it, and accuse nothing the design gets right, aiming for 45 minutes."
+  - "Design a service to an availability target inside a money limit: choose what to buy, write its availability budget with the maths shown and a failover's seconds taken from a real drill, and say which part to improve next, aiming for 40 minutes."
+  - "Explain how an architect gets from a brief to a design that meets its numbers and survives its failures, and how the three clouds differ."
+prove:
+  build: build-napkin-the-lending
+  debug: debug-review-the-holds
+  more:
+    - id: build-budget-the-borrowing
+      versions: [build-budget-the-uploads]
+  explain:
+    prompt: |
+      A start-up's plan for a food-delivery app: "We expect a million users, so we've bought servers for a million requests a second. One big database in our favourite zone, because the cloud says it's 99.99%. Every call retries three times so nothing is ever lost. Orders are sharded by restaurant, so each restaurant's orders stay together. We'll promise 99.99% because every service we use promises at least that. If something gets slow, autoscaling will catch it."
+
+      In your own words, say what goes wrong with each sentence and what you would do instead, with a number where one helps. Then give two ways the three clouds differ that would change your design.
+    rubric:
+      - id: estimate-first
+        required: true
+        description: "Users are not requests a second: the users active on a day times the requests each, over the 86,400 seconds of a day, times a peak factor. A million users is tens or hundreds of requests a second, not a million. Every number carries its units and says whether it is a fact or an assumption, and the bill's biggest line comes first."
+      - id: capacity
+        required: true
+        description: "Servers come from the busiest hour over what a load test measured one server carrying, times a utilization limit, rounded up, with room for a lost zone (each zone rounded up on its own). That room must already be running, because autoscaling takes minutes and a failure takes seconds."
+      - id: availability-maths
+        required: true
+        description: "Parts that are all needed multiply, so the whole is below its weakest part; several 99.99% parts don't make 99.99%. A second copy helps only if it fails independently of the first, and its switch is counted."
+      - id: single-point
+        required: true
+        description: "One database in one zone is a single point of failure: a standby in another zone, with a measured failover, and anything that votes (a quorum) spread over three zones, never two."
+      - id: retries
+        required: true
+        description: "Retries at every layer multiply (three tries at three layers is 27 calls for one request). Retry in one place, only what is safe to repeat, with backoff and jitter and a budget, or a circuit breaker; backoff alone removes no load."
+      - id: partition-key
+        required: true
+        description: "A key with one busy value is a hot partition (a popular restaurant at lunch). Rebalancing can't split one key: spread it (write sharding, a compound key), and check the key against the store's limit for one partition."
+      - id: trade-offs
+        required: false
+        description: "Where a stale read is fine and where it isn't; an idempotency key for a message delivered twice; a soft dependency left out of the sum; clocks don't order writes across machines."
+      - id: clouds
+        required: true
+        description: "Two real differences, from the topics' tables. For example: each cloud's limit for one partition (DynamoDB's 1,000 write units a second a partition; Cosmos DB's 10,000 RU/s and 20 GB a logical partition); a single-VM promise against a multi-zone one; what each cloud's autoscaler waits before it acts (Azure's cooldown is set per rule)."
+    model_answer: |
+      A million users is not a million requests a second. If a fifth of them open the app on a day and each makes 30 requests, that's 6 million a day, about 70 a second on average and perhaps 250 in the busiest hour. Servers come from a load test: one that answers 100 a second, kept at 70% busy, carries 70, so the peak needs 4; to lose any one of three zones, each zone runs 2, 6 in all, and they run before the failure, because autoscaling takes minutes to add servers and a zone fails in seconds.
+
+      One database in one zone is a single point of failure: if the zone is up 99.9%, so at best is the app, about 43 minutes a month. I'd add a standby in another zone and count what each switch costs, and spread anything that votes over three zones, never two, because two and two lose their majority with either zone.
+
+      Promising 99.99% because each part promises it is wrong: needed parts multiply, so five at 99.99% are about 99.95%, and the whole is worse than its worst part.
+
+      Three retries at three layers is 27 calls for each failed one, at the moment a service is struggling: retry in one place, only what is safe to repeat, with jittered backoff and a budget of about 10%, and a breaker that stops calling.
+
+      Sharding by restaurant puts the busiest restaurant's lunchtime on one partition; a cloud's partition takes a fixed number of writes a second, and adding partitions can't split one key, so I'd spread its orders over several keys.
+
+      The clouds differ: DynamoDB caps a partition at 1,000 write units a second and Cosmos DB a logical partition at 10,000 RU/s and 20 GB, and the single-VM promise differs from the multi-zone one on each cloud, so I'd read each on the day.
+# A way through for a learner who's stuck on part 1 (ADR-0012): a solved
+# sibling in another story, the sheet in four steps with the other parts
+# done for them, and fresh versions in other stories and shapes. Parts 2
+# and 3's practice is the module's topics, which their failed checks bring
+# back on Today; part 3's fresh version is its second try.
+unstuck:
+  example: example-napkin-the-recipe-videos
+  steps: [step-load-and-servers, step-storage-and-bandwidth, step-the-bill, step-the-whole-sheet]
+  versions: [build-napkin-the-homework, build-napkin-the-forecasts]

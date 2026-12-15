@@ -1,0 +1,55 @@
+# Pagewell: next year on a napkin. One number a line.
+
+# What the brief states
+given  active      150,000 members/day     people who open the app on an ordinary day
+given  per_member  24 requests/member      each, in the course of a day
+given  loans       9,000 titles/day        each downloaded once
+given  size        10 MB/title
+given  titles      250,000 titles          in the catalogue today
+given  new         2,500 titles/month      added by the publishers
+given  term        3 year                  the contract
+given  copies      3 x
+given  per_server  40 requests/s/server    the load test of one API server
+given  limit       70 %                    no server busier than this
+given  zones       3 zone
+given  lost        1 zone                  any one zone lost
+given  store_price ___
+given  free        ___
+given  out_price   ___
+given  vm_price    ___
+
+# What I had to choose
+assume peak        3 x                     the web team says two to four times
+
+# Load and servers
+calc   req_day     3,600,000 requests/day   = active * per_member
+calc   req_avg     41.67 requests/s         = req_day / 86400
+calc   req_peak    125 requests/s           = req_avg * peak
+calc   usable      28 requests/s/server     = per_server * limit / 100
+calc   need        4.464 server             = req_peak / usable
+calc   left        2 zone                   = zones - lost
+calc   per_zone    3 server/zone            = ceil(need / left)
+calc   servers     9 server                 = per_zone * zones
+
+# Storage at the end of the contract
+calc   added       90,000 titles            = new * term * 12
+calc   titles_end  340,000 titles           = titles + added
+calc   stored      10,200 GB                = titles_end * size * copies / 1000
+
+# Bandwidth in the busiest hour
+calc   peak_out    25 Mbit/s                = loans / 86400 * peak * size * 8
+
+# The month's bill
+calc   store_cost  ___
+calc   out_month   ___
+calc   billed_out  ___
+calc   out_cost    ___
+calc   vm_cost     ___
+calc   total       ___
+
+answer api-peak       req_peak
+answer per-zone       per_zone
+answer servers        servers
+answer storage        stored
+answer peak-bandwidth peak_out
+answer monthly-cost   total

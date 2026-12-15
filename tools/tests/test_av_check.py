@@ -98,6 +98,30 @@ def test_quiet_gives_each_part_one_fixed_sentence(case, args, quiet) -> None:
     assert say(part, path, *rest, "--quiet") == quiet
 
 
+def test_the_learner_gets_the_quiet_sentence_from_any_reference(monkeypatch) -> None:
+    # A learner can copy a reference from the design sheet and run design
+    # or target on it without --quiet; run as the lab's learner, a part
+    # given a reference says its fixed sentence all the same. The parts
+    # that take no reference stay plain, and the lab's checks run as root.
+    path = LIBRARIES / "wrong" / "standby-as-parallel.av"
+    plain = say("design", path, REF)
+    monkeypatch.setattr(av, "run_by_learner", lambda: True)
+    assert (
+        say("design", path, REF)
+        == "the budget is not yet the design as its sheet describes it"
+    )
+    assert say("target", LIBRARIES / "wrong" / "as-it-is.av", REF) == (
+        "the design does not yet meet the target within the money"
+    )
+    assert say("sums", LIBRARIES / "wrong" / "averaged.av").startswith("line ")
+    monkeypatch.setattr(av, "run_by_learner", lambda: False)
+    assert (
+        say("design", path, REF)
+        == plain
+        != "the budget is not yet the design as its sheet describes it"
+    )
+
+
 def test_reads_names_its_line_and_a_lab_never_quiets_it(tmp_path) -> None:
     # --quiet covers every part, reads too; a lab's reads check leaves it
     # off (Checkpoint 5's does), so the learner learns which line is wrong.

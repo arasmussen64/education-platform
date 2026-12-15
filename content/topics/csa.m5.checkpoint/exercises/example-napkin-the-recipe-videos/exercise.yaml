@@ -1,0 +1,33 @@
+id: example-napkin-the-recipe-videos
+stage: worked_example
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Napkin the recipe videos, worked through"
+steps:
+  - label: "Read the brief, the prices and the format"
+    lines: "5-6"
+    note: "Read the brief twice and sort its numbers. The five questions need the people who open the app (80,000, not the 2,000,000 accounts), the requests and videos each, a video's size, the library and its growth, the copies, the plan's length, a server's tested capacity, the limit and the zones. The busiest hour is a range, \"between 2 and 3 times\", so it will be a choice of yours. `sheet-check --help` prints the format and the units it knows."
+  - label: "Write the facts"
+    lines: "7-26"
+    note: "Each number the brief or the price sheet states becomes a `given` line, in its own units: `20 requests/people` is 20 requests for each person, `50 requests/s/server` is what one server answers each second. The price sheet charges for each VM; the brief calls them servers, and a VM here is one server, so the price is written in the brief's word, `$/h/server`, or the units would never cancel with the fleet's servers. `sheet-check reads` says `ok`."
+  - label: "The busiest hour"
+    lines: "27-34"
+    note: "The one choice: a peak of 2.5, the middle of the team's 2 to 3, on an `assume` line with the reason after it. A day's requests over the 86,400 seconds of a day is the average second, 18.52; times the peak, 46.3 requests a second in the busiest hour. `sheet-check sums` says `ok`. Had you chosen 2 or 3, the checks would hold the rest of the sheet to your own choice."
+  - label: "Servers with a zone lost, and a slip on purpose"
+    lines: "35-41"
+    note: "One server may carry 50 × 70% = 35 requests a second, so the peak needs 46.3 ÷ 35 = 1.323 servers. With either zone lost, the one zone left must carry all of it, so each zone needs what the whole peak needs, rounded up to whole servers: `ceil(need / left)`. The first try writes the line's number as the fraction, 1.323, and `sheet-check sums` refuses it: `this line counts whole things, so its number is exactly what its sum gives, with nothing rounded`. Nobody runs a third of a server."
+  - label: "Round each zone up"
+    lines: "42-43"
+    note: "`ceil` rounds 1.323 up to 2, and the line holds the whole number, written exactly; `sed` writes it over the line, and `sums` says `ok`. Round per zone, never the fleet once: the fleet's 1.323 rounded once is 2 servers, 1 a zone, and losing a zone would leave one server for 1.3 servers' work."
+  - label: "The fleet, storage and bandwidth"
+    lines: "44-53"
+    note: "The fleet is the zone's servers times both zones: 4. The library at the end of the plan is today's 12,000 plus 300 a month for 2 years (the 12 turns years into months: a conversion the sum may hold as a plain number), 19,200 videos; times 30 MB and 2 copies, 1,152 GB. The videos watched a day, over the seconds of a day, times the peak and the size, is MB a second; links are sold in bits, so × 8: 1,667 Mbit/s, more than a gigabit."
+  - label: "The bill, and its biggest line"
+    lines: "54-63"
+    note: "Each line is a quantity in the price's unit times the price. Storage is 1,152 GB × $0.02, $23.04. A month's videos are a day's × 730 ÷ 24 days, 219,000 GB; the first 500 GB are free, so $0.05 × 218,500 is $10,925. The servers are 4 × $0.09 × 730 hours, $262.80. The total is $11,211 a month, and 97% of it is data out: the line to bring to the investors first, and the one a CDN would shrink. Then run the checks."
+prompt: |
+  A solved sibling of the checkpoint's part 1, in another story: Larder, a recipe app with short cooking videos. Its brief is `~/brief.md` and its price sheet `~/prices.md`; its five questions are part 1's kind, and so is the sheet, `~/sheet.est`, written in the estimate sheet's format (`sheet-check --help`). The walkthrough writes it in the order part 1 needs: the facts and the one choice, the busiest hour, the servers with a zone lost (one rounding shown failing first), storage, bandwidth, and the bill, with its biggest line found.
+
+  Type each line yourself, with `nano ~/sheet.est` or the walkthrough's commands, and read what `sheet-check` prints before you go on. A line can only use names that the lines above it define, so keep the order. Then run the checks: they are the kind part 1 uses, against Larder's brief, and the sheet you wrote passes them.
