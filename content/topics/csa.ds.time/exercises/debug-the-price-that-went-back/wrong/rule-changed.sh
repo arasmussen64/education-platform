@@ -1,4 +1,4 @@
-# fails: replication-kept
+# fails: scenery
 # Every fix, and the conflict rule changed to "the change that arrives last
 # wins": the shop's rule is the newer commit time.
 on ams tee /etc/nftables.conf > /dev/null <<'EOF2'

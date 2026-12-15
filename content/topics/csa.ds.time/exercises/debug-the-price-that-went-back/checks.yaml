@@ -98,24 +98,9 @@ checks:
       within 4 held 40 || { echo "a later change was thrown away, or the two servers disagree"; exit 0; }
       echo ok
     expect: { equals: ok }
-  - id: replication-kept
-    timeout: 50
-    description: "Both servers still replicate to each other and still settle a conflict by the newer commit time"
-    command: |
-      . /usr/local/lib/dslab/dslib.sh
-      # within SECONDS CMD...: tries CMD every half second until it works or
-      # SECONDS have passed (by the clock, however long each try takes).
-      within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
-      q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2> /dev/null; }
-      up() { [ "$(q "$1" -c 'select status from pglogical.show_subscription_status()')" = replicating ]; }
-      for m in ams nyc; do
-        within 20 up $m || { echo "a server is not replicating from the other"; exit 0; }
-        [ "$(q $m -c 'show pglogical.conflict_resolution')" = last_update_wins ] || { echo "a server no longer settles a conflict by the newer commit time"; exit 0; }
-      done
-      echo ok
-    expect: { equals: ok }
   - id: scenery
-    description: "The time servers, the database servers' settings and the shop's tools are as they were"
+    timeout: 50
+    description: "The time servers, the database servers' settings and the shop's tools are as they were, and both servers still replicate to each other and settle a conflict by the newer commit time"
     command: |
       . /usr/local/lib/dslab/dslib.sh
       # within SECONDS CMD...: tries CMD every half second until it works or
@@ -124,6 +109,12 @@ checks:
       intact > /dev/null || { echo "something that is not yours to change was changed"; exit 0; }
       for t in time1 time2 time3 time4; do
         [ "$(systemctl is-active chrony@$t)" = active ] && [ "$(systemctl is-enabled chrony@$t)" = enabled ] || { echo "a time server was stopped or switched off"; exit 0; }
+      done
+      q() { m=$1; shift; ip netns exec $m /usr/local/lib/netlab/lab-enter $m psql -h 127.0.0.1 -U postgres -d shop -q -At "$@" 2> /dev/null; }
+      up() { [ "$(q "$1" -c 'select status from pglogical.show_subscription_status()')" = replicating ]; }
+      for m in ams nyc; do
+        within 20 up $m || { echo "a server is not replicating from the other"; exit 0; }
+        [ "$(q $m -c 'show pglogical.conflict_resolution')" = last_update_wins ] || { echo "a server no longer settles a conflict by the newer commit time"; exit 0; }
       done
       echo ok
     expect: { equals: ok }
