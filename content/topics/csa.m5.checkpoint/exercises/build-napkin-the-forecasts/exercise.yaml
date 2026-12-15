@@ -1,0 +1,35 @@
+# A fresh version of part 1 (ADR-0012): the same skills in another story and
+# shape. Skyline is request-heavy: a price per million requests, and a CDN
+# whose cache answers 90% of requests, so the servers are sized for the misses
+# (caching's rate x (1 - hit ratio)), not for every request. The hit ratio is
+# a fact here, read off the CDN's dashboard. The steps' sheet with Skyline's
+# numbers sizes the servers for every request and has no rate at the servers
+# to answer origin-peak with (wrong/steps-pasted.sh).
+id: build-napkin-the-forecasts
+stage: build
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Napkin the forecasts"
+prompt: |
+  Part 1 again, in another story: a fresh version, for when you have used the steps or want a second proof. Skyline sells a weather forecast API to the makers of phone apps, with a content delivery network in front of its servers, and wants a year's plan. `~/brief.md` (`less ~/brief.md`; `q` leaves) is everything the team knows, with five questions, each with its name on the sheet and the unit it's wanted in; `~/prices.md` is the price sheet. Write the estimate in `~/sheet.est` (`nano ~/sheet.est`; it is empty), from a blank file, in the estimate sheet's format: `sheet-check --help` prints it.
+
+  - Every number on the sheet is a fact the brief or the price sheet states (`given`), a number you had to choose, with your reason (`assume`), or a number you worked out from the lines above (`calc`, with its sum). A number typed in from anywhere else is refused.
+  - Where the brief leaves something open, choose inside what its words support. Your answers are checked against your own choices.
+  - Each question gets one `answer` line. Rates, sizes and bandwidth must be right within 25%, server counts exactly, and the bill within 15%.
+  - `sheet-check reads ~/sheet.est` and `sheet-check sums ~/sheet.est` are yours to run as you go. Whether the numbers are right for this brief, only the checks say, and they say only whether a number is right, never which one isn't.
+
+  Leave `~/brief.md`, `~/prices.md` and the checker as they are. A calculator is fine. About 60 minutes.
+test_skills:
+  tool-intact: [csa.linux.shell/navigate]
+  brief-untouched: [csa.linux.shell/navigate]
+  sheet-reads: [csa.ds.estimation/sanity-checks]
+  sums-follow: [csa.ds.estimation/powers-and-units, csa.ds.estimation/sanity-checks]
+  facts-and-assumptions: [csa.ds.estimation/sanity-checks, csa.ds.estimation/request-rate]
+  edge-peak: [csa.ds.estimation/request-rate]
+  origin-peak: [csa.ds.caching/hit-ratio-math, csa.ds.estimation/request-rate]
+  per-zone: [csa.ds.capacity/measured-capacity, csa.ds.capacity/failure-headroom]
+  peak-bandwidth: [csa.ds.estimation/bandwidth]
+  monthly-cost: [csa.ds.estimation/cost-from-prices]
+  nothing-extra: [csa.ds.estimation/sanity-checks]

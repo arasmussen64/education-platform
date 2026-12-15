@@ -1,0 +1,109 @@
+# The checks of "Napkin the recipe videos" (the solved sibling of Checkpoint 5, part 1).
+# The first two say the lab is as it was given: the checker (by its SHA-256,
+# read with Python's hashlib) and the brief and the price sheet (and that
+# the learner can read them). Then each runs one part of the paper base's
+# sheet-check on the learner's sheet. The brief's own facts and answers (the
+# reference) are handed to sheet-check on standard input ("-"), from here,
+# so they are never a file in the lab. sheet-check prints ok, or one
+# sentence. The checks are part 1's kind, against Larder's brief.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was."
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect:
+      equals: intact
+  - id: brief-untouched
+    description: "~/brief.md and ~/prices.md are as they were, and you can read them."
+    timeout: 10
+    command: |
+      for p in "brief.md 68b2c556c364aa10c79d2527c54a45f22b845994c6b340649f3175c509308123" "prices.md acd5f6be37011ac52d83392163a99a40b353e64448348ed309e6d2c882535bb0"; do
+        set -- $p
+        python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "/home/learner/$1" "$2" 2> /dev/null || { echo "~/$1 is not as the lab gave it"; exit 0; }
+        runuser -u learner -- cat "/home/learner/$1" > /dev/null 2>&1 || { echo "~/$1 can't be read by you, the learner"; exit 0; }
+      done
+      echo same
+    expect:
+      equals: same
+  - id: sheet-reads
+    description: "The sheet reads: every line is one of the format's kinds."
+    timeout: 10
+    command: |
+      sheet-check reads /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says."
+    timeout: 10
+    command: |
+      sheet-check sums /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: facts-and-assumptions
+    description: "Every given is a number the brief or the price sheet states, and every assumption is one the brief leaves open, inside what its words support."
+    timeout: 10
+    command: |
+      sheet-check facts /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: api-peak
+    description: "The busiest hour's request rate follows from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only api-peak --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: per-zone
+    description: "The servers in each zone follow from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only per-zone --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: storage
+    description: "The library's storage at the end of the plan follows from the brief."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only storage --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: peak-bandwidth
+    description: "The busiest hour's bandwidth follows from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only peak-bandwidth --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: monthly-cost
+    description: "The month's bill follows from the brief, the price sheet and your assumptions, within 15%."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only monthly-cost --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: nothing-extra
+    description: "Each of the five questions has one answer line that follows, and no other question is answered."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"accounts","value":2000000,"unit":"people"},{"id":"active","value":80000,"unit":"people/day","also":[[80000,"people"]]},{"id":"per_person","value":20,"unit":"requests/people","also":[[20,"requests/person"]]},{"id":"watches","value":3,"unit":"videos/people","also":[[3,"videos/person"]]},{"id":"size","value":30,"unit":"MB/video"},{"id":"library","value":12000,"unit":"videos"},{"id":"new","value":300,"unit":"videos/month"},{"id":"term","value":2,"unit":"year","also":[[24,"month"]]},{"id":"copies","value":2,"unit":"x"},{"id":"per_server","value":50,"unit":"requests/s/server"},{"id":"limit","value":70,"unit":"%"},{"id":"zones","value":2,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"store_price","value":0.02,"unit":"$/GB/month"},{"id":"free","value":500,"unit":"GB/month"},{"id":"out_price","value":0.05,"unit":"$/GB"},{"id":"vm_price","value":0.09,"unit":"$/h/server","also":[[0.09,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"api-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_person / 86400 * peak"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost))"},{"what":"storage","unit":"GB","tolerance":{"percent":25},"working":"(library + new * term * 12) * size * copies / 1000"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * watches / 86400 * peak * size * 8"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"(library + new * term * 12) * size * copies / 1000 * store_price + (active * watches * size * 730 / 24 / 1000 - free) * out_price + ceil(active * per_person / 86400 * peak / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
