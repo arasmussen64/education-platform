@@ -53,14 +53,15 @@ checks:
       . /usr/local/lib/dslab/dslib.sh
       netlab intact > /dev/null || { echo "the shop's writer is not as the lab made it"; exit 0; }
       running shop-writer@office || { echo "the shop's writer is not running"; exit 0; }
-      # Started with the lab's network and never since: its unit became
-      # active within 12 s of netlab.service (at boot it is under a second;
-      # stopped and started again during the work, it is half a minute or
-      # more, since the lab's first boot alone takes about 15 s). A restart
-      # of the lab starts both again.
-      net=$(systemctl show -p ActiveEnterTimestampMonotonic --value netlab.service)
-      up=$(systemctl show -p ActiveEnterTimestampMonotonic --value shop-writer@office)
-      [ $((up - net)) -lt 12000000 ] || { echo "the shop's writer was stopped and started again while you worked"; exit 0; }
+      # Started once since the lab's network last came up, and never again:
+      # systemd's journal counts the starts. (A gap in seconds between the
+      # two was not enough: on a fast runner a writer stopped and started
+      # again during the work came up within 12 s, 2026-12-15.) A restart of
+      # the lab brings the network up again, and the writer once with it.
+      net=$(systemctl show -p ActiveEnterTimestamp --value --timestamp=unix netlab.service)
+      [ -n "$net" ] || { echo "the lab's network has not come up"; exit 0; }
+      starts=$(journalctl -u shop-writer@office --since "$net" -o cat --no-pager | grep -c '^Started ')
+      [ "$starts" = 1 ] || { echo "the shop's writer was stopped and started again while you worked"; exit 0; }
       inv=$(systemctl show -p InvocationID --value shop-writer@office)
       lines() { journalctl _SYSTEMD_INVOCATION_ID="$inv" -o cat --no-pager; }
       started() { lines | grep -qx writing; }
