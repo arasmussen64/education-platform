@@ -48,7 +48,14 @@ checks:
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/messaging.sh
       wait_until 30 broker_up || { echo "the message broker on mq doesn't answer"; exit 0; }
-      consumer_json REFUNDS refund > /dev/null || { echo "REFUNDS has no consumer refund"; exit 0; }
+      cj=$(consumer_json REFUNDS refund) || { echo "REFUNDS has no consumer refund"; exit 0; }
+      # A refund takes the worker at least 2.1 s (the bank, then 2 s for the
+      # receipt). An acknowledgement wait shorter than that hands a copy to the
+      # other worker while the first is still on it; whether a second receipt
+      # shows inside this check's window depends on the runner's timing, so
+      # the wait itself is read first, as crash-picked-up reads its upper end.
+      aw=$(json "d['config'].get('ack_wait', 30000000000) / 1e9" <<< "$cj")
+      awk -v w="$aw" 'BEGIN { exit !(w >= 3) }' || { echo "a refund is offered to another worker after $aw s, before its work is done"; exit 0; }
       # Two copies of one refund at once, each a new message: two idle
       # workers take one each. Rounds go on until both workers have handled
       # a copy (four at most), so the answer never rests on who took what.
