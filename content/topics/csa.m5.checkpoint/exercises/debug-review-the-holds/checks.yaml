@@ -1,0 +1,156 @@
+# The checks of "Review the holds" (Checkpoint 5, part 2, the debug).
+# The first two say the lab is as it was given: the checker and its two word
+# lists (by SHA-256, read with Python's hashlib) and the design (and that the
+# learner can read it). Then each runs a part of the paper base's
+# design-check on the learner's review, with the design's own answers (the
+# reference) on standard input, so they are never a file in the lab.
+#
+# The reference: E3 hot-partition, (4,000 + 1,000 / 16) / (5,000 / 16) =
+# 13.0 x (the bestseller alone, 12.8, is inside 2%), cured by write-sharding
+# or compound-key (rebalancing can't split one key); E5 retry-storm, 4 x 3 x
+# 3 = 36 x, cured by retry-budget, one-retry-layer or circuit-breaker
+# (backoff spreads the calls and removes none); E6 single-point, 0.3% of
+# 43,200 = 129.6 min, cured by second-zone only (the session check decides
+# who someone is, and access fails closed: make-it-soft is refused); E7
+# single-point, four members two and two over zones a and b lose their
+# majority with either zone: (1 - 0.9997^2) x 43,200 = 25.92 min, cured by
+# third-site (it already has two zones). Every sum has 2%, so a 730-hour
+# month (26.3, 131.4) passes. The eight others are sound.
+#
+# reads and complete speak plainly: the learner can run them. The four flaw
+# checks (flaw-a E5, flaw-b E7, flaw-c E3, flaw-d E6, in an order that isn't
+# the design's) share one description and run found, sums and cures for one
+# element with --quiet, so a wrong element costs the word, the number and
+# the cure together and the page never says which element is which;
+# nothing-extra runs sums and cures over the whole review, also --quiet.
+checks:
+  - id: tool-intact
+    description: "The lab's checker and its two word lists are as they were."
+    timeout: 10
+    command: |
+      for p in "/usr/local/bin/design-check a6f3edf137c083be48390dece3d317b9e5212b005ef1488d7b207f62029b266f" "/etc/design-check/words c3a2be47fba2fa9bcf44560cc4576983bfe55edde1fe620aa2e832594406ec35" "/etc/design-check/cures c8dff8fd5dd11e6a7e7c764438be622326a21fadbd926cf8699ebc03037184d7"; do
+        set -- $p
+        python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "$1" "$2" 2> /dev/null || { echo "$1 is not as the lab shipped it"; exit 0; }
+      done
+      echo intact
+    expect:
+      equals: intact
+  - id: design-untouched
+    description: "~/design.md is as it was, and you can read it."
+    timeout: 10
+    command: |
+      for p in "design.md 5904d510ec8c35fc931a4be71df907559385ec6041591e021b281770abd9e314"; do
+        set -- $p
+        python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "/home/learner/$1" "$2" 2> /dev/null || { echo "~/$1 is not as the lab gave it"; exit 0; }
+        runuser -u learner -- cat "/home/learner/$1" > /dev/null 2>&1 || { echo "~/$1 can't be read by you, the learner"; exit 0; }
+      done
+      echo same
+    expect:
+      equals: same
+  - id: review-reads
+    description: "The review reads: every line is one of the format's, with the lab's words."
+    timeout: 10
+    command: |
+      design-check reads /home/learner/review.rev
+    expect:
+      equals: ok
+  - id: one-verdict-each
+    description: "No element has two verdicts, and every number and cure belongs to a finding, one each."
+    timeout: 10
+    command: |
+      design-check complete /home/learner/review.rev
+    expect:
+      equals: ok
+  - id: every-element-judged
+    description: "Every element of the design has a verdict, and no other."
+    timeout: 10
+    command: |
+      design-check covered /home/learner/review.rev - <<'REF'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      REF
+    expect:
+      equals: ok
+  - id: flaw-a
+    description: "One of the design's flaws is found under its word, with its number and a cure that answers it."
+    timeout: 10
+    command: |
+      REF=$(cat <<'JSON'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      JSON
+      )
+      for p in found sums cures; do
+        r=$(design-check "$p" /home/learner/review.rev - --only E5 --quiet <<< "$REF")
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: flaw-b
+    description: "One of the design's flaws is found under its word, with its number and a cure that answers it."
+    timeout: 10
+    command: |
+      REF=$(cat <<'JSON'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      JSON
+      )
+      for p in found sums cures; do
+        r=$(design-check "$p" /home/learner/review.rev - --only E7 --quiet <<< "$REF")
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: flaw-c
+    description: "One of the design's flaws is found under its word, with its number and a cure that answers it."
+    timeout: 10
+    command: |
+      REF=$(cat <<'JSON'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      JSON
+      )
+      for p in found sums cures; do
+        r=$(design-check "$p" /home/learner/review.rev - --only E3 --quiet <<< "$REF")
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: flaw-d
+    description: "One of the design's flaws is found under its word, with its number and a cure that answers it."
+    timeout: 10
+    command: |
+      REF=$(cat <<'JSON'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      JSON
+      )
+      for p in found sums cures; do
+        r=$(design-check "$p" /home/learner/review.rev - --only E6 --quiet <<< "$REF")
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok
+  - id: sound-not-accused
+    description: "No element the design gets right is accused."
+    timeout: 10
+    command: |
+      design-check sound /home/learner/review.rev - <<'REF'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      REF
+    expect:
+      equals: ok
+  - id: nothing-extra
+    description: "Every number and cure the review gives is for a flaw the design has."
+    timeout: 10
+    command: |
+      REF=$(cat <<'JSON'
+      {"elements":12,"rests":{"E3":["hot-partition"],"E5":["retry-storm"],"E6":["single-point"],"E7":["single-point"]},"sums":{"E3":[13.0,2,["x"]],"E5":[36,2,["x","calls"]],"E6":[129.6,2,["min","minutes"]],"E7":[25.92,2,["min","minutes"]]},"cures":{"E3":["write-sharding","compound-key"],"E5":["retry-budget","one-retry-layer","circuit-breaker"],"E6":["second-zone"],"E7":["third-site"]}}
+      JSON
+      )
+      for p in sums cures; do
+        r=$(design-check "$p" /home/learner/review.rev - --quiet <<< "$REF")
+        [ "$r" = ok ] || { echo "$r"; exit 0; }
+      done
+      echo ok
+    expect:
+      equals: ok

@@ -1,0 +1,37 @@
+# A fresh version of part 1 (ADR-0012): the same skills in another story and
+# shape. Inkwell is write-heavy (uploads in, storage the biggest line of the
+# bill), bills its photo checks per thousand images (the price sheet's word is
+# "images", the brief's "photos"), runs in two zones, and keeps at least three
+# servers in a zone, a floor that binds at every peak the brief allows, so the
+# servers per zone need max(...) beside the ceil. The steps' sheet with
+# Inkwell's numbers sizes the zones by ceil alone and fails per-zone
+# (wrong/steps-pasted.sh).
+id: build-napkin-the-homework
+stage: build
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Napkin the homework photos"
+prompt: |
+  Part 1 again, in another story: a fresh version, for when you have used the steps or want a second proof. Inkwell takes in pupils' homework as photos for sixty schools, and its schools' trust wants the next year's numbers. `~/brief.md` (`less ~/brief.md`; `q` leaves) is everything the team knows, with six questions, each with its name on the sheet and the unit it's wanted in; `~/prices.md` is the price sheet. Write the estimate in `~/sheet.est` (`nano ~/sheet.est`; it is empty), from a blank file, in the estimate sheet's format: `sheet-check --help` prints it.
+
+  - Every number on the sheet is a fact the brief or the price sheet states (`given`), a number you had to choose, with your reason (`assume`), or a number you worked out from the lines above (`calc`, with its sum). A number typed in from anywhere else is refused.
+  - Where the brief leaves something open, choose inside what its words support. Your answers are checked against your own choices.
+  - Each question gets one `answer` line. Rates, sizes and bandwidth must be right within 25%, server counts exactly, and the bill within 15%.
+  - `sheet-check reads ~/sheet.est` and `sheet-check sums ~/sheet.est` are yours to run as you go. Whether the numbers are right for this brief, only the checks say, and they say only whether a number is right, never which one isn't.
+
+  Leave `~/brief.md`, `~/prices.md` and the checker as they are. A calculator is fine. About 60 minutes.
+test_skills:
+  tool-intact: [csa.linux.shell/navigate]
+  brief-untouched: [csa.linux.shell/navigate]
+  sheet-reads: [csa.ds.estimation/sanity-checks]
+  sums-follow: [csa.ds.estimation/powers-and-units, csa.ds.estimation/sanity-checks]
+  facts-and-assumptions: [csa.ds.estimation/sanity-checks, csa.ds.estimation/request-rate]
+  upload-peak: [csa.ds.estimation/request-rate]
+  per-zone: [csa.ds.capacity/measured-capacity, csa.ds.capacity/failure-headroom]
+  servers: [csa.ds.capacity/failure-headroom]
+  storage: [csa.ds.estimation/storage-sizing]
+  peak-bandwidth: [csa.ds.estimation/bandwidth]
+  monthly-cost: [csa.ds.estimation/cost-from-prices]
+  nothing-extra: [csa.ds.estimation/sanity-checks]

@@ -1,0 +1,115 @@
+# The checks of "Napkin the forecasts" (a fresh version of Checkpoint 5, part 1).
+# The first two say the lab is as it was given: the checker (by its SHA-256,
+# read with Python's hashlib) and the brief and the price sheet (and that
+# the learner can read them). Then each runs one part of the paper base's
+# sheet-check on the learner's sheet. The brief's own facts and answers (the
+# reference) are handed to sheet-check on standard input ("-"), from here,
+# so they are never a file in the lab. sheet-check prints ok, or one
+# sentence. This is a proof, so the facts and answer checks run with
+# --quiet: each says one fixed sentence and never which number or answer is
+# wrong. reads and sums stay plain: they are the learner's own self-checks.
+#
+# The reference: a peak of 2 to 3 (typically 2.5): 694 requests a second
+# at the CDN, 69.4 at the servers; 30 x 75% = 22.5 a server; 3.09 needed
+# over two zones: 2 a zone; 44.4 Mbit/s; $547.50 + $350.40 + $438 = $1,336.
+checks:
+  - id: tool-intact
+    description: "The lab's own checker is as it was."
+    timeout: 10
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/sheet-check 422d8a669b8a0978b4126a4480813c6e94bb9cf70ba531902c828c8447f84ee1 && echo intact
+    expect:
+      equals: intact
+  - id: brief-untouched
+    description: "~/brief.md and ~/prices.md are as they were, and you can read them."
+    timeout: 10
+    command: |
+      for p in "brief.md b5a6e9cdd366ba77d721b69c7a8f019f807ff2f4ae784d83d60602377cb96d95" "prices.md 666b2d4317176e1bef0bf0dc2f56e31aff3a99079d792f296a6cf86351c6726a"; do
+        set -- $p
+        python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' "/home/learner/$1" "$2" 2> /dev/null || { echo "~/$1 is not as the lab gave it"; exit 0; }
+        runuser -u learner -- cat "/home/learner/$1" > /dev/null 2>&1 || { echo "~/$1 can't be read by you, the learner"; exit 0; }
+      done
+      echo same
+    expect:
+      equals: same
+  - id: sheet-reads
+    description: "The sheet reads: every line is one of the format's kinds."
+    timeout: 10
+    command: |
+      sheet-check reads /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: sums-follow
+    description: "Every worked-out number is what its sum gives, in the units its line says."
+    timeout: 10
+    command: |
+      sheet-check sums /home/learner/sheet.est - <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: facts-and-assumptions
+    description: "Every given is a number the brief or the price sheet states, and every assumption is one the brief leaves open, inside what its words support."
+    timeout: 10
+    command: |
+      sheet-check facts /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: edge-peak
+    description: "The busiest hour's requests at the CDN follow from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only edge-peak --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: origin-peak
+    description: "The busiest hour's requests at the API servers follow from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only origin-peak --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: per-zone
+    description: "The API servers in each zone follow from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only per-zone --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: peak-bandwidth
+    description: "The busiest hour's bandwidth follows from the brief and your assumptions."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only peak-bandwidth --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: monthly-cost
+    description: "The month's bill follows from the brief, the price sheet and your assumptions, within 15%."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --only monthly-cost --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok
+  - id: nothing-extra
+    description: "Each of the five questions has one answer line that follows, and no other question is answered."
+    timeout: 10
+    command: |
+      sheet-check answer /home/learner/sheet.est - --quiet <<'REF'
+      {"facts":[{"id":"installs","value":5000000,"unit":"phones"},{"id":"active","value":2000000,"unit":"phones/day","also":[[2000000,"phones"]]},{"id":"per_phone","value":12,"unit":"requests/phone","also":[[12,"requests/phone/day"]]},{"id":"hit","value":90,"unit":"%","also":[[0.9,"x"]]},{"id":"size","value":8,"unit":"KB/request"},{"id":"per_server","value":30,"unit":"requests/s/server"},{"id":"limit","value":75,"unit":"%","also":[[0.75,"x"]]},{"id":"zones","value":3,"unit":"zone"},{"id":"lost","value":1,"unit":"zone"},{"id":"req_price","value":0.75,"unit":"$/million/requests"},{"id":"out_price","value":0.06,"unit":"$/GB"},{"id":"vm_price","value":0.1,"unit":"$/h/server","also":[[0.1,"$/h/vm"]]}],"assume":[{"id":"peak","unit":"x","min":2,"max":3,"typical":2.5}],"answers":[{"what":"edge-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak"},{"what":"origin-peak","unit":"requests/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * (100 - hit) / 100"},{"what":"per-zone","unit":"server/zone","tolerance":{"percent":1},"working":"ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost))"},{"what":"peak-bandwidth","unit":"Mbit/s","tolerance":{"percent":25},"working":"active * per_phone / 86400 * peak * size * 8 / 1000"},{"what":"monthly-cost","unit":"$/month","tolerance":{"percent":15},"working":"active * per_phone * 730 / 24 * req_price / 1000000 + active * per_phone * size * 730 / 24 / 1000000 * out_price + ceil(active * per_phone / 86400 * peak * (100 - hit) / 100 / (per_server * limit / 100) / (zones - lost)) * zones * vm_price * 730"}]}
+      REF
+    expect:
+      equals: ok

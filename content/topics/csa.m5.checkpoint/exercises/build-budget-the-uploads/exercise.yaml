@@ -1,0 +1,33 @@
+# A fresh version of part 3: the same skills in another story and shape.
+# Inkwell's promise is over a 30-day month, not a year; one purchase is a
+# parallel pair of upload servers (the balancer resends at once); one, the
+# queue, replaces the photo check, so the check is no longer needed for an
+# upload and the queue is; and the part to replace first is the queue, which
+# was just bought. Part 3's purchase (the standby alone) misses the promise
+# (wrong/borrowing-shape.sh).
+id: build-budget-the-uploads
+stage: build
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Budget the uploads"
+prompt: |
+  Part 3 again, in another story: a fresh version. The schools Inkwell serves want to promise that homework uploads work, and `~/design.md` (`less ~/design.md`; `q` leaves) says what an upload needs, how available each part is, what the schools want to promise, what the team may buy and what each costs. `~/drill/probe.log` is the log of a real failover drill of the photo index and its standby: one line a request, 10 a second (the seconds since the probe started, the HTTP status, with `000` for no answer in time, and the milliseconds it took).
+
+  Choose what to buy, and write the availability budget of the design you choose, as you'd leave it after buying, in `~/budget.av` (`nano ~/budget.av`; it is empty), from a blank file, in the budget format of Availability math's labs: `av-check --help` prints it.
+
+  - Every part an upload needs is in it, and nothing an upload can go without; each group is written as the design says it behaves.
+  - A thing you buy goes in by its name on the list, with its number; one that replaces a part goes in that part's place.
+  - A failover's seconds are the longest the drill shows nobody served.
+  - The `downtime` line is what the whole service's availability allows (in a 30-day month or in a year: the format takes either), and the `first` line names the part you would replace first, in the design as you leave it.
+
+  `av-check reads`, `av-check sums` and `av-check first` on your budget are yours to run as often as you like. Whether the budget is this design, and whether it meets the promise within the money, only the checks say, and they never say which line is off. A calculator is fine. Leave `~/design.md` and the drill's log as they are. About 40 minutes.
+test_skills:
+  tool-intact: [csa.linux.shell/navigate]
+  sheet-and-log-unchanged: [csa.linux.shell/navigate]
+  budget-reads: [csa.ds.availability/series]
+  sums-right: [csa.ds.availability/series, csa.ds.availability/downtime-from-nines]
+  design-is-the-sheets: [csa.ds.availability/redundancy, csa.ds.availability/failover-cost, csa.ds.availability/series]
+  replace-first-right: [csa.ds.availability/replace-first]
+  meets-target-within-money: [csa.ds.availability/replace-first, csa.ds.availability/redundancy]

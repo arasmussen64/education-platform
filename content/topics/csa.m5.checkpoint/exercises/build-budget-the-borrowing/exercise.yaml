@@ -1,0 +1,28 @@
+id: build-budget-the-borrowing
+stage: build
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Budget the borrowing"
+prompt: |
+  Part 3 of the checkpoint: a design to a target, within a budget. The libraries want to promise members that borrowing works, and `~/design.md` (`less ~/design.md`; `q` leaves) says what a borrow needs, how available each part is, what the libraries want to promise, what the team may buy and what each costs. `~/drill/probe.log` is the log of a real failover drill of the loans database and its standby: one line a request, 10 a second (the seconds since the probe started, the HTTP status, with `000` for no answer in time, and the milliseconds it took).
+
+  Choose what to buy, and write the availability budget of the design you choose, as you'd leave it after buying, in `~/budget.av` (`nano ~/budget.av`; it is empty), from a blank file, in the budget format of Availability math's labs: `av-check --help` prints it.
+
+  - Every part a borrow needs is in it, and nothing a borrow can go without; each group is written as the design says it behaves.
+  - A thing you buy goes in by its name on the list, with its number; one that replaces a part goes in that part's place.
+  - A failover's seconds are the longest the drill shows nobody served.
+  - The `downtime` line is what the whole service's availability allows (in a year or in a 30-day month: the format takes either), and the `first` line names the part you would replace first, in the design as you leave it.
+
+  `av-check reads`, `av-check sums` and `av-check first` on your budget are yours to run as often as you like. Whether the budget is this design, and whether it meets the promise within the money, only the checks say, and they never say which line is off. A calculator is fine. Leave `~/design.md` and the drill's log as they are.
+
+  **Time yourself.** A budget like this should take about 40 minutes.
+test_skills:
+  tool-intact: [csa.linux.shell/navigate]
+  sheet-and-log-unchanged: [csa.linux.shell/navigate]
+  budget-reads: [csa.ds.availability/series]
+  sums-right: [csa.ds.availability/series, csa.ds.availability/downtime-from-nines]
+  design-is-the-sheets: [csa.ds.availability/redundancy, csa.ds.availability/failover-cost, csa.ds.availability/series]
+  replace-first-right: [csa.ds.availability/replace-first]
+  meets-target-within-money: [csa.ds.availability/replace-first, csa.ds.availability/redundancy]
