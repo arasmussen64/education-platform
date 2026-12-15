@@ -1,0 +1,61 @@
+id: est-minutes-saved
+type: estimate
+rev: 1
+prompt: |
+  A food-delivery app's menu screen needs the menu service, up 99.8% of the time, a "popular near you" panel, up 99.0%, photos, up 99.9%, and the API servers, up 99.95%; they fail independently. How many minutes a year of the page being down does the team win back by giving the panel and the photos fallbacks, so the page opens without them? Use 525,600 minutes in a year. Within 2%.
+unit: "minutes"
+answer: 5761.9
+tolerance: { percent: 2 }
+given: { catalog: 99.8, recs: 99.0, reviews: 99.9, web: 99.95, year: 525600 }
+working: (catalog * web / 100 - catalog * recs * reviews * web / 1000000) / 100 * year
+mistakes:
+  - id: hours
+    value: 96.03
+    working: (catalog * web / 100 - catalog * recs * reviews * web / 1000000) / 100 * year / 60
+    why: "That is the same time in hours. The question asks for minutes."
+  - id: percent-points
+    value: 1.0963
+    working: (catalog * web / 100 - catalog * recs * reviews * web / 1000000)
+    why: "That is the gain in percentage points. Turn it into time: that share of a year's 525,600 minutes."
+  - id: one-day
+    value: 15.786
+    working: (catalog * web / 100 - catalog * recs * reviews * web / 1000000) / 100 * 1440
+    why: "That is a day's worth (1,440 minutes). The question asks for a year."
+explanation: |
+  With all four needed: 98.654%. With only the menu service and the API servers: 99.750%. The difference, 1.096 percentage points, is that share of 525,600 minutes: **about 5,762 minutes**, some 96 hours a year in which the page would have been down for a missing extra.
+skills: [essential-or-not]
+variants:
+  - id: b
+    prompt: |
+      A booking page needs the timetable, up 99.9% of the time, a "you might also like" panel, up 99.0%, ratings, up 99.5%, and the web servers, up 99.95%; they fail independently. How many minutes a year of the page being down does the team win back by giving the panel and the ratings fallbacks, so the page opens without them? Use 525,600 minutes in a year. Within 2%.
+    given: { catalog: 99.9, recs: 99.0, reviews: 99.5, web: 99.95, year: 525600 }
+    answer: 7845.9
+    mistakes:
+      - id: hours
+        value: 130.77
+        why: "That is the same time in hours. The question asks for minutes."
+      - id: percent-points
+        value: 1.4928
+        why: "That is the gain in percentage points. Turn it into time: that share of a year's 525,600 minutes."
+      - id: one-day
+        value: 21.496
+        why: "That is a day's worth (1,440 minutes). The question asks for a year."
+    explanation: |
+      With all four needed: 98.357%. With only the timetable and the web servers: 99.850%. The difference, 1.493 percentage points, is that share of 525,600 minutes: **about 7,846 minutes**, some 131 hours a year in which the page would have been down for a missing extra.
+  - id: c
+    prompt: |
+      A news site's article page needs the article store, up 99.99% of the time, a "most read" list, up 99.8%, comments, up 99.6%, and the web servers, up 99.9%; they fail independently. How many minutes a year of the page being down does the team win back by giving the list and the comments fallbacks, so the page opens without them? Use 525,600 minutes in a year. Within 2%.
+    given: { catalog: 99.99, recs: 99.8, reviews: 99.6, web: 99.9, year: 525600 }
+    answer: 3145.9
+    mistakes:
+      - id: hours
+        value: 52.43
+        why: "That is the same time in hours. The question asks for minutes."
+      - id: percent-points
+        value: 0.5985
+        why: "That is the gain in percentage points. Turn it into time: that share of a year's 525,600 minutes."
+      - id: one-day
+        value: 8.619
+        why: "That is a day's worth (1,440 minutes). The question asks for a year."
+    explanation: |
+      With all four needed: 99.291%. With only the article store and the web servers: 99.890%. The difference, 0.599 percentage points, is that share of 525,600 minutes: **about 3,146 minutes**, some 52 hours a year in which the page would have been down for a missing extra.

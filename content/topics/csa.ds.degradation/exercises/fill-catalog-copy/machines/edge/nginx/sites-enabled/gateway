@@ -1,0 +1,43 @@
+# The gateway: shop-web asks here for each part of a page.
+# Copies of the catalog's answers, kept on edge's disk (they last a restart).
+proxy_cache_path /var/lib/nginx/catalog keys_zone=catalog:1m inactive=___;
+
+server {
+    listen 127.0.0.1:8080;
+
+    # Essential: no page without it. A copy stored earlier is better than no
+    # page; a product never seen gets no made-up price.
+    location /catalog/ {
+        proxy_pass http://svc.shop.test:8081;
+        proxy_cache ___;
+        proxy_cache_use_stale ___ ___ http_500 http_502 http_503 http_504;
+        proxy_connect_timeout 1s;
+        proxy_read_timeout 1s;
+    }
+
+    # Optional: the static "Popular this week" block, within a second.
+    location /recs/ {
+        proxy_pass http://svc.shop.test:8082;
+        proxy_connect_timeout 1s;
+        proxy_read_timeout 1s;
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 =200 /fallback/recs.html;
+    }
+
+    # Optional: the page goes out without the stars.
+    location /reviews/ {
+        proxy_pass http://svc.shop.test:8083;
+        proxy_connect_timeout 1s;
+        proxy_read_timeout 1s;
+        proxy_intercept_errors on;
+        error_page 500 502 503 504 =200 /fallback/empty.html;
+    }
+
+    location /fallback/ {
+        root /var/www;
+    }
+
+    location /orders {
+        proxy_pass http://svc.shop.test:8085;
+    }
+}

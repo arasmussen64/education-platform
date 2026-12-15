@@ -1,0 +1,27 @@
+id: fill-catalog-copy
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "A stored copy for the catalog"
+prompt: |
+  The worked example's shop, with its gateway partly done: recommendations already fall back to the Popular this week block, and reviews to nothing, each within a second. What's left is the part the page can't do without, the catalog.
+
+  The catalog marks each answer as fresh for 3 seconds. Finish the gateway so that:
+
+  - while the catalog works, pages show prices as fresh as it allows;
+  - with the catalog stopped or hung, a product page shown in the last hour still opens, with the price it showed then;
+  - a product nobody has looked at doesn't open while the catalog is away: the shop never shows a product it can't price.
+
+  The gateway's file, `/etc/nginx/sites-enabled/gateway` on edge, has four gaps, `___` (`on edge nano /etc/nginx/sites-enabled/gateway`):
+
+  - in the `proxy_cache_path` line at the top, how long a copy that nobody asks for is kept;
+  - in the catalog's block, the name of the cache zone the copies go in (the `proxy_cache_path` line names it);
+  - in the same block, the two conditions, before the `http_500` to `http_504` that are already there, that let nginx answer with an old copy when the catalog is stopped and when it doesn't answer in time.
+
+  Until every gap is filled, `on edge nginx -t` refuses the file, so nginx isn't running on edge when the lab begins and the whole shop is down. Once it passes, start nginx with the file, for good: `sudo systemctl enable --now nginx@edge` (after a later change, `sudo systemctl reload nginx@edge`).
+
+  To try it: `on office curl -s http://shop.test/product/42` opens a page (each catalog block carries `data-made`, the second the catalog made that copy); `sudo systemctl stop dep@catalog` and `sudo systemctl start dep@catalog` take the catalog away and put it back, and `sudo systemctl kill -s SIGSTOP dep@catalog` and `sudo systemctl kill -s SIGCONT dep@catalog` hang it and let it go. The checks do the same and put it back; they take about 25 seconds.
+skills: [fallbacks]

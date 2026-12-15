@@ -1,0 +1,61 @@
+id: est-shed-by-flag
+type: estimate
+rev: 1
+prompt: |
+  A shop's database is struggling at 9000 queries a second. The product page's "customers also bought" block costs 4 queries a view, and the page gets 600 views a second. The on-call engineer flips the kill switch that turns the block off. How many queries a second does the database get now, if nothing else changes? Exactly.
+unit: "queries a second"
+answer: 6600
+tolerance: { absolute: 0 }
+given: { load: 9000, per_view: 4, views: 600 }
+working: load - per_view * views
+mistakes:
+  - id: saved
+    value: 2400
+    working: per_view * views
+    why: "That is the load the switch takes away. The question asks what is left."
+  - id: one-view
+    value: 8996
+    working: load - per_view
+    why: "That takes away one view's queries. The block is gone from every view: 600 a second."
+  - id: views-only
+    value: 8400
+    working: load - views
+    why: "That takes away one query a view. Each view cost 4."
+explanation: |
+  The block cost 4 × 600 = 2,400 queries a second; with it switched off, 9,000 − 2,400 = **6,600** are left. A kill switch sheds a part's load without a deploy, and the page still opens.
+skills: [flags-and-switches]
+variants:
+  - id: b
+    prompt: |
+      A news site's database is struggling at 7500 queries a second. The article page's "related stories" box costs 3 queries a view, and the page gets 900 views a second. The on-call engineer flips the kill switch that turns the box off. How many queries a second does the database get now, if nothing else changes? Exactly.
+    given: { load: 7500, per_view: 3, views: 900 }
+    answer: 4800
+    mistakes:
+      - id: saved
+        value: 2700
+        why: "That is the load the switch takes away. The question asks what is left."
+      - id: one-view
+        value: 7497
+        why: "That takes away one view's queries. The box is gone from every view: 900 a second."
+      - id: views-only
+        value: 6600
+        why: "That takes away one query a view. Each view cost 3."
+    explanation: |
+      The box cost 3 × 900 = 2,700 queries a second; with it off, 7,500 − 2,700 = **4,800** are left.
+  - id: c
+    prompt: |
+      A ticket site's database is struggling at 12000 queries a second. The event page's "fans also viewed" strip costs 5 queries a view, and the page gets 700 views a second. The on-call engineer flips the kill switch that turns the strip off. How many queries a second does the database get now, if nothing else changes? Exactly.
+    given: { load: 12000, per_view: 5, views: 700 }
+    answer: 8500
+    mistakes:
+      - id: saved
+        value: 3500
+        why: "That is the load the switch takes away. The question asks what is left."
+      - id: one-view
+        value: 11995
+        why: "That takes away one view's queries. The strip is gone from every view: 700 a second."
+      - id: views-only
+        value: 11300
+        why: "That takes away one query a view. Each view cost 5."
+    explanation: |
+      The strip cost 5 × 700 = 3,500 queries a second; with it off, 12,000 − 3,500 = **8,500** are left.

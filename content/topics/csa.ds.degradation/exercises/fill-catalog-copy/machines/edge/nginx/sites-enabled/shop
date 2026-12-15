@@ -1,0 +1,26 @@
+# The shop's front door: shop.test, for customers. Pages are built by
+# shop-web, on this machine's 127.0.0.1:8000.
+server {
+    listen 80;
+    server_name shop.test;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+    }
+
+    # Account pages only for signed-in customers: nginx asks the sign-in
+    # service first, and a 2xx answer lets the request through.
+    location /account/ {
+        auth_request /_signin-check;
+        proxy_pass http://127.0.0.1:8000;
+    }
+
+    location = /_signin-check {
+        internal;
+        proxy_pass http://svc.shop.test:8084/check;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 2s;
+    }
+}

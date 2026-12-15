@@ -1,0 +1,14 @@
+id: mcq-hung-not-stopped
+type: mcq
+rev: 1
+prompt: |
+  A gateway (nginx) gives a part an `error_page` fallback. With the part stopped, the page shows the fallback. With the part hung (it takes connections and never answers), the page fails after 5 seconds. Why?
+choices:
+  - "nginx waits 60 s for an answer, and the page gives up after 5"
+  - "A hung part answers 500, and the fallback doesn't cover a 500"
+  - "The fallback runs only when the connection itself is refused"
+  - "nginx sends the hung part's request again until the page leaves"
+answer: 0
+explanation: |
+  A stopped part refuses the connection at once, so nginx's fallback answers in milliseconds. A hung part takes the connection and says nothing, and nginx waits `proxy_read_timeout` for an answer: 60 s by default. The page builder gave up after 5, so the fallback never got its turn. A fallback needs a time limit shorter than its caller's (`proxy_read_timeout 1s`). A hung part sends nothing at all, not a 500, and `error_page` covers timeouts too once they happen.
+skills: [fallbacks]

@@ -1,0 +1,61 @@
+id: est-all-hard
+type: estimate
+rev: 1
+prompt: |
+  A news site's article page is built from four parts: the article store, up 99.99% of the time, a "most read" list, up 99.8%, comments, up 99.6%, and the web servers, up 99.9%. As built, the page fails whenever any one of them fails, and they fail independently. What is the page's availability? To within 0.01 percentage points.
+unit: "%"
+answer: 99.2915
+tolerance: { absolute: 0.01 }
+given: { catalog: 99.99, recs: 99.8, reviews: 99.6, web: 99.9 }
+working: catalog * recs * reviews * web / 1000000
+mistakes:
+  - id: weakest
+    value: 99.6
+    working: min(catalog, recs, reviews, web)
+    why: "That is the weakest part on its own. The page needs all four, so it is down whenever any of them is: the whole is worse than its worst part."
+  - id: essential-only
+    value: 99.89
+    working: catalog * web / 100
+    why: "That counts only the article store and the web servers. As built, the \"most read\" list and comments take the page down too, so all four multiply."
+  - id: average
+    value: 99.8225
+    working: (catalog + recs + reviews + web) / 4
+    why: "That averages the four. Parts that are all needed multiply, and the whole is below every one of them."
+explanation: |
+  Every part is needed as built, so they multiply: 99.99% × 99.8% × 99.6% × 99.9% = **99.29%**. On a napkin, add the gaps: 0.01 + 0.2 + 0.4 + 0.1.
+skills: [essential-or-not]
+variants:
+  - id: b
+    prompt: |
+      A booking page is built from four parts: the timetable, up 99.9% of the time, a "you might also like" panel, up 99.0%, ratings, up 99.5%, and the web servers, up 99.95%. As built, the page fails whenever any one of them fails, and they fail independently. What is the page's availability? To within 0.01 percentage points.
+    given: { catalog: 99.9, recs: 99.0, reviews: 99.5, web: 99.95 }
+    answer: 98.3573
+    mistakes:
+      - id: weakest
+        value: 99
+        why: "That is the weakest part on its own. The page needs all four, so it is down whenever any of them is: the whole is worse than its worst part."
+      - id: essential-only
+        value: 99.85
+        why: "That counts only the timetable and the web servers. As built, the \"you might also like\" panel and ratings take the page down too, so all four multiply."
+      - id: average
+        value: 99.5875
+        why: "That averages the four. Parts that are all needed multiply, and the whole is below every one of them."
+    explanation: |
+      Every part is needed as built, so they multiply: 99.9% × 99.0% × 99.5% × 99.95% = **98.36%**. On a napkin, add the gaps: 0.1 + 1.0 + 0.5 + 0.05.
+  - id: c
+    prompt: |
+      A food-delivery app's menu screen is built from four parts: the menu service, up 99.8% of the time, a "popular near you" panel, up 99.0%, photos, up 99.9%, and the API servers, up 99.95%. As built, the page fails whenever any one of them fails, and they fail independently. What is the page's availability? To within 0.01 percentage points.
+    given: { catalog: 99.8, recs: 99.0, reviews: 99.9, web: 99.95 }
+    answer: 98.6538
+    mistakes:
+      - id: weakest
+        value: 99
+        why: "That is the weakest part on its own. The page needs all four, so it is down whenever any of them is: the whole is worse than its worst part."
+      - id: essential-only
+        value: 99.75
+        why: "That counts only the menu service and the API servers. As built, the \"popular near you\" panel and photos take the page down too, so all four multiply."
+      - id: average
+        value: 99.6625
+        why: "That averages the four. Parts that are all needed multiply, and the whole is below every one of them."
+    explanation: |
+      Every part is needed as built, so they multiply: 99.8% × 99.0% × 99.9% × 99.95% = **98.65%**. On a napkin, add the gaps: 0.2 + 1.0 + 0.1 + 0.05.

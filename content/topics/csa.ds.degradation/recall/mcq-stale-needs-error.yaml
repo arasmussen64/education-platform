@@ -1,0 +1,14 @@
+id: mcq-stale-needs-error
+type: mcq
+rev: 1
+prompt: |
+  A gateway's catalog block has `proxy_cache catalog;` and `proxy_cache_use_stale http_500 http_502 http_503 http_504;`. The catalog service is stopped. What does a product page seen a minute ago get?
+choices:
+  - "No stored copy: a stopped catalog sends nginx no answer at all"
+  - "The stored copy: nginx counts a refused connection as a 502"
+  - "The stored copy, but only after nginx's 60-second wait"
+  - "The stored copy, with every price left out of it"
+answer: 0
+explanation: |
+  `http_500` to `http_504` cover answers the catalog sent. A stopped catalog sends none: the connection is refused, which nginx calls `error`, and a hung one never answers in time, `timeout`. Without those two words, the copies are kept and never used when they matter (the shop's game day found exactly this). nginx turns a refused connection into a 502 for its own caller, but that is not an answer from the catalog.
+skills: [fallbacks]

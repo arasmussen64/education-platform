@@ -1,0 +1,61 @@
+id: est-cache-cover
+type: estimate
+rev: 1
+prompt: |
+  A shop's gateway keeps a copy of each product's catalog answer, fresh for 5 minutes, and may serve it for 10 minutes more once it is out of date if the catalog can't answer. The catalog goes down for 40 minutes, just after a product's copy was fetched, and nobody else asks the catalog for that product meanwhile. For how many minutes of the outage does that product's page fail? Exactly.
+unit: "minutes"
+answer: 25
+tolerance: { absolute: 0 }
+given: { fresh: 5, stale: 10, outage: 40 }
+working: max(0, outage - fresh - stale)
+mistakes:
+  - id: no-fresh
+    value: 30
+    working: outage - stale
+    why: "The copy was fresh for its first 5 minutes too, and served then without asking the catalog at all. Take both times off the outage."
+  - id: whole-outage
+    value: 40
+    working: outage
+    why: "The copy covers the start of the outage: fresh for 5 minutes, then served out of date for 10 more."
+  - id: never
+    value: 0
+    working: "0"
+    why: "A copy covers an outage only as long as it may be served: 15 minutes here. The catalog is down for 40."
+explanation: |
+  The copy is served without the catalog for 5 + 10 = 15 minutes after it was fetched; the catalog is down for 40, so the page fails for the last **25 minutes**. A stale copy buys time; it doesn't replace the part.
+skills: [fallbacks]
+variants:
+  - id: b
+    prompt: |
+      A booking site's gateway keeps a copy of each sailing's details, fresh for 2 minutes, and may serve it for 8 minutes more once it is out of date if the sailings service can't answer. The sailings service goes down for 25 minutes, just after a sailing's copy was fetched, and nobody else asks for that sailing meanwhile. For how many minutes of the outage does that sailing's page fail? Exactly.
+    given: { fresh: 2, stale: 8, outage: 25 }
+    answer: 15
+    mistakes:
+      - id: no-fresh
+        value: 17
+        why: "The copy was fresh for its first 2 minutes too, and served then without asking the service at all. Take both times off the outage."
+      - id: whole-outage
+        value: 25
+        why: "The copy covers the start of the outage: fresh for 2 minutes, then served out of date for 8 more."
+      - id: never
+        value: 0
+        why: "A copy covers an outage only as long as it may be served: 10 minutes here. The service is down for 25."
+    explanation: |
+      Served without the service for 2 + 8 = 10 minutes; down for 25, so the page fails for the last **15 minutes**.
+  - id: c
+    prompt: |
+      A news site's gateway keeps a copy of each article, fresh for 10 minutes, and may serve it for 20 minutes more once it is out of date if the article store can't answer. The store goes down for 75 minutes, just after an article's copy was fetched, and nobody else asks for that article meanwhile. For how many minutes of the outage does that article's page fail? Exactly.
+    given: { fresh: 10, stale: 20, outage: 75 }
+    answer: 45
+    mistakes:
+      - id: no-fresh
+        value: 55
+        why: "The copy was fresh for its first 10 minutes too, and served then without asking the store at all. Take both times off the outage."
+      - id: whole-outage
+        value: 75
+        why: "The copy covers the start of the outage: fresh for 10 minutes, then served out of date for 20 more."
+      - id: never
+        value: 0
+        why: "A copy covers an outage only as long as it may be served: 30 minutes here. The store is down for 75."
+    explanation: |
+      Served without the store for 10 + 20 = 30 minutes; down for 75, so the page fails for the last **45 minutes**.

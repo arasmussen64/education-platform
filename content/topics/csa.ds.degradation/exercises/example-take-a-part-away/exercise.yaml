@@ -1,0 +1,43 @@
+id: example-take-a-part-away
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Take a part away"
+prompt: |
+  **The shop in this topic's labs.** Four machines on one switch:
+
+  - **`office`**: the customers. `on office curl -s http://shop.test/product/42` opens a product page as one of them.
+  - **`edge`**: nginx (`nginx@edge`) with two files. The front door, `/etc/nginx/sites-enabled/shop`, is the site `shop.test`; for account pages it first asks the sign-in service, and lets the request through only on a 2xx answer. The gateway, `/etc/nginx/sites-enabled/gateway`, listens on edge's own `127.0.0.1:8080` and passes each part's requests on to that part: it is where each part's fallback goes. Edge also runs `shop-web@edge`, a small program of ours that builds the pages, standing in for a real shop's application.
+  - **`svc`**: the parts, each a service of its own: `dep@catalog` (each product's name and price, marked as fresh for 3 seconds), `dep@recs` (recommendations), `dep@reviews`, `dep@auth` (sign-in) and `dep@orders`. Each counts the requests it answers in svc's `/run/dep/NAME.count`.
+  - **`flags`**: the flag service, flagd (`flagd@flags`), which reads `/etc/flagd/flags.json` and notices when the file changes. It answers flag questions over HTTP on port 8016.
+
+  `shop-web` asks the gateway for `/catalog/N`, `/recs/N` (only while the flag `recs-block` is true) and `/reviews/N`, one after another, waiting up to 5 seconds for each. A part that answers 200 goes into the page; if any part doesn't, the whole page is a 502. The flag `ordering` decides the buy button: `open` shows it, any other value says ordering is paused. When the flag service can't answer, or answers with no value, `shop-web` uses its code's defaults: `recs-block` true, `ordering` open. `shop-web` is naive on purpose: many page builders are, and the gateway is where a team that can't change its application adds degradation.
+
+  A part is taken away with `sudo systemctl stop dep@NAME` (gone: a connection to it is refused at once) or hung with `sudo systemctl kill -s SIGSTOP dep@NAME` (it still takes connections, and never answers), and put back with `sudo systemctl start dep@NAME` or `sudo systemctl kill -s SIGCONT dep@NAME`.
+
+  **This walkthrough** takes recommendations away and watches the page fail, gives them a fallback, hangs them and adds the time limit the fallback needs, uses a flag as a kill switch, takes the flag service itself away, and stops the sign-in service to see account pages fail closed. Type each line yourself and read what it prints before the next. The page's `data-made` stamps and the counts will differ from the notes'; the codes and the shape won't.
+steps:
+  - label: "The page as a customer sees it"
+    lines: "1-3"
+    note: "`netlab show` lists the four machines. The product page has three blocks, from the catalog (with its `data-made` stamp, the second the catalog made it), recommendations (\"Customers also bought\") and reviews, and the buy button. The gateway as it came has one plain `proxy_pass` a part: no fallback anywhere."
+  - label: "Take recommendations away"
+    lines: "4-6"
+    note: "With `dep@recs` stopped the page is `502` and \"Sorry, we can't show this page right now\". `shop-web`'s journal says why: `product 42: part recs failed (502), so the page failed`. Recommendations are a decoration, and as built the page is as weak as its weakest part: every part is a hard dependency."
+  - label: "Give them a fallback"
+    lines: "7-31"
+    note: "The gateway rewritten (`tee` writes every line up to `END` into the file, as saving it in nano would). In `/recs/`, `proxy_intercept_errors on` lets nginx answer an error itself, and `error_page 500 502 503 504 =200 /fallback/recs.html` answers it with the static block, as a `200`. `location /fallback/` serves files from `/var/www/fallback/`. `nginx -t` checks the file before the reload. With recommendations still stopped, the page now opens, with \"Popular this week\" in their place."
+  - label: "Hang them, and give the fallback a time limit"
+    lines: "32-38"
+    note: "Recommendations started, then hung. The page is a `502` after 5 s: nginx would wait 60 s for an answer (`proxy_read_timeout`'s default), so `shop-web` gave up first, and the fallback never ran. Line 35 adds `proxy_connect_timeout 1s` and `proxy_read_timeout 1s` after the `proxy_pass` line (sed's `&` is the matched text): after the reload the page is `200 in 1.02 s`, Popular this week again. A fallback needs a time limit shorter than its caller's, or a hung part takes the page down as surely as a missing one. Line 38 lets recommendations go."
+  - label: "The kill switch"
+    lines: "39-47"
+    note: "The count of requests recommendations answered rises by one with a page view (3, then 4, in the measured run; the requests held while it was hung were answered when it went on). Line 42 sets `recs-block`'s `defaultVariant` to `off`, flagd reads the file within a second, and its answer for the flag is now `\"value\":false`. A page view no longer raises the count: `shop-web` doesn't ask for recommendations at all, so a struggling part gets no load from the page. That is a kill switch: a flag that switches off a feature, or sheds a part's load, without a deploy. Line 47 switches recommendations back on."
+  - label: "Take the flag service away"
+    lines: "48-51"
+    note: "With flagd stopped the page still shows \"Customers also bought\" (the count is 1), and `shop-web`'s journal says `flag recs-block: flagd did not answer (URLError), using the default`, and the same for `ordering`. When the flag service can't answer, the code's default decides, so the default is a design decision: the state you want when you can't ask. Line 51 starts flagd again."
+  - label: "Sign-in fails closed"
+    lines: "52-54"
+    note: "With the sign-in service stopped, a signed-in customer's account page is `500`. nginx's `auth_request` lets a request through only on a 2xx answer, refuses on 401 or 403, and treats anything else, here no answer at all, as an error. That is the right answer for a check that guards who sees what: it fails closed. Leave it; line 54 starts sign-in again."

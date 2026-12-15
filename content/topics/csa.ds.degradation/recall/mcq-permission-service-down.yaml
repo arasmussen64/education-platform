@@ -1,0 +1,14 @@
+id: mcq-permission-service-down
+type: mcq
+rev: 1
+prompt: |
+  An accounting app asks a permission service "may this user download this invoice?" before every download. The permission service can't be reached. What should the app do?
+choices:
+  - "Refuse the download, saying it can't be checked right now"
+  - "Allow it, and log the download so someone reviews it later"
+  - "Allow it for users who were signed in within the last hour"
+  - "Use the answer it got for that user and invoice yesterday"
+answer: 0
+explanation: |
+  A check that guards who sees what fails **closed**: refuse, quickly and honestly. Logging for later finds the leak after it happened. "Recently signed in" is not "allowed to see this invoice". Yesterday's answer can be wrong today (the user may have left the company an hour ago): a stale permission is an invented one. The cost of refusing is a retry later; the cost of a wrong yes can't be taken back.
+skills: [open-or-closed]

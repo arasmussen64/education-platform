@@ -1,0 +1,51 @@
+id: est-fallback-load
+type: estimate
+rev: 1
+prompt: |
+  A bookshop's search results show 30 books a page, each with its delivery date, which every web server reads from a cache of its own. If a server's cache fails, it asks the warehouse database for each book's date instead. The site serves 1200 result pages a second. One day every cache fails at once. How many queries a second reach the warehouse database? Exactly.
+unit: "queries a second"
+answer: 36000
+tolerance: { absolute: 0 }
+given: { pages: 1200, books: 30 }
+working: pages * books
+mistakes:
+  - id: pages-only
+    value: 1200
+    working: pages
+    why: "That is one query a page. Each page asks for 30 books' dates."
+  - id: one-page
+    value: 30
+    working: books
+    why: "That is one page's queries. 1,200 pages a second each send 30."
+explanation: |
+  Every page now asks the database for all 30 dates: 1,200 × 30 = **36,000 queries a second**, at a database the caches were there to protect. A fallback that leans on something weaker than the path it replaces can turn a small outage into a big one.
+skills: [exercise-the-fallback]
+variants:
+  - id: b
+    prompt: |
+      A music shop's category pages show 40 albums a page, each with its stock count, which every web server reads from a cache of its own. If a server's cache fails, it asks the stock database for each album instead. The site serves 800 category pages a second. One day every cache fails at once. How many queries a second reach the stock database? Exactly.
+    given: { pages: 800, books: 40 }
+    answer: 32000
+    mistakes:
+      - id: pages-only
+        value: 800
+        why: "That is one query a page. Each page asks for 40 albums' counts."
+      - id: one-page
+        value: 40
+        why: "That is one page's queries. 800 pages a second each send 40."
+    explanation: |
+      Every page now asks for all 40 counts: 800 × 40 = **32,000 queries a second**.
+  - id: c
+    prompt: |
+      A furniture shop's room pages show 20 items a page, each with its delivery date, which every web server reads from a cache of its own. If a server's cache fails, it asks the logistics database for each item instead. The site serves 1500 room pages a second. One day every cache fails at once. How many queries a second reach the logistics database? Exactly.
+    given: { pages: 1500, books: 20 }
+    answer: 30000
+    mistakes:
+      - id: pages-only
+        value: 1500
+        why: "That is one query a page. Each page asks for 20 items' dates."
+      - id: one-page
+        value: 20
+        why: "That is one page's queries. 1,500 pages a second each send 20."
+    explanation: |
+      Every page now asks for all 20 dates: 1,500 × 20 = **30,000 queries a second**.
