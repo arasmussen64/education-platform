@@ -12,8 +12,9 @@
 # same sum with the round trip unhalved 60.2 to 60.7, the System time line
 # alone 0.01 to 0.03 ms; till's clock 0.06 ms from the true time once synced,
 # 90 s before, and 2 s if it follows time3 alone. So the saved bound may be
-# within 40% of the check's reading (the middle of the gap to the unhalved
-# sum, twice it), and the clock within 50 ms.
+# 18 to 42 ms, 30 within 40% (the middle of the gap to the unhalved sum,
+# twice it), and the clock within 50 ms. A live reading is not compared:
+# under heavy load chrony's settling can outlast a check's 20 s.
 checks:
   - id: till-in-sync
     timeout: 60
@@ -41,7 +42,7 @@ checks:
       echo "ok: till $(clock_offset till) s from the true time (the limit 0.05 s)"
     expect: { matches: "^ok" }
   - id: bound-saved
-    description: "~/till/bound.txt holds the most till's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 40%)"
+    description: "~/till/bound.txt holds the most till's clock can be wrong, in milliseconds, by chronyc tracking's three numbers (within 40%)"
     command: |
       . /usr/local/lib/dslab/dslib.sh
       # within SECONDS CMD...: tries CMD every half second until it works or
@@ -49,18 +50,15 @@ checks:
       within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
       saved=$(runuser -u learner -- cat /home/learner/till/bound.txt 2> /dev/null | tr -d ' \r' | grep -Eo '^-?[0-9]+(\.[0-9]+)?' | head -n 1)
       [ -n "$saved" ] || { echo "~/till/bound.txt should hold one number, in milliseconds"; exit 0; }
-      # The bound as chrony gives it now, once it has settled: synchronised,
-      # and its root dispersion under 10 ms (just after a boot or a step it is
-      # briefly far larger; on a busy machine it can stay above a few ms for
-      # a while, and the bound then reads up to a third high, inside 40%).
-      bound() { on till chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.01 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
-      # One reading, kept: a busy machine's chrony can stop being settled
-      # between two readings.
-      reading() { now=$(bound) && [ -n "$now" ]; }
-      within 20 reading || { echo "till's time sync has not settled, so its bound can't be read now"; exit 0; }
-      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
-        || { echo "~/till/bound.txt holds $saved, which is not the bound chronyc tracking's three numbers give now"; exit 0; }
-      echo "ok: saved $saved, now $now"
+      # The lab's path to its time servers is fixed (30 ms each way, by the
+      # topology's netem lines), so the bound chronyc tracking gives once
+      # synchronised is 30 ms and a little more, measured as at the top of this file. The
+      # check takes the middle of the gap to the unhalved sum (60 ms, twice
+      # it): 18 to 42. It reads no live value, so a busy machine whose chrony
+      # briefly follows another server can't move the answer.
+      awk -v a="$saved" 'BEGIN { exit !(a >= 18 && a <= 42) }' \
+        || { echo "~/till/bound.txt holds $saved, which is not the most till's clock can be wrong by chronyc tracking's three numbers"; exit 0; }
+      echo "ok: saved $saved"
     expect: { matches: "^ok" }
   - id: scenery
     description: "The time servers are as they were, and running"

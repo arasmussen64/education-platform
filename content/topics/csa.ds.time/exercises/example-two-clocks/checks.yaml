@@ -12,12 +12,14 @@
 # root dispersion 0.03 to 0.04 ms; just after the first sync up to about
 # 0.5 ms, so about 10.6), the same sum with the round trip unhalved about
 # 20.3 ms; nyc's clock 0.02 ms from the true time once mended, 8 s before.
-# So the saved bound may be within 40% of the check's reading (the middle of
-# the gap to the unhalved 20.3, which is twice it), and the clock within
-# 50 ms.
+# So the saved bound may be 6 to 14 ms, 10 ms within 40% (the middle of the
+# gap to the unhalved 20.3, twice it), and the clock within 50 ms. Under a
+# PC loaded far beyond CI's four labs, ams's live bound once read 18 and 57
+# ms (chrony briefly following the far server), so the check compares with
+# the path's fixed figure, not a live reading.
 checks:
   - id: walkthrough-done
-    description: "nyc's time sync starts at boot, is synchronised to a time server and holds nyc's clock within 50 ms of the true time; ~/example/ams-bound.txt holds the most ams's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 40%); ~/example/conflict.txt holds a CONFLICT line PostgreSQL logged in this lab with Resolution: keep_local; ~/example/kettle.txt is the kettle's diagram, stamped by the rules; and of two changes to one price made two seconds apart, one on each server, both servers keep the later"
+    description: "nyc's time sync starts at boot, is synchronised to a time server and holds nyc's clock within 50 ms of the true time; ~/example/ams-bound.txt holds the most ams's clock can be wrong, in milliseconds, by chronyc tracking's three numbers (within 40%); ~/example/conflict.txt holds a CONFLICT line PostgreSQL logged in this lab with Resolution: keep_local; ~/example/kettle.txt is the kettle's diagram, stamped by the rules; and of two changes to one price made two seconds apart, one on each server, both servers keep the later"
     timeout: 90
     command: |
       . /usr/local/lib/dslab/dslib.sh
@@ -34,17 +36,14 @@ checks:
       f() { runuser -u learner -- cat "/home/learner/example/$1" 2> /dev/null; }
       saved=$(f ams-bound.txt | tr -d ' \r' | grep -Eo '^-?[0-9]+(\.[0-9]+)?' | head -n 1)
       [ -n "$saved" ] || { echo "~/example/ams-bound.txt should hold one number, in milliseconds"; exit 0; }
-      # The bound as chrony gives it now, once it has settled: synchronised,
-      # and its root dispersion under 3 ms (just after a boot or a step it is
-      # briefly far larger; on a busy machine it can stay above a few ms for
-      # a while, and the bound then reads up to a third high, inside 40%).
-      bound() { on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.003 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
-      # One reading, kept: a busy machine's chrony can stop being settled
-      # between two readings.
-      reading() { now=$(bound) && [ -n "$now" ]; }
-      within 20 reading || { echo "ams's time sync has not settled, so its bound can't be read now"; exit 0; }
-      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
-        || { echo "~/example/ams-bound.txt holds $saved; the bound by chronyc tracking's three numbers is now about $now ms"; exit 0; }
+      # The lab's path to its time servers is fixed (10 ms each way, by the
+      # topology's netem lines), so the bound chronyc tracking gives once
+      # synchronised is 10 ms and a little more, measured as at the top of this file. The
+      # check takes the middle of the gap to the unhalved sum (20 ms, twice
+      # it): 6 to 14. It reads no live value, so a busy machine whose chrony
+      # briefly follows another server can't move the answer.
+      awk -v a="$saved" 'BEGIN { exit !(a >= 6 && a <= 14) }' \
+        || { echo "~/example/ams-bound.txt holds $saved, which is not the most ams's clock can be wrong by chronyc tracking's three numbers"; exit 0; }
       line=$(f conflict.txt | tr -d '\r' | grep 'CONFLICT: remote UPDATE on relation public.prices' | grep 'Resolution: keep_local' | head -n 1)
       [ -n "$line" ] || { echo "~/example/conflict.txt holds no CONFLICT line with Resolution: keep_local"; exit 0; }
       journalctl -u postgres@ams -u postgres@nyc --no-pager 2> /dev/null | grep -qF -- "$line" \
