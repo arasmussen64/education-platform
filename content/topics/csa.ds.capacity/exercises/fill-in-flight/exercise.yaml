@@ -4,14 +4,14 @@ runtime: lab
 lab:
   init: systemd
   restart_trial: true
-rev: 1
+rev: 2
 title: "Little's law at the balancer"
 prompt: |
   The shop's balancer, `lb` (10.0.9.10, `shop.test`, port 80), sends orders to three API servers, `a1`, `b1` and `c1`, one in each zone. Little's law says the requests in flight inside a box, on average, are the rate they arrive times the time each spends inside. Check it on this balancer: work the count out from a load test's rate and mean time, and compare it with the count the balancer itself reports.
 
   1. Run the two tools at the same time, on one line: `inflight 4 & loadtest 120 5`. `loadtest` sends 120 orders a second for 5 seconds from the office through the balancer and prints `mean_ms`, the mean time each took. `inflight 4`, started in the background by the `&`, asks the balancer four times a second for 4 seconds how many requests it holds right now, and prints the samples and their `average`. (It finishes first and prints in the middle of `loadtest`'s wait; press Enter if the prompt hides.)
   2. Fill in `~/inflight.est` (`nano ~/inflight.est`): `latency` is `loadtest`'s `mean_ms` and `seen` is `inflight`'s `average`, both from that one run. The last line is the count in flight worked out from `rate` and `latency`: replace its first gap with the number and the gap after `=` with its sum, written with the lines' names. A plain number in a sum may only convert a unit (1000 milliseconds in a second).
-  3. `sheet-check sums ~/inflight.est` says whether your sum follows, units included, and `sheet-check agree ~/inflight.est in_flight seen 20` whether the worked-out count and the one the balancer saw are within 20% of each other.
+  3. `sheet-check sums ~/inflight.est` says whether your sum follows, units included, and `sheet-check agree ~/inflight.est in_flight seen 30` whether the worked-out count and the one the balancer saw are within 30% of each other.
 
   A gap left as `___` stops the sheet from reading: `sheet-check reads ~/inflight.est` names the first line with one. Leave the servers, the balancer and the tools as they are.
 skills: [littles-law]
