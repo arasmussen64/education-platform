@@ -1,8 +1,8 @@
 id: est-aws-243
 type: estimate
-rev: 1
+rev: 2
 prompt: |
-  A stack is 5 layers deep, and each layer tries every call to the layer below up to 3 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+  A customer's call passes through 5 services, one behind another, before it reaches a database, and each service tries every call to the one below it up to 3 times. The database stops answering. At most, how many calls reach the database for one customer call? Exactly.
 unit: "calls"
 answer: 243
 tolerance: { absolute: 0 }
@@ -13,45 +13,45 @@ mistakes:
     value: 15
     working: tries * layers
     why: |
-      Each layer retries every try of the layer above, so the tries multiply: 3 × 3 × 3 × 3 × 3.
+      Each service retries every try of the one above, so the tries multiply: 3 × 3 × 3 × 3 × 3.
   - id: one-short
     value: 81
     working: tries ** (layers - 1)
     why: |
-      All 5 layers retry, the one calling the bottom included: five threes multiplied.
+      All 5 services retry, the one calling the database included: five threes multiplied.
 explanation: |
   3 × 3 × 3 × 3 × 3 = 243, the example in Brooker's article on timeouts and retries: retry at a single point in the stack.
 skills: [retries]
 variants:
   - id: b
     prompt: |
-      A stack is 2 layers deep, and each layer tries every call to the layer below up to 5 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+      A customer's call passes through 2 services, one behind another, before it reaches a database, and each service tries every call to the one below it up to 5 times. The database stops answering. At most, how many calls reach the database for one customer call? Exactly.
     given: { layers: 2, tries: 5 }
     answer: 25
     mistakes:
       - id: added
         value: 10
         why: |
-          Each layer retries every try of the layer above, so the tries multiply: 5 × 5.
+          Each service retries every try of the one above, so the tries multiply: 5 × 5.
       - id: one-short
         value: 5
         why: |
-          Both layers retry, the one calling the bottom included: two fives multiplied.
+          Both services retry, the one calling the database included: two fives multiplied.
     explanation: |
       5 × 5 = 25.
   - id: c
     prompt: |
-      A stack is 3 layers deep, and each layer tries every call to the layer below up to 4 times. The bottom one stops answering. At most, how many calls reach it for one request at the top? Exactly.
+      A customer's call passes through 3 services, one behind another, before it reaches a database, and each service tries every call to the one below it up to 4 times. The database stops answering. At most, how many calls reach the database for one customer call? Exactly.
     given: { layers: 3, tries: 4 }
     answer: 64
     mistakes:
       - id: added
         value: 12
         why: |
-          Each layer retries every try of the layer above, so the tries multiply: 4 × 4 × 4.
+          Each service retries every try of the one above, so the tries multiply: 4 × 4 × 4.
       - id: one-short
         value: 16
         why: |
-          All 3 layers retry, the one calling the bottom included: three fours multiplied.
+          All 3 services retry, the one calling the database included: three fours multiplied.
     explanation: |
       4 × 4 × 4 = 64.

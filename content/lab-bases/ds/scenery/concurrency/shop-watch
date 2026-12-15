@@ -2,7 +2,8 @@
 # shop-watch [SECONDS]: what each layer of the shop's chain does, one line a
 # second for SECONDS (default 10), each line the second just ended. Ctrl+C
 # stops it early. The first four columns are the apps' own counts; the rest
-# are a second's worth of what the counters saw.
+# are a second's worth of what the counters saw. While the apps are stopped
+# their four columns show -.
 #   started   requests the customers' apps began that second
 #   retries   retries the apps sent
 #   ok        requests that worked (a 2xx answer)
@@ -33,7 +34,10 @@ for _ in $(seq 1 "$secs"); do
   sleep "$(awk -v t="$(date +%s.%N)" 'BEGIN { print 1 - (t - int(t)) + 0.05 }')"
   t1=$(date +%s.%N) a1=$(apis) k1=$(count "$DEP" arrivals) d1=$(done_at)
   el=$(awk -v a="$t0" -v b="$t1" 'BEGIN { print b - a }')
-  read -r _ s r o f < <(tail -n 1 "$run/$OFFICE/shop/stats" 2> /dev/null || echo "- - - - -")
+  read -r e s r o f < <(tail -n 1 "$run/$OFFICE/shop/stats" 2> /dev/null || echo "- - - - -")
+  # The apps write a line a second; an older last line means they are
+  # stopped, and its counts are not this second's.
+  if ! [[ $e =~ ^[0-9]+$ ]] || ((e < ${t1%.*} - 2)); then s=- r=- o=- f=-; fi
   printf '%-8s %7s %7s %6s %6s %7s %8s %9s\n' "$(date +%T)" "${s:--}" "${r:--}" "${o:--}" "${f:--}" \
     "$(rate "$a0" "$a1" "$el")" "$(rate "${k0:-0}" "${k1:-0}" "$el")" "$(rate "$d0" "$d1" "$el")"
   t0=$t1 a0=$a1 k0=$k1 d0=$d1

@@ -1,4 +1,4 @@
-# fails: stock-not-queued
+# fails: in-a-stutter
 # The limit without a zone: each of a machine's two nginx worker processes
 # keeps its own count, so a machine can pass on twice the limit.
 for m in api1 api2; do

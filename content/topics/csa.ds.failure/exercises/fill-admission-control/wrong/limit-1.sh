@@ -1,4 +1,4 @@
-# fails: back-at-once
+# fails: in-a-stutter
 # One lookup at a time from each API machine: six of the eight workers sit
 # idle, and with the stutter over the shop still refuses many lookups.
 for m in api1 api2; do

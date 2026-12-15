@@ -1,9 +1,11 @@
-# The checks of "Admission control at the API machines". stock-not-queued
-# makes its own stutter of the stock service (+300 ms a lookup for 4 s, from
+# The checks of "Admission control at the API machines". in-a-stutter makes
+# its own stutter of the stock service (+300 ms a lookup for 4 s, from
 # failure.sh's tools in the base) and watches the stock service's door: the
 # Recv-Q of its listening socket (connections waiting for a worker), and how
-# fast a lookup from the office is refused. back-at-once reads the apps'
-# own record of each request. Each waits for a working shop first.
+# fast a lookup from the office is refused; then it reads the apps' own
+# record of each request started soon after. It waits for a working shop
+# first. One check, one stutter: under ADR-0018's fifth amendment each named
+# check costs a fresh solved lab, and the two halves share the stutter.
 checks:
   - id: kept
     description: "The apps, the edge, the stock service, the counters and every program are as they were, and the apps run."
@@ -24,8 +26,8 @@ checks:
       echo ok
     expect:
       equals: ok
-  - id: stock-not-queued
-    description: "While the stock service stutters, no more than a moment's queue (12 lookups) ever waits at its door for a worker, and a lookup the API machines can't pass on is refused at once (in under 0.2 s)."
+  - id: in-a-stutter
+    description: "While the stock service stutters, no more than a moment's queue (12 lookups) ever waits at its door for a worker, and a lookup the API machines can't pass on is refused at once (in under 0.2 s); and of the lookups started from 1 second after the stutter ends, at least 95% work within 2 seconds."
     timeout: 45
     command: |
       . /usr/local/lib/dslab/failure.sh
@@ -46,19 +48,9 @@ checks:
       seen="(measured: at most $most waiting at the stock service's door; $refused lookups refused, $slow of them slowly)"
       ((most <= 12)) || { echo "up to $most lookups waited at the stock service's door for a worker $seen"; exit 0; }
       ((refused > 0 && slow == 0)) || { echo "lookups the API machines couldn't pass on were not refused at once $seen"; exit 0; }
-      echo "pass $seen"
-    expect:
-      matches: "^pass"
-  - id: back-at-once
-    description: "Of the lookups started from 1 second after a stutter ends, at least 95% work within 2 seconds."
-    timeout: 45
-    command: |
-      . /usr/local/lib/dslab/failure.sh
-      calm > /dev/null || { echo "the shop doesn't work even before the stock service stutters"; exit 0; }
-      t=$(next_second)
-      stock-stutter 4 300 > /dev/null
       until_t $((t + 10))
       read -r ok n < <(worked_by $((t + 5)) $((t + 7)) 2)
-      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 95) }' && echo "pass: $ok of $n" || echo "of the lookups started 1 to 3 seconds after the stutter ended, $ok of $n worked within 2 seconds"
+      awk -v o="$ok" -v n="$n" 'BEGIN { exit !(n > 0 && 100 * o / n >= 95) }' || { echo "of the lookups started 1 to 3 seconds after the stutter ended, $ok of $n worked within 2 seconds $seen"; exit 0; }
+      echo "pass: $ok of $n worked soon after $seen"
     expect:
       matches: "^pass"
