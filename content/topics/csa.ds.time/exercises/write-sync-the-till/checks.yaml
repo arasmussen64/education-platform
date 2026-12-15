@@ -6,6 +6,14 @@
 # confined program prints a loader warning on stderr there. Under ADR-0018's
 # fifth amendment each named check also runs alone on a fresh solved lab,
 # so the time sync's end state is one check.
+#
+# Measured on the owner's PC, 2026-12-15, five readings with six other lab
+# containers running: till's bound by chronyc tracking 30.13 to 30.56 ms, the
+# same sum with the round trip unhalved 60.2 to 60.7, the System time line
+# alone 0.01 to 0.03 ms; till's clock 0.06 ms from the true time once synced,
+# 90 s before, and 2 s if it follows time3 alone. So the saved bound may be
+# within 40% of the check's reading (the middle of the gap to the unhalved
+# sum, twice it), and the clock within 50 ms.
 checks:
   - id: till-in-sync
     timeout: 60
@@ -33,7 +41,7 @@ checks:
       echo "ok: till $(clock_offset till) s from the true time (the limit 0.05 s)"
     expect: { matches: "^ok" }
   - id: bound-saved
-    description: "~/till/bound.txt holds the most till's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 25%)"
+    description: "~/till/bound.txt holds the most till's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 40%)"
     command: |
       . /usr/local/lib/dslab/dslib.sh
       # within SECONDS CMD...: tries CMD every half second until it works or
@@ -47,7 +55,7 @@ checks:
       bound() { on till chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.003 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
       within 20 bound || { echo "till's time sync has not settled, so its bound can't be read now"; exit 0; }
       now=$(bound)
-      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.25 * b) }' \
+      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
         || { echo "~/till/bound.txt holds $saved, which is not the bound chronyc tracking's three numbers give now"; exit 0; }
       echo "ok: saved $saved, now $now"
     expect: { matches: "^ok" }

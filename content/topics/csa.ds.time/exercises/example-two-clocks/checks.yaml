@@ -6,9 +6,18 @@
 # learner saved is read as the learner. A command run on ams or nyc reads
 # stdout only: on a host with AppArmor a confined program prints a loader
 # warning on stderr there (the network base's README).
+#
+# Measured on the owner's PC, 2026-12-15, five readings with six other lab
+# containers running: ams's bound by chronyc tracking 10.16 to 10.19 ms (its
+# root dispersion 0.03 to 0.04 ms; just after the first sync up to about
+# 0.5 ms, so about 10.6), the same sum with the round trip unhalved about
+# 20.3 ms; nyc's clock 0.02 ms from the true time once mended, 8 s before.
+# So the saved bound may be within 40% of the check's reading (the middle of
+# the gap to the unhalved 20.3, which is twice it), and the clock within
+# 50 ms.
 checks:
   - id: walkthrough-done
-    description: "nyc's time sync starts at boot, is synchronised to a time server and holds nyc's clock within 50 ms of the true time; ~/example/ams-bound.txt holds the most ams's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 20%); ~/example/conflict.txt holds a CONFLICT line PostgreSQL logged in this lab with Resolution: keep_local; ~/example/kettle.txt is the kettle's diagram, stamped by the rules; and of two changes to one price made two seconds apart, one on each server, both servers keep the later"
+    description: "nyc's time sync starts at boot, is synchronised to a time server and holds nyc's clock within 50 ms of the true time; ~/example/ams-bound.txt holds the most ams's clock can be wrong now, in milliseconds, by chronyc tracking's three numbers (within 40%); ~/example/conflict.txt holds a CONFLICT line PostgreSQL logged in this lab with Resolution: keep_local; ~/example/kettle.txt is the kettle's diagram, stamped by the rules; and of two changes to one price made two seconds apart, one on each server, both servers keep the later"
     timeout: 90
     command: |
       . /usr/local/lib/dslab/dslib.sh
@@ -31,7 +40,7 @@ checks:
       bound() { on ams chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $12 < 0.001 { s = $5 < 0 ? -$5 : $5; printf "%.3f", (s + $12 + $11 / 2) * 1000; ok = 1 } END { exit !ok }'; }
       within 20 bound || { echo "ams's time sync has not settled, so its bound can't be read now"; exit 0; }
       now=$(bound)
-      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.2 * b) }' \
+      awk -v a="$saved" -v b="$now" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d <= 0.4 * b) }' \
         || { echo "~/example/ams-bound.txt holds $saved; the bound by chronyc tracking's three numbers is now about $now ms"; exit 0; }
       line=$(f conflict.txt | tr -d '\r' | grep 'CONFLICT: remote UPDATE on relation public.prices' | grep 'Resolution: keep_local' | head -n 1)
       [ -n "$line" ] || { echo "~/example/conflict.txt holds no CONFLICT line with Resolution: keep_local"; exit 0; }

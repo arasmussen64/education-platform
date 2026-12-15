@@ -5,6 +5,12 @@
 # clock" is read there, never from a program the learner runs. Commands run
 # on ams and nyc read stdout only: on a host with AppArmor a confined program
 # prints a loader warning on stderr there (the network base's README).
+#
+# Measured on the owner's PC, 2026-12-15, five readings with six other lab
+# containers running, and in twenty boots by PR N2's builder: once fixed,
+# ams's and nyc's clocks 0.002 to 0.2 ms from the true time; unfixed, 5 s
+# (ams), 2 s (nyc at boot) or 3 s (nyc following time2). The limit, 50 ms,
+# sits between them.
 checks:
   - id: time-sync-running
     description: "On ams and on nyc, time sync starts at boot, is running and is synchronised to a time server"
