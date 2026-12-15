@@ -1,0 +1,72 @@
+id: debug-review-the-holds
+stage: debug
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Review the holds"
+prompt: |
+  Part 2 of the checkpoint: someone else's work, with the faults to find. Pagewell's platform team has designed the holds service (when every copy of a title is out, a member places a hold and is told when a copy comes back), and `~/design.md` (`less ~/design.md`; `q` leaves) describes it in twelve numbered elements, E1 to E12, for review on Friday. **Four elements have a flaw; the other eight are sound.** The design states facts and never calls anything weak.
+
+  Write your review in `~/review.rev` (`nano ~/review.rev`; it is empty), from a blank file, one verdict for every element, in the review format of this module's labs (`design-check --help` prints it):
+
+  ```
+  finding ELEMENT FLAW because REASON     the element has that flaw
+  sound ELEMENT because REASON            it has none of them
+  sum ELEMENT NUMBER UNIT                 the number that shows how bad the flaw is
+  cure ELEMENT CURE                       the change that answers the flaw
+  ```
+
+  An element is written as the design numbers it, `E1` to `E12`. A reason is at least six words of your own. Every finding has one `sum` and one `cure`; a sound element has neither. A line that starts with `#` is a note to yourself.
+
+  A flaw is one of seven words:
+
+  - `retry-storm`: tries at several layers multiply, so while a service fails, one request becomes many calls to it.
+  - `hot-partition`: one partition gets far more than an even share of the load.
+  - `single-point`: one part whose failure alone stops the service.
+  - `no-timeout`: a call that can wait for ever.
+  - `stale-read`: an answer read from a copy that is behind, where a behind answer does harm.
+  - `chatty`: many round trips where one would do.
+  - `clock-order`: writes put in order by different machines' clocks.
+
+  The number a finding carries depends on its word:
+
+  - `retry-storm`: how many calls one request can become at the bottom of the chain while that service fails, as a multiple (`x`).
+  - `hot-partition`: the busiest partition's load as a multiple of an even share (`x`).
+  - `single-point`: the minutes in a 30-day month that this part alone can be expected to stop the service, from the availabilities the design gives (`min`).
+
+  A cure is one of fifteen words, and some are tempting and wrong. Give each finding the one cure that answers it: a cure that doesn't is wrong, and so is more than one.
+
+  - `retry-budget`: retries limited to a share of requests.
+  - `one-retry-layer`: retries in one place only.
+  - `circuit-breaker`: stop calling a dependency that keeps failing, for a while.
+  - `backoff`: wait longer before each retry.
+  - `autoscale`: add servers as the load grows.
+  - `longer-timeout`: give each call longer to answer.
+  - `write-sharding`: spread one key's writes over several keys, with a suffix.
+  - `compound-key`: a key of two parts, so the items of one value spread out.
+  - `more-nodes`: add partitions or nodes.
+  - `rebalance`: move partitions between nodes.
+  - `second-zone`: a copy in another zone that takes over.
+  - `third-site`: spread the members over three zones.
+  - `make-it-soft`: let the request go ahead without the part when it fails.
+  - `backups`: copy the data somewhere else regularly.
+  - `bigger-machine`: a larger server in the same place.
+
+  A flaw is judged where it is made: an element that only uses another is judged on what it does itself.
+
+  `design-check reads ~/review.rev` checks each line's form, and `design-check complete ~/review.rev` that no element has two verdicts and that every sum and cure belongs to a finding: run them as you go. Only the lab's checks know the design's answers, and they say right or not yet, never which element, nor which of the word, the number and the cure. Leave `~/design.md` as it is.
+
+  **Time yourself.** A review like this should take about 45 minutes.
+test_skills:
+  tool-intact: [csa.linux.shell/navigate]
+  design-untouched: [csa.linux.shell/navigate]
+  review-reads: [csa.ds.fallacies/spot-in-a-design]
+  one-verdict-each: [csa.ds.fallacies/spot-in-a-design]
+  every-element-judged: [csa.ds.fallacies/spot-in-a-design]
+  flaw-a: [csa.ds.failure/retries, csa.ds.failure/breakers-and-bulkheads]
+  flaw-b: [csa.ds.consensus/quorum-sums, csa.ds.availability/series, csa.ds.availability/downtime-from-nines]
+  flaw-c: [csa.ds.partitioning/spot-the-hot-partition, csa.ds.partitioning/plan-resharding]
+  flaw-d: [csa.ds.availability/redundancy, csa.ds.availability/downtime-from-nines]
+  sound-not-accused: [csa.ds.failure/retries, csa.ds.partitioning/choose-the-key, csa.ds.consistency/choose-per-use-case, csa.ds.failure/timeouts, csa.ds.failure/health-checks, csa.ds.messaging/idempotency, csa.ds.consensus/split-brain-and-fencing]
+  nothing-extra: [csa.ds.fallacies/spot-in-a-design]

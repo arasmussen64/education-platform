@@ -30,12 +30,17 @@ Parts (each prints "ok" or one sentence):
 --quiet replaces each part's sentence with one fixed sentence for that part,
 so a check never says which kind of mistake is left (Checkpoint 5's copy;
 the availability brief asked for it, section 8.2).
+
+Run as the lab's learner, a part given a reference (design, target) always
+says its --quiet sentence: a reference copied from a design sheet would
+otherwise turn the plain sentences into a guide to the answer.
 """
 
 # Each sentence a learner reads stays whole on one line, so a search for
 # it finds it: the line-length rule is off here, and only here.
 # ruff: noqa: E501
 import json
+import os
 import sys
 from fractions import Fraction
 
@@ -309,10 +314,28 @@ PARTS = {
 NEEDS_REF = {"design", "target"}
 
 
+def run_by_learner():
+    """Whether the lab's learner runs this (the lab's checks run as root).
+
+    A learner can write a reference of their own from the design sheet (its
+    shape is in no secret) and run design or target on it without --quiet:
+    the plain sentences would then name the mistake a proof's --quiet check
+    hides (the time topic's cold review found it in clock-check).
+    """
+    try:
+        import pwd
+
+        return pwd.getpwuid(os.geteuid()).pw_name == "learner"
+    except (ImportError, KeyError, AttributeError, OSError):
+        return False
+
+
 def main(argv):
     """Runs a part; with --quiet, a sentence other than ok becomes the part's fixed one."""
     quiet = "--quiet" in argv
     argv = [a for a in argv if a != "--quiet"]
+    if len(argv) > 3 and run_by_learner():
+        quiet = True
     if not quiet:
         return run(argv)
     import contextlib
