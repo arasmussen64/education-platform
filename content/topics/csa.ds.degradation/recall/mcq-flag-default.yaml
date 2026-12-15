@@ -1,0 +1,14 @@
+id: mcq-flag-default
+type: mcq
+rev: 1
+prompt: |
+  A flag, `heavy-search`, switches on an expensive search that loads the database. What should the program's code default for it be?
+choices:
+  - "Off, so the cheap search runs when the flag service is gone"
+  - "On, so customers notice nothing when the flag service is gone"
+  - "None, so an error shows and someone fixes the flag service"
+  - "On, since a default should match the flag's usual value"
+answer: 0
+explanation: |
+  The code default is what runs when the flag service can't answer, often in the middle of an outage. Choose the state that does least harm then: the cheap search, which can't pile load on a database that may be the very thing struggling. A missing default turns the flag service into a hard dependency (OpenFeature's SDKs always need one), and matching the usual value makes the safety switch useless just when it's needed.
+skills: [flags-and-switches]

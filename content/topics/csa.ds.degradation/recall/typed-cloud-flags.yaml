@@ -1,0 +1,22 @@
+id: typed-cloud-flags
+type: typed
+rev: 1
+prompt: |
+  Which AWS service manages feature flags, with validators that check a change first, deployment strategies that roll it out over time, and automatic rollback when an alarm fires? Type its name.
+kind: text
+answers:
+  - "AppConfig"
+  - "AWS AppConfig"
+mistakes:
+  - id: parameter-store
+    answers: ["Parameter Store", "Systems Manager Parameter Store", "SSM Parameter Store"]
+    why: "Parameter Store keeps values, but has no feature flags, gradual rollout or rollback on an alarm."
+  - id: azure
+    answers: ["App Configuration", "Azure App Configuration"]
+    why: "That is Azure's service. AWS's has a shorter name."
+  - id: cloudwatch
+    answers: ["CloudWatch", "Amazon CloudWatch"]
+    why: "CloudWatch holds the alarms that can trigger the rollback; the flags live in another service."
+explanation: |
+  **AWS AppConfig**: feature flags, validators, deployment strategies and automatic rollback on a CloudWatch alarm (its user guide, read on 14 December 2026). Azure's is App Configuration's feature management; Firebase's is Remote Config.
+skills: [flags-and-switches]

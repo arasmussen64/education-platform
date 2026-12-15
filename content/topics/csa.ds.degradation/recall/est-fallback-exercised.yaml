@@ -1,0 +1,51 @@
+id: est-fallback-exercised
+type: estimate
+rev: 1
+prompt: |
+  To keep its fallback honest, a team sends one product page in 200 to it on purpose, every day. The site serves 50 product pages a second. How many pages a day does the fallback serve? Use 86,400 seconds in a day. Exactly.
+unit: "pages"
+answer: 21600
+tolerance: { absolute: 0 }
+given: { share: 200, views: 50, day: 86400 }
+working: views / share * day
+mistakes:
+  - id: per-hour
+    value: 900
+    working: views / share * 3600
+    why: "That is an hour's worth. A day has 86,400 seconds."
+  - id: per-second
+    value: 0.25
+    working: views / share
+    why: "That is a second's worth. Multiply by the seconds in a day."
+explanation: |
+  50 ÷ 200 = 0.25 pages a second, × 86,400 = **21,600 pages a day** through the fallback: enough to show a broken fallback within minutes, not months later in an outage.
+skills: [exercise-the-fallback]
+variants:
+  - id: b
+    prompt: |
+      To keep its fallback honest, a team sends one checkout page in 500 to it on purpose, every day. The site serves 120 checkout pages a second. How many pages a day does the fallback serve? Use 86,400 seconds in a day. Exactly.
+    given: { share: 500, views: 120, day: 86400 }
+    answer: 20736
+    mistakes:
+      - id: per-hour
+        value: 864
+        why: "That is an hour's worth. A day has 86,400 seconds."
+      - id: per-second
+        value: 0.24
+        why: "That is a second's worth. Multiply by the seconds in a day."
+    explanation: |
+      120 ÷ 500 = 0.24 pages a second, × 86,400 = **20,736 pages a day**.
+  - id: c
+    prompt: |
+      To keep its fallback honest, a team sends one search in 1000 to it on purpose, every day. The site serves 300 searches a second. How many searches a day does the fallback serve? Use 86,400 seconds in a day. Exactly.
+    given: { share: 1000, views: 300, day: 86400 }
+    answer: 25920
+    mistakes:
+      - id: per-hour
+        value: 1080
+        why: "That is an hour's worth. A day has 86,400 seconds."
+      - id: per-second
+        value: 0.3
+        why: "That is a second's worth. Multiply by the seconds in a day."
+    explanation: |
+      300 ÷ 1,000 = 0.3 searches a second, × 86,400 = **25,920 searches a day**.

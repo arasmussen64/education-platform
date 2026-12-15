@@ -1,0 +1,14 @@
+id: mcq-why-fallback-fails
+type: mcq
+rev: 1
+prompt: |
+  Around 2001, Amazon's product pages fell back to the supply-chain database when a web server's cache failed. It worked for months, then took the whole site down. What was the main reason?
+choices:
+  - "It ran in full only when every cache failed at once, a load never tried"
+  - "The supply-chain database had a bug that showed only under very heavy load"
+  - "The caches were too small, so they missed and fell back far too often"
+  - "The web servers retried the database too quickly, with no backoff"
+answer: 0
+explanation: |
+  For months the fallback ran now and then, on one server at a time. When the caches all failed together, every web server sent every product's query to the database at once, a load it had never met, and it locked up: the whole site and the fulfilment centres stopped. AWS's article calls this a latent bug: a fallback that rarely runs keeps its bugs hidden until the worst moment. Nothing in the account blames a database bug, small caches or retries.
+skills: [exercise-the-fallback]

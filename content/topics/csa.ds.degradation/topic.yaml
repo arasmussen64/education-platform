@@ -1,16 +1,252 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.degradation
 kind: topic
-status: planned
+status: ready
 title: Graceful degradation and feature flags
-summary: Design degraded modes and fallbacks.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "What a system does once a part is gone: which parts a page can't do without, and what that choice does to its availability; degraded modes (leave it out, a static fallback, a stale copy, read-only, a queue, a fast refusal); checks that must fail closed and parts that may fail open; fallbacks that never invent what must be true; feature flags and kill switches, and the code default that decides when the flag service is gone; and why a fallback nobody has run is a risk, and how to keep one honest."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.degradation.md); the
+# plan wins where they differ: names under shop.test, flagd from the base,
+# the review lab on lab-base-paper with design-check (with cure lines, as
+# failure's and partitioning's review labs have, for Checkpoint 5). The
+# prerequisites are csa.ds.availability (hard and soft dependencies, in
+# series, minutes in a year) and csa.ds.failure (timeouts, load shedding,
+# the circuit breaker; through it csa.ds.fallacies' review format). Through
+# Checkpoint 3 the topic uses csa.net.load-balancing (HAProxy, fail open)
+# and csa.net.http-semantics (proxies, 502 and 504, Cache-Control). Module
+# 4 is not assumed: soft fail is said in a sentence.
+# This topic owns (the plan's 3.4): graceful degradation, degraded mode,
+# fallback, static fallback, stale copy, read-only mode, fail closed,
+# fail-safe, fail fast, feature flag (feature toggle), ops flag
+# (operational toggle), kill switch, flag service, code default, latent
+# bug, same fate, game day. Not fail open (csa.net.load-balancing's,
+# widened in #469 to the general meaning this lesson uses).
+prerequisites: [csa.ds.availability, csa.ds.failure]
+# Worked out: the lesson about 26 minutes (about 3,300 words with its story
+# and puzzle, at 130 a minute), 23 practice quick questions at 1.5 each 35
+# (the eight placed in the lesson among them), then the worked example 30,
+# the fill-in 15, the write 30, the build 50, the debug 45 and the explain
+# 20: about 251, and a few minutes to start each lab. Nobody has done the
+# labs from their prompts yet (the cold review times them).
+estimated_minutes: 258
 rev: 1
 objectives:
-- Design degraded modes and fallbacks.
-- Use feature flags as a resilience tool.
-- Choose fail-fast or fail-safe per component.
+  - "Sort a page's parts into those its job can't do without and those it can, and work out the page's availability and the minutes a year a soft part gives back."
+  - "Choose a degraded mode for each part (leave it out, a static fallback, a stale copy, read-only, a queue, a fast refusal), with a time limit short enough to matter, and say when a stale copy is a lie."
+  - "Decide which parts fail open and which fail closed: access, money and data fail closed; decorations fail open; failing safe means least harm."
+  - "Build degraded modes in nginx (proxy_cache_use_stale, error_page, short timeouts) with auth_request left failing closed, and name HAProxy's backup as the same idea for a whole server."
+  - "Use a feature flag as a kill switch to pause a feature or shed a part's load; say what the code default does when the flag service is gone; name AWS AppConfig, Azure App Configuration and Firebase Remote Config."
+  - "Explain why fallbacks rot (latent bugs, heavier fallbacks, same fate) and keep one honest: failover, a share of real traffic, game days."
+# Facts the lesson and the items rely on, each read as text on 2026-12-14
+# (fetched with curl and stripped of markup) unless a line says otherwise:
+# - nginx proxy module: proxy_cache_path's inactive, "By default, inactive is
+#   set to 10 minutes"; proxy_cache_use_stale error | timeout | ... |
+#   http_500 ... http_504, default off ("The error parameter also permits
+#   using a stale cached response if a proxied server ... cannot be
+#   selected"); a caching time in the response header "has higher
+#   priority"; proxy_read_timeout and proxy_connect_timeout 60s:
+#   nginx.org/en/docs/http/ngx_http_proxy_module.html
+# - nginx auth_request: 2xx allowed, 401 or 403 denied, "Any other response
+#   code returned by the subrequest is considered an error":
+#   nginx.org/en/docs/http/ngx_http_auth_request_module.html
+# - HAProxy 2.8 configuration manual, backup: "only used in load balancing
+#   when all other non-backup servers are unavailable"; only the first
+#   unless allbackups: www.haproxy.org/download/2.8/doc/configuration.txt
+# - Google Cloud's incident report (status.cloud.google.com/incidents/
+#   ow5i3PPK96RduMcb1SsW; the page's title "Incident details | Google Cloud
+#   Service Health", the incident's "Multiple GCP products are experiencing
+#   Service issues."): began 2025-06-12 10:51, ended 18:18 US/Pacific; the
+#   feature of May 29, 2025 "did not have appropriate error handling nor was
+#   it feature flag protected", its path "never exercised during this
+#   rollout"; blank fields, "replicated globally within seconds", a crash
+#   loop; root cause within 10 minutes, the red-button rollout "completed"
+#   within 40 minutes, recovery "starting with the smaller ones first";
+#   us-central-1 "up to ~2h 40 mins", a herd effect on the Spanner table;
+#   the promises (fails open, "feature flag protected and disabled by
+#   default"); the first report "~1h after the start ... due to the Cloud
+#   Service Health infrastructure being down". No licence stated.
+# - AWS Builders' Library, "Avoiding fallback in distributed systems"
+#   (Jacob Gabrielson; aws.amazon.com/builders-library/... now redirects to
+#   builder.aws.com): "almost never use them at Amazon"; harder to test,
+#   "often make the outage worse", latent bugs; the outage "around 2001",
+#   "25 or more products", "the caches all failed around the same time",
+#   "The entire website went down", "all fulfillment centers worldwide
+#   ground to a halt"; improve the non-fallback case, let the caller handle
+#   errors, push data proactively, convert fallback into failover ("run
+#   both the fallback and the non-fallback logic continuously"); "we
+#   exercise it as often as possible in production". "© 2026, Amazon Web
+#   Services ... All rights reserved."
+# - flagd, "Flag definitions": state ENABLED or DISABLED; DISABLED "returns
+#   a successful evaluation with reason=DISABLED and no value or variant;
+#   the SDK surfaces the caller-provided default"; defaultVariant omitted
+#   or null falls back to the code default: flagd.dev/reference/flag-definitions/
+# - OpenFeature specification, Requirement 1.4.10: "Flag evaluation calls
+#   must always return the default value in the event of abnormal
+#   execution." (documentation CC BY 4.0): openfeature.dev/specification/sections/flag-evaluation
+# - AWS AppConfig user guide: feature flags, "Validators", "Deployment
+#   strategies: Gradually roll out changes over a defined period of time",
+#   automatic rollback when "a configuration change triggers an alarm":
+#   docs.aws.amazon.com/appconfig/latest/userguide/what-is-appconfig.html
+# - Azure App Configuration, "Feature management overview": Switch, Rollout,
+#   Experiment; "Instant kill switch" and "Operational toggle":
+#   learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management
+# - Firebase Remote Config (last updated 2026-12-14): "in-app default
+#   values", a client library "fetching parameter values and caching them":
+#   firebase.google.com/docs/remote-config
+# - Pete Hodgson, "Feature Toggles (aka Feature Flags)", 09 October 2017:
+#   Release, Experiment, Ops and Permissioning toggles; long-lived "Kill
+#   Switches"; "a manually-managed Circuit Breaker": martinfowler.com/articles/feature-toggles.html
+# - Google SRE book, "Addressing Cascading Failures": "the code path you
+#   never use is the code path that (often) doesn't work"; "regularly
+#   running a small subset of servers near overload" (CC BY-NC-ND 4.0).
+# - Cloudflare, "Post mortem on the Cloudflare Control Plane and Analytics
+#   Outage" (November 2023): "we had never tested fully taking the entire
+#   PDX-04 facility offline"; Kafka and ClickHouse "only available in
+#   PDX-04"; dependencies that "should have failed more gracefully".
+# - flagd's behaviour in the labs (flagd 0.19.0, lab-base-ds), 2026-12-14:
+#   DISABLED answered with no value, shop-web on its default; a file that
+#   isn't valid JSON logged "error setting state: failed to unmarshal JSON"
+#   with the last good flags kept (the designer's run, 2026-12-13, L6).
+# Measured in this topic's labs (lab-base-ds on Docker Desktop on the
+# owner's PC, other labs running), 2026-12-14: recommendations stopped, a
+# 502 within milliseconds; with a fallback and nginx's own limits, a hung
+# part's page a 502 after 5.0 s; with 1 s limits, 200 in 1.02 s. The one
+# timed threshold, a page with a hung part within 3 s, sits in the gap
+# between the solution and no-timeout, measured as checks.yaml says.
+resources:
+  - title: "Avoiding fallback in distributed systems (Jacob Gabrielson, Amazon Builders' Library): why fallbacks rot, Amazon's 2001 outage, and converting fallback into failover"
+    url: https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems
+    type: reading
+    use: link
+    optional: true
+    license: "© Amazon Web Services, all rights reserved; linked, not copied"
+  - title: "Google Cloud's incident report for 12 June 2025 (Service Control): the lesson's story"
+    url: https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "Feature Toggles (aka Feature Flags), Pete Hodgson: the four kinds of flag, and long-lived ops toggles and kill switches"
+    url: https://martinfowler.com/articles/feature-toggles.html
+    type: reading
+    use: link
+    optional: true
+    license: "© Martin Fowler; linked, not copied"
+  - title: "Addressing Cascading Failures (Google SRE book): load shedding and graceful degradation"
+    url: https://sre.google/sre-book/addressing-cascading-failures/
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-NC-ND 4.0 (the page's footer); no derivatives, so linked, not copied"
+  - title: "Feature management overview (Azure App Configuration): Switch, Rollout and Experiment flags"
+    url: https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-feature-management
+    type: reading
+    use: link
+    optional: true
+    license: "No licence seen in the page's text (© Microsoft); linked, not copied"
+  - title: "Flag definitions (flagd's reference): state, variants, defaultVariant and what DISABLED returns"
+    url: https://flagd.dev/reference/flag-definitions/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated on the page; linked, not copied"
+practice:
+  - example-take-a-part-away
+  - est-all-hard
+  - est-only-essential
+  - est-minutes-saved
+  - mcq-which-is-essential
+  - mcq-database-writer-gone
+  - mcq-hung-not-stopped
+  - mcq-permission-service-down
+  - typed-fails-closed
+  - typed-auth-down
+  - mcq-spam-filter-down
+  - est-stale-age
+  - mcq-made-up-price
+  - mcq-stale-needs-error
+  - typed-use-stale
+  - fill-catalog-copy
+  - mcq-google-fail-open
+  - est-shed-by-flag
+  - mcq-disabled-flag
+  - mcq-broken-flag-file
+  - est-switch-delay
+  - typed-cloud-flags
+  - est-fallback-load
+  - mcq-why-fallback-fails
+  - mcq-convert-to-failover
+  - write-review-the-ferry-plan
+prove:
+  build: build-keep-the-shop-selling
+  debug: debug-the-game-day
+  explain:
+    prompt: |
+      A team asks you to review how their online shop behaves when parts of it fail. Explain, in your own words: how you decide which parts a page can't do without, and what that choice does to the page's availability; for one part that should fail open and one that must fail closed, which and why; three kinds of fallback and when each would be wrong; how a feature flag helps in an outage, and what happens to it when the flag service itself is down; and why a fallback that has never been used is a risk, with one way to keep a fallback honest. Name one cloud service for feature flags.
+    rubric:
+      - id: essential
+        required: true
+        description: "The page's job decides; essential parts are hard dependencies and multiply into the page's availability; optional parts given a fallback leave the sum; a number or the series rule named."
+      - id: open-closed
+        required: true
+        description: "Access, money and data checks fail closed; decorations fail open; failing safe means least harm; an accidental fail-open on a security check is a hole."
+      - id: fallbacks
+        required: true
+        description: "At least three of: leave out, static fallback, stale copy (labelled, with an age limit), read-only, queue, refuse at once; a fallback must not invent what must be true; a fallback needs a short time limit."
+      - id: flags
+        required: true
+        description: "A kill switch pauses a feature or sheds a part's load without a deploy; when the flag service can't answer the code's default applies, so the default must be the safe state."
+      - id: honest-fallbacks
+        required: true
+        description: "Fallbacks run rarely, so their bugs wait; they can be heavier than the primary or share its failure; exercise them on purpose in production (game days, a share of traffic, failover rather than fallback)."
+      - id: clouds
+        required: false
+        description: "AWS AppConfig, Azure App Configuration feature flags, or Firebase Remote Config, with one true detail."
+    model_answer: |
+      I start from each page's job. A product page exists to show a product with its price and take an order, so the catalog and the web servers are essential; recommendations and reviews decorate it. Essential parts are hard dependencies: the page is up only while all of them are, so their availabilities multiply. If every part is hard, the page is worse than its worst part: four parts at 99.95, 99.5, 99.7 and 99.99% give 99.14%. Give the optional parts a fallback and they leave the sum: the two essential ones alone give 99.94%, about 70 hours a year back.
+
+      A recommendations block should fail open, in the sense of the page going ahead without it, quickly: nobody is harmed by missing suggestions. The sign-in check on account pages must fail closed: when it can't get an answer it refuses, because a wrong yes shows one customer's orders to someone else. The rule is fail-safe, least harm: what guards access, money or data fails closed. The dangerous case is a fallback added "to keep the page up" on a security check, which quietly turns it into a fail-open hole.
+
+      Three fallbacks: leaving the part out (fine for reviews; wrong for the price, which the page can't do without); a stale copy of the last answer, labelled with its age (fine for a product description or a timetable "as of 14:05"; wrong for a price you charge, a seat that may be sold or a permission); and refusing at once with a clear message, "ordering is paused, your basket is saved" (right when the essential part is gone; wrong for a decoration, where it throws away a page that could have been shown). Read-only mode and a queue are two more. Every fallback also needs a short time limit, or a hung part outlasts it.
+
+      A feature flag lets the team change behaviour without a deploy. As a kill switch it pauses a feature whose essential part is gone, or sheds load from a struggling part by not calling it. The flag service is a dependency too: when it can't answer, the program uses the default written in its code, so that default must be the safe state, for example the cheap search rather than the expensive one. In flagd, a DISABLED flag isn't "off": it means "use the code's default".
+
+      A fallback that is never used is code nobody has run under the conditions it is for. Its bugs wait for months and appear in the worst moment, and it can be heavier than the path it replaces (Amazon's product pages fell back to a database that locked up when every cache failed at once) or share the failure it covers (a status page in the same region as the site). I would keep a fallback honest by exercising it in production on purpose: run both paths all the time so it becomes failover, send a share of real requests to it every day, and hold game days that take the part away on a schedule.
+
+      AWS AppConfig manages feature flags with validators, gradual deployments and automatic rollback on a CloudWatch alarm; Azure App Configuration and Firebase Remote Config do the same job on their clouds.
+review_pool:
+  - est-all-hard
+  - est-only-essential
+  - est-minutes-saved
+  - mcq-haproxy-backup
+  - typed-fails-closed
+  - typed-auth-down
+  - mcq-spam-filter-down
+  - est-stale-age
+  - est-cache-cover
+  - est-made-up-cost
+  - typed-use-stale
+  - est-shed-by-flag
+  - est-switch-delay
+  - mcq-disabled-flag
+  - mcq-flag-default
+  - mcq-ops-or-release
+  - est-fallback-load
+  - est-fallback-exercised
+  - mcq-same-fate
+  - mcq-why-fallback-fails
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+review_labs:
+  - write-review-the-ferry-plan
+  - fill-catalog-copy
+skills:
+  - id: essential-or-not
+    description: "A page's job and the parts it can't do without; hard against soft as a design choice; the page's availability with every part hard and with only the essential ones, and the minutes a year; degraded modes by name; read-only mode; HAProxy's backup."
+  - id: open-or-closed
+    description: "Fail open and fail closed per part; fail-safe as least harm; fail fast; access, money and data fail closed; AWS's load balancers, soft-fail revocation and Google's quota check; auth_request's 500 and the accidental fail-open."
+  - id: fallbacks
+    description: "Leave out, a static fallback, a stale copy, read-only, a queue, a fast refusal; never invent what must be true; how old a copy can be; proxy_cache, proxy_cache_use_stale error timeout, inactive, error_page =200, a short proxy_read_timeout."
+  - id: flags-and-switches
+    description: "Kinds of flag; a kill switch to pause a feature or shed load; the flag service as a dependency and the code default; flagd's state, variants and defaultVariant, DISABLED and a broken file; how fast a switch arrives; AppConfig, App Configuration, Remote Config."
+  - id: exercise-the-fallback
+    description: "Why fallbacks rot (latent bugs); same fate; heavier than the primary (Amazon, about 2001); converting fallback into failover; game days and exercising in production; reading a plan for these flaws."

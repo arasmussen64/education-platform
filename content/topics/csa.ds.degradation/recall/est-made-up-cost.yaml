@@ -1,0 +1,62 @@
+id: est-made-up-cost
+type: estimate
+rev: 1
+amounts: made-up
+prompt: |
+  A coach company's pricing service is down for 3 hours. Its fallback sells every seat at a fixed 20 GBP, and the site keeps taking 240 bookings an hour at that price. The average real fare is 58 GBP. How much money does the fallback lose, against the real fares? Within 2%.
+unit: "GBP"
+answer: 27360
+tolerance: { percent: 2 }
+given: { hours: 3, rate: 240, fallback: 20, fare: 58 }
+working: hours * rate * (fare - fallback)
+mistakes:
+  - id: one-booking
+    value: 38
+    working: fare - fallback
+    why: "That is the loss on one booking. Multiply by the bookings: 240 an hour for 3 hours."
+  - id: takings
+    value: 14400
+    working: hours * rate * fallback
+    why: "That is what the fallback took in. The loss is what it gave away: the real fare less the fallback's, on every booking."
+  - id: one-hour
+    value: 9120
+    working: rate * (fare - fallback)
+    why: "That is one hour's loss. The service was down for 3."
+explanation: |
+  3 hours × 240 bookings = 720 bookings, each sold 38 GBP under the average fare: 720 × 38 = **27,360 GBP**. Refusing to book while the price can't be known would have lost the bookings that didn't come back later, not every one of them.
+skills: [fallbacks]
+variants:
+  - id: b
+    prompt: |
+      A cinema chain's pricing service is down for 2 hours. Its fallback sells every ticket at a fixed 35 GBP, and the site keeps taking 150 bookings an hour at that price. The average real price is 84 GBP. How much money does the fallback lose, against the real prices? Within 2%.
+    given: { hours: 2, rate: 150, fallback: 35, fare: 84 }
+    answer: 14700
+    mistakes:
+      - id: one-booking
+        value: 49
+        why: "That is the loss on one booking. Multiply by the bookings: 150 an hour for 2 hours."
+      - id: takings
+        value: 10500
+        why: "That is what the fallback took in. The loss is what it gave away: the real price less the fallback's, on every booking."
+      - id: one-hour
+        value: 7350
+        why: "That is one hour's loss. The service was down for 2."
+    explanation: |
+      2 hours × 150 bookings = 300 bookings, each 49 GBP under the average: 300 × 49 = **14,700 GBP**.
+  - id: c
+    prompt: |
+      An airline's fare service is down for 1.5 hours. Its fallback sells every seat at a fixed 19 GBP, and the site keeps taking 400 bookings an hour at that fare. The average real fare is 47 GBP. How much money does the fallback lose, against the real fares? Within 2%.
+    given: { hours: 1.5, rate: 400, fallback: 19, fare: 47 }
+    answer: 16800
+    mistakes:
+      - id: one-booking
+        value: 28
+        why: "That is the loss on one booking. Multiply by the bookings: 400 an hour for 1.5 hours."
+      - id: takings
+        value: 11400
+        why: "That is what the fallback took in. The loss is what it gave away: the real fare less the fallback's, on every booking."
+      - id: one-hour
+        value: 11200
+        why: "That is one hour's loss. The service was down for 1.5."
+    explanation: |
+      1.5 hours × 400 bookings = 600 bookings, each 28 GBP under the average: 600 × 28 = **16,800 GBP**.

@@ -129,5 +129,15 @@ COPY --chmod=755 scenery/messaging/shop-worker scenery/messaging/shop-bank scene
 COPY --chmod=644 scenery/messaging/shop-worker@.service scenery/messaging/shop-bank@.service \
      scenery/messaging/shop-stock@.service /etc/systemd/system/
 COPY --chmod=644 scenery/messaging/messaging.sh /usr/local/lib/dslab/
+# csa.ds.degradation: the parts a product page is built from (dep-svc, one
+# program in five roles on svc: catalog, recs, reviews, auth, orders), the
+# page builder behind nginx (shop-web), their units, the two fallback pieces
+# the gateway may serve (/var/www is every machine's) and the labs' check
+# helpers. flagd is the base's own (layer 2).
+COPY --chmod=755 scenery/degradation/dep-svc scenery/degradation/shop-web /usr/local/bin/
+COPY --chmod=644 scenery/degradation/dep@.service scenery/degradation/shop-web@.service /etc/systemd/system/
+COPY --chmod=644 scenery/degradation/degradation.sh /usr/local/lib/dslab/
+RUN install -d -m 755 /var/www/fallback
+COPY --chmod=644 scenery/degradation/recs.html scenery/degradation/empty.html /var/www/fallback/
 ENV ETCDCTL_API=3
 CMD ["/sbin/init"]

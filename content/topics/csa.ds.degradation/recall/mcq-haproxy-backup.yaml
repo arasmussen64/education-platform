@@ -1,0 +1,14 @@
+id: mcq-haproxy-backup
+type: mcq
+rev: 1
+prompt: |
+  An HAProxy backend has two servers and a third line, `server ro 10.0.0.9:80 backup`, a small server that shows a read-only version of the shop. When does `ro` get requests?
+choices:
+  - "Only when both of the other servers are out"
+  - "Always: a third of them, as the others do"
+  - "Only when the other two are busy past a limit"
+  - "Always, until its own health check fails"
+answer: 0
+explanation: |
+  A `backup` server is used only when every server not marked backup is unavailable (HAProxy 2.8's manual; only the first backup unless `allbackups` is set). It is graceful degradation for a whole server: while the real servers are out, customers get a read-only shop instead of an error page. It takes no share of normal traffic, and load alone doesn't move requests to it.
+skills: [essential-or-not]

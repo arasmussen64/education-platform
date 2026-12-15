@@ -1,0 +1,61 @@
+id: est-only-essential
+type: estimate
+rev: 1
+prompt: |
+  A booking page is built from the timetable, up 99.9% of the time, a "you might also like" panel, up 99.0%, ratings, up 99.5%, and the web servers, up 99.95%; they fail independently. The team gives the panel and the ratings fallbacks, so the page opens without them when they fail. What is the page's availability now? To within 0.01 percentage points.
+unit: "%"
+answer: 99.85
+tolerance: { absolute: 0.01 }
+given: { catalog: 99.9, recs: 99.0, reviews: 99.5, web: 99.95 }
+working: catalog * web / 100
+mistakes:
+  - id: all-four
+    value: 98.3573
+    working: catalog * recs * reviews * web / 1000000
+    why: "That multiplies all four parts, as the page was built before. With fallbacks the panel and the ratings can't take the page down, so they leave the sum."
+  - id: one-part
+    value: 99.9
+    working: catalog
+    why: "That is the timetable alone. The page still needs the web servers too, so the two multiply."
+  - id: soft-part
+    value: 99.0
+    working: recs
+    why: "That is the panel's figure. Once it has a fallback, its availability no longer counts at all."
+explanation: |
+  Only the parts the page can't do without stay in the sum: the timetable and the web servers. 99.9% × 99.95% = **99.85%**, against 98.36% with all four needed.
+skills: [essential-or-not]
+variants:
+  - id: b
+    prompt: |
+      A news site's article page is built from the article store, up 99.99% of the time, a "most read" list, up 99.8%, comments, up 99.6%, and the web servers, up 99.9%; they fail independently. The team gives the list and the comments fallbacks, so the page opens without them when they fail. What is the page's availability now? To within 0.01 percentage points.
+    given: { catalog: 99.99, recs: 99.8, reviews: 99.6, web: 99.9 }
+    answer: 99.89
+    mistakes:
+      - id: all-four
+        value: 99.2915
+        why: "That multiplies all four parts, as the page was built before. With fallbacks the list and the comments can't take the page down, so they leave the sum."
+      - id: one-part
+        value: 99.99
+        why: "That is the article store alone. The page still needs the web servers too, so the two multiply."
+      - id: soft-part
+        value: 99.8
+        why: "That is the list's figure. Once it has a fallback, its availability no longer counts at all."
+    explanation: |
+      Only the parts the page can't do without stay in the sum: the article store and the web servers. 99.99% × 99.9% = **99.89%**, against 99.29% with all four needed.
+  - id: c
+    prompt: |
+      A food-delivery app's menu screen is built from the menu service, up 99.8% of the time, a "popular near you" panel, up 99.0%, photos, up 99.9%, and the API servers, up 99.95%; they fail independently. The team gives the panel and the photos fallbacks, so the page opens without them when they fail. What is the page's availability now? To within 0.01 percentage points.
+    given: { catalog: 99.8, recs: 99.0, reviews: 99.9, web: 99.95 }
+    answer: 99.75
+    mistakes:
+      - id: all-four
+        value: 98.6538
+        why: "That multiplies all four parts, as the page was built before. With fallbacks the panel and the photos can't take the page down, so they leave the sum."
+      - id: one-part
+        value: 99.8
+        why: "That is the menu service alone. The page still needs the API servers too, so the two multiply."
+      - id: soft-part
+        value: 99.0
+        why: "That is the panel's figure. Once it has a fallback, its availability no longer counts at all."
+    explanation: |
+      Only the parts the page can't do without stay in the sum: the menu service and the API servers. 99.8% × 99.95% = **99.75%**, against 98.65% with all four needed.

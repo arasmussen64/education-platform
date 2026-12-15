@@ -1,0 +1,29 @@
+id: debug-the-game-day
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The game day"
+prompt: |
+  Last spring the shop's team wrote a degradation plan and configured it: a stored copy for the catalog, a static block for recommendations, no stars when reviews fail, sign-in required on account pages, and an `ordering` kill switch in the flag service. Nobody tried any of it. Today was the first game day, and the notes say:
+
+  - Recommendations stopped: every product page failed, though the gateway has a fallback for them.
+  - Catalog stopped: every product page failed, though the gateway keeps copies.
+  - Sign-in stopped: account pages opened for anyone, with no cookie at all.
+  - Orders has been away since lunch, and the on-call engineer switched ordering off in the flag service an hour ago. Customers still see the Buy button, and checkout fails only after the shop has asked for orders.
+
+  The shop is the worked example's and the build's: `office` (the customers), `edge` (nginx's front door at `shop.test` in `/etc/nginx/sites-enabled/shop`, the gateway on `127.0.0.1:8080` in `/etc/nginx/sites-enabled/gateway`, and `shop-web@edge`, which builds the pages), `svc` (the parts: `dep@catalog`, `dep@recs`, `dep@reviews`, `dep@auth`, `dep@orders`) and `flags` (flagd, `flagd@flags`, reading `/etc/flagd/flags.json`). `shop-web` asks the gateway for `/catalog/N`, `/recs/N` (only while the flag `recs-block` is true) and `/reviews/N`, waiting up to 5 seconds for each, and fails the whole page with a 502 if any part doesn't answer 200. The flag `ordering` decides the buy button: `open` shows it, any other value pauses ordering. When the flag service can't answer, or answers with no value, `shop-web` uses its code's defaults: `recs-block` true, `ordering` open. The fallback pieces are in `/var/www/fallback/`.
+
+  There are **four faults**, in edge's two nginx files and the flag file. Make the plan work as written:
+
+  - With every part working, a product page shows the product, the recommendations and the reviews.
+  - With recommendations, reviews or the catalog stopped or hung, a product page still opens within 3 seconds: recommendations replaced by the Popular this week block, reviews left out, the catalog's price the one shown a moment ago (and a product nobody has looked at doesn't open).
+  - Account pages open for a signed-in customer only, and for nobody while sign-in can't answer.
+  - While orders is away, ordering is paused by the `ordering` flag: pages say so and checkout says so at once, and one word in the flag's file opens it again.
+
+  Keep every fallback, keep sign-in required on account pages, keep ordering switchable in the flag service, and don't change the shop's programs, services or fallback pieces. Orders stays away. Everything lasts a restart of the lab.
+
+  Run the game day again yourself: `sudo systemctl stop dep@NAME` and `sudo systemctl start dep@NAME` take a part away and put it back, `sudo systemctl kill -s SIGSTOP dep@NAME` and `... -s SIGCONT dep@NAME` hang it and let it go, and `on office curl -s http://shop.test/product/42` (or `-b session=alice-7f3a9c http://shop.test/account/orders`, a signed-in customer) shows what a customer sees. Edit with `on edge nano FILE`, check with `on edge nginx -t`, then `sudo systemctl reload nginx@edge`; `on flags nano /etc/flagd/flags.json`. `journalctl -u shop-web@edge` says why a page failed or which flag value it used, and `on flags journalctl -u flagd@flags` whether flagd took the file. The checks take each part away too, and put it back; they take about 50 seconds.
+skills: [exercise-the-fallback, open-or-closed, flags-and-switches, fallbacks]

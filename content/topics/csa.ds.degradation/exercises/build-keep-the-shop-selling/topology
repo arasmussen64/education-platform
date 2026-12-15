@@ -1,0 +1,15 @@
+# The shop: the customers on office; the front door (nginx at shop.test),
+# its gateway (nginx on 127.0.0.1:8080) and the page builder (shop-web) on
+# edge; the parts a page is built from on svc (dep@catalog, dep@recs,
+# dep@reviews, dep@auth, dep@orders); the flag service (flagd) on flags.
+#   office .10, edge .2, svc .3, flags .4, all on one switch
+machine office
+machine edge
+machine svc
+machine flags
+lan shopnet office:eth0=10.0.5.10/24 edge:eth0=10.0.5.2/24 svc:eth0=10.0.5.3/24 flags:eth0=10.0.5.4/24
+name 10.0.5.2 shop.test
+name 10.0.5.3 svc.shop.test
+name 10.0.5.4 flags.shop.test
+run edge nginx
+run flags flagd

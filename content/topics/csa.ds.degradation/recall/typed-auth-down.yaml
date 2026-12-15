@@ -1,0 +1,21 @@
+id: typed-auth-down
+type: typed
+rev: 1
+prompt: |
+  nginx's `auth_request` asks a sign-in service before letting a request through. The sign-in service is stopped, so its connection is refused. What HTTP status code does the customer get? Type the number.
+kind: text
+answers:
+  - "500"
+mistakes:
+  - id: unauthorized
+    answers: ["401", "403"]
+    why: "nginx answers 401 or 403 only when the sign-in service itself answers with them. No answer at all is an error."
+  - id: bad-gateway
+    answers: ["502", "504"]
+    why: "That is what the sign-in subrequest got. auth_request treats anything but 2xx, 401 and 403 as an error, and gives the customer a 500."
+  - id: ok
+    answers: ["200"]
+    why: "Only if someone added an error_page that passes the request on anyway, which makes the check fail open."
+explanation: |
+  **500**. nginx lets the request through on a 2xx answer, refuses on 401 or 403, and treats any other result as an error: a 500 Internal Server Error. So account pages behind `auth_request` fail closed when sign-in is down. That is right; an `error_page` that "keeps them up" would be a hole.
+skills: [open-or-closed]
