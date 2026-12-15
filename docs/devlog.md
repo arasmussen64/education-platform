@@ -2,6 +2,23 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-15, cloud Module 6 is planned
+
+[Module 6's plan](plans/cloud-module-6/MODULE-6-BRIEF.md) is written, made the way Modules 3 to 5's were: eight topic designers (#491), then a base designer and a Checkpoint 6 designer working from their briefs, then a critic who read all of it and wrote one plan.
+
+- **The bases** ([lab-bases-m6.md](plans/cloud-module-6/lab-bases-m6.md)): one root, `lab-base-auto`, and four bases on it: `forge` (Forgejo and its runner, for Git and CI), `clouds` (the three CLIs, the SDKs, PowerShell, moto and our own Azure and Google stand-ins), `ctr` (rootless Podman) and `cm` (three `systemd-nspawn` servers for Ansible). All were built and booted, and eight prototype labs ran on them. Running them found a port clash between two stand-ins, a check that leaned on a sign-in a reboot empties, and that a plain lab needs `labcheck` to wait until it is ready.
+- **The snapshot experiment:** starting each named check's stand-alone run from a snapshot of the solved lab saves only 22 to 39 s on the heavy proofs. The plan adopts it anyway, because it tests each check first after a reboot, which is what a learner who restarts Docker meets.
+- **Checkpoint 6** ([csa.m6.checkpoint.md](plans/cloud-module-6/csa.m6.checkpoint.md)): a read-only inventory of an estate across three clouds, built and then debugged, through the real SDKs over recorded answers. Both parts were prototyped; the build was 412 s, and the plan brings it under 300 by cutting wrong fixes from 25 to 15 and moving the rest to unit tests.
+- **The critic's main calls** (section 10 of the plan; the queue has them under "Decided for you"): the order is git, cli, apis, sdk, powershell, containers, config-management, ci; Module 6 needs Modules 4 and 5 (the map said only Module 1); pytest is taught in the sdk topic; two stories replaced because Module 4 already tells them; CI 160 minutes, 8-minute caps for six heavy proofs.
+- **For the owner:** queue item 6, serving the clouds' Python SDKs in the browser (an ADR-0023 amendment). Nothing in wave 1 waits for it.
+
+**Author notes:**
+
+- _The designers' prototypes stay outside the repository._ The plan files name them as `m6-plan-scratch/...`; each platform step rebuilds what it needs, as Module 5's did.
+- _Not tried anywhere yet:_ a GitHub runner for any of the new bases. The plan's runner spike (a draft pull request that is never merged) comes before wave 1, with fallbacks named for rootless Podman and nspawn.
+
+**Next:** the plan's platform steps (P0 to P5: the ADR-0018 sixth amendment, the bases, the runner spike), then wave 1 (git, cli, apis, powershell).
+
 ## 2026-12-15, cloud Module 5 finished: wave 4 and Checkpoint 5
 
 The last of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md): wave 4's three topics and Checkpoint 5, written and cold-reviewed as the earlier waves were, with CI split ten ways (#477, step P9).

@@ -59,7 +59,25 @@ The rule you accepted on 2026-12-07 says "a capstone that ends a track gates not
 - **Recommendation:** yes.
 - **Holds up:** nothing.
 
+### 6. The clouds' Python SDKs in the browser (an ADR-0023 amendment)
+
+Cloud Module 6's SDK topic would like you to try `boto3` (Amazon's Python SDK) and the Azure SDK right in the page, with Run and Check, as the Python tracks do. Pyodide (the browser's Python) doesn't include them, but they are plain Python, so the site could serve pinned copies from PyPI beside Pyodide: about 19 MB, downloaded only on that topic.
+
+- **Options:** accept (browser exercises with the real SDKs, quick review questions later); decline (those seven items become labs, edited in `nano`, about 15 more minutes of CI).
+- **Recommendation:** accept. Details are in [Module 6's plan](plans/cloud-module-6/MODULE-6-BRIEF.md), step P4b and section 10.
+- **Step:** say "accept the 0023 SDK amendment", or "SDK work in labs".
+- **Holds up:** nothing yet. The SDK topic is in the second writing wave; its writer builds on the amendment as Proposed unless you've said no.
+
 ## Decided for you
+
+- **2026-12-15, cloud Module 6's plan** ([the plan](plans/cloud-module-6/MODULE-6-BRIEF.md), section 10 has all eleven). The ones you'd most want to know:
+  - **The order changes:** git, cli, apis, sdk, powershell, containers, config-management, ci. You call a REST API by hand before using the SDKs that wrap it, and learn pytest before PowerShell's Pester. To overturn: "keep the spec's order".
+  - **Module 6 needs Modules 4 and 5,** not only Module 1: its labs use Module 4's secrets, tokens and scanners and Module 5's retries. To overturn: "Module 6 after Module 1" (each lesson then re-teaches them in a paragraph).
+  - **pytest is taught in the SDK topic,** because Python Foundations never taught it and the later topics and Checkpoint 6 ask you to write tests.
+  - **No cloud account and no money:** the real `aws`, `az` and `gcloud` tools and SDKs talk to local stand-ins (moto, our own small Azure and Google stand-ins) or recorded answers. Five lab bases, about 4.7 GB of images on your machine.
+  - **The lab checker** ([ADR-0018](decisions/0018-lab-checker-local-mode.md), a sixth amendment, Proposed, written in the plan's first step): a lab without systemd waits for its stand-ins to be ready; a wrong fix's check is tested alone on a snapshot of the solved lab, which also catches checks that break after you restart Docker; later, the lab's Git forge may show its web page on `localhost:3000`. To overturn any: "no snapshot", "no ports".
+  - **CI: 160 minutes for the module,** with 8-minute caps for the six heaviest proofs.
+  - **About 43 hours** of learning.
 
 - **2026-12-13, cloud Module 5's plan** ([the plan](plans/cloud-module-5/MODULE-5-BRIEF.md), section 10 has all of them). The ones you'd most want to know:
   - _No new topic on transactions across services._ The failure topic's designer proposed a sixteenth topic, "Transactions across services" (two-phase commit and sagas). It stays an idea inside "Handling failure", taught in a lesson section, asked in four questions and the explain, and found once in that topic's design review. **Why:** Module 14 already has a whole topic on sagas (`csa.int.workflows`) built on the real clouds' workflow services, and a second one here would teach the same thing twice; a new topic would also renumber every topic after it on the track. **To overturn it,** say "add the transactions topic": it gets a designer and about four hours of content, and the spec's numbers from 63 on move up by one.
