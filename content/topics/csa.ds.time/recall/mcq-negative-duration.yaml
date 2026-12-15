@@ -1,0 +1,14 @@
+id: mcq-negative-duration
+type: mcq
+rev: 1
+prompt: |
+  A service's log says one request took −0.8 seconds. What most likely happened?
+choices:
+  - "The wall clock gave its start and end, and stepped back between"
+  - "Its answer came from a cache before the request had been sent"
+  - "Its times were written in local time while the log is kept in UTC"
+  - "The clock drifted 0.8 seconds fast while the request was running"
+answer: 0
+explanation: |
+  A negative duration needs the end reading to be earlier than the start, which only a clock that goes backwards can give: the wall clock, stepped back by time sync or at a leap second, as in Cloudflare's 2017 story. Drift is a few millionths of a second each second, never 0.8 s in a request; a time zone shifts by whole hours; a cache still answers after it is asked.
+skills: [wall-and-monotonic]

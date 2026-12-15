@@ -1,0 +1,51 @@
+- term: clock drift
+  definition: "How fast or slow a clock runs compared with true time, usually in ppm (parts per million). 1 ppm adds up to 86.4 ms a day."
+- term: clock skew
+  aliases: [clock offset]
+  definition: "How far apart two clocks read at the same moment, or how far one clock is from true time."
+- term: stratum
+  definition: "A time server's distance from a reference clock (GPS, an atomic clock): stratum 1 has one attached, and each server that asks another adds one."
+- term: root delay
+  definition: "In chrony, the round trip from this machine to the reference clock at the top of its chain of time servers. Half of it is the most NTP's estimate can be wrong by."
+- term: root dispersion
+  definition: "In chrony, the error the chain of time servers admits to on top of the round trip: their own uncertainty and the drift since they last measured."
+- term: falseticker
+  definition: "A time source whose time doesn't agree with the majority of the others, so chrony leaves it out. `chronyc sources` marks it `x`."
+- term: slew
+  aliases: [slewing]
+  definition: "Correcting a clock gradually by running it slightly fast or slow, so time never jumps. The other way is a step: setting it at once, which can move time backwards."
+- term: wall clock
+  aliases: [time-of-day clock]
+  definition: "The clock that says what time it is (date and time, in UTC). Time sync can step it, and a leap second can move it back, so it can't be trusted for durations."
+- term: monotonic clock
+  definition: "A clock that only counts forward from some start, never stepped or moved back. The one to read for timeouts and how long something took."
+- term: UTC
+  aliases: [Coordinated Universal Time]
+  definition: "Coordinated Universal Time, the world's reference time, kept by atomic clocks and adjusted with leap seconds to follow the Earth's turning."
+- term: leap second
+  definition: "A second added to UTC (so far always added, never taken away) to keep it near the Earth's rotation. 27 since 1972, the last at the end of 2016."
+- term: leap smear
+  definition: "Spreading a leap second over many hours (Google and AWS: 24, noon to noon UTC), so clocks run about 11.6 ppm slow instead of stepping."
+- term: happened-before
+  aliases: [happens-before]
+  definition: "a happened before b when they are on one machine in that order, or a sends a message that b receives, or a chain of those links them."
+- term: concurrent events
+  definition: "Two events neither of which happened before the other: no chain of messages links them, whatever the clocks said."
+- term: logical clock
+  definition: "A counter that orders events by what could have caused what, with no reading of real time: Lamport timestamps and vector clocks are two."
+- term: Lamport timestamp
+  aliases: [Lamport clock]
+  definition: "One counter a machine: add one for each event, and on a receive take the bigger of yours and the message's first. If a happened before b, a's is smaller."
+- term: vector clock
+  definition: "One counter for every machine, carried on every message. It tells whether one event happened before another, or whether they are concurrent."
+- term: version vector
+  definition: "A vector clock kept with each value in a store, so two concurrent writes can be spotted and kept side by side as siblings instead of one being lost."
+- term: TrueTime
+  definition: "Google Spanner's clock service. It answers with an interval, earliest to latest, guaranteed to hold the true time, from GPS and atomic clocks."
+- term: uncertainty interval
+  definition: "A time given as earliest and latest rather than one instant; its width is the clock's error bound. TrueTime's is about 1 to 7 ms."
+- term: commit wait
+  definition: "Spanner's wait, after choosing a commit's timestamp, until that time has surely passed everywhere, so later transactions always get later stamps. About twice the error bound."
+- term: hybrid logical clock
+  aliases: [HLC]
+  definition: "A timestamp made of a wall-clock reading and a Lamport-style counter behind it, as CockroachDB uses, with a configured limit on how far clocks may differ."

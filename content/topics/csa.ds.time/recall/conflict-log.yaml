@@ -1,0 +1,25 @@
+id: conflict-log
+type: predict_shell
+rev: 1
+# pg.log is real PostgreSQL 16 output (pglogical 2.4.4, last_update_wins),
+# captured on 2026-12-15 in this topic's worked example: nyc's clock 8 s
+# slow, four prices each changed on both servers three seconds apart, two
+# with ams first and two with nyc first.
+prompt: |
+  `pg.log` is the journal of two PostgreSQL servers, ams and nyc, that replicate prices to each other and keep the change with the newer commit time. nyc's clock is 8 seconds slow. The command prints, for each conflict line, the unit that logged it and the resolution, the line's last word. What does it print?
+files:
+  pg.log: |
+    Dec 15 01:07:12 lab postgres@ams[467]: 2026-12-15 01:07:12.913 UTC [467] [unknown]@shop LOG:  CONFLICT: remote UPDATE on relation public.prices (local index prices_pkey). Resolution: keep_local.
+    Dec 15 01:07:18 lab postgres@nyc[465]: 2026-12-15 01:07:10.187 UTC [465] [unknown]@shop LOG:  CONFLICT: remote UPDATE on relation public.prices (local index prices_pkey). Resolution: apply_remote.
+    Dec 15 01:07:23 lab postgres@ams[467]: 2026-12-15 01:07:23.484 UTC [467] [unknown]@shop LOG:  CONFLICT: remote UPDATE on relation public.prices (local index prices_pkey). Resolution: keep_local.
+    Dec 15 01:07:28 lab postgres@nyc[465]: 2026-12-15 01:07:20.814 UTC [465] [unknown]@shop LOG:  CONFLICT: remote UPDATE on relation public.prices (local index prices_pkey). Resolution: apply_remote.
+command: |-
+  awk '/CONFLICT/ {print $5, $NF}' pg.log
+expected_output: |
+  postgres@ams[467]: keep_local.
+  postgres@nyc[465]: apply_remote.
+  postgres@ams[467]: keep_local.
+  postgres@nyc[465]: apply_remote.
+explanation: |
+  The fifth field is the unit and its process id, and `$NF` the last word. Every conflict ams saw, it kept its own change; every one nyc saw, it gave way to ams's. Whichever server wrote last, ams's stamp was the bigger, because nyc's clock is 8 s slow: last-write-wins keeps the write from the faster clock. (nyc's own lines even carry its slow clock's time inside, 01:07:10 against the journal's 01:07:18.)
+skills: [latest-write]

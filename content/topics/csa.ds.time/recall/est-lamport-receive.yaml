@@ -1,0 +1,57 @@
+id: est-lamport-receive
+type: estimate
+rev: 1
+prompt: |
+  A machine's Lamport counter is at 4. A message arrives stamped 9. What Lamport time does the receive event get? Exactly.
+unit: Lamport time
+answer: 10
+tolerance: { absolute: 0 }
+given: { mine: 4, msg: 9 }
+working: max(mine, msg) + 1
+mistakes:
+  - id: own-plus-one
+    value: 5
+    working: mine + 1
+    why: |
+      A receive takes the bigger of the machine's count and the message's before adding one, so the arrival always comes after the sending.
+  - id: no-add
+    value: 9
+    working: max(mine, msg)
+    why: |
+      After taking the bigger number, the receive still counts as an event: add one.
+explanation: |
+  max(4, 9) + 1 = 10. Taking the message's 9 makes the receive come after the send in Lamport order; adding one makes it an event of its own.
+skills: [lamport-clocks]
+variants:
+  - id: b
+    prompt: |
+      A server's Lamport counter is at 6 when a message stamped 11 arrives. What Lamport time does the receive event get? Exactly.
+    given: { mine: 6, msg: 11 }
+    answer: 12
+    mistakes:
+      - id: own-plus-one
+        value: 7
+        why: |
+          Take the bigger of the two counts first, then add one.
+      - id: no-add
+        value: 11
+        why: |
+          The receive is an event: add one after taking the bigger.
+    explanation: |
+      max(6, 11) + 1 = 12.
+  - id: c
+    prompt: |
+      A node's Lamport counter reads 2. It receives a message stamped 15. What Lamport time does the receive get? Exactly.
+    given: { mine: 2, msg: 15 }
+    answer: 16
+    mistakes:
+      - id: own-plus-one
+        value: 3
+        why: |
+          Take the bigger of the two counts first, then add one.
+      - id: no-add
+        value: 15
+        why: |
+          The receive is an event: add one after taking the bigger.
+    explanation: |
+      max(2, 15) + 1 = 16.

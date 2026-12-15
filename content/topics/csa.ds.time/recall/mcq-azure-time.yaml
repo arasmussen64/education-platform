@@ -1,0 +1,14 @@
+id: mcq-azure-time
+type: mcq
+rev: 1
+prompt: |
+  Where does a current Azure Linux image's chrony get its time, by default?
+choices:
+  - "From its host, through a PTP clock device that chrony reads"
+  - "From `time.windows.com`, over NTP across the public internet"
+  - "From `169.254.169.123`, a link-local NTP server in each region"
+  - "From the VM's hardware clock, read once when the VM boots"
+answer: 0
+explanation: |
+  Azure gives each Linux VM a clock device from its host (`/dev/ptp_hyperv`), and the newest images' chrony reads it as a reference clock (`refclock PHC /dev/ptp_hyperv ...`). The hosts take their time from Microsoft's stratum 1 devices with GPS antennas. `time.windows.com` is the Windows images' default; `169.254.169.123` is AWS's.
+skills: [wall-and-monotonic]

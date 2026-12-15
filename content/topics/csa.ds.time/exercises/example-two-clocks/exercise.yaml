@@ -1,0 +1,40 @@
+id: example-two-clocks
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Two clocks"
+prompt: |
+  **What a clock lab is.** Every machine in a lab shares one real clock, the clock of Docker's whole computer, and nothing here may set it: `date -s` is refused, because it would move the time for everything else running on the computer. So a machine that needs a wrong clock gets one of its own, kept as an offset from the real time. Its time sync is real chrony, run as on any server, except that chrony only measures (`chronyd -x`) and a small helper of the lab's does the kernel's part: it moves the machine's clock by the correction chrony works out. Everything you type and read is chrony's own.
+
+  The shop keeps its prices on two PostgreSQL database servers, **ams** and **nyc**. Each takes price changes and passes them to the other (pglogical), and when both changed one price, the change with the newer commit time is kept: last-write-wins. `shop-price ams kettle 12` sets a price on one server; `shop-price kettle` shows what each holds, with the commit time each recorded. There are four time servers: `time1`, `time2` and `time3` next door (10 ms each way) and `time-far`, whose answers take 90 ms to come back. ams's clock is right and its time sync asks all four. nyc's hardware clock is 8 s slow, and its time sync isn't switched on.
+
+  Type each line and read what it prints before the next. The `sleep` lines give replication and chrony a moment. The walkthrough saves three files in `~/example/`: the most ams's clock can be wrong, a conflict PostgreSQL logged, and the step's events drawn as a diagram.
+steps:
+  - label: "The machines"
+    lines: "1"
+    note: "Six machines on one switch: the four time servers, each running `chrony`, and ams and nyc, each running `chrony` and `postgres`. A time server and a machine's time sync are the same program; only the file differs."
+  - label: "How right is ams?"
+    lines: "2-6"
+    note: "Line 2 waits until ams's chrony is synchronised (field 14 of its comma-separated tracking, `Normal`) and has settled (field 12, the root dispersion, under 1 ms): a lab that has just booted needs a few seconds. Then three lines of `chronyc tracking` matter. *System time* (here about `0.000076 seconds slow`) is how far chrony believes the clock is from the time servers'. *Root delay* (`0.0202` s) is the round trip to the source it follows, 10 ms each way. *Root dispersion* (about `0.00006` s) is what the source itself admits it could be off. chrony's bound adds them, halving the delay: 0.076 + 0.06 + 20.2 ÷ 2 ≈ **10.2 ms**. Line 5 works that sum from chrony's comma-separated form (fields 5, 12 and 11) and saves it; by hand it is the same three numbers. The clock is surely right to about 10 ms, though it is probably within a tenth of one: the bound is what chrony can *prove*, mostly the round trip."
+  - label: "Four servers, one far away"
+    lines: "7"
+    note: "`^*` time1 is the one followed, `^+` time2 and time3 are combined with it, each about `+/- 10ms`. `^-` time-far is left out of the combining: its sample is about `+40ms` with `+/- 50ms`. Every machine here has the same real clock, so that 40 ms is NTP's own error, half the lopsided delay ((90 − 10) ÷ 2), and chrony's bound (half the 100 ms round trip) admits it. Nothing is wrong with time-far except the road to it."
+  - label: "Two clocks"
+    lines: "8-9"
+    note: "The lab machine and nyc print times **8 seconds apart**. `506 Cannot talk to daemon`: no chronyd is running on nyc, so nothing measures or corrects it."
+  - label: "The later write loses"
+    lines: "10-15"
+    note: "ams sets the kettle to 12; three seconds later nyc sets it to 15. But nyc's commit time reads about **five seconds earlier** than ams's (`00:53:08` against `00:53:13`), because nyc's clock is 8 s slow. `shop-price kettle`: **ams holds 12, nyc holds 15**. ams's journal says why: `CONFLICT: remote UPDATE ... Resolution: keep_local`, and the DETAIL line gives both timestamps: its own (the later, by its clock) won. nyc logged nothing: ams's change reached it before nyc's own, so nyc saw no conflict and kept its own write. The two servers now **disagree for good**. A store that compares stamps on every write would instead have thrown the later write away on both; pglogical compares only when it sees a conflict, so it can leave the two sides apart. Both outcomes exist."
+  - label: "Mend the clock"
+    lines: "16-19"
+    note: "Time sync on, and on at every boot. The journal: `System clock wrong by 7.98... seconds`, then `System clock of nyc stepped by 8.000... seconds`: the lab's helper made the step. (A few lines around the step say `Detected falseticker` and `Reset all sources`: samples taken just before and just after a step disagree, and chrony starts its sources afresh; seconds later it settles.) `on nyc chronyc tracking` now reads a *System time* of microseconds."
+  - label: "The later write wins"
+    lines: "20-24"
+    note: "The same two writes three seconds apart, now with the toaster: **both servers hold 35**, nyc's later price. ams's journal logs this one too, as `Resolution: apply_remote`: the remote change's stamp was the newer, so it won. Right clocks make last-write-wins pick the change that really came last, as long as the writes are further apart than the clocks' error."
+  - label: "The same events, with no clock"
+    lines: "25-35"
+    note: "The kettle's step as a diagram, in the format the topic's paper labs use: ams's write (`a1`) and the message carrying it (`a2`, `m1`), nyc's receipt (`n1`), nyc's write (`n2`) and its message back (`n3`, `m2`), and ams's receipt (`a3`), where the conflict was logged. Lamport times count each event and take the bigger on a receive (n1 is max(0, 2) + 1 = 3); vectors keep a count for each machine (ams's, then nyc's). `order a1 n2`: ams's write reached nyc before nyc wrote, so it **happened before** nyc's write, whatever the clocks said. `clock-check reads` says `ok`: the file is in shape."
+skills: [clock-sync, latest-write, lamport-clocks, vector-clocks]

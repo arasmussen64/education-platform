@@ -1,0 +1,24 @@
+# Sync the till (csa.ds.time's write lab): a new till server and the shop's
+# four time servers, 30 ms away each way.
+#
+#   time1 .41  time2 .42  time3 .43  time4 .44    the shop's time servers
+#   till .20                                      the new server
+#                     all on one switch: 10.0.6.0/24
+#
+# netem delays what leaves an interface: the till's own for the way there,
+# each server's for the way back.
+machine time1
+machine time2
+machine time3
+machine time4
+machine till
+lan core time1:eth0=10.0.6.41/24 time2:eth0=10.0.6.42/24 time3:eth0=10.0.6.43/24 time4:eth0=10.0.6.44/24 till:eth0=10.0.6.20/24
+netem till eth0 delay 30ms
+netem time1 eth0 delay 30ms
+netem time2 eth0 delay 30ms
+netem time3 eth0 delay 30ms
+netem time4 eth0 delay 30ms
+run time1 chrony
+run time2 chrony
+run time3 chrony
+run time4 chrony

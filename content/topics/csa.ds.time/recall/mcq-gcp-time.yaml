@@ -1,0 +1,14 @@
+id: mcq-gcp-time
+type: mcq
+rev: 1
+prompt: |
+  What does Google Cloud advise for a Compute Engine VM's time sync, when `chronyc sources` lists its metadata server beside `pool.ntp.org`?
+choices:
+  - "Remove the external server: use the metadata server alone"
+  - "Keep both: the public pool is a backup for the metadata one"
+  - "Swap both for `time.windows.com`, as the Windows images use"
+  - "Remove both: the hypervisor keeps a VM's clock right itself"
+answer: 0
+explanation: |
+  Google's page says a VM should use `metadata.google.internal`, and if `chronyc sources` shows it mixed with a public source such as `pool.ntp.org`, to remove any external NTP servers. The metadata server smears leap seconds and the public pool doesn't, so the two would disagree at a leap second. Every VM still needs a time sync service running.
+skills: [wall-and-monotonic]

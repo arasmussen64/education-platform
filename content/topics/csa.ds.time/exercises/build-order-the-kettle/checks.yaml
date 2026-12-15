@@ -1,0 +1,58 @@
+# The checks of "Order the kettle's prices" (csa.ds.time's build). The first
+# says the lab is as it was given: the checker, by its SHA-256 read with
+# Python's hashlib, and the three logs readable by the learner. Then each runs
+# one part of the paper base's clock-check, by its full path (a checker of
+# the learner's own, first in their PATH, is never the one run), on the
+# learner's diagram. The reference (the logs' events and messages, the pairs
+# asked about and the two winners; no stamp, since the checker works every
+# stamp out from the file's own events) is handed to clock-check on standard
+# input, from here, so it is never a file in the lab. A proof: every part but
+# reads runs with --quiet and says one fixed sentence, never which line.
+checks:
+  - id: tool-intact
+    description: "The lab's checker and the three logs are as they were given, and the logs can be read"
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/clock-check f5f2b127dda4fccd7bc4e1a2c9a1247d0177ecf257b5cb1da059a62d47d637b2 || { echo "the lab's checker is not as it was given"; exit 0; }
+      for f in ams nyc sgp; do runuser -u learner -- cat /home/learner/sale/$f.log > /dev/null 2>&1 || { echo "~/sale/$f.log can't be read"; exit 0; }; done
+      runuser -u learner -- test -w /home/learner/sale || { echo "~/sale can't be written in"; exit 0; }
+      echo intact
+    expect: { equals: intact }
+  - id: reads
+    description: "The file reads: `clock-check reads ~/sale/kettle.txt` says ok"
+    command: /usr/local/bin/clock-check reads /home/learner/sale/kettle.txt
+    expect: { equals: ok }
+  - id: same
+    description: "The diagram holds the three logs' events, each site's in its log's order"
+    command: |
+      /usr/local/bin/clock-check same /home/learner/sale/kettle.txt - --quiet <<'REF'
+      {"machines":["ams","nyc","sgp"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","send","m2"],["a4","ams","recv","m4"],["a5","ams","recv","m5"],["n1","nyc","local",null],["n2","nyc","recv","m1"],["n3","nyc","send","m4"],["n4","nyc","recv","m6"],["n5","nyc","local",null],["s1","sgp","recv","m2"],["s2","sgp","local",null],["s3","sgp","send","m5"],["s4","sgp","send","m6"]],"pairs":[["a1","n1"],["a1","s2"],["a1","n5"],["n1","s2"],["n1","n5"],["s2","n5"]],"wall_winner":"s2","causal_last":"n5"}
+      REF
+    expect: { equals: ok }
+  - id: lamport
+    description: "Every event's Lamport time follows from the rules"
+    command: |
+      /usr/local/bin/clock-check lamport /home/learner/sale/kettle.txt - --quiet <<'REF'
+      {"machines":["ams","nyc","sgp"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","send","m2"],["a4","ams","recv","m4"],["a5","ams","recv","m5"],["n1","nyc","local",null],["n2","nyc","recv","m1"],["n3","nyc","send","m4"],["n4","nyc","recv","m6"],["n5","nyc","local",null],["s1","sgp","recv","m2"],["s2","sgp","local",null],["s3","sgp","send","m5"],["s4","sgp","send","m6"]],"pairs":[["a1","n1"],["a1","s2"],["a1","n5"],["n1","s2"],["n1","n5"],["s2","n5"]],"wall_winner":"s2","causal_last":"n5"}
+      REF
+    expect: { equals: ok }
+  - id: vector
+    description: "Every event's vector follows from the rules"
+    command: |
+      /usr/local/bin/clock-check vector /home/learner/sale/kettle.txt - --quiet <<'REF'
+      {"machines":["ams","nyc","sgp"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","send","m2"],["a4","ams","recv","m4"],["a5","ams","recv","m5"],["n1","nyc","local",null],["n2","nyc","recv","m1"],["n3","nyc","send","m4"],["n4","nyc","recv","m6"],["n5","nyc","local",null],["s1","sgp","recv","m2"],["s2","sgp","local",null],["s3","sgp","send","m5"],["s4","sgp","send","m6"]],"pairs":[["a1","n1"],["a1","s2"],["a1","n5"],["n1","s2"],["n1","n5"],["s2","n5"]],"wall_winner":"s2","causal_last":"n5"}
+      REF
+    expect: { equals: ok }
+  - id: pairs
+    description: "Each two of the four price changes are stated once, as ordered or concurrent, and rightly"
+    command: |
+      /usr/local/bin/clock-check pairs /home/learner/sale/kettle.txt - --quiet <<'REF'
+      {"machines":["ams","nyc","sgp"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","send","m2"],["a4","ams","recv","m4"],["a5","ams","recv","m5"],["n1","nyc","local",null],["n2","nyc","recv","m1"],["n3","nyc","send","m4"],["n4","nyc","recv","m6"],["n5","nyc","local",null],["s1","sgp","recv","m2"],["s2","sgp","local",null],["s3","sgp","send","m5"],["s4","sgp","send","m6"]],"pairs":[["a1","n1"],["a1","s2"],["a1","n5"],["n1","s2"],["n1","n5"],["s2","n5"]],"wall_winner":"s2","causal_last":"n5"}
+      REF
+    expect: { equals: ok }
+  - id: winners
+    description: "The write last-write-wins keeps by the logs' own times, and the write that came after all the others, are both named, and rightly"
+    command: |
+      /usr/local/bin/clock-check winners /home/learner/sale/kettle.txt - --quiet <<'REF'
+      {"machines":["ams","nyc","sgp"],"events":[["a1","ams","local",null],["a2","ams","send","m1"],["a3","ams","send","m2"],["a4","ams","recv","m4"],["a5","ams","recv","m5"],["n1","nyc","local",null],["n2","nyc","recv","m1"],["n3","nyc","send","m4"],["n4","nyc","recv","m6"],["n5","nyc","local",null],["s1","sgp","recv","m2"],["s2","sgp","local",null],["s3","sgp","send","m5"],["s4","sgp","send","m6"]],"pairs":[["a1","n1"],["a1","s2"],["a1","n5"],["n1","s2"],["n1","n5"],["s2","n5"]],"wall_winner":"s2","causal_last":"n5"}
+      REF
+    expect: { equals: ok }

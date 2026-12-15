@@ -1,0 +1,14 @@
+id: mcq-perfect-clocks
+type: mcq
+rev: 1
+prompt: |
+  Suppose every clock in the world were perfect. Would last-write-wins then be safe for two servers that both take writes?
+choices:
+  - "No: of two concurrent writes it still silently drops one"
+  - "Yes: with perfect clocks the later write is always right"
+  - "No: two perfect stamps would collide and both be refused"
+  - "Only below about a thousand writes a second on each one"
+answer: 0
+explanation: |
+  Perfect clocks fix which write came later in time, but two writes made by servers that hadn't heard of each other's are concurrent: neither knew of the other, and keeping one throws away a real change, with no error. That loss is the design's, not the clock's. A store that must keep both needs version vectors (siblings) or merging structures.
+skills: [latest-write]

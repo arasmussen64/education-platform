@@ -1,0 +1,57 @@
+id: est-safe-gap
+type: estimate
+rev: 1
+prompt: |
+  Every clock in a system is kept within 25 ms of the true time. Two writes are made on two different machines. Their stamps are surely in the right order only if the writes are more than how many ms apart? Exactly.
+unit: ms
+answer: 50
+tolerance: { absolute: 0 }
+given: { bound: 25 }
+working: 2 * bound
+mistakes:
+  - id: one-clock
+    value: 25
+    working: bound
+    why: |
+      Both clocks can be wrong, in opposite directions: the earlier writer 25 ms fast and the later one 25 ms slow.
+  - id: halved
+    value: 12.5
+    working: bound / 2
+    why: |
+      The two errors add up; they never halve.
+explanation: |
+  The earlier write's clock may be 25 ms fast and the later write's 25 ms slow, so their stamps can be pulled 50 ms towards each other. Only writes more than 2 × 25 = 50 ms apart are surely stamped in order; closer than that, the stamps say nothing about which came first.
+skills: [latest-write]
+variants:
+  - id: b
+    prompt: |
+      A team's servers keep every clock within 4 ms of the true time. Two writes on two machines are surely stamped in the right order only if they are more than how many ms apart? Exactly.
+    given: { bound: 4 }
+    answer: 8
+    mistakes:
+      - id: one-clock
+        value: 4
+        why: |
+          Both clocks can be wrong, in opposite directions.
+      - id: halved
+        value: 2
+        why: |
+          The two errors add up; they never halve.
+    explanation: |
+      2 × 4 = 8 ms.
+  - id: c
+    prompt: |
+      Laptops in an office are kept within 250 ms of the true time. Two saves on two laptops are surely timestamped in the right order only if they are more than how many ms apart? Exactly.
+    given: { bound: 250 }
+    answer: 500
+    mistakes:
+      - id: one-clock
+        value: 250
+        why: |
+          Both clocks can be wrong, in opposite directions.
+      - id: halved
+        value: 125
+        why: |
+          The two errors add up; they never halve.
+    explanation: |
+      2 × 250 = 500 ms: half a second.

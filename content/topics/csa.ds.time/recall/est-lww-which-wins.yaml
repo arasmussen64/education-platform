@@ -1,0 +1,57 @@
+id: est-lww-which-wins
+type: estimate
+rev: 1
+prompt: |
+  Two database servers keep "the latest write" by commit time. Server A changes a price; 2 seconds later server B changes the same price. But B's clock runs 5 seconds slow. By how many seconds is A's commit time bigger than B's? Exactly.
+unit: seconds
+answer: 3
+tolerance: { absolute: 0 }
+given: { gap: 2, slow: 5 }
+working: slow - gap
+mistakes:
+  - id: the-gap
+    value: 2
+    working: gap
+    why: |
+      2 seconds is how much later B really wrote. Its stamp is 5 seconds slow, so it lands 3 seconds before A's.
+  - id: added
+    value: 7
+    working: slow + gap
+    why: |
+      B wrote later, which brings its stamp closer to A's; the slow clock pushes it back. Take the gap from the slowness.
+explanation: |
+  B's write is 2 s later, but its clock subtracts 5 s, so its stamp is 5 − 2 = 3 s before A's. Last-write-wins keeps the bigger stamp, A's, and throws away the change that really came last.
+skills: [latest-write]
+variants:
+  - id: b
+    prompt: |
+      Two shops' servers keep "the latest write" by commit time. The first saves a customer's address; 10 seconds later the second saves a new address for the same customer, but the second server's clock is 12.5 seconds slow. By how many seconds is the first commit time bigger than the second? Exactly.
+    given: { gap: 10, slow: 12.5 }
+    answer: 2.5
+    mistakes:
+      - id: the-gap
+        value: 10
+        why: |
+          10 s is how much later the second write was; its stamp is 12.5 s slow.
+      - id: added
+        value: 22.5
+        why: |
+          Take the gap from the slowness: the later write brings the stamp closer.
+    explanation: |
+      12.5 − 10 = 2.5 s: the older address wins.
+  - id: c
+    prompt: |
+      Server A records a stock count; 1 second later server B records a newer one, but B's clock is 1.5 seconds slow. Both keep "the latest write" by commit time. By how many seconds is A's commit time bigger than B's? Exactly.
+    given: { gap: 1, slow: 1.5 }
+    answer: 0.5
+    mistakes:
+      - id: the-gap
+        value: 1
+        why: |
+          1 s is how much later B wrote; its stamp is 1.5 s slow.
+      - id: added
+        value: 2.5
+        why: |
+          Take the gap from the slowness: the later write brings the stamp closer.
+    explanation: |
+      1.5 − 1 = 0.5 s: A's older count wins.

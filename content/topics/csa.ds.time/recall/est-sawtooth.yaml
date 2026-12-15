@@ -1,0 +1,57 @@
+id: est-sawtooth
+type: estimate
+rev: 1
+prompt: |
+  A machine asks its time masters every 60 seconds. Between askings it widens its error bound by an assumed drift of 100 microseconds a second, and right after asking the bound is 0.5 ms. What is the bound just before the next asking, in ms? Exactly.
+unit: ms
+answer: 6.5
+tolerance: { absolute: 0 }
+given: { every: 60, drift: 100, base: 0.5 }
+working: base + every * drift / 1000
+mistakes:
+  - id: no-base
+    value: 6
+    working: every * drift / 1000
+    why: |
+      The bound never starts at zero: right after asking it is already the 0.5 ms the trip to the masters costs.
+  - id: microseconds-as-ms
+    value: 6000.5
+    working: base + every * drift
+    why: |
+      The drift is in microseconds: 60 × 100 µs is 6,000 µs, which is 6 ms.
+explanation: |
+  60 s × 100 µs a second = 6,000 µs = 6 ms of widening, on top of the 0.5 ms right after asking: 6.5 ms just before the next. The bound climbs like a saw's tooth and drops back at each asking.
+skills: [truetime]
+variants:
+  - id: b
+    prompt: |
+      If Spanner's daemons asked every 60 seconds instead of 30, with the same 200 microseconds a second of assumed drift and 1 ms right after asking, what would the bound be just before an asking, in ms? Exactly.
+    given: { every: 60, drift: 200, base: 1 }
+    answer: 13
+    mistakes:
+      - id: no-base
+        value: 12
+        why: |
+          The bound starts from the 1 ms right after asking.
+      - id: microseconds-as-ms
+        value: 12001
+        why: |
+          60 × 200 µs is 12,000 µs: 12 ms.
+    explanation: |
+      1 + 60 × 200 ÷ 1,000 = 1 + 12 = 13 ms.
+  - id: c
+    prompt: |
+      A machine asks every 30 seconds, assumes 100 microseconds a second of drift between askings, and has a 0.5 ms bound right after asking. What is the bound just before the next asking, in ms? Exactly.
+    given: { every: 30, drift: 100, base: 0.5 }
+    answer: 3.5
+    mistakes:
+      - id: no-base
+        value: 3
+        why: |
+          The bound starts from the 0.5 ms right after asking.
+      - id: microseconds-as-ms
+        value: 3000.5
+        why: |
+          30 × 100 µs is 3,000 µs: 3 ms.
+    explanation: |
+      0.5 + 30 × 100 ÷ 1,000 = 0.5 + 3 = 3.5 ms.

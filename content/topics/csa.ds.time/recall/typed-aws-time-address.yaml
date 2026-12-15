@@ -1,0 +1,22 @@
+id: typed-aws-time-address
+type: typed
+rev: 1
+prompt: |
+  Which IPv4 address answers NTP inside every EC2 instance, for the Amazon Time Sync Service?
+kind: text
+answers:
+  - "169.254.169.123"
+mistakes:
+  - id: metadata
+    answers:
+      - "169.254.169.254"
+    why: |
+      That is the instance metadata service's address. Time is one number further on, at .123.
+  - id: ipv6
+    answers:
+      - "fd00:ec2::123"
+    why: |
+      That is the IPv6 address, which only Nitro-based instances can reach. The question asks for IPv4.
+explanation: |
+  `169.254.169.123`, a link-local address every EC2 instance can reach without leaving the host's network; `fd00:ec2::123` is its IPv6 twin on Nitro instances, and `time.aws.com` the public pool. It smears leap seconds; the PTP hardware clock that some instances also have doesn't.
+skills: [wall-and-monotonic]

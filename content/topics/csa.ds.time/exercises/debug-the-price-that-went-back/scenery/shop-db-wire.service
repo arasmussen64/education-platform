@@ -1,0 +1,10 @@
+[Unit]
+Description=The shop's two-way replication, set up at the first boot
+After=postgres@ams.service postgres@nyc.service nftables@ams.service
+Requires=postgres@ams.service postgres@nyc.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/shop/shop-db-wire
+[Install]
+WantedBy=multi-user.target

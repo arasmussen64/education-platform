@@ -1,0 +1,57 @@
+id: est-commit-wait
+type: estimate
+rev: 1
+prompt: |
+  A Spanner-like database's clock error bound averages 1.5 ms. Before a commit may be seen, it waits out the uncertainty. By the Spanner paper's rule, about how long is the expected wait, in ms? Exactly.
+unit: ms
+answer: 3
+tolerance: { absolute: 0 }
+given: { eps: 1.5 }
+working: 2 * eps
+mistakes:
+  - id: once
+    value: 1.5
+    working: eps
+    why: |
+      The timestamp is chosen at the latest end of one interval, and the wait lasts until the earliest end of a later interval has passed it: the uncertainty is covered twice.
+  - id: four-times
+    value: 6
+    working: 4 * eps
+    why: |
+      The expected wait is at least twice the average bound, not four times.
+explanation: |
+  Spanner picks a timestamp at the latest end of the interval and waits until the earliest possible time has passed it, so the expected wait is at least 2 × ε̄ = 2 × 1.5 = 3 ms. Every commit pays it.
+skills: [truetime]
+variants:
+  - id: b
+    prompt: |
+      A database's clock error bound averages 7 ms (a worse clock than Spanner's). Before a commit may be seen it waits out the uncertainty. About how long is the expected wait, in ms? Exactly.
+    given: { eps: 7 }
+    answer: 14
+    mistakes:
+      - id: once
+        value: 7
+        why: |
+          The wait covers the uncertainty twice.
+      - id: four-times
+        value: 28
+        why: |
+          At least twice the average bound, not four times.
+    explanation: |
+      2 × 7 = 14 ms on every commit.
+  - id: c
+    prompt: |
+      A team builds commit wait on clocks whose error bound averages 2.5 ms. About how long is the expected wait before a commit may be seen, in ms? Exactly.
+    given: { eps: 2.5 }
+    answer: 5
+    mistakes:
+      - id: once
+        value: 2.5
+        why: |
+          The wait covers the uncertainty twice.
+      - id: four-times
+        value: 10
+        why: |
+          At least twice the average bound, not four times.
+    explanation: |
+      2 × 2.5 = 5 ms.

@@ -1,0 +1,14 @@
+id: mcq-which-clock
+type: mcq
+rev: 1
+prompt: |
+  A web server records how long each request takes, to report the slow ones. Which clock should it read at the start and the end?
+choices:
+  - "The monotonic clock, since nothing can move it backwards"
+  - "The wall clock, as long as the server always keeps it in UTC"
+  - "The wall clock, synced to a stratum 1 time server"
+  - "The hardware clock, read once when it starts each one"
+answer: 0
+explanation: |
+  A duration is end minus start, and only the monotonic clock promises that end is never before start: it can't be stepped, and a leap second can't move it back. The wall clock can be stepped by time sync or go back at a leap second, however good its source or its time zone. The hardware clock is read once at boot and is far too coarse and slow to ask per request.
+skills: [wall-and-monotonic]

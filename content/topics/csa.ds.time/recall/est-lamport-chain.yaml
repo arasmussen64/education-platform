@@ -1,0 +1,57 @@
+id: est-lamport-chain
+type: estimate
+rev: 1
+prompt: |
+  A machine's Lamport counter is at 2. It does 3 local events, then receives a message stamped 4. What Lamport time does the receive get? Exactly.
+unit: Lamport time
+answer: 6
+tolerance: { absolute: 0 }
+given: { start: 2, locals: 3, msg: 4 }
+working: max(start + locals, msg) + 1
+mistakes:
+  - id: no-add
+    value: 5
+    working: max(start + locals, msg)
+    why: |
+      After taking the bigger number, the receive counts as an event: add one.
+  - id: added-up
+    value: 10
+    working: start + locals + msg + 1
+    why: |
+      The message's count is compared with the machine's, not added to it: take the bigger of the two.
+explanation: |
+  Three local events take the counter from 2 to 5. The message carries 4, smaller, so the machine keeps 5 and adds one: 6.
+skills: [lamport-clocks]
+variants:
+  - id: b
+    prompt: |
+      A new machine starts its Lamport counter at 0. It does 2 local events, then receives a message stamped 7. What Lamport time does the receive get? Exactly.
+    given: { start: 0, locals: 2, msg: 7 }
+    answer: 8
+    mistakes:
+      - id: no-add
+        value: 7
+        why: |
+          After taking the bigger number, add one for the receive.
+      - id: added-up
+        value: 10
+        why: |
+          Compare the two counts; don't add them.
+    explanation: |
+      The counter reaches 2; the message's 7 is bigger; 7 + 1 = 8.
+  - id: c
+    prompt: |
+      A server's Lamport counter is at 5. It does 1 local event, then receives a message stamped 6. What Lamport time does the receive get? Exactly.
+    given: { start: 5, locals: 1, msg: 6 }
+    answer: 7
+    mistakes:
+      - id: no-add
+        value: 6
+        why: |
+          After taking the bigger number, add one for the receive.
+      - id: added-up
+        value: 13
+        why: |
+          Compare the two counts; don't add them.
+    explanation: |
+      The counter reaches 6; the message also carries 6; 6 + 1 = 7.
