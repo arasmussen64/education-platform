@@ -1,4 +1,4 @@
-# fails: whole-again never-stopped
+# fails: whole-again
 # The whole store started again from its files: every member stopped and
 # emptied, then started as new. Writes stop meanwhile, and the settings are gone.
 until sudo test -e /var/lib/lab-shop/seeded; do sleep 1; done
