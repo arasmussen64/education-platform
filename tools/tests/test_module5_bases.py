@@ -107,6 +107,7 @@ def test_scenery_comes_only_from_owner_topics_that_wrote_it() -> None:
         "caching",
         "capacity",
         "concurrency",
+        "degradation",
         "messaging",
     ]
     assert not (DS / "units" / "shop-api@.service").exists()
@@ -257,6 +258,50 @@ def test_the_catalogs_unit_reads_the_machines_own_settings() -> None:
     assert "LogRateLimitIntervalSec=0" in unit
     catalog = (CACHING / "catalog").read_text(encoding="utf-8")
     assert '"/etc/shop/catalog.conf"' in catalog
+
+
+DEGRADATION = DS / "scenery" / "degradation"
+
+
+@pytest.mark.parametrize("name", ["dep-svc", "shop-web"])
+def test_the_shops_programs_are_python_312(name) -> None:
+    data = (DEGRADATION / name).read_bytes()
+    assert data.startswith(b"#!/usr/bin/python3\n")
+    ast.parse(data.decode("utf-8"), feature_version=(3, 12))
+
+
+def test_the_software_base_installs_the_degradation_scenery() -> None:
+    text = (DS / "Dockerfile").read_text(encoding="utf-8")
+    assert (
+        "COPY --chmod=755 scenery/degradation/dep-svc scenery/degradation/shop-web "
+        "/usr/local/bin/" in text
+    )
+    assert (
+        "scenery/degradation/dep@.service scenery/degradation/shop-web@.service "
+        "/etc/systemd/system/" in text
+    )
+    assert "scenery/degradation/degradation.sh /usr/local/lib/dslab/" in text
+    assert (
+        "scenery/degradation/recs.html scenery/degradation/empty.html "
+        "/var/www/fallback/" in text
+    )
+    # Layer 4 keeps its owners in the order they were written: degradation's
+    # lines come after messaging's.
+    assert text.index("scenery/messaging/") < text.index("scenery/degradation/")
+
+
+def test_the_shop_asks_its_flags_and_parts_by_their_test_names() -> None:
+    # The module's names end in .test (the plan, 3.2), and the shop's code
+    # defaults are what every prompt states: recommendations on, ordering
+    # open.
+    web = (DEGRADATION / "shop-web").read_text(encoding="utf-8")
+    assert "http://flags.shop.test:8016/ofrep/v1/evaluate/flags/" in web
+    assert 'DEFAULTS = {"recs-block": True, "ordering": "open"}' in web
+    assert ".internal" not in web
+    unit = (DEGRADATION / "dep@.service").read_text(encoding="utf-8")
+    assert "lab-enter svc /usr/local/bin/dep-svc %i" in unit
+    helpers = (DEGRADATION / "degradation.sh").read_text(encoding="utf-8")
+    assert "svc.shop.test" in helpers and "http://shop.test/product/" in helpers
 
 
 # --- The clock kit, in the network base (the Module 5 plan, 4.1, PR N2) ----------

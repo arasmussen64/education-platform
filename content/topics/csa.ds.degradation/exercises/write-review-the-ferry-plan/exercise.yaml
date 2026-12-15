@@ -1,0 +1,47 @@
+id: write-review-the-ferry-plan
+stage: write
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Review the ferry plan"
+prompt: |
+  A **paper lab**: no machines and no network, only a file you write and a checker that reads it. There is no `sudo` here, and you need none: everything happens in your home folder.
+
+  Harbour Line runs ferries, and its team has written down what its booking page does when each part it uses can't answer. `~/design.md` is that plan, in 12 numbered elements (`less ~/design.md`; `q` leaves). Review it in `~/review.rev` (`nano ~/review.rev`; it is empty).
+
+  Give **every element exactly one verdict**: a `finding` that names the flaw the element has, or `sound` if it has none. A flaw may turn up more than once, or not at all, and some elements are sound. For **every finding, add one `cure` line**: the change that answers that flaw. Three elements are marked *(sum)*: for each, add a `sum` line with the number the plan's own figures give, in the unit the element asks for (`%` to two decimal places, `queries`, `GBP`). The format, one line each:
+
+  ```
+  finding ELEMENT FLAW because REASON     the element has that flaw
+  sound ELEMENT because REASON            it has none of them
+  sum ELEMENT NUMBER UNIT                 the number the plan asks for
+  cure ELEMENT CURE                       the change that answers the flaw
+  ```
+
+  An element is written as the plan numbers it, `E1` to `E12`. A reason is at least six words of your own. A line that starts with `#` is a note to yourself. A flaw is one of seven words:
+
+  - `fails-open`: a check that guards access, money or data lets requests through when it can't get an answer.
+  - `takes-down`: a part the page could do without can still take the whole page down.
+  - `untested`: the fallback has never run.
+  - `same-fate`: the fallback shares the failure of the thing it stands in for.
+  - `heavier`: the fallback puts more load on something weaker than the path it replaces.
+  - `made-up`: the fallback invents a value that must be true.
+  - `no-default`: a switch with no value of its own for when the flag service can't answer.
+
+  A cure is one of eleven words, and some are tempting and wrong:
+
+  - `fail-closed`: refuse, saying it can't be checked now.
+  - `leave-out`: a short time limit, and the page goes out without the part.
+  - `failover`: run the second path all the time, as an equal source, so its load and its bugs show every day.
+  - `refuse-clearly`: stop that one action at once with an honest message, instead of guessing.
+  - `code-default`: a value in the code for when the flag service can't answer, the safe one.
+  - `own-infrastructure`: move it onto servers, network and region that don't share the failure.
+  - `drill-it`: run it on purpose, in production, on a schedule.
+  - `retry`: ask again until it answers.
+  - `longer-timeout`: wait longer for the answer.
+  - `stale-copy`: use the last answer that was kept.
+  - `autoscale`: add servers as the load grows.
+
+  `design-check --help` shows the format. `design-check reads ~/review.rev` checks each line's form, and `design-check complete ~/review.rev` checks that no element has two verdicts and that every sum and cure belongs to a finding: run them as you go. Only the lab's checks know the plan's answers, and they say right or not yet, never which element or which of the word, the number or the cure. Leave `~/design.md` as it is.
+skills: [exercise-the-fallback, open-or-closed, fallbacks, essential-or-not]

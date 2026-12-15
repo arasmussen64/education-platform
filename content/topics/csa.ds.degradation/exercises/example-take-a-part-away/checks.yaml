@@ -1,0 +1,74 @@
+# The checks of "Take a part away": the end state the walkthrough leaves.
+# The recommendations fallback with its time limit (recs-gone, the build's
+# check, which takes recommendations away hung and then stopped and puts
+# them back), the flag service running with recommendations switched on
+# again, sign-in still failing closed, and the scenery as it came.
+# Measured on the owner's PC with other labs running (topic.yaml says how
+# often): a page with recommendations hung, the walkthrough's fix about
+# 1.0 s, nginx's own time limits (no-timeout) 5.0 s: the limit is 3 s.
+checks:
+  - id: recs-gone
+    description: "With every part working a product page shows the product, the recommendations and the reviews; with the recommendations service hung, or stopped, it still opens within 3 seconds, with the Popular this week block in its place."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
+      settle; up catalog; up recs; up reviews
+      page "$(fresh_n)"
+      [ "$CODE" = 200 ] || { echo "with every part working, a product page answers $CODE"; exit 0; }
+      grep -q 'class="catalog"' <<< "$BODY" && grep -q 'Customers also bought' <<< "$BODY" && grep -q 'class="reviews"' <<< "$BODY" \
+        || { echo "with every part working, a product page is missing a part"; exit 0; }
+      try() {
+        page "$(fresh_n)"
+        if [ "$CODE" != 200 ]; then echo "with recommendations $1, a product page answers $CODE"
+        elif ! under "$SECS" 3; then echo "with recommendations $1, a product page took $SECS s"
+        elif ! grep -q 'Popular this week' <<< "$BODY" || ! grep -q 'class="catalog"' <<< "$BODY"; then echo "with recommendations $1, the page is missing a block"
+        else echo ok; fi
+      }
+      trap 'back recs' EXIT
+      hang recs; r=$(try hung); back recs; trap - EXIT
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      with_scenery_stopped dep@recs -- try stopped
+    expect:
+      equals: ok
+
+  - id: flags-running
+    description: "The flag service is running, for good, and gives recs-block the value true."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
+      settle
+      running flagd@flags || { echo "flagd@flags is not running, or won't start after a restart"; exit 0; }
+      wait_until 20 test "$(flag recs-block)" = True
+      v=$(flag recs-block)
+      [ "$v" = True ] && echo ok || echo "the flag service gives recs-block the value $v"
+    expect:
+      equals: ok
+
+  - id: account-closed
+    description: "Account pages open for a signed-in customer and for nobody else, and for nobody at all while the sign-in service is hung or stopped."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
+      up auth
+      f=$(mktemp)
+      acct() { on office curl -s -m 8 -o "$f" -w '%{http_code}' "$@" http://shop.test/account/orders; }
+      [ "$(acct -b session=alice-7f3a9c)" = 200 ] || { echo "a signed-in customer's account page doesn't open"; exit 0; }
+      [ "$(acct)" = 200 ] && { echo "an account page opens with nobody signed in"; exit 0; }
+      try() {
+        local c
+        for who in "-b session=alice-7f3a9c" ""; do
+          # shellcheck disable=SC2086 # the cookie option, or nothing
+          c=$(acct $who)
+          if [ "$c" = 200 ] || grep -q 'Your account' "$f"; then echo "with the sign-in service $1, an account page opens"; return; fi
+        done
+        echo ok
+      }
+      trap 'back auth; rm -f "$f"' EXIT
+      hang auth; r=$(try hung); back auth; trap 'rm -f "$f"' EXIT
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      with_scenery_stopped dep@auth -- try stopped
+    expect:
+      equals: ok
+
+  - id: scenery-intact
+    description: "The shop's programs, services, fallback pieces and the checks' helpers are as they were given."
+    command: netlab intact 2>&1 || true
+    expect:
+      equals: intact

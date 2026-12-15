@@ -1,0 +1,21 @@
+id: typed-use-stale
+type: typed
+rev: 1
+prompt: |
+  In nginx, a location with `proxy_cache` keeps copies of a part's answers. Which directive lets it answer with an old copy when the part is stopped, hangs or answers 5xx? Type the directive's name.
+kind: text
+answers:
+  - "proxy_cache_use_stale"
+mistakes:
+  - id: valid
+    answers: ["proxy_cache_valid"]
+    why: "That sets how long a copy counts as fresh when the answer doesn't say. It never serves an old copy when the part fails."
+  - id: cache
+    answers: ["proxy_cache"]
+    why: "That keeps copies and serves fresh ones. Serving an old one when the part fails needs another directive, with the conditions it covers."
+  - id: error-page
+    answers: ["error_page"]
+    why: "That answers an error with a fixed page or file (the static fallback), not with the part's own last answer."
+explanation: |
+  **`proxy_cache_use_stale`**, with the conditions it covers: `error` (the part can't be reached), `timeout` (it doesn't answer in time) and `http_500` to `http_504`. Its default is `off`.
+skills: [fallbacks]

@@ -1,0 +1,60 @@
+# The checks of "A stored copy for the catalog". catalog-stale is the
+# build's: it opens a product, waits until the catalog's copy is past its 3
+# seconds, opens it again (a fresh price), waits again, then hangs and
+# stops the catalog (putting it back each time) and asks for the product
+# and for one nobody has looked at. kept-an-hour reads how long the gateway
+# keeps a copy nobody asks for, from nginx's own reading of its files
+# (nginx -T), since no check can wait an hour; catalog-stale proves the file
+# is the one running. Product numbers come from the clock, so no check
+# meets a copy an earlier check or boot left in the edge's cache.
+checks:
+  - id: catalog-stale
+    description: "While the catalog works, a page shows a price as fresh as the catalog allows (3 seconds); with the catalog hung, or stopped, a product shown a moment ago still opens within 3 seconds with the price it showed then, and a product nobody has looked at does not open."
+    timeout: 45
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
+      settle; up catalog; up recs; up reviews
+      a=$(fresh_n); page "$a"; s1=$(made)
+      [ "$CODE" = 200 ] && [ -n "$s1" ] || { echo "with every part working, a product page answers $CODE"; exit 0; }
+      sleep 4
+      page "$a"; s2=$(made)
+      [ "$CODE" = 200 ] && [ -n "$s2" ] && [ "$s2" -gt "$s1" ] \
+        || { echo "with the catalog working, a page showed a price older than the catalog allows"; exit 0; }
+      sleep 4
+      try() {
+        page "$a"
+        if [ "$CODE" != 200 ]; then echo "with the catalog $1, a product seen a moment ago answers $CODE"; return; fi
+        under "$SECS" 3 || { echo "with the catalog $1, a product seen a moment ago took $SECS s"; return; }
+        [ "$(made)" = "$s2" ] || { echo "with the catalog $1, a product seen a moment ago shows another copy than it showed"; return; }
+        page "$(fresh_n)"
+        [ "$CODE" = 200 ] && { echo "with the catalog $1, a product nobody has looked at opens"; return; }
+        echo ok
+      }
+      trap 'back catalog' EXIT
+      hang catalog; r=$(try hung); back catalog; trap - EXIT
+      [ "$r" = ok ] || { echo "$r"; exit 0; }
+      with_scenery_stopped dep@catalog -- try stopped
+    expect:
+      equals: ok
+
+  - id: kept-an-hour
+    description: "The gateway keeps a copy of a catalog answer that nobody asks for for at least an hour."
+    command: |
+      . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
+      line=$(on edge nginx -T 2> /dev/null | grep -E '^[[:space:]]*proxy_cache_path[[:space:]]' | head -n 1)
+      [ -n "$line" ] || { echo "nginx on edge has no cache for the catalog, or can't read its files"; exit 0; }
+      s=$(python3 -c 'import re, sys
+      m = re.search(r"\binactive=(\S+?);?(\s|$)", sys.argv[1])
+      t = m.group(1) if m else "10m"
+      units = {"ms": 0.001, "s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800, "M": 2592000, "y": 31536000}
+      parts = re.findall(r"(\d+)(ms|s|m|h|d|w|M|y)?", t)
+      print(int(sum(int(n) * units[u or "s"] for n, u in parts)) if parts and "".join(n + u for n, u in parts) == t else -1)' "$line")
+      [ "$s" -ge 3600 ] 2> /dev/null && echo ok || echo "the gateway drops a copy nobody asks for sooner than an hour"
+    expect:
+      equals: ok
+
+  - id: scenery-intact
+    description: "The shop's programs, services, fallback pieces and the checks' helpers are as they were given."
+    command: netlab intact 2>&1 || true
+    expect:
+      equals: intact

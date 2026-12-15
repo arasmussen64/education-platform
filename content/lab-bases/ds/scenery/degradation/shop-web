@@ -1,0 +1,155 @@
+#!/usr/bin/python3
+"""shop-web: builds the shop's pages from their parts.
+
+csa.ds.degradation's scenery, run on machine edge as shop-web@edge, behind
+nginx's front door; the learner never reads it. Every prompt says what it
+does, in these words:
+
+GET /product/N   asks the gateway (127.0.0.1:8080 on edge) for /catalog/N,
+                 /recs/N (only while the flag recs-block is true) and
+                 /reviews/N, one after another, waiting up to 5 seconds for
+                 each. A part that answers 200 goes into the page; if any part
+                 doesn't, the whole page is a 502. The flag ordering decides
+                 the buy button: "open" shows it, anything else says ordering
+                 is paused.
+POST /checkout   ordering "open": the gateway's POST /orders, where 201 is a
+                 thank-you and anything else a 503; any other value: a 503 at
+                 once, without asking the gateway.
+GET /account/... the customer's account page (nginx checks sign-in first).
+
+Flags come from flagd's OFREP API at flags.shop.test:8016, waiting up to 1
+second. When flagd can't answer, or answers without a value, the code's
+defaults below are used. Every decision that isn't the plain path is a
+journal line (journalctl -u shop-web@edge), which checks read.
+"""
+
+import http.server
+import json
+import re
+import urllib.error
+import urllib.request
+
+GATEWAY = "http://127.0.0.1:8080"
+FLAGS = "http://flags.shop.test:8016/ofrep/v1/evaluate/flags/"
+DEFAULTS = {"recs-block": True, "ordering": "open"}
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def flag(name):
+    try:
+        req = urllib.request.Request(
+            FLAGS + name,
+            data=b"{}",
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=1) as r:
+            d = json.load(r)
+        if "value" in d:
+            return d["value"]
+        say(
+            "flag %s: no value (%s), using the default"
+            % (name, d.get("reason") or d.get("errorCode"))
+        )
+    except urllib.error.HTTPError as e:
+        say("flag %s: flagd answered %s, using the default" % (name, e.code))
+    except Exception as e:
+        say(
+            "flag %s: flagd did not answer (%s), using the default"
+            % (name, type(e).__name__)
+        )
+    return DEFAULTS[name]
+
+
+def ask(method, path):
+    try:
+        req = urllib.request.Request(
+            GATEWAY + path, method=method, data=b"" if method == "POST" else None
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except Exception as e:
+        return type(e).__name__, ""
+
+
+PAGE = """<!doctype html><title>The shop</title>
+%s
+<div class="buy">%s</div>
+"""
+BUY = '<form method="post" action="/checkout"><button>Buy</button></form>'
+PAUSED = (
+    '<p class="paused">Ordering is paused for a few minutes. Browsing still works.</p>'
+)
+SORRY = "<!doctype html><title>The shop</title><p>Sorry, we can't show this page right now.</p>\n"
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, code, body):
+        data = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        m = re.fullmatch(r"/product/([0-9]{1,6})", self.path)
+        if m:
+            n = m.group(1)
+            parts = (
+                ["catalog"]
+                + (["recs"] if flag("recs-block") is True else [])
+                + ["reviews"]
+            )
+            blocks = []
+            for p in parts:
+                status, body = ask("GET", "/%s/%s" % (p, n))
+                if status != 200:
+                    say(
+                        "product %s: part %s failed (%s), so the page failed"
+                        % (n, p, status)
+                    )
+                    return self.send(502, SORRY)
+                blocks.append(body)
+            buy = BUY if flag("ordering") == "open" else PAUSED
+            return self.send(200, PAGE % ("\n".join(blocks), buy))
+        if self.path.startswith("/account/"):
+            return self.send(
+                200,
+                "<!doctype html><title>Your account</title><h1>Your account</h1><p>Orders: 3</p>\n",
+            )
+        if self.path == "/":
+            return self.send(
+                200,
+                "<!doctype html><title>The shop</title><p>Welcome. Try /product/42.</p>\n",
+            )
+        self.send(404, "no such page\n")
+
+    def do_POST(self):
+        if self.path != "/checkout":
+            return self.send(404, "no such page\n")
+        if flag("ordering") != "open":
+            say("checkout: ordering is paused, refused at once")
+            return self.send(
+                503,
+                "<p>Ordering is paused for a few minutes. Your basket is saved.</p>\n",
+            )
+        status, _ = ask("POST", "/orders")
+        say("checkout: asked orders, which answered %s" % status)
+        if status == 201:
+            return self.send(201, "<p>Thank you for your order.</p>\n")
+        self.send(503, "<p>We couldn't take your order. Nothing was charged.</p>\n")
+
+
+say("shop-web listening on 127.0.0.1:8000")
+http.server.ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
