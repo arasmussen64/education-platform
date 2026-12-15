@@ -2,10 +2,14 @@
 
 The writing plan for Module 6, "Automation foundations" (eight topics and Checkpoint 6), being made the way Modules [3](../cloud-module-3/README.md) to [5](../cloud-module-5/README.md) were: a designer briefs each topic without sight of the later ones' work, then the shared lab bases and the checkpoint are designed from those briefs, and a critic checks them against each other and the house rules and writes one plan.
 
-**Status (2026-12-15):** the eight topic briefs are back. The base design, the checkpoint design and the critic's merged plan come next; until that plan exists, nothing here is decided.
+**Status (2026-12-15):** the plan is written. [MODULE-6-BRIEF.md](MODULE-6-BRIEF.md) is what the writers follow; where it differs from a designer's brief, the plan wins, and [CRITIQUE.md](CRITIQUE.md) says why. The designers' prototypes (`m6-plan-scratch/...` in the files) stayed outside the repository; each plan step rebuilds what it needs.
 
 | File | What it is | Back |
 | --- | --- | --- |
+| [MODULE-6-BRIEF.md](MODULE-6-BRIEF.md) | **The plan.** Order (git, cli, apis, sdk, powershell, containers, config-management, ci), three writing waves, five lab bases, the platform steps, CI caps and budget (160 minutes), Checkpoint 6, and what was decided for the owner | 2026-12-15 |
+| [CRITIQUE.md](CRITIQUE.md) | What the critic changed from the briefs and why, what it rejected, and the risks | 2026-12-15 |
+| [lab-bases-m6.md](lab-bases-m6.md) | The lab bases: one root (`lab-base-auto`) and four bases on it (`forge`, `clouds`, `ctr`, `cm`), every pin, the snapshot experiment and the runner spike's design | 2026-12-15 |
+| [csa.m6.checkpoint.md](csa.m6.checkpoint.md) | Checkpoint 6, the estate inventory: build a read-only inventory tool across three clouds, then debug a colleague's, through the real SDKs over recorded answers | 2026-12-15 |
 | [DESIGNERS-BRIEF.md](DESIGNERS-BRIEF.md) | What every designer was asked to do, with section 9 added for the second wave from what the first four found | 2026-12-15 |
 | [csa.auto.git.md](csa.auto.git.md) | Topic 65. Git for infrastructure on a real forge (Forgejo) in the lab, with scripted reviewers and a protected `main` | 2026-12-15 |
 | [csa.auto.cli.md](csa.auto.cli.md) | Topic 66. `aws`, `az` and `gcloud` offline: moto for AWS, stand-ins of ours for Azure Resource Manager and Compute Engine | 2026-12-15 |
