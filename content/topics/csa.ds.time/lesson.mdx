@@ -1,0 +1,132 @@
+<Intro>
+
+<Puzzle question="Two database servers each accept a change to the same price. The change on server B is made three seconds after the one on server A. Both servers keep 'the latest write'. Which price do they end up with?">
+
+It depends on their clocks, not on what happened. Each server stamps its write with its own clock, and the bigger stamp wins. If B's clock runs four seconds behind A's, B's later write carries the smaller stamp and is thrown away. This topic's worked example shows PostgreSQL doing exactly that, and then orders the same events in a way no clock can spoil.
+
+</Puzzle>
+
+Every log line, every database row and every token carries a time, and an architect's designs lean on those times more than they look: which write is newest, which event caused which, whether a sign-in token has expired. This topic is about how far those times can be trusted. It has four parts: clocks you can measure (how wrong a server's clock is, and how to keep a fleet's clocks right), which clock to read and whose (the two clocks in every machine, leap seconds, and what "the latest write" really means), order without clocks (counting events instead of reading time), and a clock that admits its error (Google's TrueTime). There's no programming in it: the labs run real chrony and real PostgreSQL, and the paper labs are diagrams you stamp by hand.
+
+**A clock is a guess.** A server's clock is a quartz crystal that vibrates at a set rate and a counter that counts the vibrations. Heat, age and the crystal's own cut make it run a little fast or slow. How fast or slow is its **clock drift**, measured in **ppm**, parts per million: a clock 1 ppm fast gains a millionth of a second every second, which is 86,400 × 0.000001 = 0.0864 s, 86.4 ms, in a day. Ordinary servers drift a few ppm to a few tens of ppm, and the drift changes with the room's temperature; Google's Spanner paper designs for a worst case of 200 ppm. So two machines that were set to the same time this morning disagree by tonight. How far apart two clocks read at one moment (or one clock from the true time) is the **clock skew**, also called the clock offset. And nobody can look at "the true time": a machine can only ask another machine, over a network that takes time to cross.
+
+**How a machine asks: NTP.** NTP, the Network Time Protocol, is how a machine asks another for the time, over UDP port 123. The machine it asks is a **time server**, and the service on a machine that keeps asking and keeps the clock corrected is its **time sync** (on Linux, usually chrony). The asking is four timestamps. The client notes its own time and sends a request (T1). The server notes when the request arrives (T2) and when it sends the answer (T3), both by its own clock, and puts both in the answer. The client notes when the answer comes back (T4). Then:
+
+- the **round-trip delay**, the time spent on the network both ways, is (T4 − T1) − (T3 − T2): the whole wait less the server's own time;
+- the **offset**, how far the server's clock is ahead of the client's, is ((T2 − T1) + (T3 − T4)) ÷ 2.
+
+One exchange, in milliseconds, each on its own machine's clock: T1 = 1000, T2 = 1530, T3 = 1532, T4 = 1062. The delay is (1062 − 1000) − (1532 − 1530) = 62 − 2 = 60 ms. The offset is ((1530 − 1000) + (1532 − 1062)) ÷ 2 = (530 + 470) ÷ 2 = 500 ms: by NTP's sum the server is 500 ms ahead. Why it works: the first bracket is the trip out plus the offset, the second is the offset less the trip back, and averaging them cancels the travel, but only if the trip out took as long as the trip back. Suppose it really took 50 ms out and 10 back. Then the true offset was 480 ms, and NTP was wrong by half the difference, (50 − 10) ÷ 2 = 20 ms. Nobody can measure the two legs apart (that would need two clocks that already agree), so the honest statement is: **NTP's answer can be wrong by up to half the round trip**, here 30 ms. That's why a time server across an ocean is worse than one in the next rack, however good its clock.
+
+<Figure name="ntp-exchange" alt="Two vertical time lines, client and server. An arrow goes from the client's T1 (1000) to the server's T2 (1530); the server answers at T3 (1532) with an arrow back to the client's T4 (1062). Sliders change the trip out and the trip back; below, the delay and NTP's offset are worked out, with how far the offset is from the true 480 ms." caption="One NTP exchange. With the trip out 50 ms and back 10, NTP says 500 ms; the truth is 480. Make the two trips equal and the error is 0; it is never more than half the round trip." />
+
+<Check item="est-ntp-offset" />
+
+**Reading chrony.** chrony is the time sync on most Linux servers, and on the clouds' images. `chronyc tracking` says how it thinks the clock is doing. Three of its lines matter here. *System time* is how far chrony believes the clock is from the time it follows, its best guess. *Root delay* is the round trip all the way to the reference clock at the top of the chain of time servers (a server that asks a server that asks a GPS receiver adds up both trips). *Root dispersion* is the error that chain owns up to on top of that: each server's own uncertainty, and the drift since it last measured. chrony's documentation gives the bound they make together:
+
+**clock error ≤ |system time| + root dispersion + root delay ÷ 2**
+
+The last term is the half round trip from NTP's sum. In this topic's worked example, ams follows a time server 10 ms away each way, and its tracking says a system time of 0.076 ms, a root delay of 20.2 ms and a root dispersion of 0.06 ms. Its clock is probably within a tenth of a millisecond, but what chrony can promise is 0.076 + 0.06 + 10.1, about 10.2 ms. Most of it is the road.
+
+<Check item="est-error-bound" />
+
+`chronyc sources` lists the servers chrony asks, one a line. The second character says what it makes of each: `*` the one it follows, `+` others it combines with it, `-` usable but left out of the combining, `?` one it can't use (no answer, say), and `x` a **falseticker**: chrony has compared the servers' answers, each an interval of "somewhere between", and this one's interval doesn't overlap with the others'. The `+/-` column is each source's own bound. **Stratum** is a server's distance from a reference clock: stratum 1 has a GPS receiver or an atomic clock attached, a server that asks stratum 1 is stratum 2, and so on.
+
+This is why the number of time servers matters. With one, chrony can't check it: if it is 3 s out, chrony follows it and calls itself synchronised. With two that disagree, chrony can't tell which one lies. chrony's FAQ asks for at least three for reliable operation; this course asks for four, so that one can be wrong while another is down and the rest still outvote it. And a time sync is only as good as its path: NTP is UDP to port 123, and a firewall that doesn't let it out leaves every source at `?` while the clock drifts on.
+
+<Check item="mcq-sources-x" />
+
+**Step and slew.** A clock found to be wrong can be put right two ways. It can be stepped: set to the right time at once, which can move time backwards. Or chrony can **slew** it: run it a little fast or slow until it catches up, so time never jumps, at the cost of taking a very long time for a big error. chrony slews small errors and, with its `makestep` setting, steps big ones near boot.
+
+**The labs' one stand-in.** Every machine in a lab shares one clock, the real clock of Docker's computer, and setting it would move the time for everything else on that computer (so `date -s` is refused). A machine that needs a wrong clock gets one of its own, an offset from the real time. Its time sync is real chrony, run with `-x`, which means "measure, but don't set the clock", and a small helper of the lab's does the kernel's part: when chrony has worked out a correction, the helper moves the machine's clock by it. Everything you type and read is chrony's own. The security module's sign-in labs met a clock eight minutes out on the same kind of machine, and a sign-in that failed: a token checker allows a little **leeway**, a few seconds either side of a token's times for clocks that don't quite agree, and no more.
+
+**Two clocks on every machine.** Every operating system keeps two clocks, for two different questions. The **wall clock** (also called the time-of-day clock) answers "what time is it?": a date and time, kept in **UTC**, Coordinated Universal Time, the world's reference time, which every log should be written in. It is the one time sync corrects, so it can be stepped, and it can go backwards. The **monotonic clock** answers "how long since some starting point?": it counts forward from an arbitrary start (often the boot), never stepped and never moved back, and its number means nothing on another machine. So the rule is short. A time of day to show or store, or to compare between machines, comes from the wall clock. A timeout, a rate, a retry's back-off, or "how long did that take" comes from the monotonic clock, because the difference of two wall-clock readings can be anything, negative included.
+
+**Leap seconds.** The Earth's turning is slightly irregular, and UTC is kept within a second of it by adding a **leap second** now and then, at the end of June or December: the last minute of the day gets 61 seconds. There have been 27 since 1972; the last was added at the end of 2016, and since then UTC has been 37 s behind TAI, the atomic time scale that never leaps (IERS Bulletin C 72 of July 2026 confirms no leap second at the end of December 2026). In 2022 the General Conference on Weights and Measures decided that the allowed gap between UTC and the Earth will be widened "in, or before, 2035", which ends leap seconds as we know them. Until then, a leap second is the moment when a wall clock that follows UTC strictly repeats a second, or steps back one, and code that measured time with it finds out.
+
+<Story title="Cloudflare's leap second, 2017" source="https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/" sourceTitle="How and why the leap second affected Cloudflare DNS" license="linked, not copied">
+
+At midnight UTC on 1 January 2017, a leap second was added, and some of Cloudflare's DNS servers started failing lookups. Their DNS software measured how long each upstream resolver took to answer by reading the wall clock before and after (Go's `time.Now()`, which then had no monotonic reading) and subtracting. During the leap second the clock went back, so a lookup "took" less than no time, and the negative number found its way into the code that picks a resolver at random, weighted by those timings. That code refuses a negative weight: it panicked. Only names that use CNAME records were hit, on a small number of machines; at the peak about 0.2% of Cloudflare's DNS queries failed. Engineers patched the worst-hit machines within 90 minutes, and the fix was everywhere by 06:45 UTC. Cloudflare's own write-up names the belief at fault: that time cannot go backwards. Elapsed time comes from the monotonic clock.
+
+</Story>
+
+**Leap smear.** The clouds avoid the step. Google, since 2008, and AWS spread the extra second over 24 hours, noon to noon UTC, so their clocks run about 11.6 ppm slow for a day and never jump: a **leap smear**. During the smear a smeared clock and a strict-UTC clock disagree, by up to half a second at the leap itself, so a machine must never be given both kinds of time server; Google and AWS each say so on their pages.
+
+**Where the clouds differ.** Each cloud runs a time service, and each says something different about it.
+
+| | Where a VM gets its time | Leap seconds | What the page promises |
+| --- | --- | --- | --- |
+| AWS | the Amazon Time Sync Service at `169.254.169.123` (and `fd00:ec2::123` on Nitro instances), from satellite-connected and atomic reference clocks; a PTP hardware clock on supported instances | smeared over 24 hours; the PTP hardware clock is not smeared | "low double-digit microsecond" accuracy for the PTP clock (2023); no figure for the NTP address on its two guide pages |
+| Google Cloud | the metadata server, `metadata.google.internal`; remove any external NTP servers | smeared over 24 hours | none for VMs; its public NTP service has no SLA |
+| Azure | the host's time, through a PTP clock device (`/dev/ptp_hyperv`) that chrony reads; hosts follow Microsoft's stratum 1 devices with GPS antennas | the page says nothing | none; it says a VM can be paused for up to 30 s during host maintenance, and its clock is then that far behind until time sync corrects it |
+
+That last row is worth remembering: a paused VM is the cloud's own way of making a clock wrong. (PTP, the Precision Time Protocol, is NTP's more precise cousin, which stamps packets in hardware.)
+
+<Check item="mcq-which-clock" />
+
+**"The latest write".** The Replication topic met **multi-leader replication**: two databases that both take writes and pass their changes to each other, with **last-writer-wins** to settle a conflict, two changes to one row. Here is what last-writer-wins really does. Each server stamps a change with its own wall clock as it commits, and when two changes to one row meet, the one with the bigger stamp is kept. So "the latest write" means "the write from the faster clock". In the worked example, ams and nyc each run PostgreSQL with pglogical's `last_update_wins`, and nyc's clock is 8 s slow. ams sets a kettle's price to 12; three seconds later nyc sets it to 15. nyc's commit time comes out five seconds *earlier* than ams's. When nyc's change reaches ams, ams logs `CONFLICT: remote UPDATE on relation public.prices ... Resolution: keep_local`, with both timestamps, and keeps its own 12. nyc logged nothing: ams's change reached it before nyc wrote, so nyc saw no conflict and kept its own 15. **The two servers disagree for good.** Both outcomes exist: a store that compares stamps on every write loses the later write on both sides; one that compares only when it sees a conflict, as pglogical does, can leave the two sides holding different values.
+
+Mend nyc's clock and repeat, and both keep the later price. But that is not the end of it. If every clock is within 25 ms of the truth, two writes 10 ms apart on two machines still have no trustworthy order: their stamps can be pulled up to 50 ms towards each other. And worse, two writes made by servers that hadn't heard of each other's write are **concurrent events**: neither knew of the other, so neither caused the other, and no clock, however good, can say one "should" win. Last-writer-wins picks one and silently drops the other. A timestamp made on one machine means nothing exact on another; the question "which came first?" needs another kind of answer.
+
+<Check item="est-lww-which-wins" />
+
+**Happened-before.** Leslie Lamport's 1978 answer starts from what can be known rather than from time. Event a **happened-before** event b when a and b happen on one machine in that order; or a is the sending of a message and b is its arrival; or a chain of those leads from a to b. If neither happened before the other, they are concurrent, whatever the clocks said, even hours apart. This is the relation the main video draws, with arrows between machines' timelines.
+
+**Lamport timestamps.** A **logical clock** orders events by what could have caused what, with no reading of real time. Lamport's is the simplest, a **Lamport timestamp**: each machine keeps one counter. Before each event (a local change, a send, a receive) it adds one. A message carries the sender's count. On a receive, the machine first takes the bigger of its own count and the message's, then adds one. Three machines, lon, fra and dub, and two messages, stamped event by event in the format this topic's labs use (name, machine, what, Lamport time):
+
+```text
+event l1 lon local    1
+event l2 lon send m1  2
+event f1 fra local    1
+event f2 fra recv m1  3     max(fra's 1, m1's 2) + 1
+event f3 fra send m2  4
+event d1 dub local    1
+event d2 dub recv m2  5     max(dub's 1, m2's 4) + 1
+```
+
+What it gives: if a happened before b, then a's Lamport time is smaller than b's, and sorting by (Lamport time, then machine name to break a tie) gives one order of every event that every machine agrees on and that never puts an effect before its cause. What it doesn't give: the other way round. d1 has 1 and f3 has 4, yet d1 didn't happen before f3: nothing links them, they are concurrent. A smaller Lamport number says only that the bigger event didn't happen first.
+
+<Check item="est-lamport-receive" />
+
+**Vector clocks.** A **vector clock** keeps one counter for every machine, in a fixed order (here lon, fra, dub), and each machine only ever adds to its own place. A local event or a send: add one to your own number. A message carries the sender's whole vector. A receive: take the bigger number in each place, then add one to your own. The same diagram again:
+
+```text
+event l1 lon local    1  1,0,0
+event l2 lon send m1  2  2,0,0
+event f1 fra local    1  0,1,0
+event f2 fra recv m1  3  2,2,0     the bigger in each place of 0,1,0 and 2,0,0, then fra's + 1
+event f3 fra send m2  4  2,3,0
+event d1 dub local    1  0,0,1
+event d2 dub recv m2  5  2,3,2
+```
+
+Comparing two vectors answers the question Lamport's can't. a happened before b exactly when every number of a's vector is no bigger than b's and at least one is smaller: l1 (1,0,0) happened before d2 (2,3,2). If each has a place where it is bigger, neither happened before the other: d1 (0,0,1) and f3 (2,3,0) are concurrent, as are l1 and f1.
+
+<Figure name="event-diagram" alt="Three machines as horizontal lines: lon, fra, dub. lon has l1 and l2; fra has f1, f2, f3; dub has d1, d2. Message m1 goes from l2 to f2, m2 from f3 to d2. Lamport times: l1 1, l2 2, f1 1, f2 3, f3 4, d1 1, d2 5. Vectors: l1 1,0,0; l2 2,0,0; f1 0,1,0; f2 2,2,0; f3 2,3,0; d1 0,0,1; d2 2,3,2. l1 and f1 are ringed as concurrent." caption="The worked diagram, stamped: Lamport time above each event, its vector below (lon, fra, dub). l1 and f1 are concurrent; so are d1 and f3, though 1 is smaller than 4." />
+
+What a database does with it: a **version vector** is a vector clock kept with each value. When a Dynamo-style store finds two versions whose vectors are concurrent, it keeps both, as siblings, for the application or a merge rule to settle, instead of throwing one away (what happens next is the Replication topic's). The cost is size: a number for every machine, on every message and every value.
+
+<Check item="typed-compare-vectors" />
+
+**A clock that admits its error.** Google's Spanner, a database spread over datacentres around the world, wanted what last-writer-wins can't give: if one transaction finishes before another starts, the second always gets the bigger timestamp, everywhere (it calls this external consistency, the Consistency topic's linearizability for transactions). Its answer is to ask the clock a different question. **TrueTime**'s `TT.now()` doesn't return an instant; it returns an **uncertainty interval**, earliest to latest, guaranteed to contain the true time. Each datacentre has time masters with GPS receivers, and some with atomic clocks (the paper calls those "Armageddon masters", for when GPS fails); each machine asks them every 30 seconds, and between askings it widens its interval by an assumed worst-case drift of 200 µs a second. So the error bound is a sawtooth: about 1 ms just after asking (the trip to the masters), climbing by 30 × 0.2 = 6 ms to about 7 ms just before the next, 4 ms on average.
+
+**Commit wait.** When a transaction commits, Spanner picks a timestamp no earlier than the latest end of the interval, and then waits: it lets no one see the commit until TrueTime says even the earliest possible time has passed the timestamp. That pause is the **commit wait**, and its expected length is at least twice the average bound: 2 × 4 = 8 ms with the paper's figures (the paper measured about 5 ms in one of its tests). After it, the timestamp is surely in the past everywhere, so any transaction that starts later gets a later one. Last-writer-wins made safe, paid for in latency: half the uncertainty, half the wait. That's why Google put atomic clocks in its datacentres.
+
+**The cheaper cousin.** CockroachDB, without atomic clocks, uses a **hybrid logical clock** (HLC): a wall-clock reading with a Lamport-style counter behind it, so events that the clock can't tell apart still get an order that respects cause and effect. Instead of waiting out a measured bound, it is configured with a maximum offset between any two nodes' clocks, 500 ms by default, and it guards it: a node whose clock is out by 80% of that from at least half the others shuts itself down. For new multi-region clusters, Cockroach Labs recommends lowering it to 250 ms. Either way, the uncertainty is paid for somewhere: in GPS receivers and waiting, or in a promise that every clock stays within a limit.
+
+<Check item="est-commit-wait" />
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- A clock is a guess that drifts (1 ppm is 86.4 ms a day). NTP estimates another machine's offset from four timestamps and can be wrong by up to half the round trip; chrony's bound is |system time| + root dispersion + root delay ÷ 2.
+- Ask at least four time servers, so a falseticker (`x`) is outvoted; let NTP (UDP 123) through the firewall; enable time sync at boot. With one source, chrony follows it however wrong it is.
+- The wall clock says what time it is and can be stepped or go back at a leap second; durations and timeouts come from the monotonic clock. 27 leap seconds so far, the last at the end of 2016; Google and AWS smear them over 24 hours, and smeared and unsmeared servers must never be mixed.
+- Last-writer-wins keeps the write from the faster clock. Writes closer together than the clocks' error have no trustworthy order, and concurrent writes have none at all: one is silently dropped (or, with pglogical, the copies can disagree for good).
+- Lamport: add one an event; on a receive, the bigger of yours and the message's, plus one. If a happened before b, then L(a) < L(b), never the other way round.
+- Vector: one counter a machine; on a receive, the bigger in each place, then add one to your own. a happened before b exactly when a's vector is no bigger anywhere and smaller somewhere; otherwise they're concurrent. Version vectors keep concurrent writes as siblings.
+- TrueTime returns an interval; Spanner waits out about twice the average uncertainty before a commit can be seen, so timestamp order matches real order. CockroachDB's hybrid logical clocks trade the wait for a maximum offset (500 ms by default) that nodes enforce by shutting down.
+
+</Recap>

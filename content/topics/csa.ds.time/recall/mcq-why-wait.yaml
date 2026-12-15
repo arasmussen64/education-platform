@@ -1,0 +1,14 @@
+id: mcq-why-wait
+type: mcq
+rev: 1
+prompt: |
+  Why does Spanner wait out its clock's uncertainty before anyone may see a commit?
+choices:
+  - "So a transaction that starts after it ends can't get an earlier stamp"
+  - "So that every replica has the write before the client is answered"
+  - "So that the server's clock has time to slew back into agreement"
+  - "So that two transactions can never lock the same rows at once"
+answer: 0
+explanation: |
+  The commit's stamp is the latest the time could be; waiting until even the earliest possible time has passed it means the stamp is surely in the past when anyone sees the commit. Any transaction that starts after that gets a later stamp, so order by timestamp matches real order. Replicas agree through Paxos and locks prevent clashes, both separately from the wait.
+skills: [truetime]

@@ -1,0 +1,20 @@
+id: build-order-the-kettle
+stage: build
+runtime: lab
+lab:
+  restart_trial: true
+rev: 1
+title: "Order the kettle's prices"
+prompt: |
+  On Friday the price of a kettle changed four times in a few seconds, at three of the shop's sites, and the price that stuck was not the last one anybody set. `~/sale/` holds each site's log (`ams.log`, `nyc.log`, `sgp.log`), each in that site's own clock's time; the three clocks did not agree. A line is a price change (`write`), a replication message leaving (`send`) or one arriving (`recv`), and the message's name says which `send` a `recv` is.
+
+  Write `~/sale/kettle.txt` (`nano ~/sale/kettle.txt`), from a blank file, in the format of this topic's diagrams (`clock-check --help` prints it):
+
+  - the sites as machines, in the order ams, nyc, sgp;
+  - every log line as an event, named by its site's first letter and its line number in that log (`a1` is the first line of `ams.log`), with its Lamport time and its vector;
+  - for each two of the four price changes, one line: whether one happened before the other (and which first), or they are concurrent;
+  - `wall-winner`: the price change last-write-wins keeps, going by the logs' own times;
+  - `causal-last`: the price change that every other price change happened before.
+
+  `clock-check reads ~/sale/kettle.txt` tells you whether the file is in shape. Whether it is right, only the lab's checks know, and they say only which part is not right yet, not which line.
+skills: [lamport-clocks, vector-clocks, latest-write]

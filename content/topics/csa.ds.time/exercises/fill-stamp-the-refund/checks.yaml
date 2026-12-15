@@ -1,0 +1,48 @@
+# The checks of "Stamp the refund" (csa.ds.time's fill-in). The first says
+# the lab's checker is as it was given (its SHA-256, by Python's hashlib) and
+# the file can be read and written by the learner. Then each runs one part of
+# the paper base's clock-check, by its full path, on the learner's file, with
+# the reference (the diagram's events and the two pairs; no stamp: the
+# checker works the stamps out from the file's own events) on standard input.
+# A practice lab: the parts speak plainly and name the first event whose
+# stamp doesn't follow yet, never the number.
+checks:
+  - id: tool-intact
+    description: "The lab's checker is as it was given, and ~/refund/refund.txt can be read and written"
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/clock-check f5f2b127dda4fccd7bc4e1a2c9a1247d0177ecf257b5cb1da059a62d47d637b2 || { echo "the lab's checker is not as it was given"; exit 0; }
+      runuser -u learner -- test -r /home/learner/refund/refund.txt -a -w /home/learner/refund/refund.txt || { echo "~/refund/refund.txt can't be read and written"; exit 0; }
+      echo intact
+    expect: { equals: intact }
+  - id: reads
+    description: "The file reads: `clock-check reads ~/refund/refund.txt` says ok"
+    command: /usr/local/bin/clock-check reads /home/learner/refund/refund.txt
+    expect: { equals: ok }
+  - id: same
+    description: "The diagram is still the refund's: the same events and messages, in the same order"
+    command: |
+      /usr/local/bin/clock-check same /home/learner/refund/refund.txt - <<'REF'
+      {"machines":["till","bank"],"events":[["t1","till","local",null],["t2","till","send","m1"],["t3","till","recv","m2"],["t4","till","send","m3"],["b1","bank","local",null],["b2","bank","recv","m1"],["b3","bank","local",null],["b4","bank","send","m2"],["b5","bank","recv","m3"]],"pairs":[["t1","b5"],["t2","b1"]]}
+      REF
+    expect: { equals: ok }
+  - id: lamport
+    description: "Every event's Lamport time follows from the rules"
+    command: |
+      /usr/local/bin/clock-check lamport /home/learner/refund/refund.txt - <<'REF'
+      {"machines":["till","bank"],"events":[["t1","till","local",null],["t2","till","send","m1"],["t3","till","recv","m2"],["t4","till","send","m3"],["b1","bank","local",null],["b2","bank","recv","m1"],["b3","bank","local",null],["b4","bank","send","m2"],["b5","bank","recv","m3"]],"pairs":[["t1","b5"],["t2","b1"]]}
+      REF
+    expect: { equals: ok }
+  - id: vector
+    description: "Every event's vector follows from the rules"
+    command: |
+      /usr/local/bin/clock-check vector /home/learner/refund/refund.txt - <<'REF'
+      {"machines":["till","bank"],"events":[["t1","till","local",null],["t2","till","send","m1"],["t3","till","recv","m2"],["t4","till","send","m3"],["b1","bank","local",null],["b2","bank","recv","m1"],["b3","bank","local",null],["b4","bank","send","m2"],["b5","bank","recv","m3"]],"pairs":[["t1","b5"],["t2","b1"]]}
+      REF
+    expect: { equals: ok }
+  - id: pairs
+    description: "Both pairs are stated rightly, as ordered or concurrent"
+    command: |
+      /usr/local/bin/clock-check pairs /home/learner/refund/refund.txt - <<'REF'
+      {"machines":["till","bank"],"events":[["t1","till","local",null],["t2","till","send","m1"],["t3","till","recv","m2"],["t4","till","send","m3"],["b1","bank","local",null],["b2","bank","recv","m1"],["b3","bank","local",null],["b4","bank","send","m2"],["b5","bank","recv","m3"]],"pairs":[["t1","b5"],["t2","b1"]]}
+      REF
+    expect: { equals: ok }

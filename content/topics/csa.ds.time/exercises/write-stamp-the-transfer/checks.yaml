@@ -1,0 +1,49 @@
+# The checks of "Stamp the stock transfer" (csa.ds.time's write lab, a
+# review lab). The first says the lab is as it was given (the checker's
+# SHA-256, by Python's hashlib; the logs readable and the folder writable by
+# the learner). Then each runs one part of the paper base's clock-check, by
+# its full path, on the learner's diagram, with the reference (the logs'
+# events and messages and the three pairs; no stamp) on standard input. A
+# practice lab: the parts speak plainly and name the first event that isn't
+# right yet, never the number.
+checks:
+  - id: tool-intact
+    description: "The lab's checker and the three logs are as they were given, and the logs can be read"
+    command: |
+      python3 -c 'import hashlib,sys; sys.exit(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest() != sys.argv[2])' /usr/local/bin/clock-check f5f2b127dda4fccd7bc4e1a2c9a1247d0177ecf257b5cb1da059a62d47d637b2 || { echo "the lab's checker is not as it was given"; exit 0; }
+      for f in hq leeds york; do runuser -u learner -- cat /home/learner/transfer/$f.log > /dev/null 2>&1 || { echo "~/transfer/$f.log can't be read"; exit 0; }; done
+      runuser -u learner -- test -w /home/learner/transfer || { echo "~/transfer can't be written in"; exit 0; }
+      echo intact
+    expect: { equals: intact }
+  - id: reads
+    description: "The file reads: `clock-check reads ~/transfer/transfer.txt` says ok"
+    command: /usr/local/bin/clock-check reads /home/learner/transfer/transfer.txt
+    expect: { equals: ok }
+  - id: same
+    description: "The diagram holds the three logs' events, each site's in its log's order"
+    command: |
+      /usr/local/bin/clock-check same /home/learner/transfer/transfer.txt - <<'REF'
+      {"machines":["hq","leeds","york"],"events":[["h1","hq","local",null],["h2","hq","send","m1"],["h3","hq","recv","m3"],["h4","hq","local",null],["l1","leeds","local",null],["l2","leeds","recv","m1"],["l3","leeds","send","m2"],["y1","york","local",null],["y2","york","recv","m2"],["y3","york","send","m3"]],"pairs":[["l1","h4"],["y1","l2"],["h2","y3"]]}
+      REF
+    expect: { equals: ok }
+  - id: lamport
+    description: "Every event's Lamport time follows from the rules"
+    command: |
+      /usr/local/bin/clock-check lamport /home/learner/transfer/transfer.txt - <<'REF'
+      {"machines":["hq","leeds","york"],"events":[["h1","hq","local",null],["h2","hq","send","m1"],["h3","hq","recv","m3"],["h4","hq","local",null],["l1","leeds","local",null],["l2","leeds","recv","m1"],["l3","leeds","send","m2"],["y1","york","local",null],["y2","york","recv","m2"],["y3","york","send","m3"]],"pairs":[["l1","h4"],["y1","l2"],["h2","y3"]]}
+      REF
+    expect: { equals: ok }
+  - id: vector
+    description: "Every event's vector follows from the rules"
+    command: |
+      /usr/local/bin/clock-check vector /home/learner/transfer/transfer.txt - <<'REF'
+      {"machines":["hq","leeds","york"],"events":[["h1","hq","local",null],["h2","hq","send","m1"],["h3","hq","recv","m3"],["h4","hq","local",null],["l1","leeds","local",null],["l2","leeds","recv","m1"],["l3","leeds","send","m2"],["y1","york","local",null],["y2","york","recv","m2"],["y3","york","send","m3"]],"pairs":[["l1","h4"],["y1","l2"],["h2","y3"]]}
+      REF
+    expect: { equals: ok }
+  - id: pairs
+    description: "Each of the three pairs is stated once, as ordered or concurrent, and rightly"
+    command: |
+      /usr/local/bin/clock-check pairs /home/learner/transfer/transfer.txt - <<'REF'
+      {"machines":["hq","leeds","york"],"events":[["h1","hq","local",null],["h2","hq","send","m1"],["h3","hq","recv","m3"],["h4","hq","local",null],["l1","leeds","local",null],["l2","leeds","recv","m1"],["l3","leeds","send","m2"],["y1","york","local",null],["y2","york","recv","m2"],["y3","york","send","m3"]],"pairs":[["l1","h4"],["y1","l2"],["h2","y3"]]}
+      REF
+    expect: { equals: ok }

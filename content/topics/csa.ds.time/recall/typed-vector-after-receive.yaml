@@ -1,0 +1,32 @@
+id: typed-vector-after-receive
+type: typed
+rev: 1
+prompt: |
+  Three machines keep vector clocks. The third machine is at 1,0,2 and receives a message stamped 3,1,0. Type its vector after the receive, three numbers with commas between.
+kind: text
+answers:
+  - "3,1,3"
+  - "(3,1,3)"
+  - "[3,1,3]"
+mistakes:
+  - id: no-tick
+    answers:
+      - "3,1,2"
+      - "(3,1,2)"
+    why: |
+      Take the bigger number in each place, then add one to the machine's own place, the third: the receive is an event too.
+  - id: no-merge
+    answers:
+      - "1,0,3"
+      - "(1,0,3)"
+    why: |
+      A receive first takes the bigger number in each place from the message, so the third machine learns of the others' events.
+  - id: ticked-the-first
+    answers:
+      - "4,1,2"
+      - "(4,1,2)"
+    why: |
+      Only the receiving machine's own place goes up by one: here the third.
+explanation: |
+  The bigger in each place of 1,0,2 and 3,1,0 is 3,1,2; then the third machine adds one to its own count: 3,1,3.
+skills: [vector-clocks]

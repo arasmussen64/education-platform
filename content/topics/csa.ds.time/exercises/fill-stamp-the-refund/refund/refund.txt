@@ -1,0 +1,23 @@
+# A refund at the shop's till. The till asks the bank to refund a card
+# (message m1); the bank, which was busy with its nightly interest run,
+# checks the card and answers (m2); the till prints the slip and tells the
+# bank it's done (m3).
+#
+# Each event: NAME MACHINE WHAT LAMPORT VECTOR, the vector's numbers in the
+# order of the machines line (till's count, then bank's).
+# Fill in each gap with the stamp the rules give, and the one pair's word.
+machines till bank
+
+event t1 till local      1    1,0
+event t2 till send m1    2    2,0
+event t3 till recv m2    ___  3,4
+event t4 till send m3    ___  ___
+
+event b1 bank local      1    0,1
+event b2 bank recv m1    ___  ___
+event b3 bank local      ___  2,3
+event b4 bank send m2    ___  2,4
+event b5 bank recv m3    ___  ___
+
+order t1 b5
+___ t2 b1

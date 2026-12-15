@@ -1,0 +1,57 @@
+id: est-ntp-offset
+type: estimate
+rev: 1
+prompt: |
+  A client sends an NTP request at 5000 ms by its own clock (T1). The server's clock stamps it arriving at 5210 (T2) and the answer leaving at 5214 (T3). The answer arrives back at 5024 by the client's clock (T4). By NTP's sum, how many ms is the server's clock ahead of the client's? (Negative if it is behind.) Exactly.
+unit: ms
+answer: 200
+tolerance: { absolute: 0 }
+given: { t1: 5000, t2: 5210, t3: 5214, t4: 5024 }
+working: ((t2 - t1) + (t3 - t4)) / 2
+mistakes:
+  - id: one-leg
+    value: 210
+    working: t2 - t1
+    why: |
+      T2 − T1 is the trip out plus the offset, all in one number. NTP averages it with the trip back (T3 − T4), so that the two trips' times cancel out.
+  - id: the-delay
+    value: 20
+    working: (t4 - t1) - (t3 - t2)
+    why: |
+      That is the round-trip delay: the time spent on the network both ways. The offset is the other sum, the average of the two legs.
+explanation: |
+  Offset = ((T2 − T1) + (T3 − T4)) ÷ 2 = (210 + 190) ÷ 2 = 200 ms: the server is 200 ms ahead. The trip out looks 210 ms long and the trip back −190 ms; averaging them cancels the travel time, as long as the two trips took equally long.
+skills: [clock-sync]
+variants:
+  - id: b
+    prompt: |
+      A client sends an NTP request at 200 ms by its own clock (T1). The server's clock stamps it arriving at 150 (T2) and the answer leaving at 153 (T3). The answer arrives back at 263 by the client's clock (T4). By NTP's sum, how many ms is the server's clock ahead of the client's? (Negative if it is behind.) Exactly.
+    given: { t1: 200, t2: 150, t3: 153, t4: 263 }
+    answer: -80
+    mistakes:
+      - id: one-leg
+        value: -50
+        why: |
+          T2 − T1 is the trip out and the offset in one number; NTP averages it with T3 − T4.
+      - id: the-delay
+        value: 60
+        why: |
+          That is the round-trip delay, not the offset.
+    explanation: |
+      ((150 − 200) + (153 − 263)) ÷ 2 = (−50 − 110) ÷ 2 = −80 ms: the server is 80 ms behind the client.
+  - id: c
+    prompt: |
+      A laptop sends an NTP request at 8000 ms by its own clock (T1). The time server stamps it arriving at 8090 (T2) and answers at 8091 (T3); the answer is back at 8031 by the laptop's clock (T4). By NTP's sum, how many ms is the time server ahead of the laptop? (Negative if it is behind.) Exactly.
+    given: { t1: 8000, t2: 8090, t3: 8091, t4: 8031 }
+    answer: 75
+    mistakes:
+      - id: one-leg
+        value: 90
+        why: |
+          T2 − T1 is the trip out and the offset in one number; NTP averages it with T3 − T4.
+      - id: the-delay
+        value: 30
+        why: |
+          That is the round-trip delay, not the offset.
+    explanation: |
+      ((8090 − 8000) + (8091 − 8031)) ÷ 2 = (90 + 60) ÷ 2 = 75 ms ahead.

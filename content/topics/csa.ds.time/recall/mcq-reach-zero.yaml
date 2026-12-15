@@ -1,0 +1,14 @@
+id: mcq-reach-zero
+type: mcq
+rev: 1
+prompt: |
+  Since yesterday's firewall change on a server, `chronyc sources` shows `^?` beside all four time servers, with Reach 0. What is the most likely cause?
+choices:
+  - "The firewall drops NTP's UDP datagrams to port 123 on their way out"
+  - "The four time servers all turned into falsetickers at the same moment"
+  - "The firewall change corrupted chrony's drift file on the server"
+  - "The firewall drops TCP connections to port 123 on their way out"
+answer: 0
+explanation: |
+  Reach 0 means no answer to any of the last eight requests, from every server at once, right after a firewall change: the requests aren't getting out. NTP uses **UDP** port 123, so the rule to add is for UDP to the time servers (TCP 123 is not NTP). Falsetickers still answer, and show `x`, not `?`; the drift file only holds the clock's rate.
+skills: [clock-sync]

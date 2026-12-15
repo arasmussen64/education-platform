@@ -1,0 +1,57 @@
+id: est-ntp-delay
+type: estimate
+rev: 1
+prompt: |
+  An NTP exchange: the client sent at 400 ms by its clock (T1), the server received at 925 and answered at 930 by its clock (T2, T3), and the answer reached the client at 495 by its clock (T4). How many ms did the round trip spend on the network? Exactly.
+unit: ms
+answer: 90
+tolerance: { absolute: 0 }
+given: { t1: 400, t2: 925, t3: 930, t4: 495 }
+working: (t4 - t1) - (t3 - t2)
+mistakes:
+  - id: server-time-kept
+    value: 95
+    working: t4 - t1
+    why: |
+      T4 − T1 includes the 5 ms the server took to answer. The delay is only the time on the network, so the server's own time (T3 − T2) comes off.
+  - id: halved
+    value: 45
+    working: ((t4 - t1) - (t3 - t2)) / 2
+    why: |
+      Half the round trip is NTP's error bound, a different number. The question asks for the whole round trip.
+explanation: |
+  (495 − 400) − (930 − 925) = 95 − 5 = 90 ms on the network, both ways together. Each pair of stamps comes from one clock, so the two clocks' disagreement never enters this sum.
+skills: [clock-sync]
+variants:
+  - id: b
+    prompt: |
+      An NTP exchange: the client sent at 0 ms by its clock (T1), the server received at 310 and answered at 318 by its clock (T2, T3), and the answer reached the client at 58 by its clock (T4). How many ms did the round trip spend on the network? Exactly.
+    given: { t1: 0, t2: 310, t3: 318, t4: 58 }
+    answer: 50
+    mistakes:
+      - id: server-time-kept
+        value: 58
+        why: |
+          T4 − T1 includes the 8 ms the server took to answer; that comes off.
+      - id: halved
+        value: 25
+        why: |
+          Half the round trip is NTP's error bound; the question asks for the whole round trip.
+    explanation: |
+      (58 − 0) − (318 − 310) = 58 − 8 = 50 ms.
+  - id: c
+    prompt: |
+      A time client sent its request at 100 ms by its clock (T1); the server stamped it in at 80 and out at 81 by the server's clock (T2, T3); the answer came back at 141 by the client's clock (T4). How many ms did the round trip spend on the network? Exactly.
+    given: { t1: 100, t2: 80, t3: 81, t4: 141 }
+    answer: 40
+    mistakes:
+      - id: server-time-kept
+        value: 41
+        why: |
+          T4 − T1 includes the 1 ms the server took to answer; that comes off.
+      - id: halved
+        value: 20
+        why: |
+          Half the round trip is NTP's error bound; the question asks for the whole round trip.
+    explanation: |
+      (141 − 100) − (81 − 80) = 41 − 1 = 40 ms. The server's clock being behind the client's doesn't matter: each pair of stamps is from one clock.

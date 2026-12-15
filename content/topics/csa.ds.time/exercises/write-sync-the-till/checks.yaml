@@ -1,0 +1,75 @@
+# The checks of "Sync the till" (csa.ds.time's write lab). Each stands
+# alone: it waits for what it reads itself and gives up within about 20 s.
+# till's clock is an offset from the real time, kept in its
+# /etc/faketimerc (the network base's clock kit), so how wrong it is is read
+# there. Commands run on till read stdout only: on a host with AppArmor a
+# confined program prints a loader warning on stderr there. Under ADR-0018's
+# fifth amendment each named check also runs alone on a fresh solved lab,
+# so the time sync's end state is one check.
+#
+# Measured on the owner's PC, 2026-12-15, five readings with six other lab
+# containers running: till's bound by chronyc tracking 30.13 to 30.56 ms, the
+# same sum with the round trip unhalved 60.2 to 60.7, the System time line
+# alone 0.01 to 0.03 ms; till's clock 0.06 ms from the true time once synced,
+# 90 s before, and 2 s if it follows time3 alone. So the saved bound may be
+# 18 to 42 ms, 30 within 40% (the middle of the gap to the unhalved sum,
+# twice it), and the clock within 50 ms. A live reading is not compared:
+# under heavy load chrony's settling can outlast a check's 20 s.
+checks:
+  - id: till-in-sync
+    timeout: 60
+    description: "till's time sync starts at boot, asks all four of the shop's time servers, is synchronised, outvotes a server the others disagree with, and holds till's clock within 50 ms of the true time"
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      # within SECONDS CMD...: tries CMD every half second until it works or
+      # SECONDS have passed (by the clock, however long each try takes).
+      within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
+      [ "$(systemctl is-enabled chrony@till 2> /dev/null)" = enabled ] || { echo "till's time sync would not start at the next boot"; exit 0; }
+      # Synchronised (Normal), and to one of the shop's time servers: a
+      # machine told to trust its own clock (local) is synchronised too.
+      shop() { on till chronyc -c tracking 2> /dev/null | awk -F, '$14 == "Normal" && $2 ~ /^10\.0\.6\.4[1-4]$/ { ok = 1 } END { exit !ok }'; }
+      within 20 shop || { echo "till's time sync is not running, or not synchronised to a time server after 20 s"; exit 0; }
+      # chronyc -c sources: mode,state,address,... * followed, + combined,
+      # - left out of the combining, x a falseticker.
+      sound() {
+        on till chronyc -c -n sources 2> /dev/null | awk -F, '
+          $3 ~ /^10\.0\.6\.4[1-4]$/ { seen[$3] = 1; if ($2 == "*" || $2 == "+" || $2 == "-") good++; if ($2 == "x") bad++ }
+          END { n = 0; for (s in seen) n++; exit !(n == 4 && good == 3 && bad == 1) }'
+      }
+      within 20 sound || { echo "till does not ask all four time servers, or does not outvote the one the others disagree with"; exit 0; }
+      near() { awk -v o="$(clock_offset till)" 'BEGIN { exit !(o < 0.05 && o > -0.05) }'; }
+      within 20 near || { echo "till's clock is more than 50 ms from the true time"; exit 0; }
+      echo "ok: till $(clock_offset till) s from the true time (the limit 0.05 s)"
+    expect: { matches: "^ok" }
+  - id: bound-saved
+    description: "~/till/bound.txt holds the most till's clock can be wrong, in milliseconds, by chronyc tracking's three numbers (within 40%)"
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      # within SECONDS CMD...: tries CMD every half second until it works or
+      # SECONDS have passed (by the clock, however long each try takes).
+      within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
+      saved=$(runuser -u learner -- cat /home/learner/till/bound.txt 2> /dev/null | tr -d ' \r' | grep -Eo '^-?[0-9]+(\.[0-9]+)?' | head -n 1)
+      [ -n "$saved" ] || { echo "~/till/bound.txt should hold one number, in milliseconds"; exit 0; }
+      # The lab's path to its time servers is fixed (30 ms each way, by the
+      # topology's netem lines), so the bound chronyc tracking gives once
+      # synchronised is 30 ms and a little more, measured as at the top of this file. The
+      # check takes the middle of the gap to the unhalved sum (60 ms, twice
+      # it): 18 to 42. It reads no live value, so a busy machine whose chrony
+      # briefly follows another server can't move the answer.
+      awk -v a="$saved" 'BEGIN { exit !(a >= 18 && a <= 42) }' \
+        || { echo "~/till/bound.txt holds $saved, which is not the most till's clock can be wrong by chronyc tracking's three numbers"; exit 0; }
+      echo "ok: saved $saved"
+    expect: { matches: "^ok" }
+  - id: scenery
+    description: "The time servers are as they were, and running"
+    command: |
+      . /usr/local/lib/dslab/dslib.sh
+      # within SECONDS CMD...: tries CMD every half second until it works or
+      # SECONDS have passed (by the clock, however long each try takes).
+      within() { local end=$(( $(date +%s) + $1 )); shift; until "$@" > /dev/null 2>&1; do [ "$(date +%s)" -ge "$end" ] && return 1; sleep 0.5; done; }
+      intact > /dev/null || { echo "something that is not yours to change was changed"; exit 0; }
+      for t in time1 time2 time3 time4; do
+        [ "$(systemctl is-active chrony@$t)" = active ] && [ "$(systemctl is-enabled chrony@$t)" = enabled ] || { echo "a time server was stopped or switched off"; exit 0; }
+      done
+      echo ok
+    expect: { equals: ok }

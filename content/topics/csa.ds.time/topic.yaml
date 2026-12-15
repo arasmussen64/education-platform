@@ -1,16 +1,263 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.time
 kind: topic
-status: planned
+status: ready
 title: Time
-summary: Explain clock skew and NTP.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "How far a server's clock can be trusted, and what to do when it can't: drift and NTP's estimate with its error bound, chrony and four time servers, the wall clock against the monotonic clock, leap seconds and each cloud's time service, why \"the latest write\" is ambiguous, Lamport timestamps and vector clocks stamped by hand, and Spanner's TrueTime with its commit wait. Measured on real chrony and PostgreSQL machines."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.time.md). The
+# prerequisite is replication, which names last-writer-wins and leaves its
+# clock problem here; Module 4 is not assumed, so NTP, time server, time
+# sync and leeway (csa.sec.federation's) are each said in a sentence where
+# the lesson first uses them. This topic owns the terms in glossary.yaml.
+# write-sync-the-till is a review lab, not a practice rung (the plan's
+# trim to 300 minutes).
+prerequisites: [csa.ds.replication]
+# Worked out: the lesson about 30 minutes (about 3,700 words with its table,
+# story and puzzle, at 130 a minute), the main video 16 (984 s), 33 practice
+# quick questions at 1.5 each 50, the worked example 30, the fill-in 15, the
+# write 20, the build 40, the debug 45 and the explain 20: about 266, and
+# the review lab's 20 when a review asks it.
+estimated_minutes: 270
 rev: 1
 objectives:
-- Explain clock skew and NTP.
-- Use logical clocks (Lamport, vector) and explain TrueTime.
-- Say why "the latest write" is ambiguous.
+  - "Say why two machines' clocks disagree (drift, skew), how NTP estimates the difference from four timestamps and why it can be wrong by up to half the round trip; read chronyc tracking and sources and say how wrong a clock is and how wrong it could be."
+  - "Keep a fleet's clocks right: four time servers so that a wrong one is outvoted, time sync that starts at boot and gets through the firewall; and find why a server's clock is wrong."
+  - "Tell the wall clock from the monotonic clock and say which to use for what; say what a step, a slew, a leap second and a leap smear each do to a running program; name each cloud's time service and what its page promises."
+  - "Say why \"the latest write\" is ambiguous: predict which write last-write-wins keeps when clocks are skewed, and say when two writes are concurrent, so that no clock could order them."
+  - "Stamp an event diagram by hand with Lamport timestamps and vector clocks, say for any two events whether one happened before the other, and say what each kind of clock can and cannot tell you."
+  - "Explain TrueTime's interval and the commit wait that turns it into a guarantee, work out what the wait costs, and place CockroachDB's hybrid logical clocks beside it."
+# Facts the lesson and the items rely on, each read as the page's own text
+# on 2026-12-15 (curl, then the text searched; PDFs through pdftotext):
+# - Leap seconds: the IERS leap-seconds.list (hpiers.obspm.fr/iers/bul/bulc/
+#   ntp/leap-seconds.list) has 28 lines of data, from 10 s at 1 Jan 1972 to
+#   37 s at 1 Jan 2017, each a step of one second: 27 leap seconds, counted
+#   here, the last at the end of 2016. IERS Bulletin C 72 (Paris, 6 July
+#   2026): "NO leap second will be introduced at the end of December 2026";
+#   "UTC-TAI = -37 s". CGPM 2022, Resolution 4 (bipm.org): the maximum
+#   value of UT1-UTC "will be increased in, or before, 2035".
+# - NTP's sums: RFC 5905, section 8, "theta = T(B) - T(A) = 1/2 * [(T2-T1) +
+#   (T3-T4)]" and "delta = T(ABA) = (T4-T1) - (T3-T2)".
+# - chrony 4.5 (chrony-project.org/doc/4.5/chronyc.html): "clock_error <=
+#   |system_time_offset| + root_dispersion + (0.5 * root_delay)"; the
+#   sources states *, +, -, ?, x ("a falseticker (i.e. its time is
+#   inconsistent with a majority of other sources ...)"). Its FAQ: "the
+#   client should have at least three servers"; makestep corrects "by
+#   stepping instead of slewing, which would take a very long time".
+# - Google (developers.google.com/time/smear, content CC BY 4.0 by its
+#   footer): "a 24-hour linear smear from noon to noon UTC"; "about 11.6
+#   ppm"; "Since 2008"; the smear is "adopted by Amazon AWS". Its NTP FAQ:
+#   Google Public NTP is "offered without an SLA", and "mixing Google
+#   Public NTP with other non-smeared NTP services is not recommended".
+# - AWS (docs.aws.amazon.com/AWSEC2/latest/UserGuide/set-time.html and
+#   configure-ec2-ntp.html): IPv4 169.254.169.123, IPv6 fd00:ec2::123 "Only
+#   accessible on Nitro-based instances"; "a fleet of satellite-connected
+#   and atomic reference clocks"; the service "automatically smears any leap
+#   seconds"; "The PTP hardware clock, however, does not provide a smeared
+#   time option"; "we do not recommend using both smeared and non-smeared
+#   time sources". The 2023 blog (its-about-time-microsecond-accurate-
+#   clocks-on-amazon-ec2-instances): "clock accuracy in the low double-digit
+#   microsecond range" for the PTP clock. No figure for the NTP address.
+# - Google Cloud (cloud.google.com/compute/docs/instances/configure-ntp,
+#   updated 2026-12-10): metadata.google.internal; mixed with a public
+#   source, "update your sources to remove any external NTP servers".
+# - Azure (MicrosoftDocs azure-compute-docs, virtual-machines/linux/
+#   time-sync.md, ms.date 12/09/2024): hosts follow "Microsoft-owned
+#   Stratum 1 devices, with GPS antennas"; chrony reads "refclock PHC
+#   /dev/ptp_hyperv"; "VMs are paused for up to 30 seconds", with the
+#   28-second example. The page states no accuracy figure and nothing of
+#   leap smearing.
+# - Spanner (OSDI 2012, section 3 and 4): TT.now() "returns a TTinterval that
+#   is guaranteed to contain the absolute time"; epsilon "a sawtooth
+#   function of time, varying from about 1 to 7 ms", "4 ms most of the
+#   time", a poll interval of "30 seconds" and a drift rate of "200
+#   microseconds/second"; "Armageddon masters" with atomic clocks; the
+#   expected wait "is at least 2" times the average epsilon; "commit wait is
+#   about 5ms" in the 1-replica tests.
+# - CockroachDB (cockroachlabs.com/docs/stable/operational-faqs): a node out
+#   of sync "with at least half of the other nodes in the cluster by 80% of
+#   the maximum offset allowed ... spontaneously shuts down. This offset
+#   defaults to 500ms"; "For new clusters using the multi-region SQL
+#   abstractions, Cockroach Labs recommends lowering the --max-offset
+#   setting to 250ms" (multi-region clusters only).
+# - The story: Cloudflare, "How and why the leap second affected Cloudflare
+#   DNS" (John Graham-Cumming, 2017-01-01): the negative value, time.Now()
+#   with no monotonic source, the weighted selection and rand.Int63n's
+#   panic, CNAME lookups only, "At peak approximately 0.2% of DNS queries",
+#   patched "in 90 minutes", rolled out "by 0645 UTC".
+# - The videos: YouTube's oEmbed address answered 200 for all four on
+#   2026-12-15, and each page's lengthSeconds gave the main video's end
+#   (984) and the others' lengths. Kleppmann's notes: "published under a
+#   Creative Commons BY-SA license" (no version on the page).
+# Measured in this topic's labs (lab-base-ds: chrony 4.5, PostgreSQL 16.16,
+# pglogical 2.4.4) on the owner's PC, 2026-12-15: every lab number the
+# lesson, the worked example's notes and the captured items quote. The
+# labs' measured thresholds and their gaps are in each lab's checks.yaml.
+resources:
+  - title: "Distributed Systems 3.3: Causality and happens-before (Martin Kleppmann, Cambridge, 16 minutes): the happened-before relation and concurrent events, drawn as messages between machines"
+    url: https://www.youtube.com/watch?v=OKHIdpOAxto
+    type: video
+    use: embed
+    end: 984
+    license: Standard YouTube licence (official embed)
+  - title: "Distributed Systems 4.1: Logical time (Martin Kleppmann, 24 minutes): Lamport timestamps and vector clocks, stamped event by event"
+    url: https://www.youtube.com/watch?v=x-D8iFU1d-o
+    type: video
+    use: embed
+    license: Standard YouTube licence (official embed)
+  - title: "Distributed Systems 3.1: Physical time (Martin Kleppmann, 21 minutes): quartz drift, UTC and leap seconds"
+    url: https://www.youtube.com/watch?v=FQ_2N3AQu0M
+    type: video
+    use: embed
+    license: Standard YouTube licence (official embed)
+  - title: "Distributed Systems 3.2: Clock synchronisation (Martin Kleppmann, 16 minutes): NTP's four timestamps, its error, and the monotonic clock"
+    url: https://www.youtube.com/watch?v=mAyW-4LeXZo
+    type: video
+    use: embed
+    license: Standard YouTube licence (official embed)
+  - title: "Distributed Systems, lecture notes (Martin Kleppmann, Cambridge), sections 3 and 4: time, clocks, happened-before and logical clocks, in print"
+    url: https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY-SA (the notes' own words; no version given); linked, not copied"
+  - title: "Spanner: Google's Globally-Distributed Database (Corbett et al., OSDI 2012), section 3: TrueTime, and 4.1.2 on commit wait"
+    url: https://static.googleusercontent.com/media/research.google.com/en//archive/spanner-osdi2012.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "© USENIX and the authors; linked, not copied"
+  - title: "chronyc: the tracking and sources entries (chrony 4.5 documentation): every line of the two reports, and the clock's error bound"
+    url: https://chrony-project.org/doc/4.5/chronyc.html
+    type: reading
+    use: link
+    optional: true
+    license: "chrony's documentation, GPL-2.0 with the source; linked, not copied"
+  - title: "Leap Smear (Google Public NTP): the 24-hour linear smear, and why not to mix smeared and unsmeared time servers"
+    url: https://developers.google.com/time/smear
+    type: reading
+    use: link
+    optional: true
+    license: "CC BY 4.0 (the page's footer); linked, not copied"
+  - title: "How and why the leap second affected Cloudflare DNS (Cloudflare, 2017): the lesson's story, a negative duration at a leap second"
+    url: https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+practice:
+  - example-two-clocks
+  - est-drift-day
+  - est-ntp-offset
+  - est-ntp-delay
+  - est-error-bound
+  - est-asymmetry
+  - sources-who-is-wrong
+  - mcq-sources-x
+  - mcq-one-source
+  - mcq-reach-zero
+  - mcq-which-clock
+  - mcq-negative-duration
+  - est-smear-rate
+  - typed-smear-hours
+  - mcq-smear-mix
+  - typed-aws-time-address
+  - mcq-gcp-time
+  - mcq-azure-time
+  - est-lww-which-wins
+  - est-safe-gap
+  - est-edits-lost
+  - conflict-log
+  - mcq-concurrent
+  - est-lamport-receive
+  - est-lamport-chain
+  - mcq-lamport-smaller
+  - typed-vector-after-receive
+  - typed-compare-vectors
+  - mcq-vector-cost
+  - fill-stamp-the-refund
+  - write-stamp-the-transfer
+  - est-commit-wait
+  - est-sawtooth
+  - est-serial-commits
+  - mcq-tt-now
+  - mcq-why-wait
+prove:
+  build: build-order-the-kettle
+  debug: debug-the-price-that-went-back
+  explain:
+    prompt: |
+      A team wants to run their order database in two regions, both accepting writes, and to settle conflicts by keeping the latest write. Explain to them, in your own words: why two servers' clocks disagree and how wrong a clock synchronised with NTP can still be; what goes wrong with "the latest write" when clocks are skewed, and what stays wrong even when they are not; how Lamport timestamps and vector clocks order events without a clock, and what each can and cannot tell you; how Spanner's TrueTime makes timestamps safe and what it pays for that; and which clock a program should use to measure how long something took, and why. Say one way the three clouds' time services differ.
+    rubric:
+      - id: clocks-disagree
+        required: true
+        description: "Quartz clocks drift, so two machines' clocks skew apart; NTP estimates the offset from a round trip and can be wrong by up to half of it; several time servers, so a wrong one is outvoted."
+      - id: latest-is-ambiguous
+        required: true
+        description: "Last-write-wins keeps the bigger stamp, so a slow clock's later write is lost (or the copies diverge); writes closer together than the clocks' error, or concurrent ones, have no true latest, and one is silently dropped."
+      - id: logical-clocks
+        required: true
+        description: "Lamport: count events, take the bigger on a receive, plus one; it respects happened-before, but a smaller number proves nothing. Vector: a counter a machine; it tells before, after or concurrent; it costs a counter a machine."
+      - id: truetime
+        required: true
+        description: "An interval that holds the true time; wait out the uncertainty before showing a commit, so order by timestamp matches real order; paid in latency (about twice the error bound), bought with GPS and atomic clocks."
+      - id: monotonic
+        required: true
+        description: "Durations come from the monotonic clock, because the wall clock can be stepped, or go back at a leap second."
+      - id: clouds-differ
+        required: false
+        description: "For example: AWS and Google smear leap seconds over 24 hours, and Azure's page says nothing of smearing; AWS has a link-local address, Google the metadata server, Azure the host's clock through a PTP device; AWS also offers an unsmeared PTP clock."
+    model_answer: |
+      Every server's clock is a quartz crystal that runs a little fast or slow, a few millionths of a second each second, so two servers set alike this morning disagree tonight. Time sync fixes that by asking time servers over NTP: four timestamps give the round trip and the offset, but the sum assumes the trip there took as long as the trip back, so the answer can be wrong by up to half the round trip. chrony states the bound: what it thinks the error is, plus what the servers admit, plus half the round trip. I'd ask at least four time servers, so one that is wrong is outvoted, and check that NTP gets through every firewall.
+
+      "Keep the latest write" means keep the bigger timestamp, and each server stamps with its own clock. If region B's clock is 4 s slow, a change B makes 3 s after A's carries the smaller stamp and is thrown away; with some databases, such as pglogical, the two regions can even end up holding different values for good. Mending the clocks helps but doesn't solve it: two writes closer together than the clocks' error have no trustworthy order, and two writes made before either region heard of the other's are concurrent, so no clock can say which should win, and one is silently lost.
+
+      Lamport timestamps order events with no clock at all: each machine counts its events, a message carries the count, and a receiver takes the bigger of its count and the message's, plus one. If a happened before b, a's number is smaller, but a smaller number doesn't prove a came first. Vector clocks keep a count for every machine; comparing two vectors says whether one event happened before the other or they were concurrent, which lets a store keep both concurrent writes instead of losing one. The cost is a number for every machine on every message.
+
+      Spanner's TrueTime returns an interval guaranteed to contain the true time, kept narrow by GPS receivers and atomic clocks in every datacentre: about 1 to 7 ms. When a transaction commits, Spanner picks a timestamp and waits until that time has surely passed before anyone can see the commit, about twice the average uncertainty, so any transaction that starts later gets a later timestamp. The price is that wait on every commit.
+
+      To measure how long something took, a program must read the monotonic clock, which only counts forward. The wall clock can be stepped by time sync or go back at a leap second, and a duration from it can come out negative, as Cloudflare's DNS did in 2017.
+
+      The clouds differ: AWS answers NTP at 169.254.169.123 and smears leap seconds over 24 hours, as Google's metadata server does, while Azure's Linux VMs read the host's clock through a PTP device, and its page says nothing about smearing.
+review_pool:
+  - est-ntp-offset
+  - est-error-bound
+  - est-asymmetry
+  - est-resync-interval
+  - sources-who-is-wrong
+  - est-smear-rate
+  - typed-aws-time-address
+  - mcq-negative-duration
+  - mcq-vm-pause
+  - est-lww-which-wins
+  - est-safe-gap
+  - conflict-log
+  - mcq-perfect-clocks
+  - est-lamport-receive
+  - est-lamport-chain
+  - mcq-lamport-smaller
+  - typed-vector-after-receive
+  - typed-compare-vectors
+  - mcq-siblings
+  - est-commit-wait
+  - est-sawtooth
+  - est-serial-commits
+  - mcq-max-offset
+# Labs short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the review asks one in place of a quick question.
+# write-sync-the-till is only a review lab (the plan's trim).
+review_labs:
+  - write-stamp-the-transfer
+  - write-sync-the-till
+skills:
+  - id: clock-sync
+    description: "Drift in ppm and what it adds up to; NTP's offset and delay from four timestamps; the error bound (half the root delay, plus root dispersion, plus the remaining offset); reading chronyc tracking, sources and the journal; why one source can't be checked and four can outvote one; time sync at boot and through a firewall."
+  - id: wall-and-monotonic
+    description: "Two clocks on every machine; step against slew; a paused VM; leap seconds and the 24-hour smear; never mixing smeared and unsmeared sources; each cloud's time service and what its page promises."
+  - id: latest-write
+    description: "What last-write-wins does with skewed clocks, on real commit timestamps; lost and diverged writes; concurrent as neither could have known of the other; why a timestamp from one machine means nothing exact on another."
+  - id: lamport-clocks
+    description: "The two rules; stamping a diagram; the total order with ties broken by machine name; what the numbers can't tell (a smaller number doesn't mean earlier)."
+  - id: vector-clocks
+    description: "The rules; comparing two vectors; before, after or concurrent; version vectors and siblings; the cost, one counter a machine."
+  - id: truetime
+    description: "An interval instead of an instant; GPS and atomic clocks; the sawtooth; commit wait and what it costs in latency; hybrid logical clocks and a configured maximum offset as the cheaper cousin."

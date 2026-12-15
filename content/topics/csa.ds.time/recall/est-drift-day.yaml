@@ -1,0 +1,57 @@
+id: est-drift-day
+type: estimate
+rev: 1
+prompt: |
+  A server's quartz clock runs 20 ppm (parts per million) fast, and nothing corrects it. How many milliseconds ahead is it after one day? Within 5%.
+unit: ms
+answer: 1728
+tolerance: { percent: 5 }
+given: { ppm: 20 }
+working: ppm * 86400 / 1000
+mistakes:
+  - id: ppm-as-ms
+    value: 20
+    working: ppm
+    why: |
+      20 ppm is a rate, not an amount: 20 millionths of every second that passes. Over a day's 86,400 seconds that adds up to far more than 20 ms.
+  - id: an-hour
+    value: 72
+    working: ppm * 3600 / 1000
+    why: |
+      That is one hour's drift: 3,600 seconds. A day has 86,400.
+explanation: |
+  20 ppm is 20 millionths of a second gained every second. A day is 86,400 seconds, so 86,400 × 20 ÷ 1,000,000 = 1.728 s, which is 1,728 ms. A clock that is "only" 20 ppm out is nearly two seconds wrong after a day on its own, which is why every server keeps asking a time server.
+skills: [clock-sync]
+variants:
+  - id: b
+    prompt: |
+      A cheap board's clock runs 50 ppm (parts per million) fast, and nothing corrects it. How many milliseconds ahead is it after one day? Within 5%.
+    given: { ppm: 50 }
+    answer: 4320
+    mistakes:
+      - id: ppm-as-ms
+        value: 50
+        why: |
+          50 ppm is a rate: 50 millionths of every second. Over a day's 86,400 seconds it adds up to far more than 50 ms.
+      - id: an-hour
+        value: 180
+        why: |
+          That is one hour's drift. A day has 86,400 seconds, not 3,600.
+    explanation: |
+      50 millionths a second × 86,400 seconds = 4.32 s, which is 4,320 ms in a day.
+  - id: c
+    prompt: |
+      A well-made server clock runs 8 ppm (parts per million) fast, and nothing corrects it. How many milliseconds ahead is it after one day? Within 5%.
+    given: { ppm: 8 }
+    answer: 691.2
+    mistakes:
+      - id: ppm-as-ms
+        value: 8
+        why: |
+          8 ppm is a rate: 8 millionths of every second. Over a day it adds up to far more than 8 ms.
+      - id: an-hour
+        value: 28.8
+        why: |
+          That is one hour's drift. A day has 86,400 seconds, not 3,600.
+    explanation: |
+      8 millionths a second × 86,400 seconds = 0.6912 s, which is 691.2 ms in a day: even a good clock is most of a second out by tomorrow.

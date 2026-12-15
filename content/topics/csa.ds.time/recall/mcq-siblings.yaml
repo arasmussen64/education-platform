@@ -1,0 +1,14 @@
+id: mcq-siblings
+type: mcq
+rev: 1
+prompt: |
+  A key-value store finds two versions of one value, with version vectors 2,1 and 1,2. What should it do?
+choices:
+  - "Keep both as siblings: neither came after the other"
+  - "Keep 2,1, since its first number is the bigger one"
+  - "Keep the one whose wall-clock time is the later one"
+  - "Add the two vectors to 3,3 and keep either version"
+answer: 0
+explanation: |
+  2,1 is bigger in the first place and smaller in the second, so neither version happened before the other: they are concurrent writes. A Dynamo-style store keeps both as siblings for the application (or a merge rule) to settle. Keeping one by its first number or by its wall clock is last-write-wins again; adding vectors means nothing.
+skills: [vector-clocks]
