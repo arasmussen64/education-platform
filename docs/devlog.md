@@ -2,6 +2,40 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-15, cloud Module 5's third wave: four more topics
+
+Wave 3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md), written and cold-reviewed as waves 1 and 2 were. Each writer and reviewer this time waited for its own pull request's CI and fixed what failed on a runner before handing back.
+
+| Topic | Written | Reviewed | Labs' CI time (run 49420519917) | Plan's line |
+| --- | --- | --- | --- | --- |
+| `csa.ds.capacity` | #468 | #472 | 519 s | about 11 min |
+| `csa.ds.failure` | #469 | #476 | 695 s | about 12 min |
+| `csa.ds.messaging` | #470 | #473 | 694 s | about 9 min |
+| `csa.ds.replication` | #471 | #474 | 1,064 s (seven labs) | about 14 min |
+
+**The twelve written topics take 131 minutes of CI, exactly the plan's line for them** (latency, partitioning, messaging and replication over, estimation, concurrency, caching and capacity under). Latency's build (320 s) is still the only proof over its cap. `tools/lab-seconds.json` is refreshed from the same run (358 labs, 13.3 hours). One of the eight shares took 33 minutes, so step P9 (ten shares) is in #477.
+
+**The shared base grew by topic.** Failure extended concurrency's shop program (lookups, a stutter and a blip, counters, the shoppers' apps); capacity added `inflight`; messaging added the worker, the bank and the stock service. Failure was named the only writer of the shop program this wave, so two writers never edited it at once; the two other base changes met in the Dockerfile's last layer and were merged by keeping both.
+
+**What the cold reviews found** (fixed unless said):
+
+- **Cheats that passed every check:** replication's debug (the role's setting reset without the desk reconnecting, so its open connections kept skipping the wait) and build (a copying role that could also create roles and databases); messaging's build (an acknowledgement wait shorter than the work, so every refund was paid three times; a 12 s wait against the prompt's 10) and fill-in (one delivery, which "at most 3" allowed); failure's build (a 5 to 60 s retry wait, whose searches never counted as failed; nginx turning errors into 200s) and debug (a deep readiness check hidden behind 30 s timeouts). Each now has a wrong fix naming the check that refuses it.
+- **A worked example that explained its own output wrongly** (replication's lost orders were orders confirmed between two reads), and a lesson that told the write lab's trap.
+- **Placed and practice questions:** a multiple choice with two right answers (capacity's warm-up: true for AWS), one placed question whose right choice echoed the paragraph, one estimate whose wording allowed two readings, one whose question didn't match its answer.
+- **Figures unreadable on a phone** (capacity's `autoscale-lag`: 7.5 px axis text, a label cut off), now about 11 px.
+- **A debug lab whose failure message named its hidden fault** (capacity's "b2 was 116% busy").
+- **Not fixed, recorded:** capacity's fill-in accepts a forged `inflight` journal line, and its build accepts a capacity typed in from the lesson after any load test; both give the right number, as concurrency's two known cheats do.
+
+**A tool fix found by a reviewer:** `labcheck stop --all` with `LABCHECK_NAMES` set still removed every lab on the machine, another reviewer's among them (#475 limits it to the copy's own).
+
+**Author notes:**
+
+- _My brief to the failure writer had two terms' owners backwards_ (it gave `fail closed`, `fail-safe` and `fail fast` to failure); the writer followed the plan's section 3.4, which gives them to degradation and gives `load shedding` and `admission control` to failure. Wave 4's degradation writer gets the plan's version.
+- _Labs that failed once on a runner and passed on a rerun:_ `csa.ds.availability/example-measure-a-switch` (`budget-adds-up` read 4.1 s against 4 s), `csa.ds.concurrency/build-box-office` (`refunds-sheet`, whose measured range a busy runner can leave), and `csa.net.certificates/build-shop-tls` (wave 2). If any fails again, its gap needs widening.
+- _Reviewers re-read the facts writers couldn't:_ replication's cloud table, messaging's Kinesis, EventBridge, SQS FIFO and Service Bus figures, failure's Envoy defaults (1,024 for connections, 3 for retries; the lesson had both as 1,024).
+
+**Next:** wave 4: `csa.ds.consensus`, `csa.ds.time` (the clock kit's first real users since #444) and `csa.ds.degradation`; then Checkpoint 5.
+
 ## 2026-12-15, cloud Module 5's second wave: four more topics
 
 Wave 2 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) (section 8), written and cold-reviewed the way wave 1 was, with two changes from wave 1's lessons: the content guide's new section on Module 5's labs (#457) was every writer's brief, and each writer and reviewer used `LABCHECK_NAMES` (#458) for its own lab images and waited for its own pull request's CI before handing back.
