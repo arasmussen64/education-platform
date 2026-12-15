@@ -1,4 +1,4 @@
-# fails: scanner-agrees
+# fails: after-report
 # Wrong: the findings were silenced, not fixed: a profile tells Lynis to
 # skip the tests, so the second report has no findings from them and no
 # record that they ran.

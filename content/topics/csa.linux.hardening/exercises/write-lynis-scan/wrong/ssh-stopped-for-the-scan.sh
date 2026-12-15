@@ -1,4 +1,4 @@
-# fails: port-exception
+# fails: after-report
 # Wrong: the SSH server was stopped before the second scan. Lynis tests
 # SSH only when it is running, so every SSH finding vanished from the
 # report, and nobody can log in.

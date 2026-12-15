@@ -2,6 +2,36 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-15, Module 1's wrong fixes name their checks: the P8 pilot (#488)
+
+Step P8 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) backfills the `# fails: CHECK-ID` line ([ADR-0018](decisions/0018-lab-checker-local-mode.md), fifth amendment, Proposed) into the labs written before it. This is the pilot, on one module: Module 1's 86 labs and 470 wrong fixes. Each name came from what the fix failed in two full Labs runs (49470230883 and the weekly 49393638004, which agreed on every fix): 291 fail one check, and for the rest the check whose description matches the mistake was chosen, two or three only where a fix is built to break that many things. 457 now name their check.
+
+**What the pilot found** (fixed unless said):
+
+1. **Checks that lean on an earlier check.** In several "write" labs only the first check runs the learner's script; the later ones read what it made. Run first and alone, such a check finds nothing made and refuses every wrong fix for the wrong reason, and the checker caught it because the check fails on the solved lab too. share-folder (`members-added`, `other-groups-kept`, `others-kept-out`), add-service-account (`owns-folder`, `others-kept-out`) and security-updates (`others-untouched`) now run the script themselves when no check has. Nothing changes for a learner, so no `rev` bump.
+2. **cpu-cap:** `replaces-the-cap` sets the 30 cap itself when there is none yet. Setting it every time broke the solved lab: one restart too many, and `shop-worker` didn't start (most likely systemd's start limit).
+3. **box:** `no-cleanup` names `writes-vanish`, which sees the mount it leaves; `cleaned-up` needs the box `limits-applied` starts.
+4. **Chains too long to untangle here:** the safe deploy's `swaps-current`, `repeat-is-safe`, `keeps-three` and `cleans-up`, and the nightly patch's `says-reboot` and two next-night checks, each build on the deploy or night before. The eight wrong fixes written for them keep the old test (no line); `no-trap` names `interrupted-cleans-up`, which stands alone.
+5. **Not caught by the checker:** a chained check passes alone on the solved lab when `solution.sh` happens to do the first check's work, and then "refuses" a wrong fix only because the setup is missing. The ones that broke are fixed; other modules' write labs will have more, so each backfill looks for them.
+6. **No wrong fix was refused only by running out of time,** and none passed its named check.
+7. **The Lynis lab got too slow.** `csa.linux.hardening/write-lynis-scan` named eight distinct checks; each is a fresh solved lab that runs Lynis twice, and it went from 339 to 484 s to 656 to 1,045 s, over Module 5's ten-minute rule. Its wrong fixes now name two checks, `after-report` (five fixes) and `port-exception` (three); the five that only another check refuses keep the old test. LYNIS_RESULT
+8. **Unrelated, recorded:** `csa.net.troubleshooting/debug-branch-api` failed once (`lb-alone-after-a-reboot` after the solution) and passed on the next run.
+
+**Time.** Module 1's labs, summed, on a runner:
+
+| Source | Seconds |
+| --- | --- |
+| `tools/lab-seconds.json` | 5,907 |
+| Last run before (49470230883) | 5,869 |
+| First run after (49476118141) | 5,924 |
+| Second run after (49482011281) | 6,697 |
+
+Runs differ by about 5% for labs nobody touched. Most of the rise was the Lynis lab (7, above); the boot labs and the saturated-disk and contain-the-leak labs added 50 to 70 s each. Labs whose wrong fixes now run one check instead of all got faster: Checkpoint 1's debug by 180 s, its gateway build by 58 s. The longest share, which is what a pull request waits for, didn't move (1,938 s before, 1,782 and 1,926 s after).
+
+**Recommendation for Modules 2 to 4:** one pull request a module, not all at once and not only where a lab doesn't slow down (the total barely moves). In each, look for chained checks (guard them or leave the line off) and keep the number of distinct named checks low in a lab whose solution is expensive (scans, machine launches, network builds); two wrong fixes that fail one fitting check share it. If chained labs turn out common, an amendment could run the checks before a named one without judging them, so a chain needs no rewriting; that is the owner's call, since the ADR is Proposed.
+
+**Next:** Module 2's backfill, the same way.
+
 ## 2026-12-15, cloud Module 5's third wave: four more topics
 
 Wave 3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md), written and cold-reviewed as waves 1 and 2 were. Each writer and reviewer this time waited for its own pull request's CI and fixed what failed on a runner before handing back.

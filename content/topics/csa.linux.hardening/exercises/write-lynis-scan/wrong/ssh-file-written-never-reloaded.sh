@@ -1,4 +1,3 @@
-# fails: ssh-tries-in-force
 # Wrong: MaxAuthTries is in the drop-in, and Lynis, which reads the
 # files, is satisfied. The SSH server that is running was never
 # reloaded, so it still allows six tries.

@@ -1,4 +1,3 @@
-# fails: scanner-agrees
 # Wrong: nothing was fixed. The second report is the first with the three
 # findings cut out and a later time written in: it reads clean, and the
 # server is as it was.

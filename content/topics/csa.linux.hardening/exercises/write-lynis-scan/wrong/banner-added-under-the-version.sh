@@ -1,4 +1,3 @@
-# fails: banner-warns
 # Wrong: the warning was added below the old text, so the login prompt
 # still tells a stranger which system and version this is. Lynis counts
 # the words and is satisfied; the banner still gives that away.
