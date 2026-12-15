@@ -1,0 +1,33 @@
+#!/bin/bash
+# The lab's first boot only (scenery, root's, never the learner's): the
+# store grows from three members to four (b2 joins with "member add", so
+# its member ID is new every time and a store rebuilt from the files is
+# told from this one), last month's bookings go in, the store's IDs are
+# noted where only root can read them, and last Thursday's change is made.
+REC=/var/lib/lab-booking
+[ -e $REC/seeded ] && exit 0
+mkdir -p $REC
+chmod 700 $REC
+STORE="a1 a2 b1 b2"
+. /usr/local/lib/dslab/consensus.sh
+until healthy a1; do sleep 1; done
+if ! ec a1 member list | grep -q ', b2, '; then
+  until ec a1 member add b2 --peer-urls=http://10.7.2.12:2380 > /dev/null; do sleep 1; done
+fi
+systemctl enable --now etcd@b2
+until healthy a1 a2 b1 b2; do sleep 1; done
+ec a1 member list -w json | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["header"]["cluster_id"])
+print(" ".join(sorted(str(m["ID"]) for m in d["members"])))' > $REC/store
+until ec a1 put booking/opened 2026-11-02 > /dev/null; do sleep 1; done
+for i in $(seq 1 40); do
+  until ec a1 put booking/seat/$i "row $((i % 9 + 1)) seat $((i % 12 + 1))" > /dev/null; do sleep 1; done
+done
+# Last Thursday's change, "for faster failover".
+for m in a1 a2 b1 b2; do
+  sed -i 's/^heartbeat-interval:.*/heartbeat-interval: 20/; s/^election-timeout:.*/election-timeout: 100/' /etc/netns/$m/etcd/etcd.conf.yml
+done
+systemctl restart etcd@a1 etcd@a2 etcd@b1 etcd@b2
+touch $REC/seeded

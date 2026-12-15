@@ -1,0 +1,31 @@
+# The walkthrough's end state, in one check (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab). The learner's files are read as the learner. Valkey's roles at the
+# end are not checked: the walkthrough ends with two primaries on purpose,
+# and a restart gives each database its file's role again.
+checks:
+  - id: walkthrough-done
+    description: "~/example/roles.txt shows two stock databases that each said role:master after the primary stopped; ~/example/txn.txt holds FAILURE for the holder whose lock had run out and SUCCESS for the one holding it now; and the store is healthy, every cable is back and every machine on, the two watchers are switched off for good, and the three lock units are enabled and running with the lock shop/primary held"
+    timeout: 40
+    command: |
+      n=$(runuser -u learner -- cat /home/learner/example/roles.txt 2> /dev/null | tr -d '\r' | grep -c 'role:master$')
+      [ "$n" -ge 2 ] || { echo "~/example/roles.txt does not show two databases saying role:master"; exit 0; }
+      t=$(runuser -u learner -- cat /home/learner/example/txn.txt 2> /dev/null | tr -d '\r') || { echo "~/example/txn.txt can't be read"; exit 0; }
+      [ "$(echo "$t" | grep -cx FAILURE)" = 1 ] || { echo "~/example/txn.txt does not hold one FAILURE"; exit 0; }
+      [ "$(echo "$t" | grep -cx SUCCESS)" = 1 ] || { echo "~/example/txn.txt does not hold one SUCCESS"; exit 0; }
+      . /usr/local/lib/dslab/consensus.sh
+      wait_healthy 20 e1 e2 e3 || { echo "the store is not healthy (waited $WAITED s)"; exit 0; }
+      for v in v1 v2 v3; do
+        on $v etcdctl --endpoints=10.6.1.21:2379,10.6.1.22:2379,10.6.1.23:2379 --command-timeout=3s endpoint health > /dev/null 2>&1 \
+          || { echo "$v can't reach the store: a cable is still cut, or the machine is off"; exit 0; }
+        [ "$(vk $v ping)" = PONG ] || { echo "$v's database doesn't answer"; exit 0; }
+      done
+      for v in v2 v3; do
+        [ "$(systemctl is-enabled naive-failover@$v 2> /dev/null)" != enabled ] || { echo "a watcher would start again at boot"; exit 0; }
+        ! systemctl is-active -q naive-failover@$v || { echo "a watcher is still running"; exit 0; }
+      done
+      for v in v1 v2 v3; do running primary-lock@$v || { echo "a lock unit is not enabled and running"; exit 0; }; done
+      held() { [ -n "$(ec e1 get --prefix shop/primary/ --keys-only)" ]; }
+      wait_until 20 held || { echo "nobody holds the lock shop/primary"; exit 0; }
+      echo done
+    expect: { equals: done }

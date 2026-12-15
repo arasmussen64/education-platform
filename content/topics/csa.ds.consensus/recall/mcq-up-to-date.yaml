@@ -1,0 +1,14 @@
+id: mcq-up-to-date
+type: mcq
+rev: 1
+prompt: |
+  A member of a Raft store was cut off for an hour, calling election after election, so its term is now far higher than anyone else's. Its cable is plugged back in, and it asks the others for votes. What happens?
+choices:
+- Its term makes the leader step down, but nobody votes for its old log
+- It wins the election, because a higher term always beats a lower one
+- It is ignored completely until an operator lets it rejoin the store
+- It must be removed from the store and added again before it can vote or stand
+answer: 0
+explanation: |
+  Any member that sees a higher term takes it and becomes a follower, so the current leader steps down. But a member refuses its vote to a candidate whose log is behind its own, so the returning one can't win; one of the up-to-date members wins the next election, and the returning member catches up from it. In etcd 3.4 this costs one more election; a step called pre-vote, on by default from etcd 3.5, stops a returning member from raising its term at all.
+skills: [raft-and-paxos]

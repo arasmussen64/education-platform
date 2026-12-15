@@ -1,0 +1,20 @@
+id: write-replace-a-member
+stage: write
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "A new disk for e3"
+prompt: |
+  The shop keeps its 30 settings in an etcd store of three members, **e1**, **e2** and **e3** (10.5.0.11, .12 and .13), and the shop's programs on **office** write to it all day (one of them, ours, writes through e1 or e2 once a second). Last night e3's disk died. It has been replaced with an empty one, so e3's data folder, `/var/lib/etcd`, is empty, and `etcd@e3` stops each time it is started: `sudo journalctl -u etcd@e3 -n 20` says why. e1 and e2 are fine. The lab takes about half a minute after it starts to settle.
+
+  Each member's file is `/etc/etcd/etcd.conf.yml` on its machine (`on e3 nano /etc/etcd/etcd.conf.yml`), and `on e1 etcdctl member list -w table` shows who is in the store. Make the store three healthy, voting members again, on the same three machines, so that:
+
+  1. It is the same store, with all 30 settings (don't start a new store).
+  2. e3's member is a new member of it, holding the store's data.
+  3. The store never stops accepting the shop's writes while you work.
+  4. All three members start by themselves after a restart.
+
+  The topic's lesson, "Running one", has the rules for changing a store's members.
+skills: [run-a-cluster]

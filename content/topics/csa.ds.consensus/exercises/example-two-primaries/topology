@@ -1,0 +1,24 @@
+# The shop's stock database and its store (csa.ds.consensus's second worked
+# example). Valkey on v1 (the primary), v2 and v3 (its replicas) serves the
+# office on the front network; the back network joins them to the shop's
+# etcd store, e1 to e3.
+#
+#   front 10.6.0.0/24: v1 .11, v2 .12, v3 .13, office .100
+#   back  10.6.1.0/24: v1 .11, v2 .12, v3 .13, e1 .21, e2 .22, e3 .23
+machine v1
+machine v2
+machine v3
+machine e1
+machine e2
+machine e3
+machine office
+
+lan front v1:eth0=10.6.0.11/24 v2:eth0=10.6.0.12/24 v3:eth0=10.6.0.13/24 office:eth0=10.6.0.100/24
+lan back v1:eth1=10.6.1.11/24 v2:eth1=10.6.1.12/24 v3:eth1=10.6.1.13/24 e1:eth0=10.6.1.21/24 e2:eth0=10.6.1.22/24 e3:eth0=10.6.1.23/24
+
+run e1 etcd
+run e2 etcd
+run e3 etcd
+run v1 valkey
+run v2 valkey
+run v3 valkey

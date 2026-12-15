@@ -1,0 +1,13 @@
+# The lab's first boot (scenery): see shop-seed.
+[Unit]
+Description=The shop store's first boot
+After=netlab.service etcd@e1.service etcd@e2.service etcd@e3.service
+Requires=netlab.service
+ConditionPathExists=!/var/lib/lab-shop/seeded
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/shop-seed
+
+[Install]
+WantedBy=multi-user.target

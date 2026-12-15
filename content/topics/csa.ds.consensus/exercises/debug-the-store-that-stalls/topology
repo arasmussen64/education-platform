@@ -1,0 +1,30 @@
+# The booking company's store (csa.ds.consensus's debug): three sites joined
+# by the provider's router, wan. Each leg adds 60 ms on the way out of the
+# router, so two sites are 120 ms apart there and back. The delay is
+# distance, and scenery.
+#
+#   North 10.7.1.0/24: a1 .11, a2 .12, office .100  (wan eth1)
+#   South 10.7.2.0/24: b1 .11, b2 .12               (wan eth2)
+#   Depot 10.7.3.0/24: c1 .11                       (wan eth3)
+machine wan router
+machine a1
+machine a2
+machine b1
+machine b2
+machine c1
+machine office
+
+lan north wan:eth1=10.7.1.1/24 a1:eth0=10.7.1.11/24 a2:eth0=10.7.1.12/24 office:eth0=10.7.1.100/24
+lan south wan:eth2=10.7.2.1/24 b1:eth0=10.7.2.11/24 b2:eth0=10.7.2.12/24
+lan depot wan:eth3=10.7.3.1/24 c1:eth0=10.7.3.11/24
+
+route a1 default via 10.7.1.1
+route a2 default via 10.7.1.1
+route office default via 10.7.1.1
+route b1 default via 10.7.2.1
+route b2 default via 10.7.2.1
+route c1 default via 10.7.3.1
+
+netem wan eth1 delay 60ms
+netem wan eth2 delay 60ms
+netem wan eth3 delay 60ms

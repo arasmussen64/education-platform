@@ -1,0 +1,45 @@
+- term: consensus
+  definition: "A group of machines agreeing on one value, such as the next entry of a log, so that all of them decide the same and never change it, even when some crash or can't be reached."
+- term: split brain
+  definition: "Two machines both acting as the leader or primary, each taking writes the other never sees, usually because a standby took over from one it could no longer reach. Two histories that can't both be kept."
+- term: failure detector
+  definition: "How one machine decides another has failed: in practice, no message or heartbeat for a timeout. It reports silence, and silence can mean dead, cut off or only slow."
+- term: heartbeat
+  definition: "A small message a leader sends its followers every interval to say it is still there. In etcd, every 100 ms by default."
+- term: election timeout
+  definition: "How long a follower waits without hearing the leader before it stands for election itself. etcd's default is 1,000 ms; each follower's timer is drawn at random between one and two times it."
+- term: leader election
+  definition: "Choosing which member of a group leads, by a vote that needs a majority, so that two can't both be chosen at once."
+- term: Raft
+  definition: "A consensus algorithm for keeping a log the same on every member: terms, a leader elected by a majority, and entries committed once a majority has them. etcd runs it."
+- term: Raft term
+  definition: "Raft's numbered reign: it goes up by one at each election, holds at most one leader, and a higher one always wins. etcd shows it as RAFT TERM."
+- term: candidate
+  definition: "In Raft, a member that has heard no leader for its election timeout, raised the term and is asking the others for votes."
+- term: committed entry
+  definition: "In Raft, an entry of the log that a majority of members has stored. Only then is the client told it is done, and it is never lost or changed."
+- term: replicated log
+  definition: "A list of commands kept the same, in the same order, on every member, so that each member that applies them in order ends in the same state."
+- term: safety
+  definition: "In consensus, the promise that nothing wrong is ever decided: never two different values, never two leaders that can both commit. A partition never takes it away."
+- term: liveness
+  definition: "In consensus, the promise that a decision is reached in the end. A side without a majority gives it up, deciding nothing, rather than give up safety."
+- term: Paxos
+  definition: "The first widely known consensus algorithm, Lamport's: proposers, acceptors and learners, a numbered prepare-and-promise phase, then an accept phase; a value accepted by a majority is chosen."
+- term: Multi-Paxos
+  definition: "Paxos run for a whole log, with one leader proposing every entry, so proposers don't outbid each other and the first phase is skipped. DynamoDB uses it within each partition."
+- term: Zab
+  aliases: [ZooKeeper atomic broadcast]
+  definition: "ZooKeeper's own agreement protocol: one leader, a new epoch for each leader, every change stamped with a rising zxid and committed once a quorum has it."
+- term: lease
+  definition: "A right that runs out unless it is renewed in time, such as a lock from a consensus store: a holder that dies loses it, and one that is paused may not know it has."
+- term: fencing token
+  definition: "A number that goes up each time a lock changes hands, sent with every write, so the storage can refuse a write from a holder whose number is lower than one it has seen."
+- term: fencing
+  definition: "Stopping an old leader or lock holder from doing harm after it has been replaced: by a fencing token the storage checks, or by switching the old one off first."
+- term: witness
+  aliases: [tiebreaker]
+  definition: "A member at a third site whose vote lets a store spread over two main sites keep a majority when either one is lost."
+- term: learner member
+  aliases: [non-voting member]
+  definition: "In etcd, a member that receives a copy of the log but has no vote and doesn't count towards the majority, until it is promoted."

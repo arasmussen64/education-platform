@@ -1,0 +1,12 @@
+# The standby's failover watcher on a machine (scenery): see naive-failover.
+[Unit]
+Description=Failover watcher (no election) on %i
+After=valkey@%i.service netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/naive-failover
+
+[Install]
+WantedBy=multi-user.target

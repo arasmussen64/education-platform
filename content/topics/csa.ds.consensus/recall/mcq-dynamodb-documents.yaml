@@ -1,0 +1,14 @@
+id: mcq-dynamodb-documents
+type: mcq
+rev: 1
+prompt: |
+  According to AWS's 2022 paper on DynamoDB, what do the replicas of one partition use to agree on writes?
+choices:
+- Multi-Paxos with a leader, a write acknowledged at a quorum
+- Raft, through an etcd store that DynamoDB runs alongside each table
+- Last-writer-wins among the replicas, with no leader for the partition
+- ZooKeeper, with one ensemble of servers for each table's partitions
+answer: 0
+explanation: |
+  The paper: a partition's replicas form a replication group that "uses Multi-Paxos for leader election and consensus"; only the leader serves writes and strongly consistent reads, and a write is acknowledged once a quorum of peers has persisted its log record. DynamoDB's own developer guide doesn't name the algorithm; the paper is where AWS says it.
+skills: [consensus-in-products]

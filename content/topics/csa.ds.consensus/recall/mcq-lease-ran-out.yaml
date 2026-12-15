@@ -1,0 +1,14 @@
+id: mcq-lease-ran-out
+type: mcq
+rev: 1
+prompt: |
+  A job holds an etcd lock whose lease lasts 10 seconds, and other jobs wait for it. The job's virtual machine is paused for 25 seconds, then resumes. What is true at the moment it resumes?
+choices:
+- The lock went to the next waiting job after 10 s, and this job doesn't know
+- etcd stopped this job when its lease ran out, so it won't write anything
+- The lock waited for this job to come back, since nobody released it
+- etcd kept the lease alive while the job was paused, so it still holds it
+answer: 0
+explanation: |
+  A paused job can't renew its lease, so after 10 seconds the store deletes its key and gives the lock to the next waiter. The store can't reach into the paused job to stop it, and the job's own clock stopped with it, so it resumes in the middle of its work believing it still holds the lock. For 15 seconds two jobs both believe they hold it.
+skills: [split-brain-and-fencing]

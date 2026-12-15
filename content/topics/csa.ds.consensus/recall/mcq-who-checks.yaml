@@ -1,0 +1,14 @@
+id: mcq-who-checks
+type: mcq
+rev: 1
+prompt: |
+  A design adds fencing tokens to its locks. For them to stop a stale lock holder's writes, which part must check the token?
+choices:
+- The storage being written to, refusing any token lower than one it has seen
+- The lock service, refusing to hand out a token lower than the last one
+- The old lock holder, comparing its token with the current one before writing
+- The new lock holder, telling the old holder to stop when it takes the lock
+answer: 0
+explanation: |
+  The stale holder is exactly the part that can't be trusted to notice: it may be paused, or cut off from the lock service. Only the storage sees every write as it arrives, so it keeps the highest token it has seen and refuses any write that carries a lower one. The lock service hands out rising tokens, but checking them is the storage's job.
+skills: [split-brain-and-fencing]

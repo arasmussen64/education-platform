@@ -1,0 +1,65 @@
+id: est-two-holders
+type: estimate
+rev: 1
+prompt: |
+  A job holds a lock from a consensus store on a lease of 10 seconds. Its virtual machine is frozen for 25 seconds, and the job then carries on as if nothing happened. The store gives the lock to the next job as soon as the lease runs out. For how many seconds have both jobs believed they hold the lock, by the moment the first one wakes? Exactly.
+unit: seconds
+answer: 15
+tolerance:
+  absolute: 0
+given:
+  lease: 10
+  pause: 25
+working: pause - lease
+mistakes:
+- id: whole-pause
+  value: 25
+  working: pause
+  why: |
+    For the first 10 seconds of the freeze the lease was still the first job's, and nobody else had the lock. The second job holds it from second 10.
+- id: the-lease
+  value: 10
+  working: lease
+  why: |
+    10 seconds is how long the lease lasts, not how long the two overlap. The second job holds the lock from second 10 to second 25 of the freeze.
+explanation: |
+  The store hands the lock on at 10 seconds; the frozen job wakes at 25 still believing it holds it, so for 25 âˆ’ 10 = 15 seconds two jobs believe they hold one lock. And when it wakes, the first job doesn't know: only something that checks a number on each write can stop it.
+skills:
+- split-brain-and-fencing
+variants:
+- id: b
+  prompt: |
+    A report job holds a lock from a consensus store on a lease of 10 seconds. A long garbage-collection pause freezes it for 40 seconds, and it then carries on as if nothing happened. The store gives the lock to the next job as soon as the lease runs out. For how many seconds have both jobs believed they hold the lock, by the moment the first one wakes? Exactly.
+  given:
+    lease: 10
+    pause: 40
+  answer: 30
+  mistakes:
+  - id: whole-pause
+    value: 40
+    why: |
+      For the first 10 seconds the lease was still the first job's. The second job holds the lock from second 10.
+  - id: the-lease
+    value: 10
+    why: |
+      10 seconds is the lease, not the overlap. The second job holds the lock from second 10 to second 40.
+  explanation: |
+    40 − 10 = 30 seconds with two jobs that believe they hold one lock.
+- id: c
+  prompt: |
+    A billing job holds a lock from a consensus store on a lease of 30 seconds. Its machine is frozen for 35 seconds, and the job then carries on as if nothing happened. The store gives the lock to the next job as soon as the lease runs out. For how many seconds have both jobs believed they hold the lock, by the moment the first one wakes? Exactly.
+  given:
+    lease: 30
+    pause: 35
+  answer: 5
+  mistakes:
+  - id: whole-pause
+    value: 35
+    why: |
+      For the first 30 seconds the lease was still the first job's. The second job holds the lock from second 30.
+  - id: the-lease
+    value: 30
+    why: |
+      30 seconds is the lease, not the overlap. The second job holds the lock from second 30 to second 35.
+  explanation: |
+    35 − 30 = 5 seconds. A longer lease shrinks the window but never closes it: a pause can always be longer.

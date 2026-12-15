@@ -1,0 +1,14 @@
+id: mcq-naive-standby
+type: mcq
+rev: 1
+prompt: |
+  A database has a primary and three standbys. Each standby runs the same rule: "if the primary hasn't answered for five seconds, make myself the primary." A switch fails, so the primary can no longer reach any standby, nor they it, but every machine keeps running. A minute later, how many machines act as the primary?
+choices:
+- Four, since the old one carries on and all three standbys promote themselves
+- One, since the standby that notices first promotes itself and the others follow it
+- Three, since the standbys promote themselves and the old primary steps down
+- Two, since the old primary carries on and exactly one standby replaces it
+answer: 0
+explanation: |
+  Each standby hears only silence, which looks the same whether the primary died or the network did, and each decides alone, so all three promote. The old primary hears nothing wrong about itself and keeps going. Nothing in the rule makes anyone ask the others: that is split brain, four histories at once.
+skills: [split-brain-and-fencing]

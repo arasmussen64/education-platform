@@ -1,0 +1,15 @@
+#!/bin/bash
+# The shop's writer (scenery, ours): once a second it writes the time to the
+# key shop/heartbeat through e1 or e2, as the shop's programs write to the
+# store all day. Once its first write of this boot has gone through, every
+# write the store refuses is a journal line "refused", which the checks
+# count; the learner never needs to read it.
+started=""
+try() { etcdctl --endpoints="$1" --dial-timeout=1s --command-timeout=2s put shop/heartbeat "$(date +%s)" > /dev/null 2>&1; }
+while sleep 1; do
+  if try 10.5.0.11:2379 || try 10.5.0.12:2379; then
+    [ -n "$started" ] || { started=1; echo "writing"; }
+  elif [ -n "$started" ]; then
+    echo "refused"
+  fi
+done

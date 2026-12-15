@@ -1,0 +1,37 @@
+# The depot's store, filled in. Each check stands alone (under ADR-0018's
+# fifth amendment a named check also runs first and alone on a fresh solved
+# lab) and gives up within 20 s of anything that never comes. They read
+# what the members do, never the files' text, so any spelling etcd accepts
+# passes.
+checks:
+  - id: one-store-of-three
+    description: "The three machines run one store of three started, voting members, each serving clients on its machine's address, and a write through one reaches all three"
+    timeout: 40
+    command: |
+      STORE="s1 s2 s3"
+      . /usr/local/lib/dslab/consensus.sh
+      for m in $STORE; do
+        systemctl is-active -q etcd@$m || { echo "a machine's member is not running"; exit 0; }
+      done
+      seen_all() { local m; for m in $STORE; do [ -n "$(view $m)" ] || return 1; done; }
+      wait_until 20 seen_all || { echo "a member does not answer on its own address at port 2379"; exit 0; }
+      ref=$(view s1)
+      for m in s2 s3; do [ "$(view $m)" = "$ref" ] || { echo "the three members do not all belong to one store"; exit 0; }; done
+      [ "${ref#* }" = "10.4.0.11:voter 10.4.0.12:voter 10.4.0.13:voter" ] || { echo "the store is not three started, voting members at s1, s2 and s3"; exit 0; }
+      k="chk/one-$(newid)"
+      wait_until 20 ec s1 put $k yes || { echo "the store did not accept a write within 10 seconds"; exit 0; }
+      seen() { local m; for m in $STORE; do [ "$(ec $m get $k --print-value-only --consistency=s)" = yes ] || return 1; done; }
+      wait_until 10 seen || { echo "a write did not reach every member"; exit 0; }
+      ec s1 del $k > /dev/null
+      echo "one store"
+    expect: { equals: "one store" }
+  - id: ready-for-parcels
+    description: "All three members start when their machines boot, and the key depot/opened holds the depot's opening date, 2026-12-14"
+    command: |
+      STORE="s1 s2 s3"
+      . /usr/local/lib/dslab/consensus.sh
+      for m in $STORE; do running etcd@$m || { echo "a member would not start at boot"; exit 0; }; done
+      got() { [ "$(ec s2 get depot/opened --print-value-only)" = 2026-12-14 ]; }
+      wait_until 20 got || { echo "depot/opened does not hold 2026-12-14"; exit 0; }
+      echo ready
+    expect: { equals: ready }

@@ -1,0 +1,45 @@
+id: example-two-primaries
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Two primaries, and a lock"
+prompt: |
+  The shop keeps its stock counts in **Valkey**, a key-value database (the Latency topic's cache): **v1** is the primary, which takes every write, and **v2** and **v3** are replicas that copy it. The office reaches them on the front network (10.6.0.11, .12, .13). A back network joins the three to the shop's etcd store, **e1** to **e3**.
+
+  Each replica runs a failover watcher, `naive-failover@v2` and `@v3` (ours, as a team might first write one): if the primary stops answering for three seconds, the replica promotes itself. And there is a second way to promote, switched off as delivered: `primary-lock@v1`, `@v2` and `@v3` (also ours), each a single `etcdctl lock` that waits for the lock `shop/primary` in the store and, once it holds it, runs `be-primary`, which makes its machine the primary. `roles` is ours too: it asks each database for its role (`role:master` is Valkey's word for the primary, `role:slave` for a replica).
+
+  **The walkthrough** stops the primary with the watchers running, sells a lamp on each side, puts things back, then promotes by lock: once when the primary dies, and once when the primary is only cut off from the store. It ends with the one check that stops a stale lock holder, and with three primaries, on purpose: this is a demonstration, not a failover system. A real one also points the replicas and the clients at the new primary, and makes the old one stop before it comes back.
+
+  Type each line and read what it prints before the next; the `sleep` lines give the watchers and the lock time to act. Your machines, keys and revisions will differ from the notes'.
+steps:
+  - label: "Read the watcher"
+    lines: "1-3"
+    note: "Every three seconds without an answer from 10.6.0.11, it runs `replicaof no one`: stop copying, become a primary. Nothing in it asks anyone else. `roles` shows v1 as the primary and the two replicas; the stock count of lamps is 5."
+  - label: "Stop the primary"
+    lines: "4-7"
+    note: "Five seconds later `~/example/roles.txt` holds `v1: no answer`, `v2: role:master` and `v3: role:master`. Each watcher heard silence and decided alone. Here v1 really is down, so both were right that it was gone, and both were wrong to act: two standbys that decide alone make two primaries."
+  - label: "Sell a lamp on each side"
+    lines: "8-10"
+    note: "v2 sells one (5 → 4) and v3 sells three (5 → 2). Each takes its write and neither tells the other: two histories that can't both be kept, the cost of split brain. The watchers' journal shows both promotions."
+  - label: "Put it back"
+    lines: "11-17"
+    note: "The watchers switched off for good, v1 started again and the two others made its replicas once more. v1 came back empty (this lab keeps nothing on disk), so the count is set to 5 again. `roles` shows one primary."
+  - label: "Promotion by lock"
+    lines: "18-24"
+    note: "Each lock unit is one `etcdctl lock shop/primary` command. Started on v1 first, then on v2 and v3, it leaves three keys under `shop/primary/` in the store, one for each waiting machine, each tied to its holder's lease. The oldest holds the lock: the journal says `v1 holds the lock shop/primary/45df... (revision 2) and is the primary`. The other two wait their turn."
+  - label: "The primary dies"
+    lines: "25-28"
+    note: "`netlab power v1 off` kills v1 as a power cut would, its lock command with it. The lock is a lease of 10 seconds that v1 can no longer renew, so the store deletes v1's key when it runs out, and the next in line, v2 in the notes' run, gets the lock and promotes itself: `v2 holds the lock ... (revision 5)`. Exactly one primary this time, because only the holder of the store's one lock may promote."
+  - label: "What the lock can't do"
+    lines: "29-34"
+    note: "Now cut only v2's cable to the store (`eth1`); its clients on the front network still reach it. v2 can't renew its lease, so ten seconds later the store gives the lock to v3, which promotes itself: `v3 holds the lock ... (revision 6)`. But v2's lock command never hears that its lease ran out, and its `be-primary` is still running: `roles` shows v2 and v3 both `role:master`. A lock is a lease, and its holder can be the last to know it has lost it."
+  - label: "What can: the store refuses a stale holder"
+    lines: "35-39"
+    note: "The cable mended, v2 tries a conditional write in the store (`etcdctl txn`): \"if my lock key still exists, put the count\". Its key was deleted when its lease ran out, so the answer is `FAILURE` and nothing is written. The same write with v3's key, the lock held now, gives `SUCCESS` and `OK`. The store can refuse a stale holder because it checks the lock itself; Valkey has no such check, which is why v2 is still taking orders. This is the idea behind a fencing token: the resource written to refuses the holder whose lock is older."
+  - label: "Power v1 back on"
+    lines: "40"
+    note: "v1 starts again as a primary, by its file, and its lock command waits in line. `roles` would now show three primaries: nothing here demotes a primary, which is the part a real failover system adds."
+skills: [split-brain-and-fencing]

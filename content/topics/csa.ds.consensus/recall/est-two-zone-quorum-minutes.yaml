@@ -1,0 +1,65 @@
+id: est-two-zone-quorum-minutes
+type: estimate
+rev: 1
+prompt: |
+  A store has 4 voting members, 2 in each of two availability zones. Each zone is up 99.9% of the time, and the two fail independently. In a 30-day month of 43200 minutes, about how many minutes does the store have no majority? Within 2%.
+unit: minutes
+answer: 86.3568
+tolerance:
+  percent: 2
+given:
+  up: 99.9
+  minutes: 43200
+working: (1 - (up / 100) ** 2) * minutes
+mistakes:
+- id: one-zone
+  value: 43.2
+  working: (1 - up / 100) * minutes
+  why: |
+    That is one zone's downtime. Either zone going down leaves 2 of 4, which is not a majority, so the store stops whenever either zone is down: nearly twice as often.
+- id: survives-a-zone
+  value: 0
+  working: "0"
+  why: |
+    2 of 4 is exactly half, not a majority: four members spread 2 and 2 survive no zone at all. Three zones, or a fifth member in a third place, would.
+explanation: |
+  Both zones are up 0.999 Ã— 0.999 = 0.998001 of the time, so at least one is down 0.001999 of it: 0.001999 Ã— 43,200 â‰ˆ 86.4 minutes a month with no majority, about twice one zone's 43.2. An even split over two zones turns each zone into a single point of failure.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    A lock service has 4 voting members, 2 in each of two data centres. Each data centre is up 99.95% of the time, and the two fail independently. In a 30-day month of 43200 minutes, about how many minutes does the service have no majority? Within 2%.
+  given:
+    up: 99.95
+    minutes: 43200
+  answer: 43.1892
+  mistakes:
+  - id: one-zone
+    value: 21.6
+    why: |
+      That is one data centre's downtime. Either one going down leaves 2 of 4, not a majority, so the service stops whenever either is down.
+  - id: survives-a-zone
+    value: 0
+    why: |
+      2 of 4 is exactly half, not a majority: an even split over two places survives neither place's loss.
+  explanation: |
+    Both are up 0.9995 × 0.9995 ≈ 0.99900 of the time, so about 0.0010 × 43,200 ≈ 43.2 minutes a month with no majority.
+- id: c
+  prompt: |
+    A store has 4 voting members, 2 in each of two availability zones. Each zone is up 99.99% of the time, and the two fail independently. In a 30-day month of 43200 minutes, about how many minutes does the store have no majority? Within 2%.
+  given:
+    up: 99.99
+    minutes: 43200
+  answer: 8.6396
+  mistakes:
+  - id: one-zone
+    value: 4.3
+    why: |
+      That is one zone's downtime. Either zone going down leaves 2 of 4, not a majority, so the store stops whenever either is down.
+  - id: survives-a-zone
+    value: 0
+    why: |
+      2 of 4 is exactly half, not a majority: four members spread 2 and 2 survive no zone at all.
+  explanation: |
+    Both zones are up 0.9999 × 0.9999 ≈ 0.9998 of the time, so about 0.0002 × 43,200 ≈ 8.6 minutes a month with no majority, twice one zone's.

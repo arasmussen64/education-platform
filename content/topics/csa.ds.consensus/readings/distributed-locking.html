@@ -1,0 +1,77 @@
+<h2>Protecting a resource with a lock</h2>
+<p>Let’s leave the particulars of Redlock aside for a moment, and discuss how a distributed lock is
+used in general (independent of the particular locking algorithm used). It’s important to remember
+that a lock in a distributed system is not like a mutex in a multi-threaded application. It’s a more
+complicated beast, due to the problem that different nodes and the network can all fail
+independently in various ways.</p>
+<p>For example, say you have an application in which a client needs to update a file in shared storage
+(e.g. HDFS or S3). A client first acquires the lock, then reads the file, makes some changes, writes
+the modified file back, and finally releases the lock. The lock prevents two clients from performing
+this read-modify-write cycle concurrently, which would result in lost updates. The code might look
+something like this:</p>
+<figure><pre><code>// THIS CODE IS BROKEN
+function writeData(filename, data) {
+    var lock = lockService.acquireLock(filename);
+    if (!lock) {
+        throw 'Failed to acquire lock';
+    }
+
+    try {
+        var file = storage.readFile(filename);
+        var updated = updateContents(file, data);
+        storage.writeFile(filename, updated);
+    } finally {
+        lock.release();
+    }
+}</code></pre></figure>
+<p>Unfortunately, even if you have a perfect lock service, the code above is broken. The following
+diagram shows how you can end up with corrupted data:</p>
+<p><img alt="Unsafe access to a resource protected by a distributed lock" src="https://martin.kleppmann.com/2016/02/unsafe-lock.png"/></p>
+<p>In this example, the client that acquired the lock is paused for an extended period of time while
+holding the lock – for example because the garbage collector (GC) kicked in. The lock has a timeout
+(i.e. it is a lease), which is always a good idea (otherwise a crashed client could end up holding
+a lock forever and never releasing it). However, if the GC pause lasts longer than the lease expiry
+period, and the client doesn’t realise that it has expired, it may go ahead and make some unsafe
+change.</p>
+<p>This bug is not theoretical: HBase used to have this problem [3,4]. Normally,
+GC pauses are quite short, but “stop-the-world” GC pauses have sometimes been known to last for
+<a href="https://blog.cloudera.com/blog/2011/02/avoiding-full-gcs-in-hbase-with-memstore-local-allocation-buffers-part-1/">several minutes</a> [5] – certainly long enough for a lease to expire. Even so-called
+“concurrent” garbage collectors like the HotSpot JVM’s CMS cannot fully run in parallel with the
+application code – even they need to stop the world from time to time [6].</p>
+<p>You cannot fix this problem by inserting a check on the lock expiry just before writing back to
+storage. Remember that GC can pause a running thread at <em>any point</em>, including the point that is
+maximally inconvenient for you (between the last check and the write operation).</p>
+<p>And if you’re feeling smug because your programming language runtime doesn’t have long GC pauses,
+there are many other reasons why your process might get paused. Maybe your process tried to read an
+address that is not yet loaded into memory, so it gets a page fault and is paused until the page is
+loaded from disk. Maybe your disk is actually EBS, and so reading a variable unwittingly turned into
+a synchronous network request over Amazon’s congested network. Maybe there are many other processes
+contending for CPU, and you hit a <a href="https://twitter.com/aphyr/status/682077908953792512">black node in your scheduler tree</a>. Maybe someone
+accidentally sent SIGSTOP to the process. Whatever. Your processes will get paused.</p>
+<p>If you still don’t believe me about process pauses, then consider instead that the file-writing
+request may get delayed in the network before reaching the storage service. Packet networks such as
+Ethernet and IP may delay packets <em>arbitrarily</em>, and <a href="https://queue.acm.org/detail.cfm?id=2655736">they do</a> [7]: in a famous
+<a href="https://github.com/blog/1364-downtime-last-saturday">incident at GitHub</a>, packets were delayed in the network for approximately 90
+seconds [8]. This means that an application process may send a write request, and it may reach
+the storage server a minute later when the lease has already expired.</p>
+<p>Even in well-managed networks, this kind of thing can happen. You simply cannot make any assumptions
+about timing, which is why the code above is fundamentally unsafe, no matter what lock service you
+use.</p>
+<h2>Making the lock safe with fencing</h2>
+<p>The fix for this problem is actually pretty simple: you need to include a <em>fencing token</em> with every
+write request to the storage service. In this context, a fencing token is simply a number that
+increases (e.g. incremented by the lock service) every time a client acquires the lock. This is
+illustrated in the following diagram:</p>
+<p><img alt="Using fencing tokens to make resource access safe" src="https://martin.kleppmann.com/2016/02/fencing-tokens.png"/></p>
+<p>Client 1 acquires the lease and gets a token of 33, but then it goes into a long pause and the lease
+expires. Client 2 acquires the lease, gets a token of 34 (the number always increases), and then
+sends its write to the storage service, including the token of 34. Later, client 1 comes back to
+life and sends its write to the storage service, including its token value 33. However, the storage
+server remembers that it has already processed a write with a higher token number (34), and so it
+rejects the request with token 33.</p>
+<p>Note this requires the storage server to take an active role in checking tokens, and rejecting any
+writes on which the token has gone backwards. But this is not particularly hard, once you know the
+trick. And provided that the lock service generates strictly monotonically increasing tokens, this
+makes the lock safe. For example, if you are using ZooKeeper as lock service, you can use the <code>zxid</code>
+or the znode version number as fencing token, and you’re in good shape [3].</p>
+

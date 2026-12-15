@@ -1,0 +1,62 @@
+id: est-size-for-failures
+type: estimate
+rev: 1
+prompt: |
+  A team wants a consensus store that keeps accepting writes with any 3 of its members failed at the same time. What is the smallest number of members it can have? Exactly.
+unit: members
+answer: 7
+tolerance:
+  absolute: 0
+given:
+  f: 3
+working: 2 * f + 1
+mistakes:
+- id: one-more
+  value: 4
+  working: f + 1
+  why: |
+    With 3 of 4 failed, one member is left, and one of 4 is not a majority. The members left must still be more than half of all of them.
+- id: double
+  value: 6
+  working: 2 * f
+  why: |
+    With 3 of 6 failed, the 3 left are exactly half, not more than half. One more member makes the survivors a majority: 4 of 7.
+explanation: |
+  The survivors must outnumber the failed: with f failed, at least f + 1 must remain, so the store needs f + (f + 1) = 2 Ã— 3 + 1 = 7 members, and 4 of 7 is a majority.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    An architect wants a consensus store that keeps accepting writes with any 4 of its members failed at the same time. What is the smallest number of members it can have? Exactly.
+  given:
+    f: 4
+  answer: 9
+  mistakes:
+  - id: one-more
+    value: 5
+    why: |
+      With 4 of 5 failed, one member is left, and one of 5 is not a majority. The members left must be more than half of all of them.
+  - id: double
+    value: 8
+    why: |
+      With 4 of 8 failed, the 4 left are exactly half, not more than half. One more member makes the survivors a majority: 5 of 9.
+  explanation: |
+    With 4 failed, at least 5 must remain and outnumber them: 4 + 5 = 2 × 4 + 1 = 9 members, and 5 of 9 is a majority.
+- id: c
+  prompt: |
+    A bank wants its consensus store to keep accepting writes with any 5 of its members failed at once. What is the smallest number of members it can have? Exactly.
+  given:
+    f: 5
+  answer: 11
+  mistakes:
+  - id: one-more
+    value: 6
+    why: |
+      With 5 of 6 failed, one is left, and one of 6 is not a majority.
+  - id: double
+    value: 10
+    why: |
+      With 5 of 10 failed, the 5 left are exactly half, not more than half. One more makes 6 of 11.
+  explanation: |
+    With 5 failed, at least 6 must remain: 2 × 5 + 1 = 11 members, and 6 of 11 is a majority.

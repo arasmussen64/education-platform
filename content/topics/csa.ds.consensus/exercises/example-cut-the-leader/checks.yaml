@@ -1,0 +1,29 @@
+# The walkthrough's end state, in one check (under ADR-0018's fifth
+# amendment each named check also runs first and alone on a fresh solved
+# lab). Each gives up within 20 s of anything that never comes.
+#
+# saw-two-leaders reads the learner's own file, as the learner: the cut-off
+# leader asked about itself at once (under a second after the cut it still
+# says it leads: etcd's leader steps down only after a whole election
+# timeout without its majority, 1 to 2 s), and the members a few seconds
+# later, when another leads in a higher term.
+checks:
+  - id: walkthrough-done
+    description: "~/example/during.txt holds the status lines you saved during the cut, with at least two members that each said they were the leader, in two different terms; and now every cable is back, all three members are healthy under one leader, and shop/price is 12 on every member"
+    timeout: 40
+    command: |
+      f=/home/learner/example/during.txt
+      t=$(runuser -u learner -- cat "$f" 2> /dev/null) || { echo "~/example/during.txt can't be read"; exit 0; }
+      terms=$(echo "$t" | awk -F'|' '$2 ~ /2379/ && $6 ~ /true/ {gsub(/ /, "", $8); print $8}')
+      [ "$(echo "$terms" | grep -c .)" -ge 2 ] || { echo "~/example/during.txt does not hold two lines that say true under IS LEADER"; exit 0; }
+      [ "$(echo "$terms" | sort -u | grep -c .)" -ge 2 ] || { echo "the leaders in ~/example/during.txt are all in one term"; exit 0; }
+      STORE="e1 e2 e3"
+      . /usr/local/lib/dslab/consensus.sh
+      wait_healthy 20 e1 e2 e3 || { echo "not every member is healthy: is a cable still cut? (waited $WAITED s)"; exit 0; }
+      for m in e1 e2 e3; do
+        [ "$(ec $m get shop/price --print-value-only --consistency=s)" = 12 ] || { echo "shop/price is not 12 on every member"; exit 0; }
+      done
+      n=$(etcd_leaders e1 e2 e3 | wc -l)
+      [ "$n" = 1 ] || { echo "the members don't agree on one leader"; exit 0; }
+      echo done
+    expect: { equals: done }
