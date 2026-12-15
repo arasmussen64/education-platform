@@ -12,7 +12,7 @@ sudo netlab link $L eth0 cut
 sleep 4
 on $L etcdctl endpoint status -w table > ~/example/during.txt
 for m in e1 e2 e3; do on $m etcdctl endpoint status -w table | grep 2379; done | tee -a ~/example/during.txt
-sudo netlab link $L eth0 restore
-sleep 3
 N=$(who-leads)
 on $N etcdctl put shop/price 12
+sudo netlab link $L eth0 restore
+sleep 3
