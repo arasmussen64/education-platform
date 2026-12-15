@@ -1,0 +1,71 @@
+# The shop's store after e3's replacement. Each check stands alone (under
+# ADR-0018's fifth amendment a named check also runs first and alone on a
+# fresh solved lab): it waits for the lab's first boot itself and gives up
+# within 20 s of anything that never comes. The first boot noted, where only
+# root can read it, the store's ID and e3's member ID before its disk was
+# lost; the shop's writer (scenery) logs every write the store refuses after
+# its first one of the boot went through.
+checks:
+  - id: whole-again
+    description: "The store is the one the shop began with, with all 30 of its settings, and has three started, voting members again, at e1, e2 and e3 and nowhere else; the member at e3 is a new one with the store's data; and all three start when their machines boot"
+    timeout: 40
+    command: |
+      STORE="e1 e2 e3"
+      . /usr/local/lib/dslab/consensus.sh
+      [ -e /var/lib/lab-shop/seeded ] || { echo "the lab has not finished starting; wait a minute and check again"; exit 0; }
+      v=""
+      for m in e1 e2; do v=$(view $m); [ -n "$v" ] && break; done
+      [ -n "$v" ] || { echo "neither e1 nor e2 answers as a member"; exit 0; }
+      [ "${v#* }" = "10.5.0.11:voter 10.5.0.12:voter 10.5.0.13:voter" ] || { echo "the store's members are not three started voters at e1, e2 and e3"; exit 0; }
+      wait_healthy 20 e1 e2 e3 || { echo "not every member is healthy (waited $WAITED s)"; exit 0; }
+      [ "$(view e3)" = "$v" ] || { echo "e3 does not see the same store as the others"; exit 0; }
+      # Each machine's member is the one the store lists at its address,
+      # under its own name and client address (a copy of another member's
+      # data runs as that member, and the list then says so).
+      list=$(ec e1 member list -w json)
+      for m in e1 e2 e3; do
+        ip=$(ipof $m)
+        me=$(ec $m endpoint status -w json | python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["Status"]["header"]["member_id"])' 2> /dev/null)
+        listed=$(echo "$list" | python3 -c '
+      import json, sys
+      ip, name = sys.argv[1], sys.argv[2]
+      for m in json.load(sys.stdin)["members"]:
+          if m["peerURLs"] == ["http://%s:2380" % ip] and m.get("name") == name and m.get("clientURLs") == ["http://%s:2379" % ip]:
+              print(m["ID"])' $ip $m)
+        [ -n "$me" ] && [ "$me" = "$listed" ] || { echo "the member running on $m is not the one the store lists for $m"; exit 0; }
+        [ $m != e3 ] || e3id=$me
+      done
+      [ "$e3id" != "$(sed -n 2p /var/lib/lab-shop/store)" ] || { echo "the member at e3 is the one whose data was lost"; exit 0; }
+      [ "$(ec e3 get shop/config/setting-7 --print-value-only --consistency=s)" = value-19 ] || { echo "e3 does not hold the store's data"; exit 0; }
+      for m in e1 e2 e3; do running etcd@$m || { echo "a member would not start at boot"; exit 0; }; done
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      set -- $M
+      id=$(ec $1 member list -w json | python3 -c 'import json, sys; print(json.load(sys.stdin)["header"]["cluster_id"])')
+      [ "$id" = "$(sed -n 1p /var/lib/lab-shop/store)" ] || { echo "this is not the store the shop began with"; exit 0; }
+      n=$(ec $1 get --prefix shop/config/ --consistency=s | paste - - | awk '{split($1, a, "-"); if ($2 == "value-" (a[2] * 7 % 30)) n++} END {print n + 0}')
+      [ "$n" = 30 ] || { echo "settings the store held are missing or changed"; exit 0; }
+      echo whole
+    expect: { equals: whole }
+  - id: never-stopped
+    description: "The store never stopped taking the shop's writes while you worked: the shop's writer has run without a break since the lab started, and the store refused none of its writes"
+    command: |
+      [ -e /var/lib/lab-shop/seeded ] || { echo "the lab has not finished starting; wait a minute and check again"; exit 0; }
+      . /usr/local/lib/dslab/dslib.sh
+      netlab intact > /dev/null || { echo "the shop's writer is not as the lab made it"; exit 0; }
+      running shop-writer@office || { echo "the shop's writer is not running"; exit 0; }
+      # Started with the lab's network and never since: its unit became
+      # active within 12 s of netlab.service (at boot it is under a second;
+      # stopped and started again during the work, it is half a minute or
+      # more, since the lab's first boot alone takes about 15 s). A restart
+      # of the lab starts both again.
+      net=$(systemctl show -p ActiveEnterTimestampMonotonic --value netlab.service)
+      up=$(systemctl show -p ActiveEnterTimestampMonotonic --value shop-writer@office)
+      [ $((up - net)) -lt 12000000 ] || { echo "the shop's writer was stopped and started again while you worked"; exit 0; }
+      inv=$(systemctl show -p InvocationID --value shop-writer@office)
+      lines() { journalctl _SYSTEMD_INVOCATION_ID="$inv" -o cat --no-pager; }
+      started() { lines | grep -qx writing; }
+      wait_until 30 started || { echo "the shop's writer has had no write through yet"; exit 0; }
+      n=$(lines | grep -cx refused)
+      [ "$n" = 0 ] || { echo "the store refused $n of the shop's writes since the lab started"; exit 0; }
+      echo "never stopped"
+    expect: { equals: "never stopped" }

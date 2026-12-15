@@ -1,0 +1,13 @@
+# The lab's first boot (scenery): see booking-seed.
+[Unit]
+Description=The booking store's first boot
+After=netlab.service etcd@a1.service etcd@a2.service etcd@b1.service
+Requires=netlab.service
+ConditionPathExists=!/var/lib/lab-booking/seeded
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/booking-seed
+
+[Install]
+WantedBy=multi-user.target

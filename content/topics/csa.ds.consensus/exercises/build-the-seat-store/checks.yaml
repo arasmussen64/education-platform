@@ -1,0 +1,116 @@
+# The seat store's end state. Each check stands alone (under ADR-0018's
+# fifth amendment a named check also runs first and alone on a fresh solved
+# lab), finds the store's members itself (by their addresses, so any member
+# names do) and gives up within 20 s of anything that never comes. The
+# brief's survives-two-machines is folded into survives-a-site as its
+# fourth cut (the plan, section 5), and the ready key is dropped; its
+# starts-at-boot and scenery are folded into one-store, since each named
+# check costs a fresh solved lab (the contract had to come under 8 minutes).
+#
+# timings-fit reads what each running member logged at its start, not only
+# its file, so a file edited and never restarted fails; etcd counts the
+# election timeout in whole heartbeats, rounded down, so the file's values
+# are compared as etcd would run them. The rule is etcd's own tuning page
+# (read 2026-12-14): a heartbeat of 0.5 to 1.5 times the round trip (60 to
+# 180 ms here), an election timeout of at least ten round trips (1,200 ms)
+# and at most 50,000 ms. Whether a long election timeout still elects in
+# time is survives-a-site's question.
+checks:
+  - id: one-store
+    description: "The members form one store: every member has started and can vote, each serves clients on its own address and on 127.0.0.1, all of them see the same store, a write through one member reaches every member, and every member starts when its machine boots; and the network is as the lab made it, its delays included"
+    timeout: 40
+    command: |
+      STORE="a1 a2 a3 b1 b2 b3 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      netlab intact > /dev/null || { netlab intact; exit 0; }
+      [ -z "$(netem_as_built)" ] || { echo "a link's delay is not as the lab made it"; exit 0; }
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      ref=""
+      for m in $STORE; do
+        v=$(view $m)
+        [ -z "$v" ] && continue
+        [ -z "$ref" ] && ref=$v
+        [ "$v" = "$ref" ] || { echo "the machines that run a member do not all belong to one store"; exit 0; }
+      done
+      case "$ref" in *":learner"* | *":unstarted"*) echo "a member has not started, or cannot vote"; exit 0 ;; esac
+      for m in $M; do
+        [ -n "$(view $m)" ] || { echo "a member does not answer on its own address at port 2379"; exit 0; }
+        on $m etcdctl --endpoints=http://127.0.0.1:2379 --command-timeout=2s endpoint status > /dev/null 2>&1 \
+          || { echo "a member does not answer on 127.0.0.1 at port 2379"; exit 0; }
+      done
+      k="chk/one-$(newid)"
+      set -- $M
+      wait_until 20 ec $1 put $k yes || { echo "the store did not accept a write within 10 seconds"; exit 0; }
+      seen() { local m; for m in $M; do [ "$(ec $m get $k --print-value-only --consistency=s)" = yes ] || return 1; done; }
+      wait_until 10 seen || { echo "a write did not reach every member"; exit 0; }
+      ec $1 del $k > /dev/null
+      for m in $M; do running etcd@$m || { echo "a member would not start at boot"; exit 0; }; done
+      echo "one store"
+    expect: { equals: "one store" }
+  - id: no-more-than-needed
+    description: "The store has as few voting members as the requirements allow"
+    command: |
+      STORE="a1 a2 a3 b1 b2 b3 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      set -- $M
+      echo "$# voting members"
+    expect: { equals: "5 voting members" }
+  - id: timings-fit
+    description: "Every member runs with heartbeat and election timings that fit links of 120 ms there and back by etcd's rule, the same on every member, and its file says the same"
+    command: |
+      STORE="a1 a2 a3 b1 b2 b3 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      first=""
+      for m in $M; do
+        t=$(timings $m)
+        [ -n "$t" ] || { echo "a member's start is not in its journal; restart it"; exit 0; }
+        [ "$t" = "$(file_timings $m)" ] || { echo "a member is not running with the timings its file gives"; exit 0; }
+        [ -z "$first" ] && first=$t
+        [ "$t" = "$first" ] || { echo "the members do not all run with the same timings"; exit 0; }
+        set -- $t
+        [ "$1" -ge 60 ] && [ "$1" -le 180 ] && [ "$2" -ge 1200 ] && [ "$2" -le 50000 ] \
+          || { echo "the timings ($1 and $2 ms) do not fit links of 120 ms there and back"; exit 0; }
+      done
+      echo fit
+    expect: { equals: fit }
+  - id: survives-a-site
+    description: "With any one site cut off, the other sites accept a write within 15 seconds and the cut-off site accepts none; with two machines switched off (the leader and one at another site), the rest accept a write within 15 seconds; and each time the store is whole again within 20 seconds of everything coming back"
+    timeout: 200
+    command: |
+      STORE="a1 a2 a3 b1 b2 b3 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      trap restore EXIT
+      wait_healthy 20 $M || { echo "the store is not healthy to begin with (waited $WAITED s)"; exit 0; }
+      declare -A LEG=([a]=eth1 [b]=eth2 [c]=eth3)
+      got=""
+      for s in a b c; do
+        in=""
+        out=""
+        for m in $M; do if [ "${m:0:1}" = $s ]; then in+="$m "; else out+="$m "; fi; done
+        cut_leg wan ${LEG[$s]}
+        { [ -n "$out" ] && write_ok $out; } || { echo "with one site cut off, the other two did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
+        got+="$s cut: a write in $WAITED s"
+        [ -z "$in" ] || refuses $in || { echo "a cut-off site accepted a write"; exit 0; }
+        restore
+        wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of a site coming back"; exit 0; }
+        got+=", whole in $WAITED s; "
+      done
+      lead() { L=$(etcd_leaders $M | head -n 1 | cut -d' ' -f1); [ -n "$L" ]; }
+      wait_until 40 lead || { echo "the store has no leader"; exit 0; }
+      O=""
+      for m in $M; do [ "${m:0:1}" != "${L:0:1}" ] && { O=$m; break; }; done
+      [ -n "$O" ] || { echo "every member is at one site"; exit 0; }
+      rest=""
+      for m in $M; do [ $m != $L ] && [ $m != $O ] && rest+="$m "; done
+      power_off $L
+      power_off $O
+      { [ -n "$rest" ] && write_ok $rest; } || { echo "with two machines off, the rest did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
+      got+="two off: a write in $WAITED s"
+      restore
+      wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of the machines coming back"; exit 0; }
+      echo "measured: survives-a-site: $got, whole in $WAITED s" >&2
+      echo survives
+    expect: { equals: survives }

@@ -1,0 +1,28 @@
+id: debug-the-store-that-stalls
+stage: debug
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "The booking store that stalls"
+prompt: |
+  A booking company keeps its bookings in an etcd store whose members are **a1** and **a2** at North and **b1** and **b2** at South. **c1**, at the Depot, was bought for the store and never set up: etcd is installed there, with an empty file. The sites are joined through the provider's router, `wan`, and two sites are 120 ms apart there and back. Each member's file is `/etc/etcd/etcd.conf.yml` on its machine (`on a1 nano /etc/etcd/etcd.conf.yml`) and its service is `etcd@a1`; `on a1 etcdctl member list -w table` shows who is in the store.
+
+  The booking app runs on **office**, at North, as `booking-app@office` (ours, standing in for the company's program): once a second it records one more booking in the key `booking/last`, through the store's members it knows of. `on office cat /etc/booking/store.conf` shows its settings, which it reads when it starts (`sudo systemctl restart booking-app@office`), and `sudo journalctl -u booking-app@office -n 5` what it is doing. The lab takes about half a minute after it starts to settle.
+
+  The company reports:
+
+  - Since last Thursday almost no booking gets through. `sudo journalctl -u 'etcd@*' -n 30` shows what the members are doing.
+  - In October the link between North and South was down for ten minutes. Every machine was running, and neither site could take a booking.
+  - In September a1 was restarted for patching. The store carried on, and the booking app recorded nothing until a1 was back.
+
+  There are three faults. When you have fixed them:
+
+  - With any one site cut off from the others, the other sites accept a write within 15 seconds and the cut-off site accepts none; with any two machines switched off, the rest accept a write within 15 seconds.
+  - Every member's heartbeat and election timings fit these links by etcd's own tuning rule, and are the same on every member.
+  - The booking app keeps recording bookings whenever the store can take them, with any one site's machines, or any two machines, switched off.
+  - All of it comes back by itself after a restart.
+
+  Rules: keep this store and every booking in it (don't start a new one), and don't change the app's program or the network. The last two checks cut each site off in turn at the router, switch machines off (`sudo netlab power a1 off`, then `on`), and put everything back.
+skills: [run-a-cluster, elections-and-terms, quorum-sums]

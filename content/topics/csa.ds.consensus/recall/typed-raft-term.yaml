@@ -1,0 +1,24 @@
+id: typed-raft-term
+type: typed
+rev: 1
+prompt: |
+  Raft numbers each leader's reign: it goes up by one at every election, a member votes at most once for each number, and a higher number always wins. What is that number called? One word.
+kind: text
+answers:
+- term
+- Raft term
+mistakes:
+- id: epoch
+  answers:
+  - epoch
+  why: |
+    Epoch is ZooKeeper's word for the same idea, the first half of its zxid. Raft calls it a term.
+- id: index
+  answers:
+  - index
+  - log index
+  why: |
+    The index is an entry's place in the log, which grows with every write. The number that grows with every election is the term.
+explanation: |
+  The term: a numbered reign, at most one leader in each. etcd shows it as `RAFT TERM` in `etcdctl endpoint status`, and the Raft paper calls terms a logical clock, since they let any member spot a message from an old reign.
+skills: [elections-and-terms]

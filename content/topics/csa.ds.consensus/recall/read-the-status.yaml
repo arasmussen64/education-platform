@@ -1,0 +1,24 @@
+id: read-the-status
+type: predict_shell
+rev: 1
+# status.txt is real output from this topic's first worked example on
+# 2026-12-15 (etcd 3.4.30, three members, defaults): the cut-off leader's
+# row asked at once after the cut, then each member's row four seconds
+# later. The columns are etcdctl endpoint status -w table's.
+prompt: |
+  `status.txt` holds rows of `etcdctl endpoint status -w table`, saved during a cut: the cut-off leader asked about itself at once, then each of the three members a few seconds later. Its columns are `ENDPOINT | ID | VERSION | DB SIZE | IS LEADER | IS LEARNER | RAFT TERM | RAFT INDEX | RAFT APPLIED INDEX | ERRORS`, so with `|` between them the term is the eighth field. The command counts the rows that say `true`, then prints the term of each. What does it print?
+files:
+  status.txt: |
+    | 127.0.0.1:2379 | eba128e30ca37b30 |  3.4.30 |   20 kB |      true |      false |         2 |          9 |                  9 |        |
+    | 127.0.0.1:2379 | eba128e30ca37b30 |  3.4.30 |   20 kB |     false |      false |         2 |          9 |                  9 | etcdserver: no leader |
+    | 127.0.0.1:2379 | f9d9b30ab604708e |  3.4.30 |   20 kB |      true |      false |         3 |         10 |                 10 |        |
+    | 127.0.0.1:2379 | 44c725dbe5e8e33c |  3.4.30 |   20 kB |     false |      false |         3 |         10 |                 10 |        |
+command: |
+  grep -c ' true ' status.txt; grep ' true ' status.txt | cut -d '|' -f 8 | tr -d ' '
+expected_output: |
+  2
+  2
+  3
+explanation: |
+  Two rows say `true`: member `eba1...`, asked at once, in term 2, and member `f9d9...`, a few seconds later, in term 3. The first is the old leader, which didn't yet know it had been replaced; by its second row it says `false` and `etcdserver: no leader`. Its term column still says 2 there, because etcd shows the term of the last entry a member applied, not the term it is campaigning in.
+skills: [elections-and-terms]

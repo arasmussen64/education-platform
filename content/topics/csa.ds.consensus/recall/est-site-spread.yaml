@@ -1,0 +1,65 @@
+id: est-site-spread
+type: estimate
+rev: 1
+prompt: |
+  A store has 9 voting members spread over three sites as 4, 3 and 2. The site with 4 of them is lost in a flood. How many more single machines can fail after that, anywhere, before the store stops accepting writes? Exactly.
+unit: machines
+answer: 0
+tolerance:
+  absolute: 0
+given:
+  n: 9
+  lost: 4
+working: n - lost - (n // 2 + 1)
+mistakes:
+- id: new-store
+  value: 2
+  working: (n - lost - 1) // 2
+  why: |
+    That treats the 5 machines left as a new store of 5, which would survive 2 failures. But the store still has 9 members, and needs a majority of all 9, which is 5: exactly the 5 that are left.
+- id: survivors
+  value: 5
+  working: n - lost
+  why: |
+    5 is how many members are left, and all 5 are needed: the majority of 9 is 5, so not one more may fail.
+explanation: |
+  The majority is counted over all 9 members the store was told it has, flood or no flood: 9 Ã· 2 + 1 = 5. After the flood 9 âˆ’ 4 = 5 are left, so 5 âˆ’ 5 = 0 more may fail. Spread 3, 3 and 3 instead, and losing a site leaves 6, one to spare.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    A store has 9 voting members spread over three sites as 3, 3 and 3. One site is lost in a power cut. How many more single machines can fail after that, anywhere, before the store stops accepting writes? Exactly.
+  given:
+    n: 9
+    lost: 3
+  answer: 1
+  mistakes:
+  - id: new-store
+    value: 2
+    why: |
+      That treats the 6 machines left as a new store of 6. But the store still has 9 members and needs 5 of them: 6 − 5 = 1.
+  - id: survivors
+    value: 6
+    why: |
+      6 is how many members are left; the store needs 5 of the 9, so only 1 more may fail.
+  explanation: |
+    The majority of 9 is 5. After the power cut 9 − 3 = 6 are left, so 6 − 5 = 1 more may fail.
+- id: c
+  prompt: |
+    A store has 11 voting members spread over three sites as 4, 4 and 3. The site with 3 of them is lost. How many more single machines can fail after that, anywhere, before the store stops accepting writes? Exactly.
+  given:
+    n: 11
+    lost: 3
+  answer: 2
+  mistakes:
+  - id: new-store
+    value: 3
+    why: |
+      That treats the 8 machines left as a new store of 8. But the store still has 11 members and needs 6 of them: 8 − 6 = 2.
+  - id: survivors
+    value: 8
+    why: |
+      8 is how many members are left; the store needs 6 of the 11, so only 2 more may fail.
+  explanation: |
+    The majority of 11 is 6. With 11 − 3 = 8 left, 8 − 6 = 2 more may fail.

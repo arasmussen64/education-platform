@@ -1,0 +1,46 @@
+id: example-cut-the-leader
+stage: worked_example
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Cut the leader off"
+prompt: |
+  **Before your first etcd lab.** etcd is a real consensus store, the one every Kubernetes cluster keeps its state in; this topic runs etcd 3.4. Each member is a service on one of the lab's machines (`etcd@e1` on e1), configured by that machine's `/etc/etcd/etcd.conf.yml`. `on e1 COMMAND` runs a command on e1, and `etcdctl` run there asks e1's own member, so `on e1 etcdctl endpoint status` is e1 talking about itself, even when e1 is cut off from the others. A cut is `sudo netlab link MACHINE eth0 cut`: the cable stays plugged in and nothing crosses it either way, as in a network partition; `restore` mends it.
+
+  The shop keeps its settings in a store of three members, **e1**, **e2** and **e3**, on one switch, with etcd's default timings (a heartbeat every 100 ms and an election timeout of 1,000 ms). **The walkthrough** looks at the store, cuts its leader off and watches the other two elect a new one, tries the two sides of the cut, mends it, and then takes away the majority altogether. `who-leads` is ours: it asks each member about itself and prints the one that says it leads, as reading the `IS LEADER` column would.
+
+  Type each line and read what it prints before the next. Your leader, terms and times will differ from the notes'; the pattern won't.
+steps:
+  - label: "Look at the store"
+    lines: "1-3"
+    note: "One row a member. `IS LEADER` is `true` on exactly one (e1 in the notes' run), and all three show the same `RAFT TERM`, 2: the store's first election, held as the members started. `member list` shows three `started` members with their IDs, and e1's file holds what each member needs: its name, its addresses (2380 for the other members, 2379 for clients) and, read only at its first start, the list of all three members."
+  - label: "Write through one, read through another"
+    lines: "4-5"
+    note: "`OK` from e1, and `10` read back through e3: every member holds every committed write. A write is committed, and only then answered `OK`, once a majority of members (two of three) has stored it."
+  - label: "Cut the leader off, and ask it at once"
+    lines: "6-8"
+    note: "The cut and the question are on one line, so the cut-off leader is asked within a second. Its row in `~/example/during.txt` still says `true`, term 2: nothing has told it anything, so it still believes it leads."
+  - label: "Ask everyone a few seconds later"
+    lines: "9-10"
+    note: "Now another member says `true`, in a higher term (e2, term 3, in the notes' run): the two connected members heard no heartbeat for an election timeout, one asked the other for its vote in term 3, and two of three is a majority. The cut-off member now says `false` with `etcdserver: no leader` under `ERRORS`: it has stepped down, since a whole election timeout passed without hearing from a majority. Its `RAFT TERM` still shows 2, because that column is the term of the last entry it applied, not the term it is campaigning in. Two members said they led, at different moments, in different terms: the term is what tells them apart, and only the one in the higher term can commit anything."
+  - label: "The majority side works"
+    lines: "11-12"
+    note: "`OK`: the new leader and the other connected member are two of three, a majority, so the price is now 11."
+  - label: "The cut-off side refuses"
+    lines: "13-15"
+    note: "The write waits and fails after five seconds, etcdctl's own limit: `Error: context deadline exceeded`. A normal read fails the same way, because it must check with a majority that its answer is the latest. A read with `--consistency=s` (serializable: answer from your own copy) says `10`, the value from before the cut: a stale read, as the Consistency topic named it. The minority refuses rather than lie."
+  - label: "Its journal"
+    lines: "16"
+    note: "`lost leader ... at term 2`, then `became candidate at term 3`, `4`, `5` and on, a new one every second or two: alone, it keeps asking for votes nobody can hear, raising its term each time."
+  - label: "Mend it"
+    lines: "17-20"
+    note: "All three agree again and the price is 11 everywhere: the old leader took the new leader's log. The term has jumped (16 in one run, from 3), because the returning member's high term forces one more election (etcd 3.4 has pre-vote, a check that would stop this, off by default; etcd 3.5 switched it on). The leader may have changed again."
+  - label: "Take the majority away"
+    lines: "21-24"
+    note: "With e1 and e2 cut off, e3 is one of three. Its write fails after five seconds, but `member list` still lists three members: the majority is counted over the members the store was told it has, not over those still answering. e3 can't decide alone that the others are dead."
+  - label: "Give it back"
+    lines: "25-30"
+    note: "One cable back and e3 has a partner: two of three, a majority, and its write of 12 succeeds within seconds. With both back, all three agree on 12 under one leader. That is the end state the checks look for."
+skills: [elections-and-terms, run-a-cluster]

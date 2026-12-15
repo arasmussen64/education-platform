@@ -1,0 +1,14 @@
+id: mcq-new-leader-waits
+type: mcq
+rev: 1
+prompt: |
+  In DynamoDB, a partition's leader holds a leadership lease that it keeps renewing. AWS's 2022 paper says a newly elected leader serves no writes and no strongly consistent reads until the previous leader's lease has expired. Why wait?
+choices:
+- The old leader may still believe it leads, and act on it, until its lease runs out
+- The new leader needs that long to copy the partition's data from the old one
+- Caches in front of the partition need that long to throw away old answers
+- Clients need that long to learn the new leader's address and reconnect
+answer: 0
+explanation: |
+  A leader cut off from the others doesn't know it has been replaced, and would go on answering until its own lease ran out. Waiting out that lease means the two never serve at the same time: fencing by waiting. The new leader already has the data (it was a replica), and clients don't set the timing.
+skills: [consensus-in-products, split-brain-and-fencing]

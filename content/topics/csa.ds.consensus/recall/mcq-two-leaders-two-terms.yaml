@@ -1,0 +1,14 @@
+id: mcq-two-leaders-two-terms
+type: mcq
+rev: 1
+prompt: |
+  During a network fault an operator asks each member of a three-member etcd store about itself. e1 says it is the leader, in term 4. e3 says it is the leader, in term 5. e2 follows e3. Which statement is right?
+choices:
+- e3 leads; e1 is cut off, hasn't heard of term 5, and can't commit anything
+- "Both lead: the store has split in two, and each side is taking its own writes"
+- e1 leads, since the lower term belongs to the leader the store had first
+- Neither leads, until an operator removes one of the two from the store
+answer: 0
+explanation: |
+  A term is a numbered reign, and a higher term always wins. e2 and e3 are two of three, a majority, so e3's term 5 is real. e1 still believes it leads in term 4 only because no message has reached it; it can't commit a write, because none of its writes can reach a majority. When the network heals, e1 sees term 5 and steps down. This is not split brain: only one of them can commit.
+skills: [elections-and-terms]

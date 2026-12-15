@@ -1,0 +1,20 @@
+id: fill-three-member-store
+stage: fill_in
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Three members for the parcel depot"
+prompt: |
+  A parcel depot wants an etcd store of three members on **s1**, **s2** and **s3** (10.4.0.11, .12 and .13, on one switch with the office). etcd 3.4 is installed on each, and a colleague began each machine's file, `/etc/etcd/etcd.conf.yml`, and left gaps, each written `___`:
+
+  - in every file: the member's `name` (its machine's name), its machine's address in `listen-peer-urls` and in `listen-client-urls`, and the whole `initial-cluster` line, which lists every member of the new store as `NAME=http://ADDRESS:2380`, separated by commas;
+  - in s3's file, also `initial-cluster-state`, which s1's and s2's files show.
+
+  Open each with `on s1 nano /etc/etcd/etcd.conf.yml` (and `s2`, `s3`), fill its gaps, then start and enable the three members together: `sudo systemctl enable --now etcd@s1 etcd@s2 etcd@s3`. Each waits for the others, so start all three at once. `on s1 etcdctl member list -w table` shows who is in the store, and `sudo journalctl -u etcd@s1 -n 20` why a member won't start.
+
+  Two mistakes don't show at once. A `name` that isn't in the `initial-cluster` list stops etcd at its start (`couldn't find local name`), but an `initial-cluster` that lists only the machine itself starts a store of one member, which takes writes and is not the depot's store. And once a member has started, its data folder decides which store it belongs to: a file corrected afterwards changes nothing until that member is stopped and its data removed (`sudo systemctl stop etcd@s1`, then `on s1 rm -rf /var/lib/etcd/member`) before it starts again.
+
+  When the three are one store, record the depot's opening: `on s1 etcdctl put depot/opened 2026-12-14`.
+skills: [run-a-cluster]

@@ -1,0 +1,14 @@
+id: mcq-safety-liveness
+type: mcq
+rev: 1
+prompt: |
+  A consensus store of five members is split by a network fault into a group of 2 and a group of 3 for an hour. What does the group of 2 give up for that hour?
+choices:
+- "Liveness: it decides nothing, so it never decides wrongly"
+- "Safety: it may commit writes that the group of 3 never comes to see"
+- Safety and liveness both, until the network fault is mended
+- "Neither of them: it keeps taking writes from its own clients"
+answer: 0
+explanation: |
+  Safety is "never two different decisions", liveness "a decision is reached". Two members can't form a majority of five, so they commit nothing: they lose liveness and keep safety. The group of three is a majority and carries on with both. A consensus algorithm gives up liveness on the minority side rather than ever give up safety.
+skills: [raft-and-paxos]

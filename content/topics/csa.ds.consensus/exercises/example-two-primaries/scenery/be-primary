@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run by "etcdctl lock" once this machine holds the lock: become the primary,
+# and stay so for as long as this program runs. etcdctl gives it the lock's
+# key and revision.
+valkey-cli replicaof no one > /dev/null
+echo "$1 holds the lock $ETCD_LOCK_KEY (revision $ETCD_LOCK_REV) and is the primary"
+exec sleep infinity

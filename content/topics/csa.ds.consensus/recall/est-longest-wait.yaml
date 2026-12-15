@@ -1,0 +1,65 @@
+id: est-longest-wait
+type: estimate
+rev: 1
+prompt: |
+  An etcd store has an election timeout of 1500 ms and a heartbeat of 100 ms. etcd gives each follower a timer drawn at random between one and two times the election timeout. The leader dies just after sending a heartbeat. At the longest, how many milliseconds can pass before any follower starts an election? Within 10%.
+unit: ms
+answer: 3000
+tolerance:
+  percent: 10
+given:
+  election: 1500
+  heartbeat: 100
+working: 2 * election
+mistakes:
+- id: shortest
+  value: 1500
+  working: election
+  why: |
+    That is the shortest a timer can be. Each follower's timer is drawn between one and two times the timeout, so if every follower draws near the top, nobody stands for nearly twice the timeout.
+- id: plus-a-heartbeat
+  value: 1600
+  working: election + heartbeat
+  why: |
+    The timer runs from the last heartbeat a follower heard, and is drawn up to twice the election timeout, not the timeout plus a heartbeat.
+explanation: |
+  The latest a follower's timer can run out is just under 2 Ã— 1,500 = 3,000 ms after the last heartbeat. The randomness is the point: followers rarely run out together, so one usually asks for votes before the others do and wins.
+skills:
+- elections-and-terms
+variants:
+- id: b
+  prompt: |
+    An etcd store runs etcd's defaults: an election timeout of 1000 ms and a heartbeat of 100 ms. Each follower's timer is drawn at random between one and two times the election timeout. The leader dies just after sending a heartbeat. At the longest, how many milliseconds can pass before any follower starts an election? Within 10%.
+  given:
+    election: 1000
+    heartbeat: 100
+  answer: 2000
+  mistakes:
+  - id: shortest
+    value: 1000
+    why: |
+      That is the shortest a timer can be. Timers are drawn up to twice the election timeout.
+  - id: plus-a-heartbeat
+    value: 1100
+    why: |
+      The timer is drawn up to twice the election timeout, not the timeout plus a heartbeat.
+  explanation: |
+    Just under 2 × 1,000 = 2,000 ms after the last heartbeat, if every follower draws near the top.
+- id: c
+  prompt: |
+    A store across continents has an election timeout of 4000 ms and a heartbeat of 300 ms. Each follower's timer is drawn at random between one and two times the election timeout. The leader dies just after sending a heartbeat. At the longest, how many milliseconds can pass before any follower starts an election? Within 10%.
+  given:
+    election: 4000
+    heartbeat: 300
+  answer: 8000
+  mistakes:
+  - id: shortest
+    value: 4000
+    why: |
+      That is the shortest a timer can be. Timers are drawn up to twice the election timeout.
+  - id: plus-a-heartbeat
+    value: 4300
+    why: |
+      The timer is drawn up to twice the election timeout, not the timeout plus a heartbeat.
+  explanation: |
+    Just under 2 × 4,000 = 8,000 ms: up to eight seconds before anyone even asks for votes.

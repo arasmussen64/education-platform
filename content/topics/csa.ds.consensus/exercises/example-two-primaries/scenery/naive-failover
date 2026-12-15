@@ -1,0 +1,20 @@
+#!/bin/bash
+# The standby's failover watcher, as first written: when the primary stops
+# answering three seconds running, become the primary. Each standby runs it,
+# and each decides alone.
+primary=10.6.0.11
+misses=0
+# Start watching once the primary has been seen.
+until timeout 1 valkey-cli -h "$primary" ping > /dev/null 2>&1; do sleep 1; done
+while sleep 1; do
+  if timeout 1 valkey-cli -h "$primary" ping > /dev/null 2>&1; then
+    misses=0
+  else
+    misses=$((misses + 1))
+  fi
+  if [ "$misses" -ge 3 ]; then
+    valkey-cli replicaof no one > /dev/null
+    echo "the primary stopped answering: promoted myself"
+    exit 0
+  fi
+done

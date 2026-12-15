@@ -1,0 +1,22 @@
+id: build-the-seat-store
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "A seat store across three sites"
+prompt: |
+  A cinema chain sells seats from three sites, and wants one etcd store to hold what all of them must agree on. Seven machines are ready for it: **a1**, **a2** and **a3** at North, **b1**, **b2** and **b3** at South, and **c1** at the Depot (`netlab show` lists them with their addresses). The sites are joined through the provider's router, `wan`, and two sites are 120 ms apart there and back: try `on a1 ping -c 3 10.7.2.11`.
+
+  etcd 3.4 is installed on all seven. Each machine's file, `/etc/etcd/etcd.conf.yml`, is empty (`on a1 nano /etc/etcd/etcd.conf.yml` opens a1's), and each member's service, `etcd@a1` and so on, is switched off. Build the store so that:
+
+  1. It is one etcd store, with as few members as the rest of this list allows.
+  2. With any one site cut off from the others, the other two sites accept a write within 15 seconds, and the cut-off site accepts none.
+  3. With any two machines switched off, it accepts a write within 15 seconds.
+  4. Its heartbeat and election timings fit these links by etcd's own tuning rule, and are the same on every member.
+  5. Each member serves clients at port 2379, on its own address and on 127.0.0.1 (so `on a1 etcdctl member list` asks a1), and the other members at port 2380 on its own address.
+  6. All of it comes back by itself after a restart.
+
+  Don't change the network. The last check cuts each site off in turn at the provider's router (`sudo netlab link wan eth2 cut` is South's), switches two machines off (`sudo netlab power b1 off`), and puts everything back.
+skills: [run-a-cluster, quorum-sums, elections-and-terms]

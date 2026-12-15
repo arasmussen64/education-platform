@@ -1,0 +1,53 @@
+id: est-write-waits-for
+type: estimate
+rev: 1
+prompt: |
+  A store has 5 members at three sites, as 2, 2 and 1. The leader is at one of the sites with 2. Its site-mate answers it in 2 ms; the other three members are at other sites and answer in 120 ms. About how many milliseconds does one write wait for the other members before it is committed? Within 10%.
+unit: ms
+answer: 120
+tolerance:
+  percent: 10
+given:
+  near: 2
+  far: 120
+# Done by eye: the leader counts itself, so a majority of 5 (3) needs two
+# followers; the second fastest answers in "far". The variant's working is
+# its own (ADR-0024, amended 2026-12-12).
+working: far
+mistakes:
+- id: other-follower
+  value: 2
+  working: near
+  why: |
+    The site-mate makes two of five with the leader, and a majority of 5 is 3. The write waits for one more member, and every other one is 120 ms away.
+- id: slowest
+  value: 240
+  working: 2 * far
+  why: |
+    The far members answer in parallel, not one after another, and the write waits only for the first of them to answer: 120 ms.
+explanation: |
+  The leader counts itself, so with its site-mate that is 2 of 5; a majority is 3, so the write waits for the fastest of the three far members: about 120 ms. Every write pays a crossing between sites, because no single site holds a majority.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    A store has 5 members at three sites, as 3, 1 and 1. The leader is at the site with 3. Its two site-mates answer it in 3 ms; the other two members are at other sites and answer in 90 ms. About how many milliseconds does one write wait for the other members before it is committed? Within 10%.
+  given:
+    near: 3
+    far: 90
+  working: near
+  answer: 3
+  mistakes:
+  - id: other-follower
+    value: 90
+    working: far
+    why: |
+      The write needs a majority of 5, which is 3, and the leader and its two site-mates already are 3. It never waits for the far members.
+  - id: slowest
+    value: 180
+    working: 2 * far
+    why: |
+      The leader and its two site-mates make 3 of 5, a majority, so the write never waits for the far members at all.
+  explanation: |
+    The leader and its two site-mates are 3 of 5, a majority, so a write commits once the faster of the two site-mates answers: about 3 ms. Fast, but losing that one site loses the majority: the store stops with it.

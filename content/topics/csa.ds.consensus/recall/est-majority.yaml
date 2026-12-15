@@ -1,0 +1,62 @@
+id: est-majority
+type: estimate
+rev: 1
+prompt: |
+  A configuration store has 6 voting members. How many of them must have stored a write before it counts as committed? Exactly.
+unit: members
+answer: 4
+tolerance:
+  absolute: 0
+given:
+  n: 6
+working: n // 2 + 1
+mistakes:
+- id: half
+  value: 3
+  working: n // 2
+  why: |
+    3 of 6 is exactly half, not more than half. Two halves of 6 could each have 3 and decide different things; a majority must be more than half, so that any two majorities share a member.
+- id: all
+  value: 6
+  working: n
+  why: |
+    Waiting for all of them would stop every write when one member is down. A majority is enough: any two majorities of the same 6 share at least one member.
+explanation: |
+  A majority is more than half: 6 Ã· 2 = 3, and one more is 4. Any two groups of 4 out of the same 6 share at least two members, so two groups can never commit different things. etcd writes it as (n/2)+1, rounded down.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    A lock service runs on 9 voting members. How many of them must have stored a write before it counts as committed? Exactly.
+  given:
+    n: 9
+  answer: 5
+  mistakes:
+  - id: half
+    value: 4
+    why: |
+      4 of 9 is less than half. More than half of 9 is 5: any two groups of 5 out of 9 share a member.
+  - id: all
+    value: 9
+    why: |
+      Waiting for all 9 would stop every write when one member is down. A majority, 5, is enough.
+  explanation: |
+    9 ÷ 2 = 4 (rounded down), and one more is 5. Any two groups of 5 out of 9 share at least one member, so they can't commit different things.
+- id: c
+  prompt: |
+    A team's coordination service has 11 voting members. How many of them must have stored a write before it counts as committed? Exactly.
+  given:
+    n: 11
+  answer: 6
+  mistakes:
+  - id: half
+    value: 5
+    why: |
+      5 of 11 is less than half. More than half of 11 is 6.
+  - id: all
+    value: 11
+    why: |
+      Waiting for all 11 would stop every write when one member is down. A majority, 6, is enough.
+  explanation: |
+    11 ÷ 2 = 5 (rounded down), and one more is 6. Any two groups of 6 out of 11 share a member.

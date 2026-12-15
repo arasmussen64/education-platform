@@ -1,16 +1,284 @@
-# An outline generated from docs/specs/cloud-solutions-architect.md by
-# tools/outline_cloud_track.py. Until this topic is written, change the
-# spec and run the script again instead of editing this file.
 id: csa.ds.consensus
 kind: topic
-status: planned
+status: ready
 title: Consensus
-summary: Explain leader election, quorums and split brain.
-prerequisites:
-- csa.m3.checkpoint
-estimated_minutes: 240
+summary: "How a group of machines agrees on one leader and one history when any of them can fail or be cut off: why a standby that takes over by itself makes two leaders (split brain), majorities and their sums, Raft's terms and elections read off a real etcd store, Paxos and Zab in outline, locks that are leases and the fencing tokens that make them safe, and where AWS, Google Cloud and Azure rely on consensus."
+# Module 5's plan (docs/plans/cloud-module-5/MODULE-5-BRIEF.md, sections 2
+# to 5, 8, 9 and 11) and the designer's brief (csa.ds.consensus.md). The
+# prerequisite is replication, which reaches consistency, latency,
+# availability and fallacies through its own; Module 4 is not assumed. This
+# topic owns, for the module (the plan's 3.4): split brain, leader election,
+# Raft, Raft term, election timeout, heartbeat, fencing token, fencing,
+# lease, witness, failure detector, Paxos, Zab, safety and liveness, and the
+# rest of glossary.yaml; quorum is csa.ds.replication's (used, not
+# redefined). Two-phase commit is csa.ds.failure's; logical clocks are
+# csa.ds.time's (a sentence each).
+prerequisites: [csa.ds.replication]
+# Worked out: the lesson about 31 minutes (about 4,050 words with its
+# puzzle and story, at 130 a minute), the main video 18 (1,094 s, played
+# whole), 28 practice quick questions at 1.5 each 42, then the first worked
+# example 30, the fill-in 20, the second worked example 35, the write 30,
+# the build 50, the debug 50 and the explain 20: about 326. Five review-only
+# items and the optional resources are not counted.
+estimated_minutes: 320
 rev: 1
 objectives:
-- Explain leader election, quorums and split brain.
-- Explain Paxos and Raft in outline.
-- Say how etcd, ZooKeeper and DynamoDB use them.
+  - "Say why a standby that takes over when its primary stops answering makes two leaders, and what split brain costs."
+  - "Work out majorities in your head: the quorum of N members, the failures N survive, the smallest store for F failures, why four survives no more than three, and what a spread across sites leaves when a site is lost."
+  - "Explain Raft in outline (terms, heartbeats, randomised election timeouts, one vote a term, commit on a majority) and read it off a running etcd store; explain Paxos and Zab in outline, and how the three relate."
+  - "Run a real consensus store: configure its members, read who leads and in which term, predict what each side of a partition does, size and place it across sites, fit its timings to the links, and replace a member without stopping it."
+  - "Say what a lock or lease from a consensus store guarantees and what it doesn't, and what a fencing token adds."
+  - "Say where consensus sits in etcd, ZooKeeper, DynamoDB, Spanner and Cosmos DB, from what each documents."
+# Facts the lesson and the items rely on, each read as the page's own text
+# on 2026-12-15 (curl, then the text searched; PDFs through pdftotext)
+# unless a line says otherwise:
+# - etcd 3.4 tuning (etcd.io/docs/v3.4/tuning/): "By default, etcd uses a
+#   100ms heartbeat interval" and "a 1000ms election timeout"; the
+#   heartbeat "normally around 0.5-1.5x the round-trip time"; "Election
+#   timeouts must be at least 10 times the round-trip time"; "The upper
+#   limit of election timeout is 50000ms (50s)"; both "should be the same
+#   for all members in one cluster". The page says "This version of etcd is
+#   no longer supported" (3.4); the labs run Ubuntu 24.04's 3.4.30.
+# - etcd 3.4.30's raft/raft.go, lines 1586 and 1587
+#   (raw.githubusercontent.com/etcd-io/etcd/v3.4.30/raft/raft.go):
+#   randomizedElectionTimeout = electionTimeout +
+#   globalRand.Intn(electionTimeout): one to two times the timeout.
+# - etcd 3.4 FAQ (etcd.io/docs/v3.4/faq/): "For a cluster with n members,
+#   quorum is (n/2)+1"; adding a member before removing a dead one is
+#   "dangerous"; "an etcd cluster probably should have no more than seven
+#   nodes"; this model "totally avoids any possibility of split brain
+#   inconsistency".
+# - etcd 3.5's changelog: "Turned on --pre-vote by default"
+#   (github.com/etcd-io/etcd, CHANGELOG/CHANGELOG-3.5.md).
+# - etcd 3.4.30's lock command (etcdctl/ctlv3/command/lock_command.go at
+#   v3.4.30): a command run under the lock gets ETCD_LOCK_KEY and
+#   ETCD_LOCK_REV, and etcdctl waits for the command, not for the lease.
+# - The Raft paper, "In Search of an Understandable Consensus Algorithm
+#   (Extended Version)", Ongaro and Ousterhout (raft.github.io/raft.pdf):
+#   "a result equivalent to (multi-)Paxos"; Election Safety, "at most one
+#   leader can be elected in a given term"; one vote a term,
+#   "first-come-first-served"; a voter "denies its vote if its own log is
+#   more up-to-date"; timeouts "chosen randomly from a fixed interval
+#   (e.g., 150â€“300ms)"; terms "act as a logical clock"; committed once
+#   replicated "on a majority of the servers"; broadcastTime â‰ª
+#   electionTimeout â‰ª MTBF, the election timeout "likely to be somewhere
+#   between 10ms and 500ms".
+# - "Paxos Made Simple", Lamport, 2001
+#   (lamport.azurewebsites.net/pubs/paxos-simple.pdf): "proposers,
+#   acceptors, and learners"; the promise "not to accept any more proposals
+#   numbered less than n"; "any two majorities have at least one acceptor
+#   in common"; "a distinguished proposer must be selected as the only one
+#   to try issuing proposals".
+# - ZooKeeper 3.9.4 (zookeeper.apache.org/doc/r3.9.4/): "As long as a
+#   majority of the servers are available, the ZooKeeper service will be
+#   available"; "with four machines ZooKeeper can only handle the failure
+#   of a single machine"; its atomic messaging, proposals "stamped with a
+#   zxid", committed "when a quorum of them acknowledge"; an epoch for each
+#   leader; "Isn't this just Multi-Paxos? No"; the admin guide names "the
+#   ZAB protocol". The Zab paper itself was not read, and is not cited.
+# - DynamoDB, Elhemali and others, USENIX ATC 2022
+#   (usenix.org/system/files/atc22-elhemali.pdf): a partition's replication
+#   group "uses Multi-Paxos for leader election and consensus"; a leader
+#   keeps leadership while it "periodically renews its leadership lease"; a
+#   write is acknowledged "once a quorum of peers persists the log record";
+#   a new leader "won't serve any writes or consistent reads until the
+#   previous leader's lease expires".
+# - Spanner replication (docs.cloud.google.com/spanner/docs/replication,
+#   last updated 2026-12-10): "a synchronous, Paxos-based replication
+#   scheme"; splits replicated "using Paxos".
+# - Cosmos DB, global distribution under the hood
+#   (learn.microsoft.com/en-us/azure/cosmos-db/global-dist-under-the-hood,
+#   dated 2026-02-02): "Replica-sets durably commit writes using a majority
+#   quorum". No algorithm is named on the page, and the lesson names none.
+# - Kubernetes (kubernetes.io): etcd is the "Consistent and
+#   highly-available key value store for all API server data"; "A
+#   five-member cluster is recommended" for production.
+# - Kleppmann, "How to do distributed locking" (2016-02-08): the paused
+#   holder, the lease, fencing tokens 33 and 34; licensed CC BY 3.0 by the
+#   site's footer, read 2026-12-15.
+# - The story: GitHub's "October 21 post-incident analysis" (github.blog),
+#   read as text on 2026-12-15: 22:52 UTC, 43 seconds of lost connectivity
+#   between the US East Coast hub and primary data centre, Orchestrator
+#   "built on top of Raft for consensus", the West Coast and East Coast
+#   public cloud nodes "were able to establish a quorum", writes on the
+#   East Coast "that had not been replicated", 24 hours and 11 minutes of
+#   degraded service, 954 such writes on one busy cluster, no user data
+#   lost, and the fix of not promoting across regions.
+# - The main video, "Distributed Systems 6.1: Consensus", Martin Kleppmann:
+#   1,094 seconds by its page, oEmbed 200 (embedding allowed), 2026-12-15;
+#   its content checked against the course's lecture notes (section 6.1,
+#   CC BY-SA), not by watching.
+# Measured in this topic's labs (lab-base-ds: etcd 3.4.30, Ubuntu 24.04) on
+# the owner's PC, 2026-12-15: every lab number the lesson, the worked
+# examples' notes and the captured items quote.
+resources:
+  - title: "Distributed Systems 6.1: Consensus (Martin Kleppmann, University of Cambridge, 18 minutes): why automatic failover needs consensus, timeouts as failure detectors, safety against liveness, leader election with terms and quorums, and why two leaders can exist in different terms"
+    url: https://www.youtube.com/watch?v=rN6ma561tak
+    type: video
+    use: embed
+    license: Standard YouTube licence (official embed)
+    end: 1094
+  - title: "How to do distributed locking (Martin Kleppmann, 2016): the paused lock holder and the fencing token, from \"Protecting a resource with a lock\" to the end of \"Making the lock safe with fencing\""
+    url: https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+    type: reading
+    use: embed
+    license: "CC BY 3.0"
+    text:
+      file: readings/distributed-locking.html
+      by: "Martin Kleppmann"
+      license_url: "https://creativecommons.org/licenses/by/3.0/"
+      retrieved: "2026-12-15"
+      words: 901
+      changes: "The post's section \"Protecting a resource with a lock\" and its section \"Making the lock safe with fencing\" up to the end of its ZooKeeper example, as on the page. The section's last two paragraphs, on Redlock (a Redis algorithm the topic doesn't teach), the rest of the post, its opening, the blog's menus, newsletter box and comments are left out. The two diagrams load from the author's site."
+  - title: "Distributed Systems 6.2: Raft (Martin Kleppmann, 38 minutes): the whole Raft algorithm, step by step in pseudocode"
+    url: https://www.youtube.com/watch?v=uXEYuDwm7e4
+    type: video
+    use: embed
+    license: Standard YouTube licence (official embed)
+    optional: true
+  - title: "In Search of an Understandable Consensus Algorithm (Ongaro and Ousterhout, the Raft paper): sections 5.1 to 5.4 and 5.6, terms, elections, the log and timing"
+    url: https://raft.github.io/raft.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "Â© the authors; linked, not copied"
+  - title: "Paxos Made Simple (Leslie Lamport, 2001): section 2, the two phases and the distinguished proposer"
+    url: https://lamport.azurewebsites.net/pubs/paxos-simple.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "Â© the author; linked, not copied"
+  - title: "Tuning (etcd 3.4 documentation): the heartbeat interval and election timeout, and the rule for slow links"
+    url: https://etcd.io/docs/v3.4/tuning/
+    type: reading
+    use: link
+    optional: true
+    license: "© The etcd Authors; linked, not copied"
+  - title: "October 21 post-incident analysis (GitHub, 2018): the lesson's story, a 43-second partition and a correct election that couldn't bring back writes"
+    url: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+    type: reading
+    use: link
+    optional: true
+    license: "No licence stated; linked, not copied"
+  - title: "Amazon DynamoDB: A Scalable, Predictably Performant, and Fully Managed NoSQL Database Service (USENIX ATC 2022): section 2, a partition's replication group, Multi-Paxos and the leader's lease"
+    url: https://www.usenix.org/system/files/atc22-elhemali.pdf
+    type: reading
+    use: link
+    optional: true
+    license: "Â© the authors; linked, not copied"
+practice:
+  - example-cut-the-leader
+  - est-majority
+  - est-failures-survived
+  - est-size-for-failures
+  - mcq-four-or-three
+  - mcq-two-sites
+  - est-site-spread
+  - est-write-waits-for
+  - fill-three-member-store
+  - mcq-naive-standby
+  - mcq-one-vote
+  - mcq-two-leaders-two-terms
+  - read-the-status
+  - typed-raft-term
+  - est-election-floor
+  - est-longest-wait
+  - mcq-committed
+  - mcq-paxos-phase
+  - example-two-primaries
+  - mcq-lease-ran-out
+  - est-two-holders
+  - typed-fencing-token
+  - mcq-who-checks
+  - mcq-dynamodb-documents
+  - mcq-new-leader-waits
+  - mcq-remove-first
+  - typed-cluster-state
+  - write-replace-a-member
+prove:
+  build: build-the-seat-store
+  debug: debug-the-store-that-stalls
+  explain:
+    prompt: |
+      Your team is about to run a payments ledger with one leader and two standbys in two data centres, and plans to let a standby take over when the leader stops answering. Explain to them, in your own words: what goes wrong with that plan and what it costs; what a majority quorum is and why it prevents it, with the sums for three, four and five members and for two sites against three; how a leader is chosen in Raft and what a term is for; what Paxos does differently and what it shares with Raft; why a lock taken from such a system can still have two holders, and what stops the damage; and one place each where AWS, Google Cloud and Azure say they rely on this.
+    rubric:
+      - id: dead-or-cut
+        required: true
+        description: "Silence can't tell a dead leader from one that is cut off; a standby that decides alone takes over while the old leader still runs, so there are two leaders (split brain); the cost is two histories that can't both be kept."
+      - id: majority
+        required: true
+        description: "Nothing is decided without more than half of a fixed list of members; any two majorities share a member; 3 survives 1, 4 survives 1, 5 survives 2; two sites can't survive the loss of either, three can; the minority side refuses writes."
+      - id: raft-outline
+        required: true
+        description: "Terms, numbered reigns with at most one leader each; heartbeats and a randomised election timeout; one vote a member a term, refused to a candidate whose log is behind; an entry committed once a majority has it; a higher term makes an old leader step down."
+      - id: paxos-outline
+        required: true
+        description: "Proposers and acceptors; a numbered prepare and a promise, then accept; a majority accepting means chosen; one leader (Multi-Paxos) so proposers don't outbid each other for ever; the same overlapping majorities as Raft."
+      - id: lease-and-fencing
+        required: true
+        description: "A lock is a lease that runs out; a paused or cut-off holder doesn't know; the resource written to must refuse the stale holder by a number that only rises (a fencing token), or the old holder must be stopped first (fencing)."
+      - id: in-the-clouds
+        required: false
+        description: "For example DynamoDB: Multi-Paxos within a partition and a leader lease; Spanner: Paxos-based replication; Cosmos DB: writes committed by a majority quorum; etcd (Raft) under Kubernetes; ZooKeeper: Zab."
+      - id: limits
+        required: false
+        description: "Consensus can't bring back writes that never reached a majority; timings must fit the links; every write pays a round trip to a majority."
+    model_answer: |
+      The plan fails on a simple fact: from inside one data centre, a leader that has died and a leader you can no longer reach look exactly the same, because both are silence. Cut the link between the data centres and the standby will decide the leader is dead and take over, while the leader, which is fine, carries on. Now two leaders take payments, each with a history the other never sees. That is split brain, and in a ledger it means money recorded twice, or spent twice, with no automatic way to merge the two histories afterwards.
+
+      The fix is a majority quorum: nothing is decided, a leader included, without the agreement of more than half of a fixed list of members. Any two majorities of the same list share at least one member, so two sides of a cut can never both decide. Three members need 2 and survive 1 failure; four need 3 and still survive only 1; five need 3 and survive 2. The sums also rule out two data centres: one of them must hold the majority, and losing that one stops everything. With three sites, say two, two and one, any one site can go and a majority remains. The side without a majority refuses writes rather than guess.
+
+      Raft elects its leader with numbered terms. The leader sends heartbeats; a follower that hears none for its election timeout, drawn at random so followers rarely time out together, raises the term and asks for votes. Each member votes once a term, and refuses a candidate whose log is behind its own; a majority of votes makes the leader for that term. A write is committed only once a majority has stored it. The term is how stale leaders are caught: a cut-off old leader still believes it leads, but in an old term; any message with a higher term makes it step down, and in the meantime it can't commit anything because it can't reach a majority.
+
+      Paxos reaches the same place differently. A proposer picks a number higher than any it has seen and asks a majority of acceptors to promise to ignore lower numbers, and they report anything they already accepted; then it asks them to accept a value, which must be the one already accepted if there is one. Once a majority accepts, the value is chosen. Two proposers can outbid each other for ever, so real systems pick one leader, Multi-Paxos, which then skips the first phase. Proposal numbers play the role of terms, and the safety of both rests on the same overlapping majorities.
+
+      Even with consensus, a lock is a lease: it runs out so that a crashed holder can't keep it for ever. A holder that is paused, or cut off, doesn't know its lease ran out, and keeps writing after the store has given the lock to someone else. The damage is stopped where the writes land: each holder gets a number that only goes up, a fencing token, and the storage refuses a write carrying a lower number than one it has seen. Where the storage can't check, the old holder must be stopped first.
+
+      On AWS, DynamoDB's 2022 paper says each partition's replicas use Multi-Paxos, with a leader lease the next leader waits out. Google Cloud's Spanner documentation describes Paxos-based synchronous replication. Azure Cosmos DB's documentation says its replica sets commit writes with a majority quorum. And every Kubernetes cluster keeps its state in etcd, which runs Raft.
+review_pool:
+  - est-majority
+  - est-failures-survived
+  - est-size-for-failures
+  - est-site-spread
+  - est-write-waits-for
+  - est-two-zone-quorum-minutes
+  - mcq-four-or-three
+  - mcq-two-sites
+  - mcq-naive-standby
+  - mcq-one-vote
+  - mcq-two-leaders-two-terms
+  - read-the-status
+  - typed-raft-term
+  - est-election-floor
+  - est-longest-wait
+  - mcq-up-to-date
+  - mcq-committed
+  - mcq-paxos-phase
+  - mcq-multi-paxos
+  - mcq-safety-liveness
+  - mcq-lease-ran-out
+  - est-two-holders
+  - typed-fencing-token
+  - mcq-who-checks
+  - mcq-dynamodb-documents
+  - mcq-new-leader-waits
+  - typed-zab
+  - mcq-remove-first
+  - typed-cluster-state
+# A lab short enough for a hands-on refresher in a review (ADR-0009,
+# amended 2026-11-16): the debug is too long for one.
+review_labs:
+  - write-replace-a-member
+skills:
+  - id: quorum-sums
+    description: "The majority of N members; the failures N survive; the smallest N for F failures; why even sizes buy nothing; what a spread across sites leaves after a site is lost; two sites against three; which follower a write waits for; minutes a month with no majority."
+  - id: elections-and-terms
+    description: "Dead or cut off; heartbeats and the election timeout, drawn at random; Raft's follower, candidate and leader, terms and one vote a term; reading the leader and the term from etcdctl and the journal; what a cut-off old leader believes; fitting the timings to the round trip by etcd's rule."
+  - id: split-brain-and-fencing
+    description: "The standby that takes over by itself; what split brain costs; locks are leases; the paused or cut-off holder; fencing tokens and who checks them; what etcdctl lock does and doesn't do; a new leader that waits out the old one's lease."
+  - id: raft-and-paxos
+    description: "Safety and liveness; the replicated log; Raft's commit on a majority and its refusal of an out-of-date candidate; Paxos's proposers, acceptors and two phases; Multi-Paxos; Zab."
+  - id: run-a-cluster
+    description: "An etcd store from its members' files; the data folder as a member's identity; size and placement across sites; partitions, losing the majority and getting it back; replacing and adding members; clients that list every member."
+  - id: consensus-in-products
+    description: "Where consensus sits in etcd and Kubernetes, ZooKeeper, DynamoDB, Spanner and Cosmos DB, from what each documents; what a managed service hides and what still shows (three zones, a leader somewhere)."

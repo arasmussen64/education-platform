@@ -1,0 +1,24 @@
+id: typed-zab
+type: typed
+rev: 1
+prompt: |
+  ZooKeeper keeps its servers in agreement with a protocol of its own, which its documentation says is not Multi-Paxos. What is that protocol called? One word.
+kind: text
+answers:
+- Zab
+- ZooKeeper atomic broadcast
+mistakes:
+- id: paxos
+  answers:
+  - Paxos
+  - Multi-Paxos
+  why: |
+    ZooKeeper's documentation answers "Isn't this just Multi-Paxos?" with "No". Its protocol is Zab.
+- id: raft
+  answers:
+  - Raft
+  why: |
+    Raft is etcd's algorithm. ZooKeeper's is Zab, with a leader, numbered epochs and every change stamped with a rising zxid.
+explanation: |
+  Zab, ZooKeeper's atomic broadcast: one leader, a new epoch for each leader, every change stamped with a rising zxid, committed once a quorum has it. It shares the overlapping majorities of Raft and Paxos.
+skills: [consensus-in-products]

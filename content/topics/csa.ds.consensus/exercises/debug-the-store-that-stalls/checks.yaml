@@ -1,0 +1,149 @@
+# The booking store's end state. Each check stands alone (under ADR-0018's
+# fifth amendment a named check also runs first and alone on a fresh solved
+# lab), finds the store's members itself and gives up within 20 s of
+# anything that never comes, a leader included (the plan, section 5: a store
+# that can't keep a leader fails each check by its answer, not by a wait).
+# Each named check costs a fresh solved lab, and the contract must stay
+# near 8 minutes, so the brief's eight checks are two: one-store (the same
+# store, its members, its timings, starting at boot, the scenery) and
+# survives-a-site (the cuts, two machines off, and the booking app carrying
+# on through them).
+#
+# same-store compares the store with what its first boot noted where only
+# root can read it: the store's ID and its first four members' IDs. b2
+# joined by "member add", so its ID was new at that boot, and a store
+# rebuilt from the files (even with the same token) has another.
+checks:
+  - id: one-store
+    description: "The store is the one the company began with, with its four original members and last month's bookings; its members form one store, each started, voting and starting when its machine boots, and a write through one reaches every member; every member runs with heartbeat and election timings that fit links of 120 ms there and back by etcd's rule, the same on every member, as its file says; and the network, its delays and the booking app's program are as the lab made them"
+    timeout: 60
+    command: |
+      STORE="a1 a2 b1 b2 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      [ -e /var/lib/lab-booking/seeded ] || { echo "the lab has not finished starting; wait a minute and check again"; exit 0; }
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      set -- $M
+      now=$(ec $1 member list -w json | python3 -c '
+      import json, sys
+      d = json.load(sys.stdin)
+      print(d["header"]["cluster_id"], " ".join(sorted(str(m["ID"]) for m in d["members"])))')
+      id=$(sed -n 1p /var/lib/lab-booking/store)
+      first=$(sed -n 2p /var/lib/lab-booking/store)
+      [ "${now%% *}" = "$id" ] || { echo "this is not the store the company began with"; exit 0; }
+      for x in $first; do
+        case " ${now#* } " in *" $x "*) ;; *) echo "a member the store began with is no longer in it"; exit 0 ;; esac
+      done
+      n=$(ec $1 get --prefix booking/seat/ --keys-only --consistency=s | grep -c '^booking/seat/')
+      o=$(ec $1 get booking/opened --print-value-only --consistency=s)
+      [ "$n" = 40 ] && [ "$o" = 2026-11-02 ] || { echo "bookings the store held are missing"; exit 0; }
+      netlab intact > /dev/null || { netlab intact; exit 0; }
+      [ -z "$(netem_as_built)" ] || { echo "a link's delay is not as the lab made it"; exit 0; }
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      ref=""
+      for m in $STORE; do
+        v=$(view $m)
+        [ -z "$v" ] && continue
+        [ -z "$ref" ] && ref=$v
+        [ "$v" = "$ref" ] || { echo "the machines that run a member do not all belong to one store"; exit 0; }
+      done
+      case "$ref" in *":learner"* | *":unstarted"*) echo "a member has not started, or cannot vote"; exit 0 ;; esac
+      k="chk/one-$(newid)"
+      set -- $M
+      wait_until 20 ec $1 put $k yes || { echo "the store did not accept a write within 10 seconds"; exit 0; }
+      seen() { local m; for m in $M; do [ "$(ec $m get $k --print-value-only --consistency=s)" = yes ] || return 1; done; }
+      wait_until 10 seen || { echo "a write did not reach every member"; exit 0; }
+      ec $1 del $k > /dev/null
+      for m in $M; do running etcd@$m || { echo "a member would not start at boot"; exit 0; }; done
+      first=""
+      for m in $M; do
+        t=$(timings $m)
+        [ -n "$t" ] || { echo "a member's start is not in its journal; restart it"; exit 0; }
+        [ "$t" = "$(file_timings $m)" ] || { echo "a member is not running with the timings its file gives"; exit 0; }
+        [ -z "$first" ] && first=$t
+        [ "$t" = "$first" ] || { echo "the members do not all run with the same timings"; exit 0; }
+        set -- $t
+        [ "$1" -ge 60 ] && [ "$1" -le 180 ] && [ "$2" -ge 1200 ] && [ "$2" -le 50000 ] \
+          || { echo "the timings ($1 and $2 ms) do not fit links of 120 ms there and back"; exit 0; }
+      done
+      echo "one store"
+    expect: { equals: "one store" }
+  - id: survives-a-site
+    description: "With any one site cut off, the other sites accept a write within 15 seconds and the cut-off site accepts none; with two machines switched off (the leader and one at another site), the rest accept a write within 15 seconds; the store is whole again within 20 seconds of everything coming back; and the booking app keeps recording bookings with both of North's machines switched off, with both of South's, and with any two of the store's machines it uses switched off"
+    timeout: 300
+    command: |
+      STORE="a1 a2 b1 b2 c1"
+      . /usr/local/lib/dslab/consensus.sh
+      M=$(members) || { echo "no member answers for the store: none is running, or the store has no leader"; exit 0; }
+      trap restore EXIT
+      wait_healthy 20 $M || { echo "the store is not healthy to begin with (waited $WAITED s)"; exit 0; }
+      declare -A LEG=([a]=eth1 [b]=eth2 [c]=eth3)
+      got=""
+      for s in a b c; do
+        in=""
+        out=""
+        for m in $M; do if [ "${m:0:1}" = $s ]; then in+="$m "; else out+="$m "; fi; done
+        cut_leg wan ${LEG[$s]}
+        { [ -n "$out" ] && write_ok $out; } || { echo "with one site cut off, the other two did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
+        got+="$s cut: a write in $WAITED s"
+        [ -z "$in" ] || refuses $in || { echo "a cut-off site accepted a write"; exit 0; }
+        restore
+        wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of a site coming back"; exit 0; }
+        got+=", whole in $WAITED s; "
+      done
+      lead() { L=$(etcd_leaders $M | head -n 1 | cut -d' ' -f1); [ -n "$L" ]; }
+      wait_until 40 lead || { echo "the store has no leader"; exit 0; }
+      O=""
+      for m in $M; do [ "${m:0:1}" != "${L:0:1}" ] && { O=$m; break; }; done
+      [ -n "$O" ] || { echo "every member is at one site"; exit 0; }
+      rest=""
+      for m in $M; do [ $m != $L ] && [ $m != $O ] && rest+="$m "; done
+      power_off $L
+      power_off $O
+      { [ -n "$rest" ] && write_ok $rest; } || { echo "with two machines off, the rest did not accept a write within 15 seconds (waited $WAITED s)"; exit 0; }
+      got+="two off: a write in $WAITED s"
+      restore
+      wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of the machines coming back"; exit 0; }
+      echo "measured: survives-a-site: $got, whole in $WAITED s" >&2
+      netlab intact > /dev/null || { echo "the booking app's program is not as the lab made it"; exit 0; }
+      wait_healthy 20 $M || { echo "the store is not healthy to begin with (waited $WAITED s)"; exit 0; }
+      last() { local m; for m in $M; do ec $m get booking/last --print-value-only --consistency=s && return; done; }
+      # moves: the app's count rises within 20 seconds.
+      moves() {
+        local a b end
+        a=$(last)
+        end=$(($(date +%s) + 20))
+        while [ $(date +%s) -lt $end ]; do
+          sleep 1
+          b=$(last)
+          [ -n "$b" ] && [ "$b" != "$a" ] && return 0
+        done
+        return 1
+      }
+      moves || { echo "the app is not recording bookings"; exit 0; }
+      # The members the app's settings name: when they are two or fewer,
+      # switching them off is one of the "any two machines" cases.
+      listed=""
+      for e in $(sed -n 's/^endpoints=//p' /etc/netns/office/booking/store.conf | tail -n 1 | tr -d ' "' | tr ',' ' '); do
+        a=${e#*://}
+        a=${a%%:*}
+        for m in $M; do [ "$(ipof $m)" = "$a" ] && case " $listed " in *" $m "*) ;; *) listed+="$m " ;; esac; done
+      done
+      set -- $listed
+      rounds="a b"
+      [ $# -le 2 ] && rounds+=" listed"
+      got=""
+      for r in $rounds; do
+        if [ $r = listed ]; then
+          for m in $listed; do power_off $m; done
+        else
+          for m in $M; do [ "${m:0:1}" = $r ] && power_off $m; done
+        fi
+        t0=$(date +%s.%N)
+        moves || { echo "with machines switched off, the app stopped recording bookings while the store could still take them"; exit 0; }
+        got+="$r off: a booking in $(since $t0) s; "
+        restore
+        wait_healthy 20 $M || { echo "the store was not whole again within 20 seconds of the machines coming back"; exit 0; }
+      done
+      echo "measured: app-keeps-booking: $got" >&2
+      echo survives
+    expect: { equals: survives }

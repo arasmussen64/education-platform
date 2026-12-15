@@ -1,0 +1,15 @@
+# Promotion by a lock in the store, on a machine (scenery): etcdctl waits for
+# the lock shop/primary, then runs be-primary for as long as it holds it.
+[Unit]
+Description=Primary by lock in the store, on %i
+After=valkey@%i.service netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/bin/etcdctl --endpoints=10.6.1.21:2379,10.6.1.22:2379,10.6.1.23:2379 lock shop/primary /usr/local/bin/be-primary %i
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
