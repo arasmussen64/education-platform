@@ -37,6 +37,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Fixed
 
+- Handling failure (`csa.ds.failure`) said the AWS SDKs' newer retry behaviour was opt-in; the Python SDK made it the default in botocore 1.44.0 (10 November 2026), though AWS's cross-SDK guide still says opt-in. The lesson, `est-sdk-quota`'s prompt and the topic's notes say so (found by Module 6's SDK designer).
 - Capacity's fill-in (`csa.ds.capacity/fill-in-flight`) failed its own solution once on a busy runner: the count in flight worked out from a load test and the count the balancer held differed by more than 20%, because both tools start together and the sampler catches the load's first second. It now accepts 30%, in the prompt and the check alike (rev 2); no wrong fix depended on the line.
 - `clock-check`, the time topic's paper checker, gave a learner its plain verdicts (naming the wrong stamp) when they ran it on a reference of their own, which undid a proof's `--quiet` checks; run by the lab's learner with a reference, it now says only its fixed sentence, as `av-check` does since #485. The time labs' pinned hashes follow.
 - With `LABCHECK_NAMES` set, `labcheck status` and `stop --all` now see only that copy's lab containers; `stop --all` in one worktree had removed every lab on the machine, another agent's running lab among them.

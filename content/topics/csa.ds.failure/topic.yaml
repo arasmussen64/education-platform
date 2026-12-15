@@ -46,7 +46,10 @@ objectives:
 # unless a line says otherwise (the designer's copies of 2026-12-13 for
 # the pages marked so, read again today in those copies):
 # - AWS SDKs and Tools, "Retry behavior": "requires opting in until it
-#   becomes the default behavior. Set AWS_NEW_RETRIES_2026=true"; standard
+#   becomes the default behavior. Set AWS_NEW_RETRIES_2026=true" (but
+#   botocore's CHANGELOG.rst, read 2026-12-15: 1.44.0, released 2026-11-10
+#   by PyPI, "The standard retry mode is now the default ... and no longer
+#   reads the AWS_NEW_RETRIES_2026 environment variable"); standard
 #   mode the default; max attempts 3 (DynamoDB 4, base 25 ms); base delay
 #   50 ms (transient), 1,000 ms (throttling); delay = random(0, 1) ×
 #   min(20,000 ms, base_delay × 2^retry); retry quota 500 tokens, 14 a
@@ -264,7 +267,7 @@ prove:
         description: "Two-phase commit blocks while its coordinator is gone (prepared participants hold their locks, in doubt); a saga commits each step and undoes with compensating transactions, giving up isolation; across services a saga, with each step and compensation idempotent."
       - id: clouds
         required: false
-        description: "For example: the AWS SDKs' retry quota and full jitter (the 2026 behaviour, opt-in at the time of writing); Kubernetes probes on EKS, AKS and GKE, and liveness probes on Cloud Run and Container Apps; AWS's balancers fail open where a Kubernetes Service fails closed; service meshes' Envoy limits and retry budgets."
+        description: "For example: the AWS SDKs' retry quota and full jitter (the 2026 behaviour: the default in the Python SDK since botocore 1.44.0, opt-in in AWS's cross-SDK guide); Kubernetes probes on EKS, AKS and GKE, and liveness probes on Cloud Run and Container Apps; AWS's balancers fail open where a Kubernetes Service fails closed; service meshes' Envoy limits and retry budgets."
     model_answer: |
       The pause made every call to the database slow, so callers timed out, and because the app, the gateway and each service all retried, every request became many tries at the database: three tries at each of four layers is 81. The database's queue filled with requests whose callers had already given up. When the pause ended the database was as fast as ever but spent all its time answering requests nobody was waiting for, while new requests waited behind them, timed out and were retried again. That loop of timeouts, retries and a full queue kept itself going after its trigger had gone: a metastable failure. It ends only when the load is cut, as AWS did in DynamoDB's 2015 outage by pausing requests to the overloaded service.
 
