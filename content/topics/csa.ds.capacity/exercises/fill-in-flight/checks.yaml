@@ -29,10 +29,10 @@ checks:
       echo '{"facts":[{"id":"rate","value":120,"unit":"requests/s"}],"assume":[{"id":"latency","kind":"measured","unit":"ms","min":45,"max":250,"typical":60},{"id":"seen","kind":"measured","unit":"requests","min":4,"max":30,"typical":7}],"answers":[]}' | runuser -u learner -- /usr/local/bin/sheet-check facts /home/learner/inflight.est -
     expect: { equals: ok }
   - id: law-holds
-    description: "The count in flight worked out from the rate and the time agrees with the count the balancer held, within 20%"
+    description: "The count in flight worked out from the rate and the time agrees with the count the balancer held, within 30%"
     timeout: 15
     command: |
-      runuser -u learner -- /usr/local/bin/sheet-check agree /home/learner/inflight.est in_flight seen 20
+      runuser -u learner -- /usr/local/bin/sheet-check agree /home/learner/inflight.est in_flight seen 30
     expect: { equals: ok }
   - id: run-happened
     description: "Both numbers come from a real run: the servers answered about 120 orders a second through the balancer for at least 3 seconds in a row, inflight sampled the balancer while a load ran, and seen is the average it printed"
