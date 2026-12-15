@@ -1,0 +1,16 @@
+#!/bin/bash
+# who-leads (ours, for the walkthrough): asks each of the store's members
+# about itself, and prints the first that says it is the leader. The same
+# as reading the IS LEADER column of "etcdctl endpoint status" on each.
+for m in e1 e2 e3; do
+  s=$(sudo ip netns exec "$m" /usr/local/lib/netlab/lab-enter "$m" etcdctl endpoint status -w json --command-timeout=1s 2> /dev/null)
+  echo "$s" | python3 -c '
+import json, sys
+try:
+    s = json.load(sys.stdin)[0]["Status"]
+except Exception:
+    raise SystemExit(1)
+raise SystemExit(0 if s.get("leader") == s["header"]["member_id"] else 1)' && { echo "$m"; exit 0; }
+done
+echo "no member says it leads" >&2
+exit 1

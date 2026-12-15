@@ -1,0 +1,14 @@
+id: mcq-committed
+type: mcq
+rev: 1
+prompt: |
+  A client sends `etcdctl put shop/price 11` to a store of five members. When does etcd answer `OK`?
+choices:
+- Once a majority of the members has stored the new entry in its log
+- Once the leader has written the new entry to its own disk
+- Once every one of the five members has stored and applied the entry
+- Once the member the client spoke to has stored the entry itself
+answer: 0
+explanation: |
+  An entry is committed once a majority (here 3 of 5, the leader among them) has it, and only then is the client told `OK`. The leader alone isn't enough: it could die and a new leader be elected without the entry. Waiting for all five would stop every write when one member is down.
+skills: [raft-and-paxos]

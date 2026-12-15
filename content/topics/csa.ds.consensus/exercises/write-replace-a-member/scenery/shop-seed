@@ -1,0 +1,24 @@
+#!/bin/bash
+# The lab's first boot only (scenery, root's, never the learner's): the
+# shop's 30 settings go in, the store's ID and e3's member ID are noted where
+# only root can read them, and then e3's disk "dies": its member is stopped
+# and its data folder emptied, as a replaced disk leaves it.
+REC=/var/lib/lab-shop
+[ -e $REC/seeded ] && exit 0
+mkdir -p $REC
+chmod 700 $REC
+STORE="e1 e2 e3"
+. /usr/local/lib/dslab/consensus.sh
+until healthy e1 e2 e3; do sleep 1; done
+ec e1 member list -w json | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["header"]["cluster_id"])
+print([str(m["ID"]) for m in d["members"] if m["name"] == "e3"][0])' > $REC/store
+for i in $(seq 1 30); do
+  until ec e1 put shop/config/setting-$i "value-$((i * 7 % 30))" > /dev/null; do sleep 1; done
+done
+systemctl stop etcd@e3
+ip netns exec e3 /usr/local/lib/netlab/lab-enter e3 rm -rf /var/lib/etcd/member
+systemctl restart etcd@e3
+touch $REC/seeded

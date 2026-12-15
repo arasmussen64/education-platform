@@ -1,0 +1,62 @@
+id: est-failures-survived
+type: estimate
+rev: 1
+prompt: |
+  A store has 8 voting members. How many of them can fail at the same time with the store still accepting writes? Exactly.
+unit: members
+answer: 3
+tolerance:
+  absolute: 0
+given:
+  n: 8
+working: (n - 1) // 2
+mistakes:
+- id: half
+  value: 4
+  working: n // 2
+  why: |
+    With 4 of 8 failed, the 4 left are exactly half, not more than half: they can't commit. The store needs a majority of 8, which is 5, still running.
+- id: the-majority
+  value: 5
+  working: n // 2 + 1
+  why: |
+    5 is the majority of 8: the members that must still be running, not the ones that may fail. 8 âˆ’ 5 = 3 may fail.
+explanation: |
+  The majority of 8 is 8 Ã· 2 + 1 = 5, so 8 âˆ’ 5 = 3 members may fail. An even size buys nothing: 7 members also survive 3, with one machine fewer to fail.
+skills:
+- quorum-sums
+variants:
+- id: b
+  prompt: |
+    A team runs a consensus store of 6 voting members. How many of them can fail at the same time with the store still accepting writes? Exactly.
+  given:
+    n: 6
+  answer: 2
+  mistakes:
+  - id: half
+    value: 3
+    why: |
+      With 3 of 6 failed, the 3 left are exactly half, not more than half: they can't commit. The store needs 4 still running.
+  - id: the-majority
+    value: 4
+    why: |
+      4 is the majority of 6: the members that must still be running, not the ones that may fail. 6 − 4 = 2 may fail.
+  explanation: |
+    The majority of 6 is 4, so 6 − 4 = 2 may fail: no more than 5 members survive.
+- id: c
+  prompt: |
+    A store has 10 voting members. How many of them can fail at the same time with the store still accepting writes? Exactly.
+  given:
+    n: 10
+  answer: 4
+  mistakes:
+  - id: half
+    value: 5
+    why: |
+      With 5 of 10 failed, the 5 left are exactly half, not a majority. The store needs 6 still running.
+  - id: the-majority
+    value: 6
+    why: |
+      6 is the majority of 10: the members that must still be running. 10 − 6 = 4 may fail.
+  explanation: |
+    The majority of 10 is 6, so 10 − 6 = 4 may fail: no more than 9 members survive.

@@ -1,0 +1,20 @@
+#!/bin/bash
+# The booking app (scenery, ours): once a second it records one more booking
+# in the store, in the key booking/last, through the first member on its
+# list that takes it, starting with the one that worked last time. Its list
+# is the endpoints line of /etc/booking/store.conf on its machine, read when
+# it starts.
+endpoints=$(sed -n 's/^endpoints=//p' /etc/booking/store.conf | tail -n 1 | tr -d ' "')
+good=""
+try() { etcdctl --endpoints="$1" --dial-timeout=1s --command-timeout=2s "${@:2}" 2> /dev/null; }
+echo "booking through: ${endpoints//,/ }"
+while sleep 1; do
+  for e in $good ${endpoints//,/ }; do
+    if n=$(try "$e" get booking/last --print-value-only) && try "$e" put booking/last $((${n:-0} + 1)) > /dev/null; then
+      good=$e
+      continue 2
+    fi
+  done
+  good=""
+  echo "no member on the list took the booking"
+done

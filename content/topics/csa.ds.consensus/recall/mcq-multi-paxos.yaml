@@ -1,0 +1,14 @@
+id: mcq-multi-paxos
+type: mcq
+rev: 1
+prompt: |
+  Paxos lets any proposer propose. Why do real systems built on it choose one leader to do all the proposing?
+choices:
+- Two proposers can keep outbidding each other's numbers, so nothing is ever chosen
+- Without a leader Paxos is unsafe, since two different values could both be chosen
+- An acceptor can hold only one proposal at a time, so someone must queue them
+- A leader halves the number of acceptors that each decision has to collect
+answer: 0
+explanation: |
+  Paxos is safe with any number of proposers: any two majorities share an acceptor, so two values are never chosen. But two proposers can each prepare with a higher number before the other finishes, for ever, and decide nothing: a loss of liveness. Lamport's answer is one distinguished proposer, a leader, which also lets it skip phase 1 for each new value: Multi-Paxos. The majority stays the same size.
+skills: [raft-and-paxos]

@@ -1,0 +1,14 @@
+id: mcq-remove-first
+type: mcq
+rev: 1
+prompt: |
+  One member of a three-member etcd store has died for good, and a new machine will take its place at the same address. Which way keeps the store able to accept writes the whole time?
+choices:
+- Remove the dead member, add the new one, then start the new machine's member
+- Add the new member first, so the store never has fewer than three members
+- Stop the two live members, copy one's data to the new machine, and start all three
+- Start the new machine as a member with the dead member's name and let it take over
+answer: 0
+explanation: |
+  Removing the dead member leaves two members, both answering, so the majority is 2 of 2. Adding first makes four members with two answering, and 2 of 4 is not a majority, which etcd refuses ("unhealthy cluster"). Stopping the live members stops the store, and a copy of one member's data runs as a second copy of that member. A blank machine started as the dead member fails at once, as the dead member did: the store expects that member's data.
+skills: [run-a-cluster]

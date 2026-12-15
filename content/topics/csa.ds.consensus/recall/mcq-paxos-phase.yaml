@@ -1,0 +1,14 @@
+id: mcq-paxos-phase
+type: mcq
+rev: 1
+prompt: |
+  In Paxos, a proposer sends a prepare request numbered n to a majority of acceptors. An acceptor that has seen no higher number answers it. What does that answer commit the acceptor to?
+choices:
+- Refusing later proposals numbered below n; it reports what it accepted
+- Accepting this proposer's value in phase 2, whatever other proposers send later
+- Voting once in this round, for whichever proposer's request reached it first
+- Passing every later proposal it receives on to this proposer to decide on
+answer: 0
+explanation: |
+  The phase 1 answer is a promise about numbers, not values: nothing lower than n from now on, plus the highest-numbered proposal it already accepted, if any. In phase 2 the proposer must then propose that value if any acceptor reported one, and only its own value otherwise; that is how a value once chosen is never replaced. A higher-numbered proposer can still take over later.
+skills: [raft-and-paxos]

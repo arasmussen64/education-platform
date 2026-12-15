@@ -1,0 +1,17 @@
+id: typed-cluster-state
+type: typed
+rev: 1
+prompt: |
+  A new member is joining an etcd store that is already running (it was added with `etcdctl member add`). Its file needs `initial-cluster-state` set to which value? One word.
+kind: text
+answers:
+- existing
+mistakes:
+- id: new
+  answers:
+  - new
+  why: |
+    "new" means "create a store": the member would try to start a store of its own from the list, which the running store refuses, and it stops. A member joining a running store says "existing".
+explanation: |
+  `initial-cluster-state: existing`. Like the rest of the `initial-` lines it is read only at the member's first start; after that the member's data folder says which store it belongs to.
+skills: [run-a-cluster]

@@ -1,0 +1,24 @@
+id: typed-fencing-token
+type: typed
+rev: 1
+prompt: |
+  A lock service gives each new holder of a lock a number that only ever goes up, and the storage refuses any write that carries a lower number than one it has already seen. What is that number called? Two words.
+kind: text
+answers:
+- fencing token
+- fence token
+mistakes:
+- id: lease
+  answers:
+  - lease
+  why: |
+    The lease is the time limit on holding the lock, which a paused holder can overrun without knowing. The number the storage checks is the fencing token.
+- id: term
+  answers:
+  - term
+  - Raft term
+  why: |
+    A term numbers a Raft leader's reign inside the store. The number a lock hands its holder, for the storage to check, is a fencing token (a term can serve as one).
+explanation: |
+  A fencing token. Kleppmann's example: client 1 gets 33, pauses, and its lease runs out; client 2 gets 34 and writes; when client 1 wakes and writes with 33, the storage, having seen 34, refuses it. In etcd the lock's revision (`ETCD_LOCK_REV` from `etcdctl lock`) is such a number.
+skills: [split-brain-and-fencing]

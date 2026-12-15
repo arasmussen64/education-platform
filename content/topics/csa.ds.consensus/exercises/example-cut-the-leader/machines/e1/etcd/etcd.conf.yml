@@ -1,0 +1,15 @@
+# etcd on e1, one of the shop's three members.
+# This member's name, and where it listens for the other members (2380)
+# and for clients (2379):
+name: e1
+data-dir: /var/lib/etcd
+listen-peer-urls: http://10.5.0.11:2380
+initial-advertise-peer-urls: http://10.5.0.11:2380
+listen-client-urls: http://10.5.0.11:2379,http://127.0.0.1:2379
+advertise-client-urls: http://10.5.0.11:2379
+# Read once, at the member's first start: the store's members, that the
+# store is being created, and a name for it.
+initial-cluster: e1=http://10.5.0.11:2380,e2=http://10.5.0.12:2380,e3=http://10.5.0.13:2380
+initial-cluster-state: new
+initial-cluster-token: shop-store
+# No heartbeat-interval or election-timeout: etcd's defaults, 100 and 1000 ms.
