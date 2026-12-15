@@ -41,12 +41,23 @@ checks:
     command: |
       . /usr/local/lib/dslab/dslib.sh; . /usr/local/lib/dslab/degradation.sh
       settle; up catalog; up recs; up reviews
+      # rest_of_page: what BODY shows besides the page's frame, the product
+      # and the recommendations (comments, which show nothing, dropped too).
+      rest_of_page() {
+        python3 -c 'import re, sys
+      b = sys.stdin.read()
+      for p in (r"<!--.*?-->", r"<!doctype html><title>The shop</title>", r"<section class=\"catalog\".*?</section>",
+                r"<section class=\"recs\"><h2>Customers also bought</h2>.*?</section>", r"<div class=\"buy\">.*?</div>"):
+          b = re.sub(p, "", b, count=1, flags=re.S)
+      print(b.strip())' <<< "$BODY"
+      }
       try() {
         page "$(fresh_n)"
         if [ "$CODE" != 200 ]; then echo "with reviews $1, a product page answers $CODE"
         elif ! under "$SECS" 3; then echo "with reviews $1, a product page took $SECS s"
         elif ! grep -q 'class="catalog"' <<< "$BODY"; then echo "with reviews $1, the product is missing"
         elif grep -qi 'reviews</section>\|error\|<html\|nginx\|<title>[0-9]' <<< "$BODY"; then echo "with reviews $1, the page shows something in their place"
+        elif [ "$(rest_of_page)" != "" ]; then echo "with reviews $1, the page shows something in their place"
         else echo ok; fi
       }
       trap 'back reviews' EXIT
@@ -122,7 +133,7 @@ checks:
       opens=$(python3 -c 'import json, sys
       f = json.load(open(sys.argv[1]))["flags"]["ordering"]
       print(f.get("state") == "ENABLED" and "open" in f.get("variants", {}).values())' /etc/netns/flags/flagd/flags.json 2> /dev/null)
-      [ "$opens" = True ] || { echo "the ordering flag in the flag file has no variant that opens ordering again"; exit 0; }
+      [ "$opens" = True ] || { echo "the flag file isn't valid JSON, or its ordering flag has no variant that opens ordering again"; exit 0; }
       page "$(fresh_n)"
       [ "$CODE" = 200 ] && grep -q 'Ordering is paused' <<< "$BODY" && ! grep -q '<form' <<< "$BODY" \
         || { echo "a product page doesn't say ordering is paused"; exit 0; }

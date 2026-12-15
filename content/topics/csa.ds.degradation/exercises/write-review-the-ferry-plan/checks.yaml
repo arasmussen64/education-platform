@@ -14,7 +14,9 @@
 # a second x 40 queries = 2,000; E5 is 2 h x 300 bookings x (61 - 25) GBP =
 # 21,600. E4 accepts two cures (run the database path all the time, or
 # refuse seat choice clearly); E10 two (drill the replay, or replay all the
-# time).
+# time). E8 accepts two flaws: no-default, the precise word, or takes-down,
+# since the flag service, a part check-in could do without, takes it down;
+# its cure is code-default either way.
 checks:
   - id: tool-intact
     description: "design-check, its list of flaws and its list of cures are the ones the lab came with."
@@ -37,7 +39,7 @@ checks:
       r=$(design-check complete /home/learner/review.rev)
       [ "$r" = ok ] || { echo "$r"; exit 0; }
       design-check covered /home/learner/review.rev - <<'REF'
-      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
+      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default", "takes-down"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
       REF
     expect:
       equals: ok
@@ -45,7 +47,7 @@ checks:
     description: "Every element with a flaw is a finding that names it."
     command: |
       design-check found /home/learner/review.rev - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
+      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default", "takes-down"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
       REF
     expect:
       equals: ok
@@ -53,7 +55,7 @@ checks:
     description: "No element the plan gets right is accused."
     command: |
       design-check sound /home/learner/review.rev - <<'REF'
-      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
+      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default", "takes-down"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
       REF
     expect:
       equals: ok
@@ -61,7 +63,7 @@ checks:
     description: "Each number the plan asks for is in the review, in the unit it asks for."
     command: |
       design-check sums /home/learner/review.rev - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
+      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default", "takes-down"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
       REF
     expect:
       equals: ok
@@ -69,7 +71,7 @@ checks:
     description: "Every finding has one cure, and it answers that flaw."
     command: |
       design-check cures /home/learner/review.rev - --quiet <<'REF'
-      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
+      {"elements": 12, "rests": {"E1": ["fails-open"], "E3": ["takes-down"], "E4": ["heavier"], "E5": ["made-up"], "E8": ["no-default", "takes-down"], "E9": ["same-fate"], "E10": ["untested"]}, "sums": {"E3": [98.94, 0.03, ["%"]], "E4": [2000, 2, ["queries", "queries/s", "qps"]], "E5": [21600, 2, ["GBP"]]}, "cures": {"E1": ["fail-closed"], "E3": ["leave-out"], "E4": ["failover", "refuse-clearly"], "E5": ["refuse-clearly"], "E8": ["code-default"], "E9": ["own-infrastructure"], "E10": ["drill-it", "failover"]}}
       REF
     expect:
       equals: ok
