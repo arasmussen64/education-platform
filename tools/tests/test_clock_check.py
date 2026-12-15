@@ -99,3 +99,19 @@ def test_every_line_cut_short_never_crashes(tmp_path) -> None:
             for part in ["reads", *PARTS]:
                 code, out = run(clock, part, path, REF)
                 assert code == 0 and out, (line, n, part)
+
+
+def test_the_learner_gets_the_quiet_sentence_from_any_reference(monkeypatch) -> None:
+    # A learner can write a REF of their own (its shape is in --help) and run
+    # a part on it without --quiet; run as the lab's learner, a part given a
+    # REF says its fixed sentence all the same (the time topic's cold review,
+    # 2026-12-15). reads takes no REF and stays plain; the lab's checks run
+    # as root, so nothing changes for them.
+    path = KETTLE / "wrong" / "lamport-ignores-message.txt"
+    plain = say("lamport", path, REF)
+    assert plain != LAMPORT
+    monkeypatch.setattr(clock, "run_by_learner", lambda: True)
+    assert say("lamport", path, REF) == LAMPORT
+    assert say("reads", KETTLE / "wrong" / "gap-left.txt") == "line 11 still has a gap"
+    monkeypatch.setattr(clock, "run_by_learner", lambda: False)
+    assert say("lamport", path, REF) == plain

@@ -37,6 +37,7 @@ no stamp. With --quiet a failing part says one fixed sentence that names nothing
 # it finds it: the line-length rule is off here, and only here.
 # ruff: noqa: E501
 import json
+import os
 import re
 import sys
 
@@ -200,9 +201,27 @@ def before(tv, x, y):
     return all(i <= j for i, j in zip(a, b, strict=False)) and a != b
 
 
+def run_by_learner():
+    """Whether the lab's learner runs this (the lab's checks run as root).
+
+    A learner can write a REF of their own (its shape is in --help) and run
+    a part on it without --quiet: the plain sentences would then name the
+    mistake a proof's --quiet check hides (the time topic's cold review,
+    2026-12-15; av-check had the same, closed the same way in #485).
+    """
+    try:
+        import pwd
+
+        return pwd.getpwuid(os.geteuid()).pw_name == "learner"
+    except (ImportError, KeyError, AttributeError, OSError):
+        return False
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--quiet"]
     quiet = "--quiet" in sys.argv
+    if len(args) > 2 and run_by_learner():
+        quiet = True
     if len(args) < 2 or args[0] not in (
         "reads",
         "same",
