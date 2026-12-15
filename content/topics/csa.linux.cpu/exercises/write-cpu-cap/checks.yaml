@@ -1,5 +1,7 @@
 # The checks for "Write cpu-cap": the cap takes effect in systemd, in the
-# kernel and in top, and a second run replaces it.
+# kernel and in top, and a second run replaces it. When no cap is there yet,
+# replaces-the-cap sets the 30 itself first, so it has a cap to replace when
+# it runs first and alone (ADR-0018, fifth amendment).
 checks:
   - id: caps-at-30
     description: "After cpu-cap shop-worker 30, systemd shows a quota of 300ms per second and cpu.max reads 30000 100000."
@@ -23,6 +25,8 @@ checks:
   - id: replaces-the-cap
     description: "cpu-cap shop-worker 60 replaces the cap: 600ms, 60000 100000, and still one drop-in file."
     command: |
+      ls /etc/systemd/system/shop-worker.service.d/ 2> /dev/null | grep -q . \
+        || runuser -u learner -- /home/learner/bin/cpu-cap shop-worker 30 > /dev/null
       runuser -u learner -- /home/learner/bin/cpu-cap shop-worker 60 > /dev/null
       sleep 1
       echo "$(systemctl show shop-worker -p CPUQuotaPerSecUSec --value) $(cat /sys/fs/cgroup/system.slice/shop-worker.service/cpu.max) $(ls /etc/systemd/system/shop-worker.service.d/ | wc -l)"

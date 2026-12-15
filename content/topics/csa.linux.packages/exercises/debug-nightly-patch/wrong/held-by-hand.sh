@@ -1,4 +1,3 @@
-# fails: next-night-upgrades
 # Wrong: shop-report is held by hand at the prompt, and the hold line is
 # taken out of the script. Tonight that works, but the script itself keeps
 # nothing back, so on a server where the hold isn't set (a new one, or after

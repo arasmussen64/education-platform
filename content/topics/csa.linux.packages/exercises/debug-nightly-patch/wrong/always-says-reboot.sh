@@ -1,4 +1,3 @@
-# fails: next-night-quiet
 # Wrong: the order and the hold are fixed, but instead of looking for the
 # reboot note the script always prints "reboot needed". Right on a night
 # with a new kernel, wrong on every other night.

@@ -1,4 +1,4 @@
-# fails: cleans-up
+# fails: interrupted-cleans-up
 # Wrong: the temp directory is removed by a line at the end instead of a
 # trap. When everything works that's the same, but when the copy fails,
 # set -e stops the script before that line and the temp directory stays.

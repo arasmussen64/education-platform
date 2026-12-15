@@ -1,4 +1,3 @@
-# fails: keeps-three
 # Wrong: the pruning keeps only the single newest release (off by two), so
 # fewer than three are kept.
 cat > ~/bin/deploy <<'EOF'

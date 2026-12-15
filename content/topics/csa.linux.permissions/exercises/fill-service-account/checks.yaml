@@ -1,6 +1,9 @@
 # The checks for "Finish the service-account script": the first runs it for
 # the reports account; the rest look at what it made, and the last runs it
-# again for another account, so a hard-coded answer fails.
+# again for another account, so a hard-coded answer fails. Each that looks
+# at the reports account runs the script first if no check has yet, so it
+# can run first and alone against a wrong fix that names it (ADR-0018,
+# fifth amendment).
 checks:
   - id: no-gaps
     description: "The script has no ... left in it."
@@ -14,12 +17,16 @@ checks:
       equals: /usr/sbin/nologin
   - id: owns-folder
     description: "/srv/reports belongs to reports:reports with mode 750."
-    command: stat -c '%U:%G %a' /srv/reports
+    command: |
+      id reports > /dev/null 2>&1 || /home/learner/bin/add-service-account reports /srv/reports > /dev/null
+      stat -c '%U:%G %a' /srv/reports
     expect:
       equals: "reports:reports 750"
   - id: others-kept-out
     description: "A user outside the group can't enter /srv/reports."
-    command: runuser -u nobody -- test -r /srv/reports
+    command: |
+      id reports > /dev/null 2>&1 || /home/learner/bin/add-service-account reports /srv/reports > /dev/null
+      runuser -u nobody -- test -r /srv/reports
     expect:
       exit: 1
   - id: another-account
