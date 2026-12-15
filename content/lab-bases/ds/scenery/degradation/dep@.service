@@ -1,0 +1,18 @@
+# One part of the shop's product page, on machine svc: dep@catalog,
+# dep@recs, dep@reviews, dep@auth, dep@orders (csa.ds.degradation's
+# scenery). "sudo systemctl stop dep@recs" takes a part away (refused at
+# once); "sudo systemctl kill -s SIGSTOP dep@recs" hangs it (it connects
+# and never answers); start or SIGCONT put it back.
+[Unit]
+Description=The shop's %i service on svc
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec svc /usr/local/lib/netlab/lab-enter svc /usr/local/bin/dep-svc %i
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

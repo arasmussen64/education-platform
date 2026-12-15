@@ -1,0 +1,114 @@
+<Intro>
+
+<Puzzle question="A shop's product page needs four services, and each is up 99.9% of the time. The recommendations service gets worse: now it is up 99%. Must the product page get worse too? By how much, or why not?">
+
+Only if the page fails whenever recommendations fail. As built, every part is needed, so the page is up only while all four are: 99.9% × 99.9% × 99.9% × 99% is about 98.7%, more than four and a half days down a year. If the page shows the product without recommendations when they can't be had, recommendations leave that sum: the other three give 99.7%, whatever recommendations do. A page's availability is set by the parts it can't do without, and which parts those are is a choice you make in the design.
+
+</Puzzle>
+
+The failure topic was about callers that wait, retry and overload what they call. This topic is about what a system does once a part is gone anyway: which parts a page can do without, what each part does in its place, which checks must refuse rather than guess, how a feature flag switches a part off in an outage, and why a fallback nobody has used is a risk of its own. The idea that ties it together is **graceful degradation**: a system that loses a part keeps doing as much of its job as it still can, on purpose, instead of failing whole.
+
+The labs use one small shop. Customers are on `office`. On `edge`, nginx is the shop's front door, `shop.test`, and also its **gateway**, a second nginx site on edge's own `127.0.0.1:8080` that passes each part's requests to that part. The page builder, `shop-web`, is a small program of ours standing in for a real shop's application: for a product page it asks the gateway for the catalog (the product's name and price), recommendations and reviews, one after another, waiting up to 5 seconds for each, and if any part doesn't answer, the whole page fails. The parts run on `svc`, and a flag service runs on `flags`. `shop-web` is naive on purpose. Many page builders are, and the gateway is where a team that can't change its application adds degradation, as the clouds' API gateways and CDNs let you.
+
+## Part 1: what the page needs
+
+**A page has a job.** The product page shows a product and its price and takes an order; the account page shows this customer's orders and nobody else's. Each part either serves the job or decorates it. A restaurant whose card machine breaks still serves food and takes cash: it is degraded, not closed. A system in that state is in a **degraded mode**: doing less, on purpose, and saying so.
+
+**Hard and soft, as a choice.** The availability topic called a part a page can't do without a hard dependency and one it can do without a soft dependency, and showed that hard dependencies multiply. Which kind a part is depends less on the part than on how the page is built. In the lab's shop as it comes, every part is hard: stopping recommendations turned the product page into a `502` within milliseconds. Say the catalog is up 99.95% of the time, recommendations 99.5%, reviews 99.7% and the web servers 99.99%. All four hard: 99.95% × 99.5% × 99.7% × 99.99% = 99.14%. Make recommendations and reviews soft, so the page opens without them, and only the catalog and the web servers are left: 99.95% × 99.99% = 99.94%. The difference, 0.80 percentage points of 525,600 minutes, is about 4,194 minutes, some 70 hours a year in which the shop would have been down for a missing decoration. A page with more parts, each optional one given a way to be left out, can be more available than a page with fewer parts that are all required.
+
+<Check item="est-only-essential" />
+
+**Degraded modes, by name.** What can a page do in place of a part that's gone?
+
+- **Leave it out.** No reviews today; the page doesn't mention them.
+- **A static fallback.** A fixed block in the part's place: "Popular this week" instead of recommendations made for you. A **fallback**, in general, is whatever a system does in place of a part that can't answer.
+- **A stale copy.** The part's last answer, kept from before it failed, shown with its time ("times as of 14:05").
+- **Read-only mode.** When a database's writer is gone and its copies still answer, everything that only reads carries on from the copies, and anything that would change data is turned away with a message, until the writer is back.
+- **Queue it.** Work that can wait waits: the confirmation email goes into a queue and is sent when the mail service is back.
+- **Refuse at once, clearly.** "Ordering is paused for a few minutes; your basket is saved." This is **fail fast**: an honest refusal in milliseconds beats a spinner for 30 seconds, and it frees the server for requests that can succeed.
+
+The same idea works for a whole server. HAProxy, from the load-balancing topic, can mark a server line `backup`: it gets requests only when every server not marked backup is unavailable (HAProxy 2.8's manual). A small server that shows a read-only shop can stand behind the real ones.
+
+<Check item="mcq-database-writer-gone" />
+
+**Time is part of the fallback.** A part that has stopped refuses connections at once, and a fallback answers in milliseconds. A part that hangs takes the connection and says nothing, and nginx waits `proxy_read_timeout` for an answer: 60 seconds unless told otherwise (nginx's documentation). In the lab, with a fallback for recommendations and nginx's own time limits, a hung recommendations service still took the page down: `shop-web` gave up after 5.0 seconds, long before nginx would. With `proxy_connect_timeout 1s` and `proxy_read_timeout 1s` in the recommendations location, the page came back with its fallback in 1.02 seconds. How to choose a timeout is the failure topic's subject; here the point is that a fallback is only as good as the time limit in front of it.
+
+## Part 2: open or closed, and fallbacks that tell the truth
+
+**Open or closed.** Some parts are checks: they decide whether a request may go on. When a check can't get an answer, it can **fail open**, letting the request through as if the answer were yes, or **fail closed**, refusing it. A fire door fails open: when the power goes, people must get out. A bank vault's door fails closed. **Fail-safe** means failing into whichever state does least harm, and which state that is depends on what the check protects. You've met both already: AWS's load balancers fail open when every server fails its health checks (the load-balancing topic), sending to all of them rather than to none; and a certificate check that accepts a certificate when it can't ask whether it was revoked (soft fail, in the security module's words) fails open, letting through anyone who can block the question. nginx's `auth_request`, which asks a sign-in service before letting a request through, allows on a 2xx answer, refuses on 401 or 403, and treats anything else as an error: with the sign-in service stopped, the lab's account pages answered `500`. They fail closed, which is right. The rule of thumb: **what guards access, money or data fails closed; what decorates fails open,** quickly.
+
+<Check item="mcq-permission-service-down" />
+
+**The accidental fail-open.** The dangerous fail-open is the one added to keep a page up. In the lab, one line on the account pages, `error_page 500 502 503 504 = @account-anyway`, passed the request on to the page whenever the sign-in check failed. With the sign-in service stopped, `/account/` then opened for a request with no cookie at all. Read every fallback on a security check as a hole until it is proved otherwise.
+
+**A fallback must not lie.** Last week's recommendations are harmless; nobody is owed them. Last week's price, a seat that may already be sold, or yesterday's permission are not: they invent something that must be true. A **stale copy** is right where an old answer is still good enough, labelled with its age, and wrong where it isn't. How old can it be? A copy is fresh for as long as its source says, and may then be served for a stale window after the source fails, so its oldest is the two added: a copy refreshed every 5 minutes and allowed 60 minutes more can be 65 minutes old.
+
+In nginx the pieces are four. `proxy_cache ZONE` keeps copies of a location's answers, in a zone a `proxy_cache_path` line sets up. The part's own `Cache-Control: max-age` header says how long a copy is fresh (in the lab, the catalog says 3 seconds), and nginx's documentation says a time in the header outranks nginx's own `proxy_cache_valid`. `proxy_cache_use_stale` lists when an out-of-date copy may be served instead of an answer: `error` (the part couldn't be reached), `timeout` (it didn't answer in time) and `http_500` to `http_504` (it answered with an error); its default is `off`. And `proxy_cache_path`'s `inactive=` is how long a copy nobody asks for is kept at all: "By default, inactive is set to 10 minutes" (nginx's page, read on 14 December 2026). A product nobody has looked at has no copy, so its page should fail when the catalog is away: never invent a product.
+
+<Check item="est-stale-age" />
+
+**Where the clouds put it.** CDNs and API gateways serve stale copies too, and HTTP has a word for allowing it, `stale-if-error` in `Cache-Control`. The architect's questions of any managed cache or gateway: does it serve a stale copy when its origin fails, for how long, and is that switched on?
+
+<Story title="Google Cloud's global API outage, June 2025" source="https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW" sourceTitle="Multiple GCP products are experiencing Service issues" license="linked, not copied">
+
+Every request to a Google Cloud API passes through Service Control, which checks that it is authorised and within its quota. On 29 May 2025 a new quota check was added and rolled out region by region, but its code ran only when a certain kind of policy existed, so the rollout never ran it. It had no error handling, and it was not behind a feature flag. On 12 June a policy with blank fields was written, copied to every region within seconds, and Service Control crashed and restarted over and over, everywhere: APIs answered with errors from 10:51 Pacific time. Within 10 minutes the team had found the cause, and the "red button" that switched that code path off was fully out within 40 minutes. Regions began to recover, the smaller ones first, but the largest, us-central1, took up to about 2 hours 40 minutes, because the restarting tasks all hit the database table they depended on at once. Google promised that critical changes would be behind flags that are off by default, and that Service Control's checks would fail open. Its own status page posted its first report about an hour in: it was down too.
+
+</Story>
+
+A kill switch shortened the outage; a flag, off by default, would have stopped it; and the status page shared the failure it was meant to report.
+
+<Check item="mcq-google-fail-open" />
+
+## Part 3: feature flags as a resilience tool
+
+**A feature flag** (also called a feature toggle) is a setting that a running program reads to decide whether a feature is on, changed without deploying new code. Pete Hodgson's article on martinfowler.com sorts them into four kinds: release flags, which hide unfinished work until launch (a later module's subject); experiment flags, which show different customers different versions to compare; permission flags, which give some users more; and **ops flags** (also called operational toggles), which control how the system behaves in operation. A long-lived ops flag that switches a feature off is a **kill switch**. It is used two ways: to pause a feature whose essential part is gone ("ordering is paused" while the orders service is down), or to shed load from a struggling part by not calling it at all. In the lab, with the recommendations flag switched off, page views stopped raising the recommendations service's own count of requests: the part got no load from the page. Hodgson calls such switches a manually managed circuit breaker; the failure topic's breaker is the automatic kind.
+
+**The flag service is a dependency too.** Flags live in a **flag service**, which programs ask (the lab's is flagd, an open-source one, reading a file of flag definitions). When it can't answer, the program uses its **code default**, the value written in its own code for that flag. OpenFeature, the open standard flagd follows, requires that evaluating a flag "must always return the default value in the event of abnormal execution". So the default is a design decision: the state you want when you can't ask. In the lab, with flagd stopped, the product page still showed recommendations, and `shop-web`'s journal said `flag recs-block: flagd did not answer (URLError), using the default`.
+
+Two flagd behaviours surprise people. A flag set to `"state": "DISABLED"` is answered with no value at all (flagd's documentation: "the SDK surfaces the caller-provided default"), so DISABLED doesn't mean off: it means "use the code's default", whatever that is. To switch a feature off, keep the flag enabled and make its `defaultVariant` the variant whose value is off. And a flag file with a mistake in it, a missing comma, is refused: flagd logs `error setting state: failed to unmarshal JSON` and keeps answering with the last good flags. A switch that didn't flip shows in the flag service's log, not on the page.
+
+<Check item="mcq-disabled-flag" />
+
+**How fast a switch arrives.** A program that asks the flag service every 30 seconds and keeps the answer can go on using the old value for up to 30 seconds after a flip; at 600 page views a second that is 18,000 views. flagd itself saw a change to its file within about half a second in the lab, and some services push changes to their clients instead of waiting to be asked. The clouds each have one:
+
+- **AWS AppConfig** manages feature flags with validators that check a change before it goes out, deployment strategies that roll it out over a period of time, and automatic rollback when a CloudWatch alarm fires.
+- **Azure App Configuration**'s feature management names three uses; the first, Switch, includes an "Instant kill switch" and an "Operational toggle" such as maintenance mode.
+- **Firebase Remote Config** has the app ship "in-app default values", which the service overrides, and its client library fetches values and caches them.
+
+Each is a dependency whose loss leaves programs on their defaults or their last cached values, so the defaults still matter.
+
+## Part 4: the fallback nobody ran
+
+**Why fallbacks rot.** AWS's article on fallback, by Jacob Gabrielson, says Amazon "almost never" uses it in distributed systems. A fallback runs only in the worst moments, so it is rarely tested; it can fail itself; it often makes the outage bigger; and its bugs can wait months or years, a **latent bug**, one that is in the code all along and shows only when the rare path runs. The article's example: around 2001, Amazon's product pages showed each product's shipping speed from a cache on each web server, and fell back to asking the supply-chain database when a server's cache failed. That worked for months. Then the caches all failed at about the same time, every web server went to the database at once, it locked up, the whole website went down, and because the fulfilment centres used the same database, they stopped worldwide. A fallback meant to cover a missing line of text turned it into a global outage.
+
+Two shapes of flaw are worth naming. A fallback can be **heavier** than the path it replaces: if 2,000 page views a second each show 25 products, a fallback that asks the database for every one sends 50,000 queries a second at the very thing the cache was protecting. And a fallback can share the **same fate** as the thing it stands in for: a status page on the same servers and in the same region as the site it reports on is down exactly when it is needed, as Google's was in June 2025.
+
+<Check item="est-fallback-load" />
+
+**Keeping a fallback honest.** AWS's article gives four ways out: make the main path more reliable; let the caller handle the error, as a page that leaves a part out does; push the data to where it's needed ahead of time, so nothing has to be fetched at the worst moment; or **convert the fallback into failover**, running both paths all the time and treating both answers as real, so the second path's load and bugs show every day. "If fallback is essential in a system, we exercise it as often as possible in production." Google's SRE book (site reliability engineering, its name for running services) says the same of degraded modes: "the code path you never use is the code path that (often) doesn't work", and it suggests running a few servers near overload on purpose to keep that path working. In practice:
+
+- **A game day**: take a part away in production, on a schedule, with the team watching, and see whether the plan works. The debug lab is the shop's first.
+- **A share of real requests** sent to the fallback every day, on purpose (one in 200 product pages is hundreds of pages an hour).
+- **A kill switch flipped in a drill**, so the flip, its delay and the default are known before an outage needs them.
+
+Cloudflare's post-mortem of November 2023 is the warning: it had tested its high-availability cluster with each of its other data centres offline, but "never tested fully taking the entire PDX-04 facility offline", and when that one lost power, services in the cluster turned out to depend on systems that ran only there.
+
+<Check item="mcq-convert-to-failover" />
+
+**Reading a plan.** The review lab hands you a degradation plan, part by part, and asks the questions this lesson asked: is this part really optional, and does it have a time limit; does a check that guards access, money or data fail closed; does a fallback invent what must be true, lean on something weaker, or share the failure; does a switch have a safe default; and has the fallback ever run? Each flaw has its cure: fail closed, leave the part out with a short limit, run both paths all the time, refuse clearly, give the switch a default, move the fallback onto infrastructure of its own, or drill it.
+
+</Intro>
+
+<Resource index={0} />
+
+<Recap>
+
+- **A page's availability is set by the parts it can't do without.** Hard parts multiply; give an optional part a fallback and it leaves the sum. All four hard: 99.14%; only the two essential ones: 99.94%, about 70 hours a year back.
+- **Degraded modes:** leave it out, a static fallback, a stale copy (with its age), read-only mode, queue it, or refuse at once and clearly (fail fast). HAProxy's `backup` does the same for a whole server.
+- **A fallback needs a short time limit.** nginx waits 60 s for an answer by default; a hung part outlasts any fallback behind that wait.
+- **Fail-safe means least harm:** what guards access, money or data fails closed; decorations fail open. `auth_request`'s 500 is right; an `error_page` that passes the request on is a hole.
+- **Never invent what must be true.** A stale copy's oldest is its fresh time plus its stale window. In nginx: `proxy_cache`, `proxy_cache_use_stale error timeout ...`, `inactive=` (10 minutes by default).
+- **A kill switch** pauses a feature or sheds a part's load without a deploy. When the flag service can't answer, the code default decides, so make it the safe state; in flagd, DISABLED means "the code's default", and a broken file keeps the last good flags.
+- **A fallback that never runs probably doesn't work.** Watch for heavier fallbacks and same fate; exercise fallbacks in production (failover, a share of traffic, game days).
+
+</Recap>

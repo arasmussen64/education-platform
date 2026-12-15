@@ -1,0 +1,51 @@
+id: est-switch-delay
+type: estimate
+rev: 1
+prompt: |
+  A shop's web servers ask the flag service for their flags every 45 seconds and keep the answer until the next time. The site serves 500 page views a second. An engineer flips a kill switch the moment after the servers last asked. At most, how many page views are still served on the old value? Exactly.
+unit: "views"
+answer: 22500
+tolerance: { absolute: 0 }
+given: { poll: 45, views: 500 }
+working: poll * views
+mistakes:
+  - id: average
+    value: 11250
+    working: poll * views / 2
+    why: "That is the average wait, half an interval. The question asks for the most: a flip just after the last ask waits the whole 45 seconds."
+  - id: seconds
+    value: 45
+    working: poll
+    why: "That is the delay in seconds. Turn it into page views: 500 a second for that long."
+explanation: |
+  A flip just after the servers asked is seen at the next ask, 45 seconds later; meanwhile 45 × 500 = **22,500** views use the old value. A kill switch is only as fast as its clients' polling (or a push from the flag service).
+skills: [flags-and-switches]
+variants:
+  - id: b
+    prompt: |
+      A booking site's servers ask the flag service for their flags every 20 seconds and keep the answer until the next time. The site serves 1500 page views a second. An engineer flips a kill switch the moment after the servers last asked. At most, how many page views are still served on the old value? Exactly.
+    given: { poll: 20, views: 1500 }
+    answer: 30000
+    mistakes:
+      - id: average
+        value: 15000
+        why: "That is the average wait, half an interval. The question asks for the most: a flip just after the last ask waits the whole 20 seconds."
+      - id: seconds
+        value: 20
+        why: "That is the delay in seconds. Turn it into page views: 1,500 a second for that long."
+    explanation: |
+      Seen at the next ask, 20 seconds later; meanwhile 20 × 1,500 = **30,000** views use the old value.
+  - id: c
+    prompt: |
+      A food-delivery app's servers ask the flag service for their flags every 60 seconds and keep the answer until the next time. The app makes 250 screen views a second. An engineer flips a kill switch the moment after the servers last asked. At most, how many screen views are still served on the old value? Exactly.
+    given: { poll: 60, views: 250 }
+    answer: 15000
+    mistakes:
+      - id: average
+        value: 7500
+        why: "That is the average wait, half an interval. The question asks for the most: a flip just after the last ask waits the whole 60 seconds."
+      - id: seconds
+        value: 60
+        why: "That is the delay in seconds. Turn it into views: 250 a second for that long."
+    explanation: |
+      Seen at the next ask, 60 seconds later; meanwhile 60 × 250 = **15,000** views use the old value.

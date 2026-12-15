@@ -1,0 +1,102 @@
+#!/usr/bin/python3
+"""dep-svc ROLE: one of the parts the shop's product page is built from.
+
+csa.ds.degradation's scenery, run on machine svc as dep@ROLE; the learner
+never reads it.
+
+catalog  :8081  GET /catalog/N   the product's name and price, fresh for 3 s
+                                 (Cache-Control: max-age=3), stamped with the
+                                 second it was made (data-made)
+recs     :8082  GET /recs/N      "Customers also bought"
+reviews  :8083  GET /reviews/N   the star rating
+auth     :8084  GET /check       200 for a signed-in customer's cookie, else 401
+orders   :8085  POST /orders     takes an order
+
+Every request it answers adds one to /run/dep/ROLE.count (the machine's own
+/run), so a check can see whether a part was asked at all. Each answer is
+written in one piece, with TCP_NODELAY (the base's rule).
+"""
+
+import http.server
+import os
+import re
+import socket
+import sys
+import threading
+import time
+
+ROLE = sys.argv[1]
+PORT = {"catalog": 8081, "recs": 8082, "reviews": 8083, "auth": 8084, "orders": 8085}[
+    ROLE
+]
+COUNT = "/run/dep/%s.count" % ROLE
+SIGNED_IN = "session=alice-7f3a9c"
+LOCK = threading.Lock()
+
+
+def bump():
+    with LOCK:
+        os.makedirs("/run/dep", exist_ok=True)
+        try:
+            with open(COUNT) as f:
+                n = int(f.read())
+        except (OSError, ValueError):
+            n = 0
+        with open(COUNT, "w") as f:
+            f.write("%d\n" % (n + 1))
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+
+    def setup(self):
+        super().setup()
+        self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, code, body, cache=None):
+        data = body.encode()
+        head = "HTTP/1.0 %d %s\r\n" % (code, self.responses.get(code, ("",))[0])
+        head += "Content-Type: text/html; charset=utf-8\r\n"
+        head += "Content-Length: %d\r\n" % len(data)
+        if cache:
+            head += "Cache-Control: %s\r\n" % cache
+        self.wfile.write(head.encode() + b"\r\n" + data)
+        bump()
+
+    def do_GET(self):
+        m = re.fullmatch(r"/(catalog|recs|reviews)/([0-9]{1,6})", self.path)
+        if m and m.group(1) == ROLE:
+            n = int(m.group(2))
+            if ROLE == "catalog":
+                body = (
+                    '<section class="catalog" data-made="%d"><h1>Kettle no. %d</h1>'
+                    '<p class="price">%d.99 GBP</p></section>'
+                    % (int(time.time()), n, 20 + n % 7)
+                )
+                return self.send(200, body, "max-age=3")
+            if ROLE == "recs":
+                body = (
+                    '<section class="recs"><h2>Customers also bought</h2><ul>'
+                    "<li>Kettle no. %d</li><li>Kettle no. %d</li></ul></section>"
+                    % (n + 1, n + 2)
+                )
+                return self.send(200, body)
+            body = '<section class="reviews">4.6 out of 5 from %d reviews</section>' % (
+                100 + n % 50
+            )
+            return self.send(200, body)
+        if ROLE == "auth" and self.path == "/check":
+            ok = SIGNED_IN in (self.headers.get("Cookie") or "")
+            return self.send(200 if ok else 401, "ok" if ok else "not signed in")
+        self.send(404, "no such page")
+
+    def do_POST(self):
+        if ROLE == "orders" and self.path == "/orders":
+            return self.send(201, "order taken")
+        self.send(404, "no such page")
+
+
+http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

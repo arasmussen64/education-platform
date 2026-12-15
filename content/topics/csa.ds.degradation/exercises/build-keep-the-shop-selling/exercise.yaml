@@ -1,0 +1,31 @@
+id: build-keep-the-shop-selling
+stage: build
+runtime: lab
+lab:
+  init: systemd
+  restart_trial: true
+rev: 1
+title: "Keep the shop selling"
+prompt: |
+  The shop's product pages go down whenever any part they are built from has trouble, and this afternoon the orders service is away for the payment partner's planned work (it is stopped in the lab, and stays stopped). Make the shop keep selling what it can.
+
+  The machines and `shop-web`'s rules are the worked example's:
+
+  - **`office`** is the customers: `on office curl -s http://shop.test/product/42` opens a product page as one of them.
+  - **`edge`** runs nginx (`nginx@edge`) with two files: the front door, `/etc/nginx/sites-enabled/shop` (the site `shop.test`, which checks sign-in for account pages), and the gateway, `/etc/nginx/sites-enabled/gateway`, on edge's `127.0.0.1:8080`, which passes each part's requests to the part. It also runs `shop-web@edge`, which builds the pages: it asks the gateway for `/catalog/N`, `/recs/N` (only while the flag `recs-block` is true) and `/reviews/N`, one after another, waiting up to 5 seconds for each. A part that answers 200 goes into the page; if any part doesn't, the whole page is a 502. The flag `ordering` decides the buy button: `open` shows it; any other value shows "Ordering is paused", and checkout then answers 503 at once without asking for orders. When the flag service can't answer, or answers with no value, `shop-web` uses its code's defaults: `recs-block` true, `ordering` open.
+  - **`svc`** runs the parts, each a service of its own: `dep@catalog` (each product's name and price; it marks each answer as fresh for 3 seconds), `dep@recs` (recommendations), `dep@reviews`, `dep@auth` (sign-in) and `dep@orders`.
+  - **`flags`** runs the flag service, flagd (`flagd@flags`), which reads `/etc/flagd/flags.json` and notices when it changes. `on flags journalctl -u flagd@flags` shows whether it took your file.
+  - Two fallback pieces are ready in `/var/www/fallback/` (every machine's `/var/www`): `recs.html`, a "Popular this week" block, and `empty.html`, a comment that shows nothing.
+
+  Make all of this true:
+
+  1. With every part working, a product page shows the product, the recommendations and the reviews.
+  2. With recommendations stopped or hung, a product page opens within 3 seconds with the Popular this week block in their place.
+  3. With reviews stopped or hung, a product page opens within 3 seconds with no reviews and nothing in their place.
+  4. With the catalog stopped or hung, a product shown in the last few minutes still opens within 3 seconds, with the price it showed then. A product nobody has looked at doesn't open: the shop never shows a product it can't price. While the catalog works, pages show prices as fresh as the catalog allows.
+  5. Account pages open for a signed-in customer only, and for nobody while the sign-in service is stopped or hung.
+  6. While orders is away, ordering is paused by a flag called `ordering` in the flag service: product pages say so, and checkout says so at once without asking for orders. Changing one word in the flag's file must open ordering again.
+  7. Don't change the shop's programs, services or fallback pieces. Everything lasts a restart of the lab.
+
+  All your work is in edge's two nginx files and the flag file: `on edge nano /etc/nginx/sites-enabled/gateway`, then `on edge nginx -t` and `sudo systemctl reload nginx@edge`; `on flags nano /etc/flagd/flags.json`. To see what a customer sees, use `on office curl ...`. To take a part away and put it back: `sudo systemctl stop dep@NAME` and `sudo systemctl start dep@NAME` (gone), or `sudo systemctl kill -s SIGSTOP dep@NAME` and `sudo systemctl kill -s SIGCONT dep@NAME` (hung). The checks do this too, and put every part back as they found it; they take about 50 seconds.
+skills: [essential-or-not, open-or-closed, fallbacks, flags-and-switches]

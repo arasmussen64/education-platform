@@ -1,0 +1,21 @@
+# The gateway: shop-web asks here for each part of a page, one after
+# another. Each location passes its part's requests to the part on svc.
+server {
+    listen 127.0.0.1:8080;
+
+    location /catalog/ {
+        proxy_pass http://svc.shop.test:8081;
+    }
+
+    location /recs/ {
+        proxy_pass http://svc.shop.test:8082;
+    }
+
+    location /reviews/ {
+        proxy_pass http://svc.shop.test:8083;
+    }
+
+    location /orders {
+        proxy_pass http://svc.shop.test:8085;
+    }
+}

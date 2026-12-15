@@ -1,0 +1,16 @@
+# The shop's page builder on a machine: shop-web@edge (csa.ds.degradation's
+# scenery). It listens on the machine's 127.0.0.1:8000, behind nginx's
+# front door, and asks the gateway on 127.0.0.1:8080 for each part.
+[Unit]
+Description=shop-web on %i
+After=netlab.service
+Requires=netlab.service
+PartOf=netlab.service
+
+[Service]
+SyslogIdentifier=%p@%i
+ExecStart=/usr/sbin/ip netns exec %i /usr/local/lib/netlab/lab-enter %i /usr/local/bin/shop-web
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+id: mcq-broken-flag-file
+type: mcq
+rev: 1
+prompt: |
+  An engineer flips a kill switch in flagd's file, but leaves out a comma. Nothing changes on the pages. Where is the evidence of why?
+choices:
+  - "flagd's journal: it refused the file, kept the old flags"
+  - "The program's journal: it logs every flag it could not read"
+  - "nginx's error log on the gateway, beside the parts' errors"
+  - "The pages themselves, which show a flag error notice"
+answer: 0
+explanation: |
+  flagd reads the file again when it changes; a file that isn't valid JSON is refused with an error line (`error setting state: failed to unmarshal JSON`), and flagd keeps answering with the last flags it could read. So the program gets good, old answers and logs nothing unusual, and the page looks as before. A switch that didn't flip shows in the flag service's log, not on the page.
+skills: [flags-and-switches]

@@ -1,0 +1,14 @@
+id: mcq-disabled-flag
+type: mcq
+rev: 1
+prompt: |
+  A team wants to switch off its new checkout. In flagd's file it sets the flag `new-checkout` to `"state": "DISABLED"`, with `"defaultVariant": "off"`. The program's code default for `new-checkout` is `true`. What do customers get?
+choices:
+  - "The new checkout, since the code says true"
+  - "The old checkout: DISABLED switches a flag off"
+  - "The old checkout: flagd answers with defaultVariant"
+  - "An error page until the flag is enabled again"
+answer: 0
+explanation: |
+  flagd answers a DISABLED flag with no value at all, and the program then uses the default in its code, here `true`. So DISABLED doesn't mean off: it means "you decide". To switch the new checkout off, keep the flag ENABLED and make its `defaultVariant` the off variant. The program never shows an error for a flag: OpenFeature's rule is that an evaluation always returns the default when it goes wrong.
+skills: [flags-and-switches]
