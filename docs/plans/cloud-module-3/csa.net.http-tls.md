@@ -146,7 +146,7 @@ All read on 2026-11-11.
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | "What happens in a TLS handshake?" (Cloudflare Learning Center) | https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/ | reading | © 2026 Cloudflare. Linked | 9 (about 1,150 words of body) | tls-handshake | 2026-11-11 |
 | 1 | "The Illustrated TLS 1.3 Connection: Every byte explained": the sections named in the lesson | https://tls13.xargs.org/ | interactive reading | MIT (repository `syncsynchalt/illustrated-tls13`). Linked | 15 of a long page (15,000 words) | tls-handshake | 2026-11-11 |
@@ -175,7 +175,7 @@ Machines:
 
 ### 7.1 `example-issue-and-inspect` (worked example, systemd lab), skills `http-versions`, `tls-handshake`, `acme-and-rotation`
 
-Labelled steps:
+Labeled steps:
 
 1. **Which HTTP?** `curl -sv --cacert … https://www.shop.test/ -o /dev/null 2>&1 | grep -E 'ALPN|HTTP/'`, then with `--http1.1`.
 2. **HTTP/3 is offered:** `curl -sI https://www.shop.test:9443/ | grep -i alt-svc` (Caddy on 9443 for this step), then `gtlsclient --exit-on-all-streams-close www.shop.test 9443 https://www.shop.test:9443/ 2>&1 | grep status`.
@@ -205,7 +205,7 @@ About 35 minutes.
 | `alt-svc-parse` | predict_shell | http-versions | Captured headers with `alt-svc: h3=":443"; ma=86400`. `grep -i '^alt-svc' h.txt \| grep -o 'ma=[0-9]*'` prints `ma=86400`; the explanation converts it to a day. |
 | `mcq-h2-hol` | mcq | http-versions | On a lossy mobile link, why can HTTP/2 be slower than expected? Right: a lost TCP packet stalls every stream on the connection until it is resent. Distractors: HTTP/2 opens six connections; HPACK must re-send headers; ALPN renegotiates. |
 | `mcq-h3-udp-blocked` | mcq | http-versions | HTTP/3 was enabled, `Alt-Svc` is sent, and dashboards show 0% HTTP/3. Right: UDP 443 is blocked between clients and the server (a firewall or security group), so clients stay on HTTP/2. |
-| `mcq-when-h3-helps` | mcq | http-versions | Which workload gains most from HTTP/3? Right: mobile users on lossy, changing networks. Distractors cover service-to-service calls inside one data centre, large one-off downloads on fibre, and an internal admin page. |
+| `mcq-when-h3-helps` | mcq | http-versions | Which workload gains most from HTTP/3? Right: mobile users on lossy, changing networks. Distractors cover service-to-service calls inside one data center, large one-off downloads on fiber, and an internal admin page. |
 | `est-rtt-tls12` | estimate | http-versions | RTT 80 ms. A new HTTPS connection with TCP and TLS 1.2 (full handshake). How many milliseconds before the request can be sent? Exactly. **240** (`3 * rtt`). Mistakes: 160 (TLS 1.3), 80. |
 | `est-rtt-tls13` | estimate | http-versions | RTT 120 ms, TCP and TLS 1.3. Exactly. **240** (`2 * rtt`). Mistakes: 360, 120. |
 | `est-h3-saving` | estimate | http-versions | RTT 150 ms. How many milliseconds does a new HTTP/3 connection save over HTTP/2 on TLS 1.3, before the first request? Exactly. **150** (`2*rtt - rtt`). Mistakes: 300, 0. |
@@ -270,7 +270,7 @@ About 35 minutes.
 | Id | Type | Skill | Scenario and right answer (tolerance; mistakes) |
 | --- | --- | --- | --- |
 | `mcq-wildcard-challenge` | mcq | acme-and-rotation | A wildcard `*.shop.test`. Which challenge? Right: DNS-01. |
-| `mcq-port-80-closed` | mcq | acme-and-rotation | The server only opens 443. Which challenge still works without DNS credentials? Right: TLS-ALPN-01 (with the "limited client support" caveat). Distractors: HTTP-01 on 443, DNS-01 without an API, re-using last year's authorisation. |
+| `mcq-port-80-closed` | mcq | acme-and-rotation | The server only opens 443. Which challenge still works without DNS credentials? Right: TLS-ALPN-01 (with the "limited client support" caveat). Distractors: HTTP-01 on 443, DNS-01 without an API, re-using last year's authorization. |
 | `mcq-live-not-archive` | mcq | acme-and-rotation | nginx points at `/etc/letsencrypt/archive/www.shop.test/cert1.pem`. What happens at renewal? Right: certbot writes `cert2.pem` and moves `live/` to it; nginx keeps serving `cert1` until it expires. |
 | `mcq-deploy-hook` | mcq | acme-and-rotation | Renewal succeeds every 2 months, yet the site serves an expired certificate. Right: nothing reloads nginx after renewal; it needs a deploy hook. |
 | `mcq-why-short` | mcq | acme-and-rotation | Why are lifetimes shrinking? Right: revocation is unreliable, so a stolen key stays useful until expiry, and a shorter life bounds the damage and forces automation. |
@@ -322,9 +322,9 @@ About 35 minutes.
 
 That's 26 quick items (39 minutes), a worked example, a fill-in and a write. Review-only: `mcq-when-h3-helps`, `est-hundred-connections`, `keylog-decrypted`, `mcq-ship-the-root`, `mcq-port-80-closed`, `mcq-why-short`, `est-200-days`, `est-24h-two-thirds`, `mtls-trace-request`, `mcq-alb-mtls-modes`.
 
-Practised before proven:
+Practiced before proven:
 
-| Skill | Practised in |
+| Skill | Practiced in |
 | --- | --- |
 | http-versions | the example, 7 items |
 | tls-handshake | the example, 7 items, the write |

@@ -5,13 +5,13 @@ Designer's brief, 2026-11-11 (key `layers-cidr-ipv6`, with `csa.net.cidr` and `c
 ## 1. What the learner will be able to do
 
 - Follow one request from a laptop to a server and back, layer by layer, in real captures: which headers wrap the data, what each router changes (the Ethernet addresses, the TTL, the checksum) and what it leaves alone (the IP addresses, the ports), read field by field in `tcpdump -e -v` text and in a hex dump.
-- Use the layer models (OSI's seven, TCP/IP's four) as a debugging order: link, then neighbour, then route, then port, then protocol; name the layer a symptom belongs to and the tool that tests it.
+- Use the layer models (OSI's seven, TCP/IP's four) as a debugging order: link, then neighbor, then route, then port, then protocol; name the layer a symptom belongs to and the tool that tests it.
 - Explain ARP: why a packet to a far host carries the gateway's hardware address, what `ip neigh` states mean, and what a stale or failed entry looks like from both ends.
 - Read ICMP: echo, destination unreachable and its codes (port, host, fragmentation needed), time exceeded; say which ICMP messages a firewall must never drop.
 - Do encapsulation arithmetic on sight: MTU, MSS, what a tunnel's headers cost, the largest `ping -M do` that fits.
-- Recognise a path-MTU black hole (handshake fine, small pages fine, big transfers hang), prove it with captures and a DF probe, and fix it at its cause rather than around it.
+- Recognize a path-MTU black hole (handshake fine, small pages fine, big transfers hang), prove it with captures and a DF probe, and fix it at its cause rather than around it.
 
-**The six-month core.** Shown a capture from two points on a path, say what changed and why. Shown a symptom, start at the right layer. Know that ICMP "fragmentation needed" (and IPv6's "packet too big") must get through, and recognise the black hole the moment someone says "small things work, big things hang". Subtract a tunnel's overhead from an MTU in your head (1500 − 24 = 1476 for GRE, − 50 = 1450 for VXLAN, − 40 = 1460 for a TCP payload).
+**The six-month core.** Shown a capture from two points on a path, say what changed and why. Shown a symptom, start at the right layer. Know that ICMP "fragmentation needed" (and IPv6's "packet too big") must get through, and recognize the black hole the moment someone says "small things work, big things hang". Subtract a tunnel's overhead from an MTU in your head (1500 − 24 = 1476 for GRE, − 50 = 1450 for VXLAN, − 40 = 1460 for a TCP payload).
 
 ## 2. Prerequisites and terms
 
@@ -28,13 +28,13 @@ Designer's brief, 2026-11-11 (key `layers-cidr-ipv6`, with `csa.net.cidr` and `c
 | `csa.linux.services` | `systemctl`, `journalctl` |
 | `csa.linux.hardening` | a fix never weakens security; a fix lives in the file, not only in the running system |
 
-**Terms this topic must define itself** (none is defined earlier in the track; the routing designer asks that TTL, "time exceeded" and "unreachable" be defined here, and they are): layer; protocol; the OSI model and the TCP/IP (internet) model; header and payload; encapsulation and decapsulation; frame, packet, segment, datagram (each word with its layer); hexadecimal (Module 1 taught octal only: one paragraph, "two hex digits are one byte, `0x40` is 64") and byte (octet); MAC address (hardware address) and EtherType; broadcast (`ff:ff:ff:ff:ff:ff`); switch and bridge, in one sentence each; ARP, request and reply, the neighbour table and its states (`REACHABLE`, `STALE`, `DELAY`, `INCOMPLETE`, `FAILED`, `PERMANENT`); gratuitous ARP; hop; TTL; checksum (one sentence: a router rewrites it because the TTL changed); ICMP, type and code; echo request and reply; destination unreachable (net, host, port, fragmentation needed); time exceeded; MTU; jumbo frame; MSS; fragmentation and the DF ("don't fragment") flag; path MTU and path MTU discovery (PMTUD); black hole; MSS clamping; tunnel; overlay and underlay; GRE; VXLAN (one paragraph); `tracepath`; `tshark` (Wireshark's command-line twin, in the lab image).
+**Terms this topic must define itself** (none is defined earlier in the track; the routing designer asks that TTL, "time exceeded" and "unreachable" be defined here, and they are): layer; protocol; the OSI model and the TCP/IP (internet) model; header and payload; encapsulation and decapsulation; frame, packet, segment, datagram (each word with its layer); hexadecimal (Module 1 taught octal only: one paragraph, "two hex digits are one byte, `0x40` is 64") and byte (octet); MAC address (hardware address) and EtherType; broadcast (`ff:ff:ff:ff:ff:ff`); switch and bridge, in one sentence each; ARP, request and reply, the neighbor table and its states (`REACHABLE`, `STALE`, `DELAY`, `INCOMPLETE`, `FAILED`, `PERMANENT`); gratuitous ARP; hop; TTL; checksum (one sentence: a router rewrites it because the TTL changed); ICMP, type and code; echo request and reply; destination unreachable (net, host, port, fragmentation needed); time exceeded; MTU; jumbo frame; MSS; fragmentation and the DF ("don't fragment") flag; path MTU and path MTU discovery (PMTUD); black hole; MSS clamping; tunnel; overlay and underlay; GRE; VXLAN (one paragraph); `tracepath`; `tshark` (Wireshark's command-line twin, in the lab image).
 
 ## 3. Skills
 
 | Skill | What it covers |
 | --- | --- |
-| `layer-model` | The OSI and TCP/IP models as a map, not a creed: which layer a header, a device, a tool and a symptom belong to; working up the layers to place a fault (link up? neighbour resolved? route? port? protocol?); why "it pings" proves only layer 3; where the clouds hide layers 1 and 2 from you |
+| `layer-model` | The OSI and TCP/IP models as a map, not a creed: which layer a header, a device, a tool and a symptom belong to; working up the layers to place a fault (link up? neighbor resolved? route? port? protocol?); why "it pings" proves only layer 3; where the clouds hide layers 1 and 2 from you |
 | `read-headers` | Read a capture field by field: Ethernet (destination and source MAC, EtherType), IPv4 (version and header length, total length, identification, flags and DF, TTL, protocol number, addresses), the transport ports; the same packet on two sides of a router (MACs and TTL change, addresses and id don't); the same fields in a hex dump; `tcpdump -e -v`, `-xx`, `tshark -V` |
 | `arp-neighbours` | ARP request (broadcast, "who has") and reply (unicast, "is at"); the gateway's MAC on every packet to another network; `ip neigh` states and what `FAILED`, `INCOMPLETE` and a wrong `PERMANENT` entry mean; why clouds answer ARP themselves and carry no broadcast (so a floating address by gratuitous ARP doesn't work there) |
 | `icmp-messages` | ICMP's types and codes and what each tells you: echo (ping), destination unreachable (net, host, port, fragmentation needed with the next hop's MTU), time exceeded (traceroute, and a routing loop); that ICMP errors carry the start of the packet that caused them (which is how connection tracking calls them `related`); which ICMP a firewall must let through |
@@ -105,7 +105,7 @@ Every specific claim the lesson, the items or the labs rely on. "Captured" means
 | F18 | Cloudflare's MTU page says "1,500 bytes is the maximum MTU size". Contradicted for clouds by F12–F14: the lesson says so | https://www.cloudflare.com/learning/network-layer/what-is-mtu/ |
 | F19 | Linux `ping` sets DF on its echo requests (`flags [DF]` in the capture); `ping -M do -s N` sends N bytes of data in an N + 28 byte packet (`1472(1500) bytes of data`); after one "fragmentation needed" a repeat says `local error: message too long, mtu=1476` | Captured (iputils 20240117) |
 | F20 | `tcpdump` on a host shows an incoming packet that the host's nftables `input` chain then drops: `ICMP 10.0.1.10 unreachable - need to frag (mtu 1476)` was captured on web while its firewall dropped every ICMP, and the download stalled | Captured |
-| F21 | With a wrong `PERMANENT` neighbour entry on r2, frames for files went to `02:00:00:00:00:99`; the bridge flooded them, so `tcpdump -e` on files showed them addressed to a MAC that isn't files'; traceroute stopped after r2 | Captured |
+| F21 | With a wrong `PERMANENT` neighbor entry on r2, frames for files went to `02:00:00:00:00:99`; the bridge flooded them, so `tcpdump -e` on files showed them addressed to a MAC that isn't files'; traceroute stopped after r2 | Captured |
 | F22 | The captured echo request's first 34 bytes: `2604 1a3a 09dd c62e 2b1c a275 0800 4500 0054 a5e8 4000 4001 7da3 0a00 010a 0a00 0214` (r1's MAC, office's MAC, IPv4, IHL 5, length 84, id 0xa5e8, DF, TTL 64, ICMP, checksum, 10.0.1.10, 10.0.2.20) | Captured (`tcpdump -nn -xx -c1`) |
 | F23 | The same echo request on both sides: id 42369 on both; TTL 64 on the office side, 62 on the cloud side; MACs office→r1 and r2→web; ARP asked for 10.0.1.1 on the office side and 10.0.2.20 on the cloud side | Captured |
 | F24 | A loop made by a link that's down (r2's printer link down, r2's default route back through the tunnel, r1's route for 10.0.0.0/16 into the tunnel): `ping` printed `From 10.255.0.2 icmp_seq=1 Time to live exceeded`; traceroute alternated 10.0.1.1 and 10.255.0.2 | Captured |
@@ -119,10 +119,10 @@ Not confirmed, so not claimed: the GRE header size from RFC 2784 itself (not re-
 
 Each fetched on 2026-11-11. Minutes are reading at about 130 words a minute, or the video's length.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | Beej's Guide to Network Concepts, ch. 4 "The Layered Network Model" (sections 4.1–4.4: layering of protocols on data, the Internet layer model, the ISO OSI model) | https://beej.us/guide/bgnet0/html/split/the-layered-network-model.html | reading | CC BY-NC-ND 3.0 (the guide's foreword); linked, not copied | 11 (1,473 words) | `layer-model`, `encapsulation-mtu` | exists, free, headings confirmed; guide v1.11.4 |
-| 1 | Ben Eater, "Hop-by-hop routing" (Networking tutorial 11 of 13) | https://www.youtube.com/watch?v=VWJ8GmYnjTs | video | YouTube standard licence; embeddable (oEmbed and `playableInEmbed` true) | 14 (13:49) | `read-headers`, `layer-model` | exists on Ben Eater's channel; content judged by title and the series page only: **watch once before writing** |
+| 1 | Ben Eater, "Hop-by-hop routing" (Networking tutorial 11 of 13) | https://www.youtube.com/watch?v=VWJ8GmYnjTs | video | YouTube standard license; embeddable (oEmbed and `playableInEmbed` true) | 14 (13:49) | `read-headers`, `layer-model` | exists on Ben Eater's channel; content judged by title and the series page only: **watch once before writing** |
 | 2 | Ben Eater, "Looking at ARP and ping packets" (10 of 13) | https://www.youtube.com/watch?v=xNbdeyEI-nE | video | as above | 9 (8:50) | `arp-neighbours`, `icmp-messages`, `read-headers` | as above |
 | 3 | Ben Eater, "ARP: Mapping between IP and Ethernet" (9 of 13) | https://www.youtube.com/watch?v=aamG4-tH_m8 | video | as above | 10 (10:06) | `arp-neighbours` | as above |
 | 4 | Cloudflare Learning Center, "What is MTU (maximum transmission unit)?" (to the end of "What is MSS?") | https://www.cloudflare.com/learning/network-layer/what-is-mtu/ | reading | © 2026 Cloudflare, Inc.; linked, not copied | 11 (about 1,450 words) | `encapsulation-mtu`, `pmtud-blackholes` | opened (WebFetch was refused with 403; a plain fetch got the page); the "1,500 is the maximum" line is corrected by the lesson (F18) |
@@ -148,10 +148,10 @@ Order for `topic.yaml`'s `practice:` is the order below. "Captured" items use th
 
 **Topology** (the base's topology words): `office` 10.0.1.10/24 —lan— `r1` (eth0 10.0.1.1/24, wan 203.0.113.1/24) —link "internet" 203.0.113.0/24— `r2` (wan 203.0.113.2/24, lan 10.0.2.1/24) —lan— `web` 10.0.2.20/24 running nginx (or the base's test server) with `/` and a 2 MB `/pricelist.csv`. A GRE tunnel r1 ⇄ r2 (10.255.0.1/30 ⇄ 10.255.0.2/30) carries 10.0.0.0/16 (r1: `10.0.0.0/16 dev gre1`; r2: `10.0.1.0/24 dev gre1`); both tunnel ends are scenery here. Everything works.
 
-**Steps** (each a labelled step with a `note`, typed by the learner):
+**Steps** (each a labeled step with a `note`, typed by the learner):
 
 1. *Where packets go.* `on office ip -br addr`, `on office ip route`, `on r1 ip route`: the office's default gateway, r1's route into the tunnel.
-2. *Start from empty neighbour tables, capture both sides.* `for m in office r1 r2 web; do on $m ip neigh flush all; done`; then two background captures, `on r1 tcpdump -e -nn -v -l -i eth0 'arp or icmp' > ~/example/office-side.txt &` and `on r2 tcpdump -e -nn -v -l -i lan 'arp or icmp' > ~/example/cloud-side.txt &`, one `on office ping -c1 10.0.2.20`, then `kill %1 %2`.
+2. *Start from empty neighbor tables, capture both sides.* `for m in office r1 r2 web; do on $m ip neigh flush all; done`; then two background captures, `on r1 tcpdump -e -nn -v -l -i eth0 'arp or icmp' > ~/example/office-side.txt &` and `on r2 tcpdump -e -nn -v -l -i lan 'arp or icmp' > ~/example/cloud-side.txt &`, one `on office ping -c1 10.0.2.20`, then `kill %1 %2`.
 3. *Read the two files side by side* (the note walks the lesson's table: ARP for the gateway only; MACs differ per side; id and addresses identical; TTL 64 then 62).
 4. *The same packet in hex.* `on r1 tcpdump -nn -xx -c1 -i eth0 icmp > ~/example/hex.txt &`, a ping, `wait`; then `on r1 tshark -V -c1 -i eth0 icmp` (with a ping in another line) for the dissection in words. The note maps the bytes (lesson section 4).
 5. *Encapsulation on the wire.* `on r1 tcpdump -nn -v -c2 -i wan > ~/example/wan.txt &`, a ping, `wait`: outer `203.0.113.1 > 203.0.113.2: GREv0`, inner `10.0.1.10 > 10.0.2.20`; outer length = inner + 24. Then `on r1 tcpdump -nn -c2 -i gre1`: on the tunnel interface only the inner packet is seen.
@@ -243,7 +243,7 @@ The prompt: the internet path between r1 and r2 carries 1500 bytes; fill the gap
 
 **Wrong fixes:** `mtu-default.sh` (1476: check 3), `mtu-safe-1280.sh` (check 3), `mtu-path-not-minus.sh` (1400: check 3), `firewall-open.sh` (input and forward `policy accept`: check 5), `icmp-dropped.sh` (an `ip protocol icmp drop` before the `ct` rule in r3's input and forward chains: check 4), `capture-on-tunnel.sh` (captured on the tunnel interface, so no outer header: check 6), `not-saved.sh` (all done live: check 7), `forgot-gre-rule.sh` (input `policy drop` without accepting protocol 47 from 203.0.113.2: checks 1 and 2). `test_skills`: none (a topic build; ADR-0012's names are for checkpoints), but the writer may tag the checks for the future.
 
-**Why it's a fair build:** every element was practised (the tunnel and its MTU in the fill-in, discovering a path MTU with `tracepath` and DF pings in the worked example, the firewall in Module 1, the related ICMP in 7.4, the capture on the right interface in the worked example).
+**Why it's a fair build:** every element was practiced (the tunnel and its MTU in the fill-in, discovering a path MTU with `tracepath` and DF pings in the worked example, the firewall in Module 1, the related ICMP in 7.4, the capture on the right interface in the worked example).
 
 ### Debug: `debug-big-downloads-hang` (systemd network lab, 45 minutes): prototyped and passing
 
@@ -266,7 +266,7 @@ The prompt: the internet path between r1 and r2 carries 1500 bytes; fill the gap
 | `strict` | web answers on port 80 and nothing else from outside | listeners the check starts on web 22, 8080, 3306; each `nc -z -w2` from office must fail *and* take ≥ 1.5 s (dropped, not refused) |
 | `files` | files answers from the office | `on office curl` its index |
 | `printer` | the printer answers from the office | `on office ping` |
-| `lasts` | every machine is as its files say, and a fresh build from the files works | the base's fresh-build comparison (N-D): build a `chk-` copy, compare each machine's normalised state, then in the copy office reaches web's port 80 (a throwaway listener), files and the printer by ping, and the copy's web learns the 1476 |
+| `lasts` | every machine is as its files say, and a fresh build from the files works | the base's fresh-build comparison (N-D): build a `chk-` copy, compare each machine's normalized state, then in the copy office reaches web's port 80 (a throwaway listener), files and the printer by ping, and the copy's web learns the 1476 |
 
 **Wrong fixes** (all proved failing in the prototype, section 11): `firewall-off.sh` (web `policy accept`: strict fails), `mss-clamp.sh` (an MSS clamp on r2's forward chain: download passes, `pmtu` fails), `web-mtu-lowered.sh` (`pmtu` fails on the MTU list), `route-mtu.sh` (`mtu 1476` on web's default route: `pmtu` fails), `live-only.sh` (all three fixed with live commands only: `lasts` fails), `pinned-new-mac.sh` (the pin rewritten with files' current MAC and applied live: passes everything live, fails `lasts`, because the fresh build gives files a new MAC as a replaced card would). Add for the writer: `two-of-three.sh` (the ICMP rule and the pin fixed, the link not: `printer` and `lasts` fail; proves each fault has its own check).
 
@@ -280,7 +280,7 @@ The prompt: the internet path between r1 and r2 carries 1500 bytes; fill the gap
 
 | id | Required | Description |
 | --- | --- | --- |
-| `layers-and-encapsulation` | yes | Each layer wraps the one above in a header (application data in TCP in IP in an Ethernet frame); the models are a debugging order (link, neighbour, route, port, protocol) |
+| `layers-and-encapsulation` | yes | Each layer wraps the one above in a header (application data in TCP in IP in an Ethernet frame); the models are a debugging order (link, neighbor, route, port, protocol) |
 | `hop-by-hop` | yes | Each hop builds a new frame (new source and destination MACs) and lowers the TTL (and so rewrites the checksum); the IP addresses and ports stay the same end to end (without NAT); a tunnel adds an outer IP header around the whole packet |
 | `arp` | yes | The laptop broadcasts an ARP request for the gateway's IP and gets its MAC in a unicast reply; it never asks for the far server's MAC; entries are cached (states) |
 | `icmp` | yes | ICMP carries errors and diagnostics (echo, unreachable with codes, time exceeded); errors quote the packet that caused them, so a stateful firewall can treat them as related; "fragmentation needed" (IPv6's Packet Too Big) must get through |
@@ -303,7 +303,7 @@ At least two per skill; the estimate items carry the calculation skill. Items ma
 | `encapsulation-mtu` | `est-gre-mtu`, `est-vxlan-mtu`, `est-df-ping-size`, † `est-ipip-mtu` (an IPIP tunnel over Google's default 1460: 1440; mistakes 1436, 1460), † `est-full-frames` (1 MB = 1,000,000 bytes sent as TCP with MSS 1460: how many full-size packets, rounded up: 685; mistakes 667 at 1500, 684 rounded down) |
 | `pmtud-blackholes` | `mcq-blackhole-symptom`, `mcq-capture-sees-it`, `mcq-mss-clamp`, `pmtud-tracepath` |
 
-Retention design: the pool is mostly judgement on real output (captures, ping lines, traceroute, tracepath) and quick sums with fresh numbers; nothing asks for a number or a name the learner would only ever look up (no "what is ICMP type 13").
+Retention design: the pool is mostly judgment on real output (captures, ping lines, traceroute, tracepath) and quick sums with fresh numbers; nothing asks for a number or a name the learner would only ever look up (no "what is ICMP type 13").
 
 ## 10. Platform work first
 
@@ -314,7 +314,7 @@ What these labs need, beyond what the network-lab base already has. N-numbers ar
 | N-A | A machine's own network settings, editable and applied at boot | The base's topology words build the cables; then each machine runs its own file, `/etc/netns/M/<name>` (my prototype: `/etc/netlab/M/up`, a list of `ip` commands run inside the machine), after the topology, before its services. The learner edits it with nano and applies with the base's restart. This is where r2's pin and link-down faults live, where the fill-in and build put the tunnel, and where topic 24's debug keeps addresses and routes. A real server's equivalent is netplan or `/etc/network/interfaces`; the lesson says so in one line. The base's `tunnel` word stays for scenery tunnels. | Yes (`d23/netlab-up`) |
 | N-B | Each machine's firewall from its own file | The base's `run M nftables` with `/etc/netns/M/nftables.conf` | Base has it |
 | N-C | A restart of the lab's network that the learner can run | My prototype: `sudo systemctl restart netlab`, with each in-machine service `PartOf=` the network unit so it restarts too | Yes |
-| N-D | **"The fix lasts" as a check** | A base command, say `netlab verify`: build a throwaway copy of every machine with a prefix (`chk-r1`...) from the files, with no services; compare each machine's normalised state (links up or down with MTUs; configured addresses, not link-local or advertised ones; routes, without the kernel's local, broadcast and anycast entries, advertised routes or the PMTU cache; permanent neighbours; `nft -s list ruleset`; `ip_forward`, IPv6 forwarding, `ip_no_pmtu_disc`); then let the lab's check run probes inside the copy; then remove it. My `netlab-state` is the comparison (24 lines). It catches live-only fixes and pins of something that changes at boot, which a reading of the files can't. | Yes (`d23/netlab-state`, `d25/netlab-state`, both labs) |
+| N-D | **"The fix lasts" as a check** | A base command, say `netlab verify`: build a throwaway copy of every machine with a prefix (`chk-r1`...) from the files, with no services; compare each machine's normalized state (links up or down with MTUs; configured addresses, not link-local or advertised ones; routes, without the kernel's local, broadcast and anycast entries, advertised routes or the PMTU cache; permanent neighbors; `nft -s list ruleset`; `ip_forward`, IPv6 forwarding, `ip_no_pmtu_disc`); then let the lab's check run probes inside the copy; then remove it. My `netlab-state` is the comparison (24 lines). It catches live-only fixes and pins of something that changes at boot, which a reading of the files can't. | Yes (`d23/netlab-state`, `d25/netlab-state`, both labs) |
 | N-E | MACs that change at every boot | The default for a new veth pair; the base must not fix MACs (or let a lab opt out of fixed ones). The pinned-MAC fault and its wrong fix depend on it | Yes |
 | N-F | GRE in the kernel | `ip link add ... type gre` works in a privileged lab container on Docker Desktop (kernel 6.18 WSL2). On GitHub's runners it needs the `ip_gre` module, which the kernel loads on demand from the host for a privileged container: **not tried**. Add it to the base's CI spike. Fallback if it fails: the narrow link becomes a plain veth with MTU 1400 ("the provider's link") and the tunnel moves to topic 35 (IPsec) only; the debug's ICMP fault works unchanged (it needs only a smaller link) | Docker Desktop only |
 | N-G | Packages | Already in the base's second layer: `tshark`, `iputils-tracepath`, `iputils-arping`, `mtr-tiny`, `ndisc6`. Nothing else for this topic | — |
@@ -324,7 +324,7 @@ No platform code beyond the base is needed for the recall items: no new item typ
 
 ## 11. Cost and time
 
-**Money:** nothing. Every lab is local. No cloud run is needed: the clouds' MTU behaviour is taught from their documentation, and nothing here would be better for being run there.
+**Money:** nothing. Every lab is local. No cloud run is needed: the clouds' MTU behavior is taught from their documentation, and nothing here would be better for being run there.
 
 **Learner time:** lesson 15; required resources 69; 21 recall items × 1.5 = 32; worked example 35; fill-in 20; write 35; build 50; debug 45; explain 20. **Total 321 minutes.** That's over Module 2's 240–300. Two trims, both recommended: make Ben Eater's "Hop-by-hop routing" the only required video (the worked example's two-sided capture teaches the same thing hands-on; the ARP video or chapter stays as "one of"), saving 9 to 14 minutes; and drop `mcq-tool-for-layer` from practice to review-only. **`estimated_minutes: 300`** after the trims. See open question 1 for splitting the topic instead.
 

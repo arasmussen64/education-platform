@@ -1,6 +1,6 @@
 # Writing brief: `csa.ds.time` (topic 58), Time
 
-Design only; nothing here is in the repository. Sources were read on 2026-12-12 and 2026-12-13, each as the page's own text fetched with `curl` (kept in `sources/`), and each fact says so. Lab mechanics marked **tried** ran on 2026-12-12 and 2026-12-13 in Docker 29.10.1 (kernel 6.18.33.2-microsoft-standard-WSL2) on the owner's PC, in privileged systemd containers started as `labcheck` starts them. Everything started was removed afterwards. Prototype files are under `prototypes/` beside this brief: `base/` (the clock parts asked of `lab-base-ds`), `exp1/` (the experiments' scripts), `paper/clock-check` (the checker of the written artefact), `build-kettle/` and `debug-price/` (two whole labs with their contract runs), `contract.py` (after the estimation designer's, with systemd labs added).
+Design only; nothing here is in the repository. Sources were read on 2026-12-12 and 2026-12-13, each as the page's own text fetched with `curl` (kept in `sources/`), and each fact says so. Lab mechanics marked **tried** ran on 2026-12-12 and 2026-12-13 in Docker 29.10.1 (kernel 6.18.33.2-microsoft-standard-WSL2) on the owner's PC, in privileged systemd containers started as `labcheck` starts them. Everything started was removed afterwards. Prototype files are under `prototypes/` beside this brief: `base/` (the clock parts asked of `lab-base-ds`), `exp1/` (the experiments' scripts), `paper/clock-check` (the checker of the written artifact), `build-kettle/` and `debug-price/` (two whole labs with their contract runs), `contract.py` (after the estimation designer's, with systemd labs added).
 
 ## 1. What the learner will be able to do
 
@@ -50,7 +50,7 @@ Design only; nothing here is in the repository. Sources were read on 2026-12-12 
 | `vector-clocks` | The rules; comparing two vectors; before, after or concurrent; version vectors and siblings in one paragraph; the cost (one counter a machine). |
 | `truetime` | An interval instead of an instant; GPS and atomic clocks; the sawtooth; commit wait; what it costs in latency and what halving the uncertainty buys; HLC and a configured maximum offset as the cheaper cousin. **A calculation skill: four estimates.** |
 
-Six skills. Each is taught in the lesson, practised on the ladder before a proof asks for it (7.8), and has at least two come-back questions (section 9).
+Six skills. Each is taught in the lesson, practiced on the ladder before a proof asks for it (7.8), and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -84,7 +84,7 @@ About 4,200 words in four parts of about 30 minutes, cut at its questions. The m
 **`<Figure>` ideas (both new; `web/src/figures` has neither, listed 2026-12-13):**
 
 1. `ntp-exchange`, **to try**: two vertical time lines (client, server) and the four timestamps of one exchange. Two sliders, the delay out and the delay back (0 to 100 ms), and a fixed true offset. Under it the two sums, live, and the line "NTP says the clock is X ms off; it is really Y; the error is half of (out − back)". Its sums go in a file of their own with tests, as `subnet.ts` does. It shows the one thing the lab measures (L2).
-2. `event-diagram`, a drawing: three machines as horizontal lines, events as dots, messages as arrows, each dot labelled with its Lamport number above and its vector below, using the lesson's own worked diagram. Two concurrent events are circled.
+2. `event-diagram`, a drawing: three machines as horizontal lines, events as dots, messages as arrows, each dot labeled with its Lamport number above and its vector below, using the lesson's own worked diagram. Two concurrent events are circled.
 
 ## 5. Verified facts
 
@@ -96,7 +96,7 @@ Web sources: every row was read **as the page's own text** (`curl -sL`, then sea
 | 2 | Commit wait: the coordinator "ensures that clients cannot see any data committed by Ti until TT.after(si) is true"; the expected wait "is at least 2 ∗ ε̄"; measured: "commit wait is about 5ms, and Paxos latency is about 9ms" (section 5.1, one replica). | the same paper, sections 4.1.2, 4.2.1, 5.1 |
 | 3 | **Worked:** 30 s × 200 µs/s = 6,000 µs = 6 ms of sawtooth; + 1 ms = 7 ms at the top, 1 ms at the bottom, (1 + 7) / 2 = 4 ms average; 2 × 4 = 8 ms expected commit wait. A design with ε̄ = 4 ms and a serial stream of commits on one key commits at most 1000 / 8 = 125 a second. | derived from facts 1 and 2 |
 | 4 | Time namespaces "do not virtualize the CLOCK_REALTIME clock. Virtualization of this clock was avoided for reasons of complexity and overhead within the kernel"; they offset only the monotonic and boot-time clocks. | time_namespaces(7), https://man7.org/linux/man-pages/man7/time_namespaces.7.html (read 2026-12-12). **Tried:** `unshare -T --boottime 100000 --monotonic 5000` moved `/proc/uptime` and left `date` alone. |
-| 5 | pglogical's `pglogical.conflict_resolution`: `error`, `apply_remote`, `keep_local`, `last_update_wins` ("the version of data with newest commit timestamp will be kept"), `first_update_wins`; the timestamp ones need `track_commit_timestamp`. PostgreSQL licence. | https://raw.githubusercontent.com/2ndQuadrant/pglogical/REL2_x_STABLE/docs/README.md (read 2026-12-12) |
+| 5 | pglogical's `pglogical.conflict_resolution`: `error`, `apply_remote`, `keep_local`, `last_update_wins` ("the version of data with newest commit timestamp will be kept"), `first_update_wins`; the timestamp ones need `track_commit_timestamp`. PostgreSQL license. | https://raw.githubusercontent.com/2ndQuadrant/pglogical/REL2_x_STABLE/docs/README.md (read 2026-12-12) |
 | 6 | NTP: "theta = T(B) - T(A) = 1/2 * [(T2-T1) + (T3-T4)] and the round-trip delay delta = T(ABA) = (T4-T1) - (T3-T2)". | RFC 5905, section 8, https://www.rfc-editor.org/rfc/rfc5905.txt (read 2026-12-12) |
 | 7 | chrony's bound, in the `tracking` entry: "clock_error <= \|system_time_offset\| + root_dispersion + (0.5 * root_delay)". In `sources`, `x` is "a source which chronyd thinks is a falseticker (i.e. its time is inconsistent with a majority of other sources)". | https://chrony-project.org/doc/4.5/chronyc.html (read 2026-12-12) |
 | 8 | "For reliable operation, the client should have at least three servers"; `makestep` lets chronyd correct a clock far from the true time "by stepping instead of slewing, which would take a very long time"; `minsources` raises the number of selectable sources needed. | https://chrony-project.org/faq.html (read 2026-12-12) |
@@ -120,16 +120,16 @@ Web sources: every row was read **as the page's own text** (`curl -sL`, then sea
 | L2 | **chronyd `-x` as a client measures honestly, and with a known truth.** Client and server share the kernel clock, so the true offset is 0 and everything chrony reports is error. No delay: `+/- 26us`. 80 ms added on the server's way back only: `System time : 0.040017884 seconds fast of NTP time`, `Root delay : 0.080074497`, `+/- 40ms`: wrong by half the asymmetry, and exactly at the edge of its own bound. 40 ms one way: 20 ms wrong. Delay added on the **client's own** outgoing interface is invisible (root delay stayed 35 µs): chrony stamps with the kernel as the packet leaves the queue. Delay added to a running client is ignored for a while (its filter drops samples with a suddenly longer delay), so a lab sets the delay before chrony starts. (`exp1/asym.sh`) |
 | L3 | **A machine's own clock, measured by real chrony.** A machine with `/etc/faketimerc` `+3` (the identity base's libfaketime model) running `chronyd -x`: journal `System clock wrong by -2.999631 seconds`, `chronyc tracking` `2.999627590 seconds fast of NTP time`. |
 | L4 | **Offsets under a second need chronyd to stamp packets itself.** With the kernel's packet timestamps (the real clock) and libfaketime's clock mixed, a server 0.25 s off measured as `-125ms +/- 125ms`. A 20-line preload (`base/lib/daemon-timestamps.c`) refuses `SO_TIMESTAMP*`, chronyd falls back to its own clock (`RX timestamping : Daemon`), and the same server measures `-250ms +/- 135us`. Accuracy on such a machine is about 100 µs instead of 10. |
-| L5 | **A helper can do the kernel's part.** `base/lib/clock-follow` (25 lines): when chronyd is synchronised and holds a correction over 100 µs, it moves the machine's `faketimerc` by it, tells chronyd (`chronyc doffset`) and drops chronyd's old samples (`chronyc reset sources`). A clock 3 s out was stepped once and stayed within 0.1 ms; `tracking` then read tens of microseconds, as on a real server. Without `reset sources` it oscillated (+3, −3, +6 s). |
+| L5 | **A helper can do the kernel's part.** `base/lib/clock-follow` (25 lines): when chronyd is synchronized and holds a correction over 100 µs, it moves the machine's `faketimerc` by it, tells chronyd (`chronyc doffset`) and drops chronyd's old samples (`chronyc reset sources`). A clock 3 s out was stepped once and stayed within 0.1 ms; `tracking` then read tens of microseconds, as on a real server. Without `reset sources` it oscillated (+3, −3, +6 s). |
 | L6 | **Falsetickers are real.** Three sources, one 250 ms off: `^x 10.0.5.41 ... +250ms`, journal `Detected falseticker 10.0.5.41`. Three sources that all disagree: every one `x`, `Can't synchronise: no majority`. One source that is wrong: followed happily. |
 | L7 | **Last-update-wins on real PostgreSQL.** Two PostgreSQL 16 servers under libfaketime, each a pglogical provider and subscriber of the other, `last_update_wins`. Clocks equal, write on a, write on b 3 s later: both hold b's. b's clock 8 s slow: a logs `CONFLICT: remote UPDATE on relation public.prices ... Resolution: keep_local` with `timestamp=01:54:21.58` (local) against `01:54:16.65` (remote) and keeps the **first** write; b keeps its own. **The two servers disagree for good**, which is worse than the textbook's lost write and is what pglogical really does (the earlier write reached b before b's own, so b saw no conflict). (`exp1/pg-setup.sh`, `exp1/lww.sh`) |
-| L8 | **A boot artefact, seen once in six boots:** a time server running under libfaketime with offset `+0` served time 8.3 ms off until restarted (cause not found). So honest time servers run on the real clock, with no `faketimerc`; only a machine that needs a wrong clock gets one. After that change the debug's contract ran clean. |
+| L8 | **A boot artifact, seen once in six boots:** a time server running under libfaketime with offset `+0` served time 8.3 ms off until restarted (cause not found). So honest time servers run on the real clock, with no `faketimerc`; only a machine that needs a wrong clock gets one. After that change the debug's contract ran clean. |
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 (main) | "Distributed Systems 3.3: Causality and happens-before", Martin Kleppmann | https://www.youtube.com/watch?v=OKHIdpOAxto | video, `use: embed` | Standard YouTube licence (official embed); oEmbed 200 | **not timed** (the writer plays it and writes `end:`) | latest-write, lamport-clocks | 2026-12-12 |
+| 0 (main) | "Distributed Systems 3.3: Causality and happens-before", Martin Kleppmann | https://www.youtube.com/watch?v=OKHIdpOAxto | video, `use: embed` | Standard YouTube license (official embed); oEmbed 200 | **not timed** (the writer plays it and writes `end:`) | latest-write, lamport-clocks | 2026-12-12 |
 | 1 | "Distributed Systems 4.1: Logical time", the same course | https://www.youtube.com/watch?v=x-D8iFU1d-o | video, embed, under "More resources" | the same | not timed | lamport-clocks, vector-clocks | 2026-12-12 |
 | 2 | "3.1: Physical time" and "3.2: Clock synchronisation", the same course | `FQ_2N3AQu0M`, `mAyW-4LeXZo` | video, embed, optional | the same | not timed | clock-sync, wall-and-monotonic | 2026-12-12 |
 | 3 | Kleppmann, "Distributed Systems" lecture notes, sections 3 and 4 | https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/dist-sys-notes.pdf | reading (PDF) | **CC BY-SA** by its own first page (fact 15; the version number is not on the page I read: the writer confirms it). On `tools/reading_html.py`'s list, but the importer reads HTML, not PDF: linked, optional | 25 | all but truetime | 2026-12-12 |
@@ -143,7 +143,7 @@ Lamport's 1978 paper and Kleppmann's book (chapter 8) are named under "Go deeper
 
 **Clock labs** boot machines on `lab-base-ds` (`lab: { init: systemd, restart_trial: true }`). **Paper labs** are plain labs with `clock-check` and a text file.
 
-### 7.1 The stamped diagram and `clock-check` (the written artefact; **tried**)
+### 7.1 The stamped diagram and `clock-check` (the written artifact; **tried**)
 
 **Why not the estimate sheet.** Tried 2026-12-13 with the estimation prototype's `sheet-check` (`paper/wait.est`): a clock-bound and commit-wait sheet. `reads` passed; `sums` refused `offset + root_disp + root_delay / 2` ("the sum adds or takes away two numbers in different units": the `/ 2` is read as a unit conversion) and, with the half written as a `given half 0.5 x`, refused `commits * wait / 1000` because **`ms` is not one of its time units**. So the sheet format lacks milliseconds and a constant that is not a conversion; this topic's sums are short enough to stay estimates (7.3). And it cannot hold a diagram at all: an event's answer is a number that follows from two other lines by "the bigger, plus one", and a vector. So one small checker more, `clock-check` (`paper/clock-check`, 270 lines of Python, in `tm-check`'s manner: prints `ok` or one sentence, status 0 either way, status 2 for an author's mistake).
 
@@ -199,7 +199,7 @@ One row an item. Estimates give working, answer, tolerance, mistakes, then varia
 | `est-resync-interval` | estimate, review-only | Drift 50 ppm; the clock must stay within 5 ms. Seconds between syncs at most? `ms * 1000 / ppm` = **100**, 5%. Mistakes: 0.1, 250. Variants: (200, 2) → 10; (20, 10) → 500. |
 | `sources-who-is-wrong` | predict_shell | A captured `chronyc -n sources` (the prototype's, four lines, one `^x`, one `^?`) and `grep '^\^[x?]' sources.txt \| awk '{print $1, $2}'`. Prints the falseticker and the unreachable server. |
 | `mcq-sources-x` | mcq | `^x` beside a server. Right: its time disagrees with the majority, and chrony ignores it. Wrong: unreachable; chosen as best; too far away to use. |
-| `mcq-one-source` | mcq | A server syncs to one time server that is 3 s wrong. Right: it follows it and reports itself synchronised. Wrong: chrony marks it a falseticker; chrony refuses to sync to one source; the kernel rejects a 3 s step. |
+| `mcq-one-source` | mcq | A server syncs to one time server that is 3 s wrong. Right: it follows it and reports itself synchronized. Wrong: chrony marks it a falseticker; chrony refuses to sync to one source; the kernel rejects a 3 s step. |
 | `mcq-reach-zero` | mcq | Every source `^?`, Reach 0, since a firewall change. Right: NTP's UDP port 123 is not allowed out. Wrong: the servers are falsetickers; the drift file is corrupt; TCP 123 is closed. |
 
 **`wall-and-monotonic`**
@@ -236,7 +236,7 @@ One row an item. Estimates give working, answer, tolerance, mistakes, then varia
 | `mcq-lamport-smaller` | mcq | L(a) = 3 and L(b) = 8 on two machines. Right: b did not happen before a; nothing more. Wrong: a happened before b; a came first by the wall clock; they are concurrent. |
 | `typed-vector-after-receive` | typed (text) | "The third of three machines is at 1,0,2 and receives a message stamped 3,1,0. Type its vector after the receive." `3,1,3`. Mistakes: `3,1,2` (own count not raised), `4,1,2`, `1,0,3`. |
 | `typed-compare-vectors` | typed (text) | "a is 2,1,0 and b is 1,3,0. Type before, after or concurrent." `concurrent`. Mistake: `before` ("b's second number is bigger, but its first is smaller"). |
-| `mcq-vector-cost` | mcq | What vector clocks cost against Lamport's. Right: one counter for every machine, carried on every message. Wrong: synchronised clocks; a central counter; a round trip per event. |
+| `mcq-vector-cost` | mcq | What vector clocks cost against Lamport's. Right: one counter for every machine, carried on every message. Wrong: synchronized clocks; a central counter; a round trip per event. |
 | `mcq-siblings` | mcq, review-only | A store finds two versions with vectors 2,1 and 1,2. Right: concurrent, so it keeps both for the application to merge. Wrong: keep 2,1; keep the later wall time; add them to 3,3 and keep either. |
 
 **`truetime`**
@@ -266,9 +266,9 @@ Three machines' short logs (ten events, three messages) of a stock transfer betw
 
 `example-two-clocks`; `est-drift-day`, `est-ntp-offset`, `est-ntp-delay`, `est-error-bound`, `est-asymmetry`, `sources-who-is-wrong`, `mcq-sources-x`, `mcq-one-source`, `mcq-reach-zero`; `write-sync-the-till`; `mcq-which-clock`, `mcq-negative-duration`, `est-smear-rate`, `typed-smear-hours`, `mcq-smear-mix`, `typed-aws-time-address`, `mcq-gcp-time`, `mcq-azure-time`; `est-lww-which-wins`, `est-safe-gap`, `est-edits-lost`, `conflict-log`, `mcq-concurrent`; `est-lamport-receive`, `est-lamport-chain`, `mcq-lamport-smaller`, `typed-vector-after-receive`, `typed-compare-vectors`, `mcq-vector-cost`; `fill-stamp-the-refund`, `write-stamp-the-transfer`; `est-commit-wait`, `est-sawtooth`, `est-serial-commits`, `mcq-tt-now`, `mcq-why-wait`. That is 33 quick items (17 estimates, 4 typed, 2 predict_shell, 10 multiple choice), a worked example, a fill-in and two writes. Review-only: the five marked so.
 
-### 7.8 Practised before proven
+### 7.8 Practiced before proven
 
-| Skill | Practised in | Proven in |
+| Skill | Practiced in | Proven in |
 | --- | --- | --- |
 | `clock-sync` | the example's steps 1, 2 and 5; nine items; `write-sync-the-till` | debug |
 | `wall-and-monotonic` | eight items | explain |
@@ -307,7 +307,7 @@ Three machines' short logs (ten events, three messages) of a stock transfer betw
 
 | Id | End state | The shortcut it refuses |
 | --- | --- | --- |
-| `time-sync-running` | chronyd on ams and nyc is synchronised to a time server (waits up to 20 s; the one wait) | clocks set right by hand with nothing keeping them right (`clock-by-hand.sh`); NTP let in instead of out (`firewall-input-chain.sh`) |
+| `time-sync-running` | chronyd on ams and nyc is synchronized to a time server (waits up to 20 s; the one wait) | clocks set right by hand with nothing keeping them right (`clock-by-hand.sh`); NTP let in instead of out (`firewall-input-chain.sh`) |
 | `clocks-right` | each clock within 50 ms of true time | following the wrong server (`bad-server-kept.sh`) |
 | `bad-server-outvoted` | each asks all four servers, at least three are usable, and the one followed is not the one the others disagree with | one good server alone (`one-good-server.sh`); the bad one dropped from the list against the shop's rule (`three-servers.sh`) |
 | `starts-at-boot` | `chrony@ams` and `chrony@nyc` are enabled | started by hand (`not-enabled.sh`); the restart trial catches it too |
@@ -349,16 +349,16 @@ Two or more per skill; most are produced answers.
 
 **From `lab-base-ds`** (all from Ubuntu 24.04's archive unless said; prototype `base/Dockerfile`, which for speed starts from the identity base):
 
-| # | What | Version, licence | Notes |
+| # | What | Version, license | Notes |
 | --- | --- | --- | --- |
 | D1 | `chrony` | 4.5, GPL-2.0 | its own service disabled. **Only ever run with `-x`**: without it chronyd would slew the real clock of Docker's machine. The `-x` lives in the base's wrapper, never in a lab's file. |
 | D2 | `faketime` (libfaketime) and the identity base's `faketime-noshm.so`, `machine-clock`, `machine-clocks.service`, `/etc/clock`, an empty `/etc/faketimerc` | 0.9.10, GPL-2.0 | The network base's `lab-enter` already preloads libfaketime for a machine with a `faketimerc`. These parts must move to (or be shared with) the ds base; the identity base's README, "Clocks", is their documentation. `machine-clock` takes whole seconds; nothing here needs less. |
 | D3 | `daemon-timestamps.so` (20 lines of C, `base/lib/daemon-timestamps.c`), `chronyd-machine`, `clock-follow`, and this brief's `chrony@.service` and `clock-follow@.service` (`base/units/`) | ours | L4 and L5. **This `chrony@` differs from the identity base's** (a wrapper, and it wants `clock-follow@`): one of the two names must change, or the identity labs must be shown to pass on the new unit (not tried). A machine with a `faketimerc` gets real chrony as its time sync; the identity base's `timesync` stand-in is then not needed on the ds base. |
-| D4 | `postgresql-16`, `postgresql-16-pglogical` | 16 (already asked for); pglogical 2.x, PostgreSQL licence | PostgreSQL's own service disabled; `pg@.service` (`base/units/`) runs a server per machine from `/var/lib/pg/M` through `lab-enter`, so it runs on the machine's clock (tried, L7). `output_plugin_libraries = 'pgoutput, pglogical_output'` is needed on Ubuntu's current 16 or the subscription fails. The two-way wiring cannot be made at image build (it needs both servers on the network): a oneshot unit does it at first boot (`debug-price/scenery/shop-db-wire`, about 5 s). |
+| D4 | `postgresql-16`, `postgresql-16-pglogical` | 16 (already asked for); pglogical 2.x, PostgreSQL license | PostgreSQL's own service disabled; `pg@.service` (`base/units/`) runs a server per machine from `/var/lib/pg/M` through `lab-enter`, so it runs on the machine's clock (tried, L7). `output_plugin_libraries = 'pgoutput, pglogical_output'` is needed on Ubuntu's current 16 or the subscription fails. The two-way wiring cannot be made at image build (it needs both servers on the network): a oneshot unit does it at first boot (`debug-price/scenery/shop-db-wire`, about 5 s). |
 | D5 | check helpers in the base's `checklib.sh` | ours | `chrony_synced M`, `clock_near M MS` (reads the machine's `faketimerc`), `chrony_sound M BAD-ADDRESS`, as written out in `debug-price/checks.yaml`. |
 | D6 | `clock-check` on the paper base | ours, 270 lines | with tests of its verdicts under `tools/tests/`, from the build's solution and 14 wrong files. |
 
-**Measured on the prototype** (2026-12-13): the debug lab boots in 8 to 16 s the first time (the longer figure includes the replication wiring) and 2 to 9 s after a restart; the booted lab (seven machines, six chronyd, two PostgreSQL) holds **105 MiB** of memory at rest; the prototype base is 1.68 GB against the identity base's 1.35 GB it starts from, so PostgreSQL 16, pglogical and `strace` (not needed) add about **330 MB**; chrony and libfaketime were already in the identity base and their own sizes were not measured apart; the debug lab's two initialised database folders add 90 MB.
+**Measured on the prototype** (2026-12-13): the debug lab boots in 8 to 16 s the first time (the longer figure includes the replication wiring) and 2 to 9 s after a restart; the booted lab (seven machines, six chronyd, two PostgreSQL) holds **105 MiB** of memory at rest; the prototype base is 1.68 GB against the identity base's 1.35 GB it starts from, so PostgreSQL 16, pglogical and `strace` (not needed) add about **330 MB**; chrony and libfaketime were already in the identity base and their own sizes were not measured apart; the debug lab's two initialized database folders add 90 MB.
 
 **In the app:** two new figures (section 4), one with sliders and a tested sums file. Nothing else: `estimate`, `typed` and `predict_shell` items exist. **In the validator:** nothing.
 
@@ -374,7 +374,7 @@ Two or more per skill; most are produced answers.
 1. **Real chrony with a helper, or the identity base's stand-in?** The helper (`clock-follow`) is 25 lines and is the one thing in these labs that is not real; with it everything the learner types and reads is chrony's own. **Recommendation:** the helper, named once in the lesson. The risk is L8 (a clock 8 ms off after one boot in six, cause unknown): keep honest time servers off libfaketime, as the debug does, and have the base's builder boot the debug twenty times before it is trusted.
 2. **Two `chrony@` units.** **Recommendation:** the ds base's replaces the identity base's after Checkpoint 4 part 2 and federation's example pass on it; until then the ds base names its unit `chrony@` and does not start `FROM lab-base-id`.
 3. **pglogical diverges instead of losing a write** (L7). It is the truth of this product and a harsher lesson than the textbook's. Cassandra would show the textbook case and costs a JVM and a gigabyte. **Recommendation:** keep pglogical, and have the lesson say both outcomes exist: "a store that compares stamps on every write loses the later write; one that only compares on a conflict can leave the two sides disagreeing".
-4. **The build is on paper.** It is a build from blank (the whole file) but not of running software; the doing skill is proven in the debug. **Recommendation:** accept it, as the designers' brief allows where the skill is judgement on paper; logical clocks worked by hand are that, and no learner here can program one.
+4. **The build is on paper.** It is a build from blank (the whole file) but not of running software; the doing skill is proven in the debug. **Recommendation:** accept it, as the designers' brief allows where the skill is judgment on paper; logical clocks worked by hand are that, and no learner here can program one.
 5. **A learner with `sudo` can replace `clock-check`.** **Recommendation, for every paper checker of the module:** the first check of each paper lab compares the tool's SHA-256 with one written in `checks.yaml` (`tool-intact`), which costs one line and was not prototyped.
 6. **Overlap with 56 (replication).** It owns last-writer-wins and CRDTs; this topic owns why the stamp is untrustworthy and the lab that shows it. If 56's designer also builds a pglogical or multi-leader lab, the two should share one scenery (`pg@`, `shop-db-wire`, `shop-price`) in the base. **With 57:** leases and fencing are its. **With 55:** linearizability is its; TrueTime's "external consistency" is one sentence here.
 7. **310 minutes is over the usual line.** **Recommendation:** keep one topic in four parts; if it must shrink, `write-sync-the-till` becomes review-only.
@@ -385,7 +385,7 @@ Two or more per skill; most are produced answers.
 - **No lab ran under the real `tools/labcheck.py`**; the contracts ran under `prototypes/contract.py`, which copies its container start, boot wait, restart and checks.
 - **Not run as whole labs:** `example-two-clocks`, `fill-stamp-the-refund`, `write-sync-the-till`, `write-stamp-the-transfer`. Their mechanics and checkers ran (L2 to L7, the two contracts). `time-far`'s one-sided delay was tried with `tc` by hand, not through the topology's `netem` word.
 - **No learner timing.** Nobody sat a lab from its prompt; every learner minute is an estimate.
-- **The videos were not played or timed**; only their titles and that they may be embedded were confirmed. The CC BY-SA version number of Kleppmann's notes and the licence footer of Google's developer pages were not read.
+- **The videos were not played or timed**; only their titles and that they may be embedded were confirmed. The CC BY-SA version number of Kleppmann's notes and the license footer of Google's developer pages were not read.
 - **AWS's accuracy for the ordinary NTP endpoint** ("within a millisecond" is what people say) was not found on the pages read; the brief claims only the 2023 announcement's words for the PTP clock. **Azure states no accuracy and no smear policy** on the page read; items say "the page does not say", not "Azure does not smear".
 - **"27 leap seconds so far"** is from memory (the list file was fetched and its last entry read, its lines not counted): the writer counts them.
 - **L8's cause.** One boot in six gave a libfaketime time server 8.3 ms of error; after honest servers were taken off libfaketime no run showed it, across about twenty boots in the contract runs, but the cause is unknown.

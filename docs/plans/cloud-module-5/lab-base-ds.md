@@ -25,9 +25,9 @@ Written 2026-12-13 by the base designer of the Module 5 plan, from the fifteen t
 
 ### 2.1 `lab-base-ds`: Ubuntu 24.04's archive, read in the built image on 2026-12-13
 
-Versions and installed sizes are `dpkg-query`'s in `m5base-ds`; licences are each package's `/usr/share/doc/<package>/copyright` as read there.
+Versions and installed sizes are `dpkg-query`'s in `m5base-ds`; licenses are each package's `/usr/share/doc/<package>/copyright` as read there.
 
-| Package | Version | Licence | Installed | Who asked |
+| Package | Version | License | Installed | Who asked |
 | --- | --- | --- | --- | --- |
 | `postgresql-16` (with `postgresql-client-16`: `psql`, `pgbench`, `pg_basebackup`) | 16.16-0ubuntu0.24.04.1 | PostgreSQL | 44.5 MB + 4.3 MB, and **`libllvm17t64` 1:17.0.6-9ubuntu1, 120.8 MB**, a hard dependency no lab uses | 52, 55, 56, 58, 59, 60, 62 |
 | `postgresql-16-pglogical` | 2.4.4-1ubuntu0.1 | PostgreSQL | 1.1 MB | 58 |
@@ -51,7 +51,7 @@ Left out, with the reason: `apache2-utils` (`ab`; concurrency called it optional
 
 Module 4's rule (ADR-0018's fourth amendment, 3): the newest release at least two weeks old on the day the base is built, fetched over HTTPS by exact version and checked against a SHA-256 written in the `Dockerfile`. Read from GitHub's release API on 2026-12-13 (the API gives each asset's `digest`; the flagd archive was also downloaded and hashed here, and matched):
 
-| Program | Version (released) | Newer, too young? | Licence | Asset and SHA-256 | Size |
+| Program | Version (released) | Newer, too young? | License | Asset and SHA-256 | Size |
 | --- | --- | --- | --- | --- | --- |
 | the `nats` command-line tool | **v0.5.2** (2026-11-18, 25 days) | none newer | Apache-2.0 (the repository's `LICENSE`, by the API) | `nats-0.5.2-linux-amd64.zip`, `9dddf92072bba154c11a08165718fb6ee42af1f25ce4f1bb284d2fc141abcff2` (arm64: `7ecb342d66e67eb236d634cd8e9741ab69c53063dc0020e7e4cde05669533404`) | 10.3 MB download, 27.8 MB binary |
 | flagd | **flagd/v0.19.0** (2026-11-17, 26 days) | none newer (`flagd/v0.15.8` the same day is an older line) | Apache-2.0 (the repository's `LICENSE`, by the API; the archive carries `LICENSE`) | `flagd_0.19.0_Linux_x86_64.tar.gz`, `63a8a6c7adcb026b76e11f76fdd5c2b9bae74a4df30cbee81c82dac02061df8c` (arm64: `cdb0afdcd3f8fe0dc37861bc6a14509933af7c33ab859c26ee670c7fd76e7e88`) | 49.0 MB download, 120.8 MB binary |
@@ -178,7 +178,7 @@ Two rules from the briefs go in the README with the scenery: set `TCP_NODELAY` a
 
 ### 4.8 Clocks: one kit, one `chrony@`
 
-The identity base's `chrony@` runs `chronyd -x -d -f /etc/chrony/chrony.conf` as a time server. The time brief's runs `chronyd-machine`, which execs exactly that, and on a machine with a clock of its own (`lab-enter` has preloaded libfaketime because the machine has an `/etc/faketimerc`) first adds `daemon-timestamps.so` (chronyd then stamps packets with the machine's clock rather than the kernel's) and `FAKETIME_NO_CACHE=1`; and it `Wants=clock-follow@%i`, whose condition (`/etc/netns/%i/faketimerc`) skips it on any other machine without a failure. So on a time server the two units start the same command line, and a skipped `clock-follow@` leaves `systemctl is-system-running` at `running` (seen in the smoke lab: `time1` served, `ams` synchronised to it).
+The identity base's `chrony@` runs `chronyd -x -d -f /etc/chrony/chrony.conf` as a time server. The time brief's runs `chronyd-machine`, which execs exactly that, and on a machine with a clock of its own (`lab-enter` has preloaded libfaketime because the machine has an `/etc/faketimerc`) first adds `daemon-timestamps.so` (chronyd then stamps packets with the machine's clock rather than the kernel's) and `FAKETIME_NO_CACHE=1`; and it `Wants=clock-follow@%i`, whose condition (`/etc/netns/%i/faketimerc`) skips it on any other machine without a failure. So on a time server the two units start the same command line, and a skipped `clock-follow@` leaves `systemctl is-system-running` at `running` (seen in the smoke lab: `time1` served, `ams` synchronized to it).
 
 **Decision: the time brief's unit is the one `chrony@`, in both bases, under its own name.** Renaming either would put two words for one program in front of a learner who meets both modules. Tried: the identity base, built on the changed network base with this `chrony@`, `clock-follow@`, `chronyd-machine` and `daemon-timestamps.so` laid over its own, kept the contract of `csa.sec.federation/example-trace-a-sign-in` (its `ntp` machine runs `chrony`; section 9.4). The second identity lab with `run ... chrony`, Checkpoint 4's `debug-the-staff-sign-in`, was not run.
 
@@ -214,7 +214,7 @@ Kept from the time brief: chrony only ever with `-x`, written in `chronyd-machin
 | `etcd_state`, `etcd_leaders`, `etcd_healthy` | a member about itself; who leads; all healthy | consensus's `dslib.sh` and `lib.sh` |
 | `nats_on M ARGS...` | the `nats` CLI on M | messaging's `js` |
 | `pct P FILE`, `netem_as_built` | nearest-rank percentile; every delay and loss as the topology built it | latency's `latcheck.sh` |
-| `clock_offset M`, `chrony_synced M` | a machine's clock offset; chronyd synchronised | time's D5 |
+| `clock_offset M`, `chrony_synced M` | a machine's clock offset; chronyd synchronized | time's D5 |
 
 **What stays a topic's own,** in `/usr/local/lib/dslab/<topic>.sh` beside it (part of the topic's scenery folder, 4.7): anything that knows a lab's machines or story (consensus's `view` and `members`, caching's `asked` and `dbq`, partitioning's `slots_of`, availability's `served_by`, degradation's `page`, latency's `measure`, failure's `chk-measure`). A helper moves into `dslib.sh` when a second topic needs it.
 
@@ -226,7 +226,7 @@ Kept from the time brief: chrony only ever with `-x`, written in `chronyd-machin
 
 The briefs built seven. Read against each other:
 
-| Checker | Shape of the artefact | Decision |
+| Checker | Shape of the artifact | Decision |
 | --- | --- | --- |
 | `sheet-check` (estimation, 739 lines) | named lines of sums with units | **the module's one sheet checker**, as the capacity brief extended it (850 lines: `ceil`, `max`, `min` in a sum, a `measured` line kind, `ms`, an `agree` part). The capacity designer ran the estimation build's 42 case sheets under both and got identical verdicts (`capacity/prototypes/estimation-cases/`, `diff` empty); not run again here |
 | `conc-check` (concurrency, 147 lines) | fixed lines: `t1`, `t4`, `parallel`, `at RATE U PRED MEAS` | **folded into `sheet-check`.** Amdahl's speedup and the queueing time are sums (`calc wait 75 ms = service * 100 / (100 - busy)`, a plain 100 beside a share being allowed), the measurements are `measured` lines, and the truth is the lab's reference. Concurrency's two sheets are rewritten in the sheet's format by its writer; not tried here |
@@ -299,7 +299,7 @@ The first two builds of `m5base-ds` failed and are fixed in the files: the flagd
 
 ### 9.2 Every kind of machine, booted (`work/smoke`, 14 machines)
 
-One lab with a router, an office, a PostgreSQL primary and a standby seeded with `ds-pg`, PgBouncer, Valkey, three etcd members (one behind a 40 ms link), NATS with JetStream, the shop API, flagd, a chrony time server and a machine with a clock of its own (hardware clock +3 s). Booted to `running` in 3.0 s (`systemd-analyze`: 2.3 s in userspace), and every unit `active`. What answered: `pg db1` (`shop|db1`, the cluster named after its machine); the standby in recovery and `db2|streaming|async` on the primary; PgBouncer passing `select 42` from another machine; Valkey `PONG` from another machine and `valkey_version:7.2.14`; etcd one leader (`e1`), all healthy, a key written on one member read on the far one; `nats server check connection` OK and JetStream on; the shop API logging `10.0.9.2 GET / 404 0`; flagd resolving a flag (`{"value":true,"reason":"STATIC"...}`); `ams` synchronised to `time1` and its clock moved from +3 s to within 0.1 ms of the real time by `clock-follow@`; `name` lines in every machine's `hosts`.
+One lab with a router, an office, a PostgreSQL primary and a standby seeded with `ds-pg`, PgBouncer, Valkey, three etcd members (one behind a 40 ms link), NATS with JetStream, the shop API, flagd, a chrony time server and a machine with a clock of its own (hardware clock +3 s). Booted to `running` in 3.0 s (`systemd-analyze`: 2.3 s in userspace), and every unit `active`. What answered: `pg db1` (`shop|db1`, the cluster named after its machine); the standby in recovery and `db2|streaming|async` on the primary; PgBouncer passing `select 42` from another machine; Valkey `PONG` from another machine and `valkey_version:7.2.14`; etcd one leader (`e1`), all healthy, a key written on one member read on the far one; `nats server check connection` OK and JetStream on; the shop API logging `10.0.9.2 GET / 404 0`; flagd resolving a flag (`{"value":true,"reason":"STATIC"...}`); `ams` synchronized to `time1` and its clock moved from +3 s to within 0.1 ms of the real time by `clock-follow@`; `name` lines in every machine's `hosts`.
 
 The network base's changes on the same lab: `link e3 eth0 down` then `up`, and `down` then `restore`, each brought back `e3`'s default route and traffic; `cut` blocked both directions and etcd's cut-off member reported `noleader` while the others kept a leader; `restore` mended both; `power db2 off` took its cable down, killed `postgres@db2` and kept its route aside, `power db2 on` brought both back and the standby was streaming again at once; `netlab verify` then said `verified`. After `docker restart`, `ds-firstboot` was skipped (`inactive (dead)`) and the etcd key, the database and the standby were as before.
 
@@ -408,7 +408,7 @@ Not proposed: dropping the restart trial for examples (it costs one pass, a few 
 1. **The `labcheck` change (10.4, 1).** It is the biggest saving and a change to every lab's contract. **Recommendation:** amend ADR-0018 (the owner's decision, so the queue), build it before Module 5's first lab, and write the `# fails:` lines into existing labs from a CI run's output in one pull request.
 2. **flagd (121 MB) in the base or in degradation's own layer.** **Recommendation:** in the base (2.2); move it if disk on a learner's machine is ranked above one shared download.
 3. **The clock kit into the network base (4.8).** **Recommendation:** yes, in the same pull request as section 3's changes, with the identity base dropping its copies; that pull request reruns Modules 3 and 4 in the Labs job, which is the proof the federation trial here only samples.
-4. **`down` now keeps routes.** Ten Module 3 labs pull a cable with `down`; one was rerun here and held. Any lab whose story wanted routes gone after `up` would change. **Recommendation:** accept; the old behaviour was not how a cable behaves, and the full Labs run on the pull request is the proof.
+4. **`down` now keeps routes.** Ten Module 3 labs pull a cable with `down`; one was rerun here and held. Any lab whose story wanted routes gone after `up` would change. **Recommendation:** accept; the old behavior was not how a cable behaves, and the full Labs run on the pull request is the proof.
 5. **Scenery in the base (4.7).** It puts a topic's programs where other topics see them. **Recommendation:** accept, by the rule given (two users, or one topic's several labs), each program in a folder named for its owner, sealed by its labs.
 6. **A check that stops scenery** (messaging's question 2; degradation; latency). **Recommendation:** accept as the third amendment's exception with a service for a cable, through `with_scenery_stopped`, last in `checks.yaml`, restored in an `EXIT` trap.
 7. **`ssl = off` and `local all postgres trust` in every database machine's template.** **Recommendation:** keep; Module 5 teaches no database TLS or authentication, and both were what three prototypes did by hand. A lab that wants either sets it in its own files.
@@ -424,6 +424,6 @@ Not proposed: dropping the restart trial for examples (it costs one pass, a few 
 - **`conc-check` folded into `sheet-check`:** argued from the grammar, not written or run.
 - **`sheet-check` as extended** was not run again here; the capacity designer's comparison over the estimation build's 42 sheets is the evidence.
 - **Why etcd's log format follows its parent process** is my reading of what was seen (`setpriv`, which `exec`s, gave journal-native lines; `runuser`, which stays as the parent, gave text); the etcd 3.4 source was not read.
-- **Licences** are the packages' `copyright` files' `License:` lines as read in the image; PgBouncer's (ISC-style text, no `License:` line) and psycopg2's (LGPL-3+ heading) were read by eye, and the two pins' from the repositories' licence files through GitHub's API, not from the archives' own `LICENSE` files.
+- **Licenses** are the packages' `copyright` files' `License:` lines as read in the image; PgBouncer's (ISC-style text, no `License:` line) and psycopg2's (LGPL-3+ heading) were read by eye, and the two pins' from the repositories' license files through GitHub's API, not from the archives' own `LICENSE` files.
 - **Learner minutes** were not measured: no lab was done from its prompt.
 - **Image size on a runner** (14 GB of disk) with `lab-base-ds`, `lab-base-id` and the other bases in one shard was not checked; a shard with both large bases holds about 2.7 GB of them.

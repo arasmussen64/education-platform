@@ -50,7 +50,7 @@ Design only; nothing here is in the repository. Sources were read on 2026-12-12 
 | `run-a-cluster` | etcd from its configuration; the data directory as identity; size and placement; partitions, quorum loss and recovery; replacing and adding members; clients that list every member. **A doing skill.** |
 | `consensus-in-products` | What etcd, ZooKeeper, DynamoDB, Spanner and Cosmos DB each document; what a managed service hides and what still shows. |
 
-Six skills; each is practised before a proof asks for it and has at least two come-back questions (section 9).
+Six skills; each is practiced before a proof asks for it and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -81,7 +81,7 @@ Answer: "The primary carries on: nothing happened to it. The standby hears silen
 11. **Zab** (Z1, Z2). ZooKeeper's own atomic broadcast: a leader, numbered epochs, every change stamped with a rising id, agreed by a quorum; its documentation says it is not Paxos.
 
 
-`<Story>` after 9 (draft facts, G1; the writer reads the page again; at most 200 words). **Title:** "GitHub's 43 seconds, 2018". **Source:** https://github.blog/news-insights/company-news/oct21-post-incident-analysis/ , "October 21 post-incident analysis", `license="linked, not copied"`. On 21 October 2018, maintenance cut GitHub's US East Coast hub from its main East Coast data centre for 43 seconds. Orchestrator, which manages its MySQL clusters and "is built on top of Raft for consensus", lost its leader there; its members on the West Coast and in the East Coast cloud "were able to establish a quorum" and promoted West Coast databases. The election was correct. But the old East Coast primaries held "a brief period of writes that had not been replicated" west, and the West now had writes of its own. Service was degraded for 24 hours and 11 minutes. The lesson: consensus chose one leader cleanly and could not bring back writes that had never reached the other side (topic 56).
+`<Story>` after 9 (draft facts, G1; the writer reads the page again; at most 200 words). **Title:** "GitHub's 43 seconds, 2018". **Source:** https://github.blog/news-insights/company-news/oct21-post-incident-analysis/ , "October 21 post-incident analysis", `license="linked, not copied"`. On 21 October 2018, maintenance cut GitHub's US East Coast hub from its main East Coast data center for 43 seconds. Orchestrator, which manages its MySQL clusters and "is built on top of Raft for consensus", lost its leader there; its members on the West Coast and in the East Coast cloud "were able to establish a quorum" and promoted West Coast databases. The election was correct. But the old East Coast primaries held "a brief period of writes that had not been replicated" west, and the West now had writes of its own. Service was degraded for 24 hours and 11 minutes. The lesson: consensus chose one leader cleanly and could not bring back writes that had never reached the other side (topic 56).
 
 ### Part 3: using it (about 1,400 words)
 
@@ -93,7 +93,7 @@ Answer: "The primary carries on: nothing happened to it. The standby hears silen
 
 ### Figures
 
-1. **`quorum-explorer`, one "to try" (new; none of the existing figures fits).** A row of N circles (a stepper, 1 to 9) with a draggable cut that splits them into two groups; each side is labelled "majority: can elect and write" or "minority: refuses", and a line under it gives majority and failures survived. At N = 4 cut 2-2 both sides say "refuses". Sums in `quorum.ts` with tests.
+1. **`quorum-explorer`, one "to try" (new; none of the existing figures fits).** A row of N circles (a stepper, 1 to 9) with a draggable cut that splits them into two groups; each side is labeled "majority: can elect and write" or "minority: refuses", and a line under it gives majority and failures survived. At N = 4 cut 2-2 both sides say "refuses". Sums in `quorum.ts` with tests.
 2. **`raft-terms`, a drawing (new).** A timeline for three members across terms 2 and 3: heartbeats, the cut, a follower's timeout, the vote, the new leader's heartbeats, and the old leader's line running on alone, marked "still thinks it leads (term 2)".
 
 **Recap:** the six-month core of section 1.
@@ -168,16 +168,16 @@ Read 2026-12-12 and 2026-12-13. "Text" means read as the page's own text (copies
 | T18 | **`etcdctl` 3.4 does not move on from a silent endpoint:** given all five members with the first unplugged, `get` failed at a 3 s limit and at 10 s. The debug's app therefore tries its listed members one at a time. | by hand |
 | T19 | **`netlab link M IF down` then `up` loses M's default route** (the kernel drops a route with its interface, and `up` does not put the topology's `route` line back). A member unplugged and plugged in again on a routed lab stayed leaderless until its route was re-added. | by hand, `five/` |
 
-**Chosen where sources or measurements disagree.** The Raft paper's example timeouts (150 to 300 ms) assume one data centre; etcd's default is 1,000 ms and draws each timer from one to two times the setting (F7). The lesson gives both and uses etcd's. Election times in T2 and T6 differ (1.3 s against 2.3 s) because the second script polls more slowly; the lesson says "one to three seconds with the defaults".
+**Chosen where sources or measurements disagree.** The Raft paper's example timeouts (150 to 300 ms) assume one data center; etcd's default is 1,000 ms and draws each timer from one to two times the setting (F7). The lesson gives both and uses etcd's. Election times in T2 and T6 differ (1.3 s against 2.3 s) because the second script polls more slowly; the lesson says "one to three seconds with the defaults".
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills |
+| # | Title | URL | Type | License | Minutes | Skills |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 (main) | "Distributed Systems 6.2: Raft", Martin Kleppmann (University of Cambridge lecture) | https://www.youtube.com/watch?v=uXEYuDwm7e4 | video | Standard YouTube licence (official embed); oEmbed answered 200 on 2026-12-13. **Length not read:** the writer times it and sets `end:`, or assigns a clip if it runs past 20 minutes | to time | elections-and-terms, raft-and-paxos |
+| 0 (main) | "Distributed Systems 6.2: Raft", Martin Kleppmann (University of Cambridge lecture) | https://www.youtube.com/watch?v=uXEYuDwm7e4 | video | Standard YouTube license (official embed); oEmbed answered 200 on 2026-12-13. **Length not read:** the writer times it and sets `end:`, or assigns a clip if it runs past 20 minutes | to time | elections-and-terms, raft-and-paxos |
 | 2 | "How to do distributed locking", Martin Kleppmann: from "Protecting a resource with a lock" to "Making the lock safe with fencing" | https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html | reading | CC BY 3.0 (page footer, text). Copyable; the importer needs `--select` or a `SITES` line | 5 (about 600 words) | split-brain-and-fencing |
 
-Optional: the same series' "6.1: Consensus" (https://www.youtube.com/watch?v=rN6ma561tak, oEmbed 200, length not read). Optional, linked, no licence stated on any (© their authors): the Raft paper (sections 1, 2, 5.1, 5.2), "Paxos Made Simple" (section 2) and the DynamoDB paper (section 2), at the URLs in 5.2. The lesson says what each adds. Kleppmann's book and the SRE book were not opened.
+Optional: the same series' "6.1: Consensus" (https://www.youtube.com/watch?v=rN6ma561tak, oEmbed 200, length not read). Optional, linked, no license stated on any (© their authors): the Raft paper (sections 1, 2, 5.1, 5.2), "Paxos Made Simple" (section 2) and the DynamoDB paper (section 2), at the URLs in 5.2. The lesson says what each adds. Kleppmann's book and the SRE book were not opened.
 
 ## 7. Practice ladder
 
@@ -185,7 +185,7 @@ Every lab is a network lab on `lab-base-ds` (section 10) with `lab: { init: syst
 
 ### 7.1 `example-cut-the-leader` (worked example), skills `elections-and-terms`, `run-a-cluster`
 
-**Scenery** (`prototypes/three/`): `e1`, `e2`, `e3` and `office` on one switch; three members with etcd's defaults. The prompt carries a "Before your first store lab" note (machines, `on`, that `etcdctl` on a member asks that member). Labelled steps, each with the output to expect, all **tried** (T1 to T5):
+**Scenery** (`prototypes/three/`): `e1`, `e2`, `e3` and `office` on one switch; three members with etcd's defaults. The prompt carries a "Before your first store lab" note (machines, `on`, that `etcdctl` on a member asks that member). Labeled steps, each with the output to expect, all **tried** (T1 to T5):
 
 1. **Look.** `on e1 etcdctl endpoint status --cluster -w table` (one leader, one term), `member list -w table`, and the configuration file read line by line.
 2. **Write and read** a key through two different members.
@@ -209,7 +209,7 @@ All estimates "Exactly." unless said. Variants as numbers → answer.
 | `est-site-spread` | estimate | quorum-sums | 9 members at three sites as 4, 3 and 2. The site of 4 burns down. How many more single machines can fail before writes stop? `n - big - (n // 2 + 1)` | 0 | 2: `(n - big - 1) // 2`, the five left are not a new store of five; 5: those are the survivors | n=9, big=3 → 1; n=11, big=3 → 2 |
 | `est-write-waits-for` | estimate | quorum-sums | Five members as 2, 2, 1; the leader is at a site of two. Its site-mate answers in 2 ms, the other three in 120 ms. About how long does one write wait? Within 10%. Working done by eye (F8): `far` | 120 | 2: the nearest follower makes two, and a majority of five is three | **own working (ADR-0024, 2026-12-12):** as 3, 1, 1, leader among the three, local 3, far 90 → 3 (`local`) |
 | `mcq-four-or-three` | mcq | quorum-sums | A team adds a fourth member to a store of three "for safety". Right: it still survives one failure, and now has four machines that can fail. Distractors: survives two; survives one and a half; writes get faster. | | | |
-| `mcq-two-sites` | mcq | quorum-sums | Six members, three in each of two data centres, must survive the loss of either. Right: no split over two sites can; put a member at a third site. Distractors: move to 4 and 2; add a seventh at the bigger site; lower the quorum to three. | | | |
+| `mcq-two-sites` | mcq | quorum-sums | Six members, three in each of two data centers, must survive the loss of either. Right: no split over two sites can; put a member at a third site. Distractors: move to 4 and 2; add a seventh at the bigger site; lower the quorum to three. | | | |
 
 ### 7.3 `fill-three-member-store` (fill-in), skill `run-a-cluster`
 
@@ -236,7 +236,7 @@ Three blank machines `s1`, `s2`, `s3` and an office (a parcel depot's store). Ea
 
 ### 7.5 `example-two-primaries` (worked example), skill `split-brain-and-fencing`
 
-**Scenery** (`prototypes/brain/`): the shop's stock database, Valkey on `v1` (primary), `v2`, `v3` (replicas); the shop's store, etcd on `e1` to `e3`; `office`. Two networks: `front` (clients, databases) and `back` (databases, store). `naive-failover@v2` and `@v3` run the watcher. Labelled steps, all **tried** (T10 to T13):
+**Scenery** (`prototypes/brain/`): the shop's stock database, Valkey on `v1` (primary), `v2`, `v3` (replicas); the shop's store, etcd on `e1` to `e3`; `office`. Two networks: `front` (clients, databases) and `back` (databases, store). `naive-failover@v2` and `@v3` run the watcher. Labeled steps, all **tried** (T10 to T13):
 
 1. **Read the watcher** (`cat /usr/local/bin/naive-failover`) and say what it will do.
 2. **Stop the primary**, wait six seconds, ask each standby its role (`on v2 valkey-cli info replication`): two primaries. Sell a lamp from each; read the two counts. Save the roles to `~/example/roles.txt`.
@@ -267,11 +267,11 @@ The `three` scenery as the depot's store, 30 keys seeded at first boot. **Prompt
 
 **Shortcuts refused, each with its wrong fix:** `fresh-store.sh` (wipe all three and bootstrap again, re-putting the keys: fails `same-store` and `never-stopped`); `add-first.sh` (adds before removing: etcd refuses, T16, and the store is unchanged); `state-new.sh` (`initial-cluster-state` left `new`: `e3` refuses to start); `copied-data.sh` (`e1`'s data directory copied to `e3`: a second `e1`, T16); `not-enabled.sh`. **Mechanics tried (T14, T16); not run as a lab;** `never-stopped`'s writer is untried. About 30 minutes; contract about 3 minutes.
 
-### 7.8 Ladder order, and practised before proven
+### 7.8 Ladder order, and practiced before proven
 
 `example-cut-the-leader`, `est-majority`*, `est-failures-survived`*, `est-size-for-failures`, `mcq-four-or-three`, `mcq-two-sites`*, `est-site-spread`*, `est-write-waits-for`, `fill-three-member-store`, `mcq-naive-standby`*, `mcq-one-vote`*, `mcq-two-leaders-two-terms`*, `typed-raft-term`, `est-election-floor`*, `est-longest-wait`, `mcq-up-to-date`, `mcq-committed`, `mcq-paxos-phase`*, `mcq-multi-paxos`, `mcq-safety-liveness`, `example-two-primaries`, `mcq-lease-ran-out`*, `est-two-holders`, `typed-fencing-token`, `mcq-who-checks`, `mcq-dynamodb-documents`*, `mcq-new-leader-waits`, `write-replace-a-member`. (* placed in the lesson.) That is 24 quick items, two worked examples, a fill-in and a write. Review-only: `typed-zab`.
 
-**Practised before proven:** quorum-sums in five estimates and two questions before the build asks for a size and a spread; the timing rule is produced in `est-election-floor` before the build and the debug rely on it; `run-a-cluster` in the first example (reading a configuration), the fill-in (writing one) and the write (`member remove`, `member add`, `existing`), which is everything the build and the debug need; `raft-and-paxos` and `consensus-in-products` are proved in the explain.
+**Practiced before proven:** quorum-sums in five estimates and two questions before the build asks for a size and a spread; the timing rule is produced in `est-election-floor` before the build and the debug rely on it; `run-a-cluster` in the first example (reading a configuration), the fill-in (writing one) and the write (`member remove`, `member add`, `existing`), which is everything the build and the debug need; `raft-and-paxos` and `consensus-in-products` are proved in the explain.
 
 ## 8. Proofs
 
@@ -351,7 +351,7 @@ There are three faults. When you have finished: with any one site cut off the ot
 | --- | --- | --- |
 | `dead-or-cut` | yes | silence can't tell dead from cut off; a standby that decides alone makes two leaders; the cost is two histories |
 | `majority` | yes | more than half of a fixed list; two majorities overlap; 3 survives 1, 4 survives 1, 5 survives 2; two sites can't survive the loss of either, three can; the minority refuses writes |
-| `raft-outline` | yes | terms; heartbeats and a randomised election timeout; one vote a term, refused to a stale log; committed on a majority; a higher term makes an old leader step down |
+| `raft-outline` | yes | terms; heartbeats and a randomized election timeout; one vote a term, refused to a stale log; committed on a majority; a higher term makes an old leader step down |
 | `paxos-outline` | yes | proposers and acceptors; prepare and promise, then accept; numbered proposals; a leader (Multi-Paxos) to avoid duelling proposers; the same overlapping majorities as Raft |
 | `lease-and-fencing` | yes | a lock is a lease that runs out; a paused or cut-off holder doesn't know; the resource must refuse the stale holder by a number that only rises (or the old holder must be stopped first) |
 | `in-the-clouds` | no | DynamoDB: Multi-Paxos and a leader lease; Spanner: Paxos per split; Cosmos DB: a majority quorum; etcd (Raft) under Kubernetes; ZooKeeper: Zab |
@@ -367,7 +367,7 @@ Every quick item of section 7 is in the pool under the skill its row names; eigh
 
 **What this topic asks of `lab-base-ds`** (prototype: `prototypes/base/`, `FROM lab-base-net` plus one `RUN` and four files):
 
-| # | What | Version, licence | Size, memory, boot (measured) |
+| # | What | Version, license | Size, memory, boot (measured) |
 | --- | --- | --- | --- |
 | D1 | `etcd-server` and `etcd-client` from Ubuntu 24.04's archive (universe), the package's own service disabled, `/var/lib/etcd/default` removed, an empty `/etc/etcd` on the lab machine | 3.4.30-1ubuntu0.24.04.3, Apache-2.0 (fact E7) | 24.7 and 17.3 MB installed; the prototype base, with Valkey, is 731 MB as Docker reports it against the network base's 659; 28 to 29 MB resident a member; a lab of three 46 MiB, of five 60 MiB, of seven about 75 (estimated); boot 2.2 to 3.3 s, healthy under a second later |
 | D2 | **`etcd@.service`** (`prototypes/base/etcd@.service`): `etcd --config-file /etc/etcd/etcd.conf.yml` as user `etcd` through `lab-enter`, **`Type=simple`** (the package's `notify` would hold a boot for a member that can't find a quorum), `Restart=on-failure`. And `netlab` learning `etcd` as a service word, with `/etc/etcd` as its folder | ours | |
@@ -378,7 +378,7 @@ Every quick item of section 7 is in the pool under the skill its row names; eigh
 | D6 | Kernel: `sch_netem` (the `netem` word) and the network base's first row. No clock, no firewall | | |
 | D7 | **Not asked for:** `ETCDCTL_ENDPOINTS` in the environment (T15); ZooKeeper (`zookeeperd` 3.9.1 is in the archive but needs a JVM; Zab is taught on paper); Patroni; keepalived | | |
 
-**3.4 or a pinned newer etcd?** The archive's 3.4.30 is no longer supported upstream (fact E7), though Ubuntu patches it. Everything here ran on it. A pinned 3.5 or later (GitHub's releases, by version and sha256, Apache-2.0) would differ where the labs can see it: pre-vote on by default, so no leap in the term when a cut-off member returns (T4), and JSON log lines for the `timings` helper. **Recommendation: 3.4.30 from the archive**, the lesson saying which behaviours are 3.4's. If the base's builder prefers a pin, run `prototypes/` again first.
+**3.4 or a pinned newer etcd?** The archive's 3.4.30 is no longer supported upstream (fact E7), though Ubuntu patches it. Everything here ran on it. A pinned 3.5 or later (GitHub's releases, by version and sha256, Apache-2.0) would differ where the labs can see it: pre-vote on by default, so no leap in the term when a cut-off member returns (T4), and JSON log lines for the `timings` helper. **Recommendation: 3.4.30 from the archive**, the lesson saying which behaviors are 3.4's. If the base's builder prefers a pin, run `prototypes/` again first.
 
 **Other platform work:**
 
@@ -405,7 +405,7 @@ No sheet checker is needed: the topic's sums are single answers and estimates ca
 2. **Whose incident is GitHub, 21 October 2018?** It is this topic's story and equally topic 56's (unreplicated writes on the old primary). **Recommendation:** it stays here, told as "consensus chose cleanly and could not bring back the writes", and 56 points back to it. (Cloudflare's 2 November 2020 incident is the other candidate, and topic 54 already tells it.)
 3. **The lock's limit is shown, not fixed, and no lab proves the fencing skill by doing.** `etcdctl lock` leaves a cut-off holder running (T12); making the old leader stop itself is a program, which this learner can't yet write. A debug fault of that kind (a standby ticket printer started by a ping watcher, to be put under the lock) was designed and dropped untried: it needs scenery that fences its own writes. **Recommendation:** the skill is proved in the explain, five quick items and the second example's checks; `csa.ds.failure` (62) or Module 22 could take the fault.
 4. **etcd 3.4 or a pin:** section 10. **Recommendation:** 3.4.30 from the archive.
-5. **Timings are proved by rule, and by behaviour only when far too tight.** With a steady delay etcd's defaults are stable to a 400 ms round trip (T6), so defaults on a 120 ms link fail the rule and not the store; 20 and 100 fail visibly (T8) and the debug uses that. **Recommendation:** keep the rule check and quote the rule's source. Jitter and loss that make the defaults flap were not looked for: a check that depends on random loss is flaky.
+5. **Timings are proved by rule, and by behavior only when far too tight.** With a steady delay etcd's defaults are stable to a 400 ms round trip (T6), so defaults on a 120 ms link fail the rule and not the store; 20 and 100 fail visibly (T8) and the debug uses that. **Recommendation:** keep the rule check and quote the rule's source. Jitter and loss that make the defaults flap were not looked for: a check that depends on random loss is flaky.
 6. **Contracts over five minutes.** One pass of the build's checks is about a minute, because two checks cut links and wait for elections, and every wrong fix pays it. **Recommendation:** keep every wrong fix that fails for its own reason; drop the ready key and its wrong fix (it proves nothing `one-store` doesn't); fold `survives-two-machines` into `survives-a-site` as a fourth cut. That is about nine minutes for the build, not five. The critic should rule on the limit for store labs with partitions.
 7. **About 331 minutes.** **Recommendation:** move `mcq-multi-paxos`, `mcq-safety-liveness` and `mcq-up-to-date` to review-only: about 326. If it must go under 300, the fill-in is the lab to lose (the write and the build both write configurations).
 8. **Checkpoint 5** asks nothing of this topic directly. For "find the single point of failure" to be fair the learner should have met one that hides behind redundancy, and this topic supplies two: a store of four across two sites, and a client that lists one member of five. **Recommendation for its designer:** "five replicas across two regions, 3 and 2", "an even number of members" and "a lock used for correctness with no fencing" are fair planted flaws after this topic.
@@ -417,6 +417,6 @@ No sheet checker is needed: the topic's sums are single answers and estimates ca
 - **Labs not run as labs:** both worked examples, the fill-in and the write. Their commands were run and captured; their checks and wrong fixes exist only in this brief, and the write's `never-stopped` writer and `e3-is-new` check are untried.
 - **Not measured:** anything on a GitHub runner; any learner's minutes; the memory of seven members (estimated from five); jitter or loss on the links; etcd 3.5 or later. T7 was seen once, by hand, and not saved.
 - **Estimates** were checked by my own script, not the validator or `make_variant.py`. No multiple-choice item was written in full.
-- **Sources not read:** the Zab paper (Junqueira, Reed, Serafini 2011), so the name rests on ZooKeeper's admin guide saying "the ZAB protocol"; the Chubby paper; Kleppmann's book; the SRE book; the licence of etcd's documentation site; Valkey's licence; the videos' lengths (two IDs answered oEmbed as "Distributed Systems 6.2: Raft": confirm which is the lecture).
+- **Sources not read:** the Zab paper (Junqueira, Reed, Serafini 2011), so the name rests on ZooKeeper's admin guide saying "the ZAB protocol"; the Chubby paper; Kleppmann's book; the SRE book; the license of etcd's documentation site; Valkey's license; the videos' lengths (two IDs answered oEmbed as "Distributed Systems 6.2: Raft": confirm which is the lecture).
 - **From general knowledge, to look up before writing:** that etcd 3.5 turned pre-vote on by default; that each cloud's managed Kubernetes runs etcd for the customer; what Patroni and Sentinel do.
 - **The Raft and Paxos quotations** come from `pdftotext`, which loses symbols (the "≪", the dash in "150–300ms"); check them against the PDFs.

@@ -19,8 +19,8 @@ Lessons gain a fifth building block:
 
 1. **A figure is a file in the app,** `web/src/figures/<name>.tsx`, a React component that takes nothing. It is either a drawing (an SVG) or a small chart or diagram the learner can change with sliders and buttons. One tag covers both.
 2. **The lesson supplies the words:** `alt`, what the figure shows, for someone who can't see it (at most 80 words), and `caption`, the line under it for everyone. Backticks in a caption mark code.
-3. **A figure follows the theme.** It's drawn with the page's own colours (`fill-ink`, `stroke-line` and so on), never fixed ones. A chart's lines use three new colours, `series-1` to `series-3` (blue, orange, aqua, always in that order), chosen so that neighbours can be told apart with the common kinds of colour blindness, in both themes. A line is also named at its end, and a chart's numbers can be opened as a table, so colour is never the only way to tell.
-4. **Screen readers hear `alt`** in place of the drawing, which is hidden from them; a figure's controls are ordinary labelled inputs and are still reached.
+3. **A figure follows the theme.** It's drawn with the page's own colors (`fill-ink`, `stroke-line` and so on), never fixed ones. A chart's lines use three new colors, `series-1` to `series-3` (blue, orange, aqua, always in that order), chosen so that neighbors can be told apart with the common kinds of color blindness, in both themes. A line is also named at its end, and a chart's numbers can be opened as a table, so color is never the only way to tell.
+4. **Screen readers hear `alt`** in place of the drawing, which is hidden from them; a figure's controls are ordinary labeled inputs and are still reached.
 5. **Nothing is graded or saved.** A figure is something to look at and try. A question about it is a `<Check>` placed after it.
 6. **The validator checks** that `name` is a file in `web/src/figures`, that `alt` and `caption` are there, that the tag stands alone on a line of its own, and that it isn't inside a `<Puzzle>` or `<Story>`. A figure goes inside `<Intro>` or `<Recap>`.
 7. **Each figure is downloaded only when a lesson shows it,** so the list can grow without slowing the first page.
@@ -29,10 +29,10 @@ A figure counts as one block of the lesson, like a paragraph: it has a place the
 
 ## Alternatives considered
 
-- **SVG files in the topic's folder**, shown with an `<img>`. An image can't use the page's colours, so every drawing would need a light and a dark copy, and it couldn't be changed by the learner. Loading the SVG's text into the page would fix the colours and bring a new risk: markup from a content file placed in the page.
+- **SVG files in the topic's folder**, shown with an `<img>`. An image can't use the page's colors, so every drawing would need a light and a dark copy, and it couldn't be changed by the learner. Loading the SVG's text into the page would fix the colors and bring a new risk: markup from a content file placed in the page.
 - **Mermaid or another diagram language** in the lesson. A large download for every reader, little control over how a diagram looks in each theme, and still no charts to try.
 - **Two tags,** `<Figure>` for drawings and `<Widget>` for charts to try. They'd have the same attributes and the same rules; the difference is only inside the file.
-- **Figures from other sites.** Each needs its licence checked and rarely matches the lesson's own example. Our own drawing shows the lesson's own numbers.
+- **Figures from other sites.** Each needs its license checked and rarely matches the lesson's own example. Our own drawing shows the lesson's own numbers.
 
 ## Consequences
 

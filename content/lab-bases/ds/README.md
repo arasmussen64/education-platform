@@ -13,9 +13,9 @@ The plan behind it is [docs/plans/cloud-module-5/MODULE-5-BRIEF.md](../../../doc
 | 2 | The two programs from outside the archive, each pinned by version and SHA-256 (below) | `ca-certificates` and `unzip` come and go in the same `RUN`, so the lab machine's trust store stays the network base's (no public roots; a lab appends its own root to `/etc/ssl/certs/ca-certificates.crt`). |
 | 3 | The base's own files: `services.d/ds.sh`, the units, `ds-firstboot`, `dslib.sh`, `ds-pg`, `plain-units` | Kilobytes. |
 
-**The packages,** as `dpkg-query` reads them in the built image; each licence is the package's own `/usr/share/doc/PACKAGE/copyright` (read in the base designer's image on 2026-12-13; PgBouncer's and psycopg2's read by eye):
+**The packages,** as `dpkg-query` reads them in the built image; each license is the package's own `/usr/share/doc/PACKAGE/copyright` (read in the base designer's image on 2026-12-13; PgBouncer's and psycopg2's read by eye):
 
-| Package | Version | Licence | Installed | For |
+| Package | Version | License | Installed | For |
 | --- | --- | --- | --- | --- |
 | `postgresql-16`, `postgresql-client-16` (`psql`, `pgbench`, `pg_basebackup`) | 16.16-0ubuntu0.24.04.1 | PostgreSQL | 44.5 MB + 4.3 MB | consistency, replication, time, partitioning, caching, failure, concurrency |
 | `libllvm17t64` | 1:17.0.6-9ubuntu1 | Apache-2.0 with LLVM exceptions, parts MIT (read in this image) | 120.8 MB | nothing: a hard dependency of `postgresql-16`, kept (removing it leaves an unsupported package state) |
@@ -38,7 +38,7 @@ Left out, each with its reason in the base design (section 2.1): `apache2-utils`
 
 Module 4's rule (ADR-0018's fourth amendment): the newest release at least two weeks old on the day the base is built, fetched over HTTPS by exact version and checked against a SHA-256 written in the `Dockerfile`, which stops the build if it differs. Read from GitHub's release API on 2026-12-13, where each asset carries its `digest`; the flagd archive was also downloaded and hashed by the base designer, and matched.
 
-| Program | Version (released) | Licence | URL | SHA-256 | Size |
+| Program | Version (released) | License | URL | SHA-256 | Size |
 | --- | --- | --- | --- | --- | --- |
 | the `nats` command-line tool | v0.5.2 (2026-11-18; none newer) | Apache-2.0 | `https://github.com/nats-io/natscli/releases/download/v0.5.2/nats-0.5.2-linux-amd64.zip` | `9dddf92072bba154c11a08165718fb6ee42af1f25ce4f1bb284d2fc141abcff2` | 10.3 MB download, 27.8 MB in `/usr/local/bin/nats` |
 | flagd | flagd/v0.19.0 (2026-11-17; `flagd/v0.15.8` the same day is an older line) | Apache-2.0 | `https://github.com/open-feature/flagd/releases/download/flagd/v0.19.0/flagd_0.19.0_Linux_x86_64.tar.gz` | `63a8a6c7adcb026b76e11f76fdd5c2b9bae74a4df30cbee81c82dac02061df8c` | 49.0 MB download, 120.8 MB in `/usr/local/bin/flagd` |
@@ -106,7 +106,7 @@ A check starts with `. /usr/local/lib/dslab/dslib.sh`, which loads the network b
 | `etcd_state M`, `etcd_leaders M...`, `etcd_healthy M...` | a member about itself; who leads; all healthy | yes (one member) |
 | `nats_on M ARGS...` | the `nats` tool on M | yes |
 | `pct P FILE`, `netem_as_built` | nearest-rank percentile; every delay and loss as the topology built it | not run here |
-| `clock_offset M`, `chrony_synced M` | a machine's clock offset; chronyd synchronised | by the base designer, in the smoke lab |
+| `clock_offset M`, `chrony_synced M` | a machine's clock offset; chronyd synchronized | by the base designer, in the smoke lab |
 
 ## Rules for checks and labs on the base
 
@@ -123,7 +123,7 @@ The plan's section 3.3 holds; these are the parts that touch the base.
 - **The restart trial is a hard kill** on every base (`docker restart` sends SIGTERM, which systemd ignores, then SIGKILL); every unit here survives it.
 - **Each database machine adds about 40 MB** to a lab's image (its cluster).
 
-The decisions the plan took on the base design's questions (section 4.2): flagd in the base; scenery in the base by the rule below; checks that stop scenery accepted (ADR-0018's fifth amendment, item 5); `ssl = off` and `local all postgres trust` kept; LLVM kept; etcd 3.4.30 from the archive, not a pinned 3.5 (each lesson says which behaviours are 3.4's: no pre-vote by default, its log format); the access log `%(h)s %(m)s %(U)s %(s)s %(M)s` (caller first), counted with `requests_by_second`; NATS, not RabbitMQ.
+The decisions the plan took on the base design's questions (section 4.2): flagd in the base; scenery in the base by the rule below; checks that stop scenery accepted (ADR-0018's fifth amendment, item 5); `ssl = off` and `local all postgres trust` kept; LLVM kept; etcd 3.4.30 from the archive, not a pinned 3.5 (each lesson says which behaviors are 3.4's: no pre-vote by default, its log format); the access log `%(h)s %(m)s %(U)s %(s)s %(M)s` (caller first), counted with `requests_by_second`; NATS, not RabbitMQ.
 
 A lab's folder and `Dockerfile`:
 
@@ -198,7 +198,7 @@ All seen on Docker Desktop on the owner's PC; **nothing on this base has run on 
 | `ds-pg standby` and a streaming standby | yes | `db2|streaming` at the first boot |
 | `ds-pg blank`, then `pg_basebackup` from the primary | yes | the blank machine's unit loops until built (above); after `pg_basebackup -R`, started and streaming |
 | `dslib.sh` helpers | yes, those marked above | as the table says |
-| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract; again from the network base (PR N2, 2026-12-13): the time debug booted twenty times with its solution | all twenty: `running` in 2.8 to 4.5 s, ams and nyc synchronised and within 0.19 ms of the true time when `clocks-right` read them (its limit 50 ms), the honest servers within 0.1 ms; L8 not seen |
+| The clock kit (`chrony@`, `clock-follow@`, `machine-clocks.service`, both preloads) | by the base designer, in the smoke lab and the time debug's contract; again from the network base (PR N2, 2026-12-13): the time debug booted twenty times with its solution | all twenty: `running` in 2.8 to 4.5 s, ams and nyc synchronized and within 0.19 ms of the true time when `clocks-right` read them (its limit 50 ms), the honest servers within 0.1 ms; L8 not seen |
 | The five rebased Module 5 contracts (consistency, partitioning, consensus, messaging, time) | by the base designer (the base design, 9.3) | not run again here |
 | PgBouncer's reload under load | no | seen running and answering only, by the base designer |
 | `pct`, `netem_as_built` | no | written from latency's helpers |

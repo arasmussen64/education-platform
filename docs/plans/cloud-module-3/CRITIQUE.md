@@ -7,7 +7,7 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 | # | Problem | What was done |
 | --- | --- | --- |
 | X1 | **Seven ways to build a network.** The base designer built one engine (`netlab`, machines as namespaces with their own `/etc`, per-machine units); five other designers prototyped their own: the container's main namespace as NAT gateway (NAT), app server (transport), Caddy server and sender (congestion), resolver host (DNS), web server (HTTP and TLS, HTTP semantics), HAProxy (load balancing) and VPN gateway (IPsec); `router NAME` with `/etc/frr/NAME` (routing, NAT, BGP); `cloud-enter`/`on-cloud` (IPsec); `ns@` units under `/var/lib/lab/dns` (DNS); `NetworkNamespacePath=` units (transport, load balancing). | Every network lab moves to the base; the lab machine stays on no lab network; each former main-namespace role becomes a named machine (brief, section 4.3). |
-| X2 | **The base had no home for a learner's lasting kernel setting or a machine's own network configuration** (its open question 5, answered "don't invent"), while NAT, transport, congestion and IPv6 need lasting sysctls, and layers, CIDR, IPv6 and IPsec need lasting addresses, tunnels, neighbours and link states. Transport's workaround (`ip netns exec M sysctl --system`) would also apply `/usr/lib/sysctl.d`'s `kernel.*` and `fs.*` keys to Docker's whole machine. | Base changes B2 (per-machine `/etc/sysctl.d/`, `net.` keys only) and B3 (per-machine `/etc/network/up`), plus B4 (`netlab verify`) for "the fix lasts". |
+| X2 | **The base had no home for a learner's lasting kernel setting or a machine's own network configuration** (its open question 5, answered "don't invent"), while NAT, transport, congestion and IPv6 need lasting sysctls, and layers, CIDR, IPv6 and IPsec need lasting addresses, tunnels, neighbors and link states. Transport's workaround (`ip netns exec M sysctl --system`) would also apply `/usr/lib/sysctl.d`'s `kernel.*` and `fs.*` keys to Docker's whole machine. | Base changes B2 (per-machine `/etc/sysctl.d/`, `net.` keys only) and B3 (per-machine `/etc/network/up`), plus B4 (`netlab verify`) for "the fix lasts". |
 | X3 | **VTI: two designers, opposite results.** The base designer found strongSwan with VTI dropping every packet (`XfrmInTmplMismatch`) and chose GRE inside IPsec; the IPsec designer had VTI working end to end. The checkpoint designer asked the critic to settle it. | The critic reproduced both (section 3) and found the cause: the base's `libstrongswan-extra-plugins` loads the `forecast` plugin. Without it VTI works between two base machines. Decision: VTI, GRE as fallback (B1). |
 | X4 | **HTTP/3 taught twice.** Congestion (29) and HTTP and TLS (31) both teach discovery by Alt-Svc, the silent fallback when UDP 443 is blocked, the clouds' HTTP/3 support and the round trip saved; both labs install Caddy and `ngtcp2-client`; both have an item called `mcq-when-h3-helps`; 31's `est-h3-saving` is 29's `est-rtt-saved` with the same 150 ms. | Topic 29 owns QUIC and HTTP/3 in practice; the duplicates leave topic 31 (brief, topic 31). |
 | X5 | **Module 2 assumed as a prerequisite.** The transport brief asked for a `csa.m2.checkpoint` gate; the IPv6 brief "builds on `csa.hw.windows-ad`" for DNS, resolver and record; the base brief cites windows-ad for resolver and zone. The spec's map runs Module 1 to Module 3; the outlines' prerequisites are `csa.m1.checkpoint`. | Gate on Module 1; a term-owner table (brief, 3.7) gives every word an earlier Module 3 owner. |
@@ -17,9 +17,9 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 | X9 | **radvd or FRR for router advertisements.** Base: FRR sends RAs, radvd not installed. IPv6: radvd, its debug fault is in `radvd.conf`. | radvd joins the base (B5): the IPv6 labs are prototyped with it and its file is the clearer one to teach. |
 | X10 | **nginx installed three times.** HTTP and TLS, HTTP semantics and the base each asked for an nginx line; the HTTP semantics brief asked the critic to align them. | nginx is in the base; topic layers carry only what's new. |
 | X11 | **Checkpoint fault overlap.** The checkpoint designer replaced version 1's faults when they turned out to repeat topics 23, 26 and 30's debugs. Version 2's name-server fault still shares its symptom with topic 30's debug. | Kept: same symptom, different cause and evidence (an unsigned primary that loaded the edit; "zone is up to date"). The brief says so. |
-| X12 | **Checkpoint part 2 rests on ECMP,** which only topic 38 practises (and routing mentions in one paragraph). | A routing recall item on ECMP; `test_skills` point at it. |
+| X12 | **Checkpoint part 2 rests on ECMP,** which only topic 38 practices (and routing mentions in one paragraph). | A routing recall item on ECMP; `test_skills` point at it. |
 | X13 | **Split proposals in two briefs, numbering in a third.** BGP split (365 minutes), HTTP and TLS split (332), and IPsec's brief renumbering itself. | Both splits accepted; one renumbering for the spec (section 12). |
-| X14 | **CI cost estimates on different bases.** Load balancing (110 minutes of container time) and IPsec (83) dwarf the others (8 to 33). | Totalled at about 8.3 hours a full run; eight shards recommended; the two heavy topics told to keep wrong fixes to what checks need. |
+| X14 | **CI cost estimates on different bases.** Load balancing (110 minutes of container time) and IPsec (83) dwarf the others (8 to 33). | Totaled at about 8.3 hours a full run; eight shards recommended; the two heavy topics told to keep wrong fixes to what checks need. |
 | X15 | **Plain labs need Python** (CIDR, IPv6, routing, NAT and transport writes, HTTP semantics write, certificate report, IPsec log write, troubleshooting casebook and build, checkpoint part 1) but Module 1's plain line has none; troubleshooting added `gawk`, which would change what `awk` means in its images. | One shared Module 3 plain `RUN`: Module 1's line plus `python3 ipcalc sipcalc openssl curl`, no `gawk`. |
 | X16 | **Terms shuffled between topics** (cookie in load balancing or HTTP semantics; datagram in layers or transport; AEAD in IPsec or HTTP and TLS). | Owners fixed in the brief's 3.7. |
 
@@ -29,7 +29,7 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 
 - **VTI "fails on this kernel"** is the `forecast` plugin, not the kernel (X3). B1.
 - **No lasting home for sysctls or machine settings** (X2). B2, B3.
-- strongSwan's documentation licence is **CC BY 4.0** (its page footer), not "not stated". Corrected in topic 37's section.
+- strongSwan's documentation license is **CC BY 4.0** (its page footer), not "not stated". Corrected in topic 37's section.
 - Open questions decided: restart trial in CI (yes), tshark (keep), FRR 8.4.4 (Ubuntu's), 8 shards (yes), mask the plain units (yes), lasting kernel settings (B2, B3).
 
 ### Layers (`csa.net.layers.md`)
@@ -54,7 +54,7 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 ### Routing (`csa.net.routing.md`) and the shared FRR brief (`frr-labs-common.md`)
 
 - **Recipe R3 would pass a hand-made route.** It rejects routes whose `protocol` is `boot`, but `ip -j route` without `-d` leaves `protocol` out for such a route (the critic's probe). Checks use `ip -d -j route`.
-- **Debug fault 2's evidence is wrong.** A static default via a missing next hop on a connected subnet is installed by FRR (it resolves through the connected route; the critic's probe showed it resolved, not inactive). The learner will see a `FAILED` neighbour, not a missing route. Corrected; the lesson gains the row.
+- **Debug fault 2's evidence is wrong.** A static default via a missing next hop on a connected subnet is installed by FRR (it resolves through the connected route; the critic's probe showed it resolved, not inactive). The learner will see a `FAILED` neighbor, not a missing route. Corrected; the lesson gains the row.
 - `est-loop-crossings-ttl128` ("crossings of any loop link") is ambiguous. Reworded.
 - Owns `sysctl` (X6) and gains an ECMP item (X12).
 
@@ -99,7 +99,7 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 
 ### Load balancing (`csa.net.load-balancing.md`)
 
-- Google's "all backends unhealthy" behaviour for passthrough Network Load Balancers is more nuanced on the page than the brief's fact 9 (a failover policy may drop all traffic; the global type fails over to another region). Worded from the page.
+- Google's "all backends unhealthy" behavior for passthrough Network Load Balancers is more nuanced on the page than the brief's fact 9 (a failover policy may drop all traffic; the global type fails over to another region). Worded from the page.
 - Untried pieces (fast-503 hiccup, stock-sync, which uptime resets at a reload). Try first.
 - 337 minutes trimmed to 315 by the designer's own cuts; the heaviest CI topic (X14).
 
@@ -123,7 +123,7 @@ What the critic found in the seven designers' briefs on 2026-11-11, and what [MO
 
 - Part 3 designed for GRE or VTI "as the critic decides". VTI.
 - Part 2's redesigned checks not contract-run; part 3 not prototyped; version 2 not restart-tried. All before writing.
-- `both-tunnels`' `test_skills` named a BGP skill for an ECMP behaviour. Repointed.
+- `both-tunnels`' `test_skills` named a BGP skill for an ECMP behavior. Repointed.
 - C5 (the map lists further parts) is already done (`MapPage.tsx` reads `partsPassed`).
 
 ## 3. What the critic ran (Docker Desktop 29.8.2, kernel 6.18.33.2-microsoft-standard-WSL2, 2026-11-11)
@@ -151,18 +151,18 @@ Each held as the brief states unless the last column says otherwise.
 | DNS | Route 53 private-zone NXDOMAIN and Resolver-rule precedence; Slack (2021-09-30, 24 h, under 1%, DS cached 24 h); Unbound `cache-max-ttl` 86,400, `cache-max-negative-ttl` 3,600, `infra-host-ttl` 900, `rrset-roundrobin` yes | AWS private hosted zones; Slack Engineering; unbound.conf | held |
 | HTTP and TLS | RFC 9846 (TLS 1.3, July 2026, obsoleting 8446 and 5246 among others); RFC 9849 (ECH, March 2026); Let's Encrypt's OCSP dates and reason; the CA/B schedule (the ballot page confirms 398 to 47 days, March 2026 to March 2029; the 200/100 steps from BR v2.3.1 as the designer read it) | rfc-editor JSON; Let's Encrypt; CA/B Forum | held |
 | HTTP semantics | MDN caching's sections and `no-cache`; Max-Age 5 s, 86,400, 7,200 since v76; RFC 9111's `no-cache`, `private`, 10%; nginx WebSocket hop-by-hop, "before version 1.29.7", 60 s; gRPC's four kinds and deadlines | MDN; RFC 9111; nginx; grpc.io | held |
-| Load balancing | ALB 30/5/5/2 and fail-open; Google 5/5/2/2, 503 (classic 502); passthrough NLB behaviour; Yanacek's sentence; HAProxy's two kinds of balancer; nginx active checks commercial | AWS ALB health checks; Google health checks; builder.aws.com; HAProxy intro; nginx | held; passthrough behaviour more nuanced than fact 9 |
+| Load balancing | ALB 30/5/5/2 and fail-open; Google 5/5/2/2, 503 (classic 502); passthrough NLB behavior; Yanacek's sentence; HAProxy's two kinds of balancer; nginx active checks commercial | AWS ALB health checks; Google health checks; builder.aws.com; HAProxy intro; nginx | held; passthrough behavior more nuanced than fact 9 |
 | IPsec | AWS MTU/MSS table; VGW default ASN 64512, fixed; strongSwan XFRM since 5.8.0 and kernel 4.19, VTI instructions; inside `/30`; AWS route priority and no ECMP on a VGW | AWS customer gateway best practices; AWS "How Site-to-Site VPN works"; strongSwan; AWS VPN route priority | held |
 | BGP | `ebgp-requires-policy` defaults; MED "received from the same AS"; import check from 7.4; private ASN ranges | FRR 8.4 BGP; AWS Direct Connect | held |
 | BGP steering | `7224:7100/7200/7300` before AS_PATH; associated-Region medium preference; MED "not recommended"; 100 routes per private VIF (to 1,000), session idle, 1,000 on public; hold 90, keepalive 30, BFD 300 × 3, graceful restart not with BFD | AWS Direct Connect routing; quotas; BGP settings | held |
-| Troubleshooting | SRE chapter CC BY-NC-ND 4.0 and its sections; Gregg's anti-methods and "What has changed recently?", no licence; Akamai's rate-limiting sentence, the 10% line and both directions; `icmp_ratelimit` 1000 | sre.google; brendangregg.com; Akamai; kernel ip-sysctl | held |
+| Troubleshooting | SRE chapter CC BY-NC-ND 4.0 and its sections; Gregg's anti-methods and "What has changed recently?", no license; Akamai's rate-limiting sentence, the 10% line and both directions; `icmp_ratelimit` 1000 | sre.google; brendangregg.com; Akamai; kernel ip-sysctl | held |
 | Checkpoint | RIPE-690's /48 and /56 and nibble boundaries; AWS VGW route priority, AS path then MED, no ECMP on a VGW; reserved addresses; Google `fd20::/20`; Unbound `infra-host-ttl` 900 | RIPE; AWS VPN route priority; AWS, Azure, Google subnet pages; unbound.conf | held; AWS advises against AS-path prepending for devices that support asymmetric routing (consistent with IPsec's MED item) |
 
 Could not be checked by the critic: the curl manual's exit codes (the page is longer than the fetch reached), RFC 9293 §3.8.4 (same), anything on Microsoft's ExpressRoute and VPN FAQ pages beyond what other briefs cross-confirm.
 
 ## 5. Resources re-opened
 
-Opened and matching the briefs: Beej ch. 4 and ch. 17; AWS, Google and Azure MTU, subnet and routing pages; the Systems Approach's 3.3.4 and 3.3.5; APNIC's Neighbor Discovery post (2019-10-18, about 1,000 words, no licence stated); HPBN ch. 2 (CC BY-NC-ND 4.0); Cloudflare's "When TCP sockets refuse to die" (2019-09-20, about 3,000 words); Julia Evans' DNS post; MDN caching; grpc.io core concepts; nginx WebSocket proxying; the HAProxy Starter Guide; Yanacek's article; strongSwan's route-based VPN page; the SRE chapter; Gregg's methodology page; Akamai's MTR guide; HTTP/3 explained's licence.
+Opened and matching the briefs: Beej ch. 4 and ch. 17; AWS, Google and Azure MTU, subnet and routing pages; the Systems Approach's 3.3.4 and 3.3.5; APNIC's Neighbor Discovery post (2019-10-18, about 1,000 words, no license stated); HPBN ch. 2 (CC BY-NC-ND 4.0); Cloudflare's "When TCP sockets refuse to die" (2019-09-20, about 3,000 words); Julia Evans' DNS post; MDN caching; grpc.io core concepts; nginx WebSocket proxying; the HAProxy Starter Guide; Yanacek's article; strongSwan's route-based VPN page; the SRE chapter; Gregg's methodology page; Akamai's MTR guide; HTTP/3 explained's license.
 
 Could not be opened by the critic's tools: **Cloudflare's Learning Center pages** (TLS handshake, MTU, DNSSEC, mTLS) answer HTTP 403 to automated fetches; the designers fetched them by sending a browser's user agent, which the critic declined to do. **DigitalOcean's DNS tutorial** returned only its navigation. YouTube videos were not watched by anyone. Each is marked "a person confirms it in a browser" in the brief, with a fallback where it is a main resource.
 

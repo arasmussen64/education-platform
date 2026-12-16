@@ -105,7 +105,7 @@ The seven: CVE-2025-32463 and CVE-2025-32462 (sudo), CVE-2024-6387 and CVE-2025-
 
 Why not Trivy or Grype: neither can be given a small frozen database (the designer's brief, section 2). The lesson names them as the common choices.
 
-Beside the records, in `/usr/share/lab-pay/` (`SOURCES.md` there, and [data/SOURCES.md](data/SOURCES.md) here, give each one's source, date and licence):
+Beside the records, in `/usr/share/lab-pay/` (`SOURCES.md` there, and [data/SOURCES.md](data/SOURCES.md) here, give each one's source, date and license):
 
 | File | What |
 | --- | --- |
@@ -135,7 +135,7 @@ sudo oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_cis_level1_
 
 `/usr/share/lab-pay/refs.tsv` is the benchmark's own crosswalk, made at build by `lib/refs.py` from the data stream's references: `rule<TAB>framework<TAB>control`, 4,155 lines for the profile's rules, in six frameworks (`iso-27001-2013` 2,607, `nist-800-53r4` 603, `cis-ubuntu-24.04` 415, `pci-dss-4.0` 292, `hipaa` 164, `nist-800-171` 74). Note the `r4`: the mappings are to revision 4, the texts in `nist-800-53r5/` are revision 5. `sshd_disable_root_login` serves `nist-800-53r4 AC-6(2)`, `pci-dss-4.0 2.2.6` and `cis-ubuntu-24.04 5.1.20`; `pci-dss-4.0 8.3.6` has three rules; `grep -c 8.3 refs.tsv` says 44.
 
-**Root over SSH.** The SSH server runs from boot (Ubuntu would start it at the first connection), with `RuntimeDirectoryPreserve=yes` so `sshd -t` always works. The image makes a throwaway key at build and authorises it for root, so a check can try a real login (`root-login`, below): a benchmark rule and `sshd -T` read the files, and a server that was never reloaded still has its old settings. As shipped, root gets in with it (`PermitRootLogin` is at its default, which allows keys).
+**Root over SSH.** The SSH server runs from boot (Ubuntu would start it at the first connection), with `RuntimeDirectoryPreserve=yes` so `sshd -t` always works. The image makes a throwaway key at build and authorizes it for root, so a check can try a real login (`root-login`, below): a benchmark rule and `sshd -T` read the files, and a server that was never reloaded still has its old settings. As shipped, root gets in with it (`PermitRootLogin` is at its default, which allows keys).
 
 ## Check helpers
 
@@ -171,7 +171,7 @@ The pure parts of all of these (what they read from a program's output) have the
 
 The newest release at least two weeks old on the day the base was built, 2026-11-22. Each is checked against its SHA-256 in the `Dockerfile`, and a test fails if a download there has no checksum or this table falls behind.
 
-| What | Version | Released | Licence | From | SHA-256 |
+| What | Version | Released | License | From | SHA-256 |
 | --- | --- | --- | --- | --- | --- |
 | OSV-Scanner, `osv-scanner_linux_amd64` | 2.7.0 | 2026-10-12 | Apache-2.0 | `https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64` | `160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b` |
 | ComplianceAsCode content, `scap-security-guide-0.1.82.zip` (183 MB; one file kept) | 0.1.82 | 2026-09-01 | BSD-3-Clause | `https://github.com/ComplianceAsCode/content/releases/download/v0.1.82/scap-security-guide-0.1.82.zip` | `765e84bdce7f9055f9b9c2dd0ee2b713d4255f8eec94eac6d35ea4973c28919c` |
@@ -179,7 +179,7 @@ The newest release at least two weeks old on the day the base was built, 2026-11
 
 OSV-Scanner 2.7.1 came out on 2026-11-09, thirteen days before the build, so the pin is 2.7.0 (the plan named 2.7.1). ComplianceAsCode 0.1.82 was the newest release.
 
-From Ubuntu's archive, with each package's licence as its `copyright` file gives it: OpenSCAP 1.3.9+dfsg-1.1ubuntu2 (LGPL-2.0+ with BSD-3-Clause and Expat parts), libpam-pwquality 1.4.5-3build1 (libpwquality's BSD-style licence or GPL-2+), linux-base 4.5ubuntu9+24.04.2 (GPL-2), systemd-journal-remote 255.4-1ubuntu8.19 (LGPL-2.1+), sudo (ISC), OpenSSH (BSD-style), less (GPL-3+ or the Less licence), rsync (GPL-3), git (GPL-2).
+From Ubuntu's archive, with each package's license as its `copyright` file gives it: OpenSCAP 1.3.9+dfsg-1.1ubuntu2 (LGPL-2.0+ with BSD-3-Clause and Expat parts), libpam-pwquality 1.4.5-3build1 (libpwquality's BSD-style license or GPL-2+), linux-base 4.5ubuntu9+24.04.2 (GPL-2), systemd-journal-remote 255.4-1ubuntu8.19 (LGPL-2.1+), sudo (ISC), OpenSSH (BSD-style), less (GPL-3+ or the Less license), rsync (GPL-3), git (GPL-2).
 
 ## Kernel and runner needs
 

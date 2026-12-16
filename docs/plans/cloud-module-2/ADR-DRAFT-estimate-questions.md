@@ -5,11 +5,11 @@
 
 ## Context
 
-The Cloud Solutions Architect track's drills are "checked within a tolerance" and "run in the browser" ([spec](../specs/cloud-solutions-architect.md#drills-practice-that-builds-speed)): cost within 15%, within 30% before opening a calculator, capacity within 20%. Module 2, the first module that needs them, asks for about 70 quick calculations: core licences with their floors, a month's licence cost, when a burstable instance's credits run out, whether a model fits a GPU's memory, which disk allowance binds.
+The Cloud Solutions Architect track's drills are "checked within a tolerance" and "run in the browser" ([spec](../specs/cloud-solutions-architect.md#drills-practice-that-builds-speed)): cost within 15%, within 30% before opening a calculator, capacity within 20%. Module 2, the first module that needs them, asks for about 70 quick calculations: core licenses with their floors, a month's license cost, when a burstable instance's credits run out, whether a model fits a GPU's memory, which disk allowance binds.
 
 The platform has four recall item types, `mcq`, `predict_output`, `predict_shell` and `parsons`, and none takes a number. Exercises are Python programs or labs. The spec says drills "run as Python in the browser", but also that Python Foundations is needed only from Module 6, so a learner in Modules 2 to 5 may not have written a function. Module 5's checkpoint ("estimates are checked within a tolerance") has the same gap.
 
-The ways a number could be asked today each lose something. As multiple choice, the learner recognises rather than produces, and the four numbers give away the answer's size. As `predict_shell`, the command shows the sum and only the arithmetic is the learner's. As a Python function, it needs what the learner hasn't been taught and takes ten minutes, too long to come back in a two-question review. As a lab with an answers file, it is right for a proof (Module 2's builds do this) and far too heavy for a quick question.
+The ways a number could be asked today each lose something. As multiple choice, the learner recognizes rather than produces, and the four numbers give away the answer's size. As `predict_shell`, the command shows the sum and only the arithmetic is the learner's. As a Python function, it needs what the learner hasn't been taught and takes ten minutes, too long to come back in a two-question review. As a lab with an answers file, it is right for a proof (Module 2's builds do this) and far too heavy for a quick question.
 
 Two of Module 2's designers specified a new type independently, differently: one (`numeric`) with an answer and a tolerance, one (`estimate`) that also carries the working and the likely mistakes, so the validator can prove the question the way ADR-0004 proves an exercise. This ADR settles one.
 
@@ -47,7 +47,7 @@ skills: [core-counting]
 
 ## Alternatives considered
 
-- **Multiple choice with numbers.** Nothing to build, and it stays the right type for judgement questions. Recognition is weaker than recall for retention, and the choices tell the learner the answer's size.
+- **Multiple choice with numbers.** Nothing to build, and it stays the right type for judgment questions. Recognition is weaker than recall for retention, and the choices tell the learner the answer's size.
 - **A small Python function.** Checks the method, not just the number, but needs Python Foundations, which this track requires only from Module 6, and takes too long for a review.
 - **`predict_shell` with shell arithmetic.** Exists today, but the command does the sum: it tests reading a pipeline.
 - **`numeric`: an answer and a tolerance only.** Smaller, but the validator could prove nothing beyond "these are numbers", and the feedback could only say "wrong". The working and the mistakes are what make an estimate machine-verified in ADR-0004's sense and worth reading after a miss.
@@ -59,4 +59,4 @@ skills: [core-counting]
 - About ten files change (`tools/content_model.py`, `tools/validate_content.py` and its tests, `web/src/content/types.ts` and `content.ts`, a new `web/src/content/answers.ts` pair of functions, `EstimateQuestion.tsx` with its test, `PracticeItem.tsx`, `reviews.ts`, the fake content, `docs/specs/data-model.md`, `content/README.md`). No database migration.
 - Module 2 can be written with numbers produced, not picked, and Modules 3 to 5 inherit the type (capacity, availability and cost drills).
 - Writing an estimate costs more than a multiple-choice item: the working and two or three named mistakes, each proved by the validator.
-- A typed number can be memorised; the three-items-per-skill rule is the first defence, variants the second.
+- A typed number can be memorized; the three-items-per-skill rule is the first defense, variants the second.

@@ -15,7 +15,7 @@ Module 2's first real-cloud lab is optional: a Windows Server domain controller,
 ## Decision
 
 1. **`tools/cloudcheck.py`, beside `labcheck.py`.** A lab's checks are listed in `checks.yaml`, each an `az ... -o json` command (or an `az vm run-command invoke` whose script prints one line of JSON) and the name of a small Python predicate in the lab's `checks.py`. `check` runs them with the learner's own `az` sign-in and prints the same result JSON the lab page already accepts. Nothing else leaves the machine: no subscription, tenant, resource or user names.
-2. **Recordings.** `check --record DIR` saves every command's output with identifiers scrubbed. `test` replays saved outputs in CI: one set from a correct build must pass every check, one set per known-wrong build must fail the check it was written for. Until the owner's first run, recordings written from documentation are labelled as such and the lab stays outside proofs.
+2. **Recordings.** `check --record DIR` saves every command's output with identifiers scrubbed. `test` replays saved outputs in CI: one set from a correct build must pass every check, one set per known-wrong build must fail the check it was written for. Until the owner's first run, recordings written from documentation are labeled as such and the lab stays outside proofs.
 3. **`runtime: cloud`** on an exercise marks it. The validator checks its structure (checks, predicates, recordings) and CI runs the replay; nothing is deployed in CI.
 4. **The read-only rule, and its one exception.** Every check reads. Run Command is the exception ADR-0014 didn't foresee: the scripts only read, but the permission could write. For a single learner in their own subscription, the learner's own sign-in is accepted; a custom role of Reader plus the one run-command action is the documented alternative, and is required before any second learner uses the checker.
 5. **Guardrails and teardown are checks:** a budget with an enabled notification exists; every VM has an auto-shutdown schedule; everything carries the lab's tag; no network interface has a public address and no rule admits the internet on 3389, 22, 5985 or `*`; and, after deletion, nothing with the tag remains.
@@ -30,5 +30,5 @@ Module 2's first real-cloud lab is optional: a Windows Server domain controller,
 ## Consequences
 
 - A small new tool, its tests, and recordings that need refreshing when `az`'s output changes (the checker pins nothing it can't).
-- The Azure lab can become a proof only after the owner's run; until then it is labelled optional and unproven.
+- The Azure lab can become a proof only after the owner's run; until then it is labeled optional and unproven.
 - Later cloud labs (Module 8 on) extend the same tool rather than start one.

@@ -4,7 +4,7 @@ Design only; nothing here is in the repository. Written 2026-12-15. Sources were
 
 ## 0. Settled first: three real servers inside one lab container
 
-Configuration management is learnt only against servers that differ. **The network base can't give that**: its machines share `/usr`, `/home`, users, the dpkg database and systemd (its README, "Machines"), so `apt install nginx` on "web1" installs it everywhere. Several containers per lab would need `labcheck` to start groups. **What works, tried:** inside one privileged systemd lab container, three `systemd-nspawn` containers (`web1`, `web2`, `db1`), each a whole Ubuntu 24.04 with its own systemd, `sshd`, `/etc`, users and dpkg database, on a bridge `lab0` (10.0.6.0/24); the lab container is the **control node** where the learner works. Checks reach in with `systemctl -M web1 ...`, `systemd-run -M web1 --wait -q -P CMD` or by reading `/var/lib/machines/web1/...`; the learner reaches the servers only over SSH as `deploy` (key, passwordless `sudo`, like a cloud image's default user).
+Configuration management is learned only against servers that differ. **The network base can't give that**: its machines share `/usr`, `/home`, users, the dpkg database and systemd (its README, "Machines"), so `apt install nginx` on "web1" installs it everywhere. Several containers per lab would need `labcheck` to start groups. **What works, tried:** inside one privileged systemd lab container, three `systemd-nspawn` containers (`web1`, `web2`, `db1`), each a whole Ubuntu 24.04 with its own systemd, `sshd`, `/etc`, users and dpkg database, on a bridge `lab0` (10.0.6.0/24); the lab container is the **control node** where the learner works. Checks reach in with `systemctl -M web1 ...`, `systemd-run -M web1 --wait -q -P CMD` or by reading `/var/lib/machines/web1/...`; the learner reaches the servers only over SSH as `deploy` (key, passwordless `sudo`, like a cloud image's default user).
 
 | Measured (busy PC) | Value |
 | --- | --- |
@@ -57,7 +57,7 @@ Configuration management is learnt only against servers that differ. **The netwo
 
 **Plain words, no entry:** task, play, `become` ("`sudo` for Ansible"), forks, `serial`, recap, `ok`/`changed`, `validate`, `no_log`, group_vars, host_vars, Hiera, ERB, agent, Puppet's catalog (one sentence), canary (Module 18's and 22's), Packer (named; `csa.compute.images` owns it), Salt and CFEngine (named once).
 
-**Left to neighbours:** building images (`csa.auto.containers`, 70; golden VM images with Packer, `csa.compute.images`, 131); declarative state and drift of cloud resources (`csa.iac.concepts`, 97; `csa.iac.drift`, 198); playbooks and `ansible-lint` in a pipeline (`csa.auto.ci`, 72); canary releases as a practice (Modules 18, 22); YAML (69).
+**Left to neighbors:** building images (`csa.auto.containers`, 70; golden VM images with Packer, `csa.compute.images`, 131); declarative state and drift of cloud resources (`csa.iac.concepts`, 97; `csa.iac.drift`, 198); playbooks and `ansible-lint` in a pipeline (`csa.auto.ci`, 72); canary releases as a practice (Modules 18, 22); YAML (69).
 
 **Where I disagree with the first cut.** On ownership, nowhere. The spec line should say "write idempotent Ansible playbooks **and roles, with secrets in Vault**": Vault is half the build and the debug.
 
@@ -125,7 +125,7 @@ Read or tried on 2026-12-15. Quotations are the page's own text. Numbers have ga
 | --- | --- | --- |
 | 1 | Ubuntu 24.04: `ansible-core` 2.16.3-0ubuntu2, `ansible` 9.2.0, `puppet-agent` 8.4.0-1, `systemd-container` 255.4-1ubuntu8.19. | tried, `apt-cache policy` |
 | 2 | Support matrix: 2.22 "GA: Nov 2026 ... Security: Nov 2027", EOL May 2028, control node "Python 3.13 - 3.15"; 2.21 "GA: May 2026 / Critical: Nov 2026 / Security: May 2027 / Nov 2027", control node "Python 3.12 - 3.14", target "Python 3.9 - 3.14". | read as text, https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html (`rel-maint.txt`) |
-| 3 | PyPI: `ansible-core` 2.22.1 needs Python `>=3.13`, licence `GPL-3.0-or-later`; 2.21.7 needs `>=3.12` (2026-11-30). | read, https://pypi.org/pypi/ansible-core/json (`ansible-core.json`) |
+| 3 | PyPI: `ansible-core` 2.22.1 needs Python `>=3.13`, license `GPL-3.0-or-later`; 2.21.7 needs `>=3.12` (2026-11-30). | read, https://pypi.org/pypi/ansible-core/json (`ansible-core.json`) |
 | 4 | 2.21.7 on Python 3.12 drives the servers (`cryptography` 51.0.1 warns on every command, 46.0.3 doesn't); nspawn boots in a privileged systemd container with `--cgroupns=private`, `PrivateUsers=no`, `Bridge=lab0`, and `NotifyReady=yes` holds the outer boot until each guest is up. | tried, `base/` |
 | 6 | `apt`'s `cache_valid_time` judged a never-updated cache fresh (the lists folder had the build's time): "No package matching 'nginx' is available". | tried |
 | 7 | "ANSIBLE_CONFIG (environment variable if set) / ansible.cfg (in the current directory) / ~/.ansible.cfg (in the home directory) / /etc/ansible/ansible.cfg ... use the first file found, all others are ignored." `DEFAULT_FORKS` default 5. | read as text, .../reference_appendices/config.html (`ans-config.txt`) |
@@ -146,13 +146,13 @@ Read or tried on 2026-12-15. Quotations are the page's own text. Numbers have ga
 | 22 | "By default, Ansible runs each task on all hosts affected by a play before starting the next task on any host, using 5 forks." `serial` "completes the play on the specified number or percentage of hosts before starting the next batch". `ansible-config dump`: forks 5, strategy linear. | read as text, .../playbooks_strategies.html; tried |
 | 23 | 21 hosts: `serial: [1, 5, "50%"]` → batches 1, 5, 10, 5; `serial: "25%"` → 5, 5, 5, 5, 1. | tried, local-connection hosts |
 | 24 | GCE 16007: "instances in all regions lost external connectivity for a total of 18 minutes"; the configuration management software "removed all GCE IP blocks from the new configuration"; "the canary step correctly identified that the new configuration was unsafe ... a second software bug ... did not propagate the canary step's conclusion back to the push process"; "detection to decision to revert to the end of the outage was thus just 18 minutes". | read as text, https://status.cloud.google.com/incident/compute/16007 (`gce16007.txt`) |
-| 25 | The "Ansible playbooks" page's source, `docs/docsite/rst/playbook_guide/playbooks_intro.rst`, is in `ansible/ansible-documentation`, licence GPL-3.0 (`COPYING`); the page itself says only "Copyright Ansible project contributors." | read, GitHub's licence API; raw `.rst` (200) |
+| 25 | The "Ansible playbooks" page's source, `docs/docsite/rst/playbook_guide/playbooks_intro.rst`, is in `ansible/ansible-documentation`, license GPL-3.0 (`COPYING`); the page itself says only "Copyright Ansible project contributors." | read, GitHub's license API; raw `.rst` (200) |
 
 ## 6. Resources
 
-| # | Resource | Licence (as read) | Use |
+| # | Resource | License (as read) | Use |
 | --- | --- | --- | --- |
-| 0 | "Ansible playbooks", https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html (about 1,480 words) | GPL-3.0 by its repository's `COPYING` (fact 25); no licence on the page | **embed** if the owner's ruling on a page's repository licence (the CLI brief's question 5) allows; needs a `SITES` line for `docs.ansible.com`. Else link, optional. |
+| 0 | "Ansible playbooks", https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html (about 1,480 words) | GPL-3.0 by its repository's `COPYING` (fact 25); no license on the page | **embed** if the owner's ruling on a page's repository license (the CLI brief's question 5) allows; needs a `SITES` line for `docs.ansible.com`. Else link, optional. |
 | 1 to 3 | The same docs' "Handlers: running operations on change", "Validating tasks: check mode and diff mode" and "Encrypting content with Ansible Vault" | as 0 | link, optional |
 | 4 | OpenVox, "Language: Relationships and ordering" | openvoxproject.org's footer: Apache-2.0; the docs site's own not read | link, optional |
 | 5 | Chef Infra Client 19, "All Infra Resources" | not found on the page | link, optional |
@@ -234,7 +234,7 @@ Multiple choice follows content/README.md's length and form rules; the writer wr
 
 `example-first-run`, `mcq-what-changed-means`, `typed-ping-all`, `mcq-shell-every-run`, `predict-ensure-twice`, `write-ensure-line`, `mcq-which-value-wins`, `mcq-which-config-file`, `mcq-become`, `typed-role-tasks`, `mcq-handler-lost`, `typed-force-handlers`, `mcq-validate`, `predict-mode-644`, `fill-ssh-baseline`, `mcq-check-mode-shell`, `typed-changed-when`, `mcq-two-tasks-one-file`, `fill-read-the-recap`, `write-make-it-idempotent`, `mcq-diff-leaks`, `typed-vault-encrypt`, `mcq-vault-password-where`, `typed-no-log`, `mcq-puppet-notify`, `mcq-puppet-ensure-version`, `mcq-noop-notice`, `mcq-puppet-failure`, `mcq-chef-delayed`, `mcq-erb-to-jinja`, `typed-puppet-noop`, `mcq-pull-or-push`, `mcq-image-or-playbook`, `mcq-where-config-mgmt-fits`, `est-forks-wall-time`, `est-serial-batches`, `est-canary-batches`, `est-replace-fleet`: 33 quick items (eight placed; 21 multiple choice, 6 typed, 4 estimates, 2 predict), a worked example, two Python exercises, two labs. Review-only: `mcq-find-drift`, `review-ensure-absent`.
 
-**Practised before proven:** every part of the build has a ladder item or lab first. **Gap left on purpose:** no practice lab has the learner create a role's folders (the worked example shows one, `typed-role-tasks` asks its shape); if the cold review finds the jump too big, the fill-in's `baseline.yml` becomes a role with the same gaps.
+**Practiced before proven:** every part of the build has a ladder item or lab first. **Gap left on purpose:** no practice lab has the learner create a role's folders (the worked example shows one, `typed-role-tasks` asks its shape); if the cold review finds the jump too big, the fill-in's `baseline.yml` becomes a role with the same gaps.
 
 ## 8. Proofs
 
@@ -314,7 +314,7 @@ Multiple choice follows content/README.md's length and form rules; the writer wr
 
 **P1. A configuration-management layer** (`content/lab-bases/cm/`, `lab-base-cm`), as prototyped in `prototypes/base/`. It must be a **systemd** base (the servers are nspawn machines booted by the lab's systemd), so it can't sit on the plain `lab-base-auto` the CLI brief proposes; it starts `FROM ubuntu:24.04` with the systemd labs' first `RUN` byte for byte, as the vault base does, and needs none of the clouds' CLIs.
 
-| Layer | What | Version, source, licence | Size |
+| Layer | What | Version, source, license | Size |
 | --- | --- | --- | --- |
 | 1 | the systemd labs' first `RUN` | Ubuntu 24.04 | 153 MB, shared |
 | 2 | `systemd-container`, `python3-venv`, `git`; `/opt/ansible` venv: `ansible-core==2.21.7`, `cryptography==46.0.3` (and Jinja2 3.1.6, PyYAML 6.0.5, packaging, resolvelib 1.2.1, MarkupSafe, cffi as resolved), linked into `/usr/local/bin` | Ubuntu (systemd-container 255.4, LGPL-2.1+); PyPI (GPL-3.0-or-later; Apache-2.0 or BSD); the writer pins every wheel by hash (`--require-hashes`) | 216 MB |
@@ -368,9 +368,9 @@ Multiple choice follows content/README.md's length and form rules; the writer wr
 3. **Which Ansible.** *Recommendation:* 2.21.7 on Ubuntu 24.04's Python 3.12, pinned by hash. 2.22 needs Python 3.13; a layer on `ubuntu:26.04` would give it but every other base is 24.04. When 2.21 ends (November 2027) and the base moves, **`diff-shows-token` must change**: 2.22 prints a vaulted value as `$REDACTED$`, so that wrong fix would pass; a token read from a plain file still leaks (tried), and that becomes the wrong fix. The lesson already teaches `no_log` as the rule and masking as a backstop.
 4. **Order.** *Recommendation:* the spec's order (70, containers, before this topic); `csa.auto.apis` and `csa.sec.secrets` in `prerequisites:`.
 5. **The build's size.** *Recommendation:* keep it whole, the module's one real configuration-management proof; over 60 minutes in the cold review, give the role's empty folders.
-6. **Resource 0's licence**: the page says only "Copyright Ansible project contributors"; its source is in a GPL-3.0 repository. *Recommendation:* the CLI brief's ruling (its question 5) for both: copy when the page's source file is in a repository whose licence is on the list, and say so in `license` and `changes`; else link it, optional.
+6. **Resource 0's license**: the page says only "Copyright Ansible project contributors"; its source is in a GPL-3.0 repository. *Recommendation:* the CLI brief's ruling (its question 5) for both: copy when the page's source file is in a repository whose license is on the list, and say so in `license` and `changes`; else link it, optional.
 7. **The story.** *Recommendation:* GCE 2016, configuration management in Google's own words and told nowhere else in the module; Datadog 2023 would suit part 3 better but is the routing topic's, so part 3 points back to it in a sentence.
-8. **Overlaps:** containers (70) owns images, this topic the judgement and a pointer; CI (72) owns running `--check` or `ansible-lint` on pull requests, and can reuse `quiet()` and this layer; apis (69) owns YAML's traps, and this topic's fact 9 answers its "Not verified" (Ansible's YAML behaves as PyYAML's 1.1: tried with Ansible); git (65): `token-only-encrypted` reads `.git` if the learner made one; `csa.iac.concepts` (97) and `csa.iac.drift` (198) take the same ideas to cloud resources and can point back; `csa.compute.images` (131) owns Packer, named here once.
+8. **Overlaps:** containers (70) owns images, this topic the judgment and a pointer; CI (72) owns running `--check` or `ansible-lint` on pull requests, and can reuse `quiet()` and this layer; apis (69) owns YAML's traps, and this topic's fact 9 answers its "Not verified" (Ansible's YAML behaves as PyYAML's 1.1: tried with Ansible); git (65): `token-only-encrypted` reads `.git` if the learner made one; `csa.iac.concepts` (97) and `csa.iac.drift` (198) take the same ideas to cloud resources and can point back; `csa.compute.images` (131) owns Packer, named here once.
 9. **Checkpoint 6** needs little from this topic: the habit that a second run changes nothing (a read-only tool changes nothing at all) and `fill-read-the-recap`'s parsing of a tool's output. *Recommendation:* none of this topic's skills in its tests.
 10. **`sudo` on the servers** (the learner has it, as `deploy`): every check that matters reruns their playbook, so a hand fix is undone or exposed; on the control machine they have none. *Recommendation:* accept, as Module 5 did.
 
@@ -380,6 +380,6 @@ Multiple choice follows content/README.md's length and form rules; the writer wr
 - Nothing ran on a GitHub runner (section 10's risks).
 - The worked example's contract; memory under `docker stats`.
 - The estimates through `tools/make_variant.py` and the validator; `est-canary-batches`' variants on Ansible.
-- The Chef docs' licence (its licence links are about product licences); the OpenVox docs site's own licence line; Chef's default daemon interval (the lesson states only Puppet's, which was tried).
+- The Chef docs' license (its license links are about product licenses); the OpenVox docs site's own license line; Chef's default daemon interval (the lesson states only Puppet's, which was tried).
 - That `no_log` hides a task's diff was tried (2.21.7); that it hides `-v` output too was not.
 - `python:3.13-slim`, used for the 2.22.1 trial, was either already on the machine or pulled by that run; I couldn't tell which, so I left it there.

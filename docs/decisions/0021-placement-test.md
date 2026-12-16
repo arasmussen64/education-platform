@@ -33,7 +33,7 @@
 - A migration (`placement_events`) widens the `events` table's checks. It has to reach the live project before a placement can be saved there; until then the outbox keeps placement events on the device and reports them as refused.
 - `PracticeItem` gains a `placement` context and a quiet mode for its question components; the question components gain a `quiet` prop. Nothing else about practice changes.
 - The walk's math is a pure module (`web/src/placement/placement.ts`) with its own tests, so it can be reasoned about and, later, replaced by a model fitted to the owner's data (Phase 4).
-- The answers are a new, labelled signal for the knowledge-tracing work: "did the learner know this before studying it".
+- The answers are a new, labeled signal for the knowledge-tracing work: "did the learner know this before studying it".
 - Writing diagnostics is now a content task like any other: `content/README.md` says how.
 
 ## Amendment (2026-11-10): "I don't know this"

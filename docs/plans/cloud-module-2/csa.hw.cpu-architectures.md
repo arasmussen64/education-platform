@@ -10,7 +10,7 @@ Words used in this brief: an **instruction set** is the list of operations a fam
 
 - Say what an instruction set is, and why a compiled program runs on one architecture only.
 - Read the architecture of a machine, a program file and a container image.
-- Recognise the two failures: wrong architecture, and right architecture with a missing feature.
+- Recognize the two failures: wrong architecture, and right architecture with a missing feature.
 - Sort an application's parts into "runs as it is", "rebuild", "get it from the vendor" and "can't move".
 - Name the Arm families on AWS, Azure and Google Cloud and read an instance name.
 - Cost a move from x86 to Arm from price lists, and say what must be measured before promising a saving.
@@ -170,10 +170,10 @@ On this machine (Windows 11, Docker Desktop 29.8.2, buildx 0.37.2, Intel Core Ul
 
 ## Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 (main) | Instructions & Programs: Crash Course Computer Science #8 (CrashCourse channel) | https://www.youtube.com/watch?v=zltgXvg6r3k | video, embed | Standard YouTube licence, Crash Course; official embed | 11 | `instruction-sets` | 2026-11-11 (title, length, description, embedding allowed; not watched) |
-| 1 | The Central Processing Unit (CPU): Crash Course Computer Science #7 | https://www.youtube.com/watch?v=FZGugFqdr60 | video, embed | Standard YouTube licence, Crash Course; official embed | 12 | `instruction-sets` | 2026-11-11 (as above) |
+| 0 (main) | Instructions & Programs: Crash Course Computer Science #8 (CrashCourse channel) | https://www.youtube.com/watch?v=zltgXvg6r3k | video, embed | Standard YouTube license, Crash Course; official embed | 11 | `instruction-sets` | 2026-11-11 (title, length, description, embedding allowed; not watched) |
+| 1 | The Central Processing Unit (CPU): Crash Course Computer Science #7 | https://www.youtube.com/watch?v=FZGugFqdr60 | video, embed | Standard YouTube license, Crash Course; official embed | 12 | `instruction-sets` | 2026-11-11 (as above) |
 | 2 | Considerations when transitioning workloads to AWS Graviton based Amazon EC2 instances (about 2,500 to 3,000 words) | https://github.com/aws/aws-graviton-getting-started/blob/main/transition-guide.md | reading, link | CC BY-SA 4.0 | 14 | `rebuild-inventory` | 2026-11-11 |
 | 3 | Multi-platform builds (Docker documentation) | https://docs.docker.com/build/building/multi-platform/ | reading, link | Apache-2.0 (Docker documentation) | about 10 (not measured) | `read-arch`, `instruction-sets`, `rebuild-inventory` | 2026-11-10 |
 | 4 | Building Red Hat Enterprise Linux 9 for the x86-64-v2 microarchitecture level, by Florian Weimer (about 950 words) | https://developers.redhat.com/blog/2021/01/05/building-red-hat-enterprise-linux-9-for-the-x86-64-v2-microarchitecture-level | reading, link | Copyright Red Hat; linked, not copied | 5 | `instruction-sets` | 2026-11-11 |
@@ -237,7 +237,7 @@ A plain lab. First `RUN`, identical in all five: `ubuntu:24.04` with `gcc libc6-
 
 - **The container holds** `/srv/prices/2026-11-10.csv` (the real table: `cloud,type,arch,vcpus,usd_per_hour`) with a header line naming the three sources and the date.
 - **The learner writes** `~/bin/arm-saving CSV X86_TYPE ARM_TYPE COUNT`, printing three lines: `per hour: 0.0192`, `percent: 19.0`, `per month for 40: 560.64`. The prompt states the convention: 730 hours in a month, the percentage taken of the x86 price.
-- **Checks**, each to a stated tolerance: `percent` within 0.5 of a point; `per-month` within 2%; `per-hour` within 0.0005. Run on three pairs from the real file and on two from `/usr/local/share/lab/prices-test.csv`, a second file with made-up prices, labelled as test data, that the prompt doesn't name. `arm-dearer`: for `D2as_v7` to `D2ps_v7` the percentage is negative (about -25.6).
+- **Checks**, each to a stated tolerance: `percent` within 0.5 of a point; `per-month` within 2%; `per-hour` within 0.0005. Run on three pairs from the real file and on two from `/usr/local/share/lab/prices-test.csv`, a second file with made-up prices, labeled as test data, that the prompt doesn't name. `arm-dearer`: for `D2as_v7` to `D2ps_v7` the percentage is negative (about -25.6).
 - **Wrong fixes.** `percent-of-arm-price.sh` (23.5 instead of 19.0); `per-vcpu.sh` (divides by the vCPU count); `hard-coded.sh`; `absolute-value.sh` (hides that Arm is dearer).
 
 ## Proofs

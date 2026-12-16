@@ -276,7 +276,7 @@ def test_sources_names_every_data_file() -> None:
     sources = (DATA / "SOURCES.md").read_text(encoding="utf-8")
     for name in ("epss-2026-11-10.csv", "kev-2026.11.10.csv", "ssvc.csv"):
         assert f"`{name}`" in sources
-    for word in ("CC BY-SA 4.0", "CC0 1.0", "BSD-3-Clause", "No licence is stated"):
+    for word in ("CC BY-SA 4.0", "CC0 1.0", "BSD-3-Clause", "No license is stated"):
         assert word in sources
 
 

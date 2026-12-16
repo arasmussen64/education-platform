@@ -24,12 +24,12 @@ Measured, all on the owner's PC: image 1.34 GB as Docker reports it (the network
 
 ### The candidates
 
-Versions, dates and licences are from GitHub's API for each repository, read 2026-11-22. "Confirmed" means read on the project's own page that day (section 15); "from memory" means it was not, and the writer must not repeat it as fact.
+Versions, dates and licenses are from GitHub's API for each repository, read 2026-11-22. "Confirmed" means read on the project's own page that day (section 15); "from memory" means it was not, and the writer must not repeat it as fact.
 
 | | Keycloak | Dex | authentik | ZITADEL | Ory (Hydra + Kratos) | Authelia | Kanidm |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Latest release | 26.8.2, 2026-11-05 | v2.46.1, 2026-10-21 | 2026.8.6, 2026-11-20 | v4.20.5, 2026-11-18 | v26.2.0, 2026-03-20 | v4.39.28, 2026-09-17 | v1.12.1, 2026-11-13 |
-| Licence | Apache-2.0 | Apache-2.0 | MIT, with a separately licensed `authentik/enterprise/` folder (its `LICENSE`, confirmed) | AGPL-3.0 (its `LICENSE`, confirmed) | Apache-2.0 | Apache-2.0 | MPL-2.0 |
+| License | Apache-2.0 | Apache-2.0 | MIT, with a separately licensed `authentik/enterprise/` folder (its `LICENSE`, confirmed) | AGPL-3.0 (its `LICENSE`, confirmed) | Apache-2.0 | Apache-2.0 | MPL-2.0 |
 | OIDC provider | yes (**tried**) | yes, the only protocol it speaks to apps ("uses OpenID Connect to drive authentication for other apps", confirmed; **tried**) | yes (provider list, confirmed) | yes | Hydra: yes, certified (confirmed); it has no users of its own ("a headless API") | yes, but "an open beta feature" (confirmed) | yes (OAuth shown on its front page; details from memory) |
 | SAML identity provider for apps | yes (**tried** with mod_auth_mellon) | **no**: SAML only as a connector to an upstream provider (confirmed) | yes (provider list, confirmed) | from memory: yes | not in the open-source programs (not mentioned on the pages read) | **no** (not mentioned, confirmed) | from memory: no |
 | SCIM | **a SCIM server**, feature `scim-api`, type DEFAULT in 26.8.2 (its own `/admin/serverinfo`, **tried**); switched on per realm (`"scimApiEnabled": true`), at `/realms/REALM/scim/v2/` (**tried**: 401 without a realm token, 404 until switched on) | no (confirmed: not mentioned) | "SCIM" is a provider type (confirmed); which direction was not confirmed | not confirmed | not confirmed | no | not confirmed |
@@ -48,7 +48,7 @@ Versions, dates and licences are from GitHub's API for each repository, read 202
 
 ### Why Keycloak
 
-Dex is the better tool for one job: an OIDC-only lab that boots in a fifth of a second. It cannot carry this module. Topic 44 needs a SAML identity provider and a SCIM server; topic 41 needs WebAuthn, one-time codes and a flow that requires a key by role; topic 47 needs to disable a user and see the next refresh refused; none of those exists in Dex. authentik and ZITADEL cover the features but each needs a PostgreSQL server beside it (and authentik a worker), which is a second and third daemon in every container start of every wrong fix in CI, for no teaching gain; ZITADEL is AGPL-3.0, which is free to use here but is one more licence to explain. Ory is three programs and no SAML. Authelia's OIDC is "open beta" and it has no SAML or SCIM. Kanidm has no SAML.
+Dex is the better tool for one job: an OIDC-only lab that boots in a fifth of a second. It cannot carry this module. Topic 44 needs a SAML identity provider and a SCIM server; topic 41 needs WebAuthn, one-time codes and a flow that requires a key by role; topic 47 needs to disable a user and see the next refresh refused; none of those exists in Dex. authentik and ZITADEL cover the features but each needs a PostgreSQL server beside it (and authentik a worker), which is a second and third daemon in every container start of every wrong fix in CI, for no teaching gain; ZITADEL is AGPL-3.0, which is free to use here but is one more license to explain. Ory is three programs and no SAML. Authelia's OIDC is "open beta" and it has no SAML or SCIM. Kanidm has no SAML.
 
 Under the owner's rule (best learning, best retention, free): Keycloak is free, is the provider most open-source shops actually run, and one tool across four topics and a checkpoint is retrieval practice of the same commands in new settings. Its cost is weight (section 10), which the measurements show is affordable.
 
@@ -65,9 +65,9 @@ Under the owner's rule (best learning, best retention, free): Keycloak is free, 
 | 2 | Keycloak 26.8.2, unpacked in `/opt/keycloak` | 193 MB | GitHub release, sha256 above |
 | 3 | The base's files; `kc.sh build --db=dev-file`; Keycloak started once so its database holds the master realm and an administrator whose password is made then (`/etc/idlab/admin.env`, root only) | a few MB | the base's folder |
 
-What each package is and its licence (versions are Ubuntu 24.04's candidates on 2026-11-22):
+What each package is and its license (versions are Ubuntu 24.04's candidates on 2026-11-22):
 
-| Package | Version | Licence | For |
+| Package | Version | License | For |
 | --- | --- | --- | --- |
 | openjdk-21-jre-headless | 21.0.13.1+2 | GPL-2.0 with the Classpath exception | Keycloak |
 | apache2 | 2.4.58 | Apache-2.0 | the relying party |
@@ -344,14 +344,14 @@ What each brief asks of this base, and where they could not be made to agree.
 
 | Claim | Source |
 | --- | --- |
-| Releases, dates, licences of each candidate | GitHub's API: `repos/keycloak/keycloak`, `dexidp/dex`, `goauthentik/authentik`, `zitadel/zitadel`, `ory/hydra`, `ory/kratos`, `authelia/authelia`, `kanidm/kanidm`, `oauth2-proxy/oauth2-proxy` (v7.15.6, 2026-11-05, MIT), each with `/releases` |
+| Releases, dates, licenses of each candidate | GitHub's API: `repos/keycloak/keycloak`, `dexidp/dex`, `goauthentik/authentik`, `zitadel/zitadel`, `ory/hydra`, `ory/kratos`, `authelia/authelia`, `kanidm/kanidm`, `oauth2-proxy/oauth2-proxy` (v7.15.6, 2026-11-05, MIT), each with `/releases` |
 | Keycloak 26.8.2's tarball size and sha256; its fixes | https://github.com/keycloak/keycloak/releases/tag/26.8.2 |
 | Keycloak's features and their types in 26.8.2 (`SCIM_API`, `WEB_AUTHN`, `PASSKEYS`, `DEVICE_FLOW`, `STEP_UP_AUTHENTICATION`, `CLIENT_SECRET_ROTATION`, `DPOP`: all DEFAULT and enabled) | the running server's `/admin/serverinfo`, and `kc.sh build --help` |
 | Keycloak's SCIM guide exists ("Managing users and groups through SCIM", "Enabling SCIM for a realm"); its body was not read (the page is 690,000 characters) | https://www.keycloak.org/docs/latest/server_admin/index.html |
 | `jdbc-ping` is the default stack; local mode "is intended only for development and testing purposes" | https://www.keycloak.org/server/caching |
 | Dex "uses OpenID Connect to drive authentication for other apps"; SAML only as a connector | https://dexidp.io/docs/ |
 | authentik: "at least 2 CPU cores and 2 GB of RAM"; server, worker, PostgreSQL; provider types; blueprints | https://docs.goauthentik.io/install-config/install/docker-compose/ , https://docs.goauthentik.io/core/architecture/ , https://docs.goauthentik.io/add-secure-apps/providers/ , https://docs.goauthentik.io/customize/blueprints/ |
-| authentik's licence | https://github.com/goauthentik/authentik/blob/main/LICENSE |
+| authentik's license | https://github.com/goauthentik/authentik/blob/main/LICENSE |
 | ZITADEL needs "A PostgreSQL instance"; "1 CPU and 512MB memory" for tests; AGPL-3.0 | https://zitadel.com/docs/self-hosting/deploy/overview , https://github.com/zitadel/zitadel/blob/main/LICENSE |
 | Ory Hydra: certified OIDC, "a headless API that doesn't force you to use a specific user management system"; Kratos: TOTP, passkeys | https://www.ory.com/docs/hydra/ , https://www.ory.com/docs/kratos/ory-kratos-intro |
 | Authelia: OIDC provider "as an open beta feature"; its second factors | https://www.authelia.com/configuration/identity-providers/openid-connect/provider/ , https://www.authelia.com/overview/prologue/introduction/ |
@@ -371,7 +371,7 @@ Pages that could not be read: ZITADEL's SCIM guide (404 at the address tried) an
 - **SAML**: one working sign-on; signature checking by hand with `xmlsec1`, the NameID format and build-time metadata were not tried.
 - **`signin` through oauth2-proxy**, and the size of oauth2-proxy's cookie with Keycloak's tokens.
 - **A browser's rule seen on a real second host**: `signin`'s refusal for a page on another host is coded and was not run against a relay machine.
-- **Two Keycloak machines in one lab** (a broker and an upstream provider): the database folder is one per container, so the base runs one Keycloak; two realms on it are the way to model two organisations (not tried).
-- **The licences in section 3's package table**, other than libfaketime's (read in its README): written from memory, and mod_oauth2's from the federation brief. The writer reads each package's copyright file (`/usr/share/doc/PACKAGE/copyright`) before the base's README repeats them.
+- **Two Keycloak machines in one lab** (a broker and an upstream provider): the database folder is one per container, so the base runs one Keycloak; two realms on it are the way to model two organizations (not tried).
+- **The licenses in section 3's package table**, other than libfaketime's (read in its README): written from memory, and mod_oauth2's from the federation brief. The writer reads each package's copyright file (`/usr/share/doc/PACKAGE/copyright`) before the base's README repeats them.
 - **Comparison cells marked "from memory" or "not confirmed"** in section 2.
 - **Learner's-eye use**: nobody has yet done a lab on this base by hand from the prompt; the first written lab is the test of `signin`'s wording.

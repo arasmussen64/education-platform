@@ -16,7 +16,7 @@ Two rules stand in the way of the obvious design, deleting the track's events:
 
 - **A reset is one more event.** Starting a track over appends a `track_reset` event whose `topic_id` is the track's id (as a placement's is, [ADR-0021](0021-placement-test.md)), with context `learn` and no item or verdict. One migration adds the type to the database's list.
 - **Progress counts nothing on that track from before its newest reset.** The track's graded events, its checkpoint steps opened, and its placement results (a whole-track run, or the foundations list of one of its modules) from before the reset are left out when progress is worked out (`web/src/resets/resets.ts`). So every topic on the track is back to not started, with no reviews due and no mistakes coming back. Resetting again later moves the line to the new reset.
-- **What describes the learner stays.** Practice hours, weeks practised, the day's review limit, the usual answer times ([ADR-0009](0009-reviews.md), amended 2026-11-16), the personal forgetting curve, the confidence calibration ([ADR-0028](0028-confidence-before-the-answer.md)) and a diagnostic's placement, like math, are about the person, not the track. Starting over doesn't take back the hours or throw away what the scheduler has learned about their memory.
+- **What describes the learner stays.** Practice hours, weeks practiced, the day's review limit, the usual answer times ([ADR-0009](0009-reviews.md), amended 2026-11-16), the personal forgetting curve, the confidence calibration ([ADR-0028](0028-confidence-before-the-answer.md)) and a diagnostic's placement, like math, are about the person, not the track. Starting over doesn't take back the hours or throw away what the scheduler has learned about their memory.
 - **Other tracks are untouched.** A topic on another track that builds on the reset track's topics keeps its own progress, but may be locked again until those topics are learned again, as prerequisites work today.
 - **The device forgets the track too.** Drafts, the last part viewed and the last place on each of the track's topics are cleared from the browser where the reset was made, so editors open on their starters. These were never records.
 - **It's on the Account page,** one row per track, behind a second step that says exactly what goes and what stays.
@@ -33,7 +33,7 @@ Two rules stand in the way of the obvious design, deleting the track's events:
 - A reset is reversible in code: the events are all still there, so a future "undo" would only have to ignore a reset.
 - Every reader of progress has to apply the resets. Today that's `useProgress` and `usePlacements`; anything new that reads attempts for a topic's state must use `afterResets` too. `ProgressState` carries both `attempts` (after resets) and `allAttempts` (everything) so the choice is explicit.
 - The migration reached the live database on 2026-11-21, the day it was written, so resets are saved like any other event.
-- The ML capstone sees every event, resets included, and can choose whether to honour them.
+- The ML capstone sees every event, resets included, and can choose whether to honor them.
 
 ## Amendment, 2026-11-22: starting everything over
 
@@ -41,7 +41,7 @@ The owner started every track over the day after this was accepted, saw the Toda
 
 - **Starting a track over is unchanged.** It still keeps what describes the learner.
 - **Starting everything over is a second choice on the Account page,** under the tracks. It appends the same `track_reset` event with `everything` where the track's id would be. No track may have that id (a test checks), and no migration is needed: the event type is already allowed.
-- **Nothing from before it counts, anywhere.** Every track's progress, reviews, mistakes coming back and placement results, as for a track. And what a track's reset keeps: practice hours, weeks practised, the day's review limit, the usual answer times, the personal forgetting curve, the confidence calibration and a diagnostic's placement, like math.
+- **Nothing from before it counts, anywhere.** Every track's progress, reviews, mistakes coming back and placement results, as for a track. And what a track's reset keeps: practice hours, weeks practiced, the day's review limit, the usual answer times, the personal forgetting curve, the confidence calibration and a diagnostic's placement, like math.
 - **Nothing is deleted.** The events stay in the log and in "Download my data" ([ADR-0008](0008-event-log.md) and the training-data rule both hold). The app stops counting them.
 - **Kept:** the study plan (a setting, not history) and the sign-in.
 - **On the device,** every topic's drafts, last part and place, and any guess waiting for its answer are cleared.

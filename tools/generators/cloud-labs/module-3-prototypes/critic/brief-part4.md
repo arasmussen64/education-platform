@@ -24,7 +24,7 @@ Every lab is proved under `labcheck test`, restart trial included, before its le
 
 ## 9. Cost and CI time
 
-**Money: none.** No lab, proof or review touches a cloud account; circuits, VPN gateways, NAT gateways and load balancers are taught from dated documentation and modelled locally (the spec's "stand-ins for what one person can't buy").
+**Money: none.** No lab, proof or review touches a cloud account; circuits, VPN gateways, NAT gateways and load balancers are taught from dated documentation and modeled locally (the spec's "stand-ins for what one person can't buy").
 
 **Labs CI.** About 91 labs (sixteen topics of five, the checkpoint's eleven). From the designers' measured and estimated contract times (minutes of container time for a full run): layers 12, CIDR 8, IPv6 13, routing 15, NAT 14, transport 33, congestion 30, DNS 16, HTTP and TLS 10, certificates 15, HTTP semantics 20, load balancing 110, BGP 18, BGP steering 22, IPsec 83, troubleshooting 12, checkpoint 35: about 470 minutes, plus about 30 for the restart trials, so **about 8.3 hours** a full run, on top of today's 130 labs (four shards of about 20 minutes at four labs each, about 5.3 hours). With **eight shards** that is about 26 minutes a shard if balanced; shards go by topic, so watch for one over 30 and move to ten. Load balancing (29 wrong fixes, 20-to-60-second windows) and IPsec (31 wrong fixes, rekeys and maintenance restarts) are the heavy ones: their writers keep every wrong fix to what a check needs and share traffic generators between checks. Public-repository runners are free.
 
@@ -39,10 +39,10 @@ Every lab is proved under `labcheck test`, restart trial included, before its le
 3. **One network-lab base** for every network lab, built by `labcheck` from `content/lab-bases/net/` (ADR-0018 amendment, Proposed), with the restart trial run in CI for every Module 3 lab.
 4. **The route-based VPN is a VTI,** with strongSwan's extra plugins left out of the base; GRE inside IPsec is the fallback if a runner refuses VTI.
 5. **Tools:** Ubuntu's FRR 8.4.4; BIND for authority and Unbound for recursion; HAProxy for load balancing and nginx for web servers; Caddy 2.6.2 for HTTP/3 with ngtcp2's `gtlsclient` and a 40-line aioquic client (Ubuntu's curl has no HTTP/3); certbot with step-ca for ACME. step-ca's and step-cli's `.deb`s come from their GitHub releases, pinned by version and sha256: **the first lab image to download from outside Ubuntu's archive** (recorded in the devlog). `tshark` stays in the base.
-6. A machine's lasting kernel settings live in its own `/etc/sysctl.d/`, and its addresses, tunnels and neighbours in its own `/etc/network/up`; only `net.` keys are applied.
+6. A machine's lasting kernel settings live in its own `/etc/sysctl.d/`, and its addresses, tunnels and neighbors in its own `/etc/network/up`; only `net.` keys are applied.
 7. A check may cut and restore a link to prove a backup route works.
 8. Labs run on a fast clock (idle timers, TTLs, BGP timers, certificate lifetimes, prefix limits scaled and said); items use the real numbers.
-9. Where a cloud's documented behaviour decides a lab, a router models it, labelled "modelled on" and quoted.
+9. Where a cloud's documented behavior decides a lab, a router models it, labeled "modelled on" and quoted.
 10. **Checkpoint 3 has a third part,** the cloud link (BGP over IPsec with a circuit), in `prove.more`; part 2 is the version whose faults no topic's debug uses.
 11. The spec's rows for topics 25, 29 and 38 change wording (Azure translates IPv6 egress anyway; choosing a sender's congestion control; measuring intermittent faults and proving a provider's).
 12. The Labs CI job's shards go from 4 to 8 when Module 3's labs land.
@@ -57,7 +57,7 @@ Every lab is proved under `labcheck test`, restart trial included, before its le
 - **The CI spike's answers** (section 4.5's last column) before any lab that depends on a row.
 - **Cloud numbers that move:** AWS NAT gateway prices (the Ohio example) and the regional gateway's limits; Azure NAT Gateway StandardV2 (regions, IPv6, its known issue with load-balancer outbound rules); Cloud NAT's TIME_WAIT default (30 s for gateways created after late September 2026); ALB, NLB, Azure Load Balancer, Application Gateway and Google health-check defaults; Nitro v6's 350-s connection tracking; Direct Connect quotas and BGP timers; ExpressRoute's limits and community rule; Azure VPN Gateway's defaults (ASN 65515, 4,000 prefixes, 60/180 timers, DH group 2 first); AWS's VPN MTU table; HTTP/3 on CloudFront, Front Door, Application Gateway (preview) and Google's load balancers; NLB's QUIC passthrough; Azure's IPv6 limitations (ICMPv6 in NSGs, IPv6-only VMs).
 - **Standards and software that move:** cite RFC 9846 for TLS 1.3 (re-read its §1.2 and §2.3; the briefs quote RFC 8446); Let's Encrypt's lifetimes and profiles; the CA/Browser Forum schedule; whether mainline Linux's BBR is still version 1 (`tcp_bbr.c`'s header, the bbr-dev list) and the BBRv3 draft's number; BIND 9.20's `allow-transfer` default (the labs set it explicitly); Ubuntu 24.04's package versions (FRR 8.4.4, strongSwan 5.9.13, BIND 9.18.39, Unbound 1.19.2, nginx 1.24.0, HAProxy 2.8.30, Caddy 2.6.2, ngtcp2-client 0.12.1, python3-aioquic 0.9.25, curl 8.5.0) and step-ca's release checksums.
-- **Resources a person must open:** Cloudflare's Learning Center pages (MTU, DNSSEC, TLS handshake, mTLS) refuse automated fetches; the DigitalOcean DNS tutorial renders in the browser; every YouTube video (Ben Eater, Practical Networking, Kurose, Computerphile, NSRC, LearnCantrill) is watched once before it is assigned; the licences of Everything curl, the curl manual and nginx's documentation; Google Cloud pages' CC BY 4.0 footers.
+- **Resources a person must open:** Cloudflare's Learning Center pages (MTU, DNSSEC, TLS handshake, mTLS) refuse automated fetches; the DigitalOcean DNS tutorial renders in the browser; every YouTube video (Ben Eater, Practical Networking, Kurose, Computerphile, NSRC, LearnCantrill) is watched once before it is assigned; the licenses of Everything curl, the curl manual and nginx's documentation; Google Cloud pages' CC BY 4.0 footers.
 - **Mechanisms nobody has run yet** (each brief lists its own): nftables' `sack-perm`, `timestamp` and `maxseg` rewrites; a TLS 1.1 refusal check; nginx and a client certificate without `clientAuth`; an expired certificate made with `faketime`; certbot's `REQUESTS_CA_BUNDLE` drop-in; HAProxy's reload and `Uptime_sec`; the fast-503 hiccup; ECP-384; topic 30's monitor and `broken.test`; topic 24's debug; topic 38's debug checks; checkpoint part 2's redesigned checks and part 3 end to end; `sipcalc`'s IPv6 output and tcpdump's RS/RA wording (capture before writing items).
 - **Dates that will pass:** Azure NSG flow logs retire 2027-09-30; certificate lifetimes drop to 100 days on 2027-03-15; Let's Encrypt's 45-day default from 2028-02-16.
 
@@ -93,9 +93,9 @@ Networking and DNS sit under every cloud service, and they're behind many outage
 
 **Checkpoint 3: the address plan, the outage and the cloud link** (`csa.m3.checkpoint`).
 
-1. Build an IPv4 and IPv6 address plan for three clouds, four regions in each and two data centres, with room for five years' growth. Code checks it for overlaps, block sizes and summarization.
+1. Build an IPv4 and IPv6 address plan for three clouds, four regions in each and two data centers, with room for five years' growth. Code checks it for overlaps, block sizes and summarization.
 2. Fix a local network of routers, name servers and an app. It has an intermittent outage caused by three faults.
-3. Connect a data centre to a cloud over a private circuit and a backup IPsec VPN with BGP: advertise only the summary, prefer the circuit both ways, and fail over by itself.
+3. Connect a data center to a cloud over a private circuit and a backup IPsec VPN with BGP: advertise only the summary, prefer the circuit both ways, and fail over by itself.
 ```
 
 Keep the table's column padding as the rest of the file has it (re-pad by hand if a formatter disagrees; the topic 36 row is long, as some Module 11 rows are).

@@ -114,7 +114,7 @@ The lesson is about 1,800 words (14 minutes).
 
     | Flow | Choice |
     | --- | --- |
-    | Product catalogue a browser reads | REST plus caching |
+    | Product catalog a browser reads | REST plus caching |
     | Live order board pushed to staff screens | WebSockets, or SSE if it only flows one way |
     | Chat both ways | WebSockets |
     | Internal service-to-service calls with a strict contract and streaming | gRPC |
@@ -135,7 +135,7 @@ All read on 2026-11-11.
 | 2 | 502: a gateway or proxy "received an invalid response from an inbound server". 504: it "did not receive a timely response from an upstream server". | RFC 9110 §15.6.3, §15.6.5 |
 | 3 | RFC 9111 directives: `no-cache` (§5.2.2.4), `no-store` (§5.2.2.5), `private` (§5.2.2.7: "a shared cache MUST NOT store"), `s-maxage` (§5.2.2.10), `must-revalidate` (§5.2.2.2). Heuristic freshness "might be 10%" of the time since Last-Modified (§4.2.2). Vary joins the cache key (§4.1). | https://www.rfc-editor.org/rfc/rfc9111.html |
 | 4 | `immutable` is RFC 8246 (September 2017). `stale-while-revalidate` is RFC 5861 (May 2010, Informational). | rfc-editor.org JSON |
-| 5 | Fetch §4.10 CORS check: no `Access-Control-Allow-Origin` fails; `*` succeeds only when credentials mode isn't "include"; otherwise the value must equal the serialised origin; with credentials, `Access-Control-Allow-Credentials` must be `true`. CORS-safelisted methods are GET, HEAD and POST. Licence CC BY 4.0. Last updated 19 October 2026. | https://fetch.spec.whatwg.org/ (#cors-check, #cors-safelisted-method) |
+| 5 | Fetch §4.10 CORS check: no `Access-Control-Allow-Origin` fails; `*` succeeds only when credentials mode isn't "include"; otherwise the value must equal the serialized origin; with credentials, `Access-Control-Allow-Credentials` must be `true`. CORS-safelisted methods are GET, HEAD and POST. License CC BY 4.0. Last updated 19 October 2026. | https://fetch.spec.whatwg.org/ (#cors-check, #cors-safelisted-method) |
 | 6 | MDN: simple requests (methods, safelisted headers, three Content-Type values); the preflight's headers; with credentials no `*` in Allow-Origin, -Headers, -Methods or -Expose-Headers; `Vary: Origin` when the origin is chosen from a list. Page modified 2026-10-28. | https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS |
 | 7 | `Access-Control-Max-Age` default 5 s; caps: Firefox 86,400 s, Chromium 7,200 s (600 before v76). | https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age |
 | 8 | MDN prose is CC BY-SA 2.5 or later; code samples CC0. | https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Attrib_copyright_license |
@@ -155,11 +155,11 @@ All read on 2026-11-11.
 | 22 | Tried: the WebSocket upgrade through nginx without the Upgrade and Connection lines gave 400; with them, 101 and the RFC's accept value. `proxy_read_timeout 5s` closed an idle socket after 5.0 s. | prototype |
 | 23 | Steam, 25 December 2015: a caching configuration during a DoS-driven traffic spike served some users others' account pages for about 90 minutes; about 34,000 accounts (Valve's statement, as reported). | secondary: https://www.gameinformer.com/b/news/archive/2015/12/30/valve-provides-more-information-on-steams-troubled-christmas-that-affected-34000.aspx (found by search, not opened) |
 
-**Not confirmed:** whether nginx's edge refuses to store `private` responses wasn't tried (fact 11's page is silent). The build's `account-private` check tests the behaviour (bob never sees alice's page), so either way the check is honest. A writer tries `private` in the prototype before writing a recall item that claims nginx's behaviour.
+**Not confirmed:** whether nginx's edge refuses to store `private` responses wasn't tried (fact 11's page is silent). The build's `account-private` check tests the behavior (bob never sees alice's page), so either way the check is honest. A writer tries `private` in the prototype before writing a recall item that claims nginx's behavior.
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | "HTTP caching" (MDN): "Types of caches" to "Validation", and "Common caching patterns" | https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching | reading | CC BY-SA 2.5+ (prose). Linked | 22 of 40 (5,211 words) | caching | 2026-11-11 |
 | 1 | "Cross-Origin Resource Sharing (CORS)" (MDN): from the top to "Requests with credentials" | https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS | reading | CC BY-SA 2.5+. Linked | 18 of 29 (3,816 words) | cors | 2026-11-11 |
@@ -185,7 +185,7 @@ The network-lab base (topic 30's D1) plus this topic's layer: a second `RUN` wit
 
 ### 7.1 `example-follow-a-cache` (worked example, systemd lab), skills `caching`, `cors`, `api-styles`
 
-Labelled steps:
+Labeled steps:
 
 1. **Through the edge twice:** `from-office curl -sI http://edge.shop.test/assets/app.3f9a.js`, twice. MISS then HIT; read `Cache-Control` and `Age`.
 2. **Ask before reusing:** `curl -sI http://edge.shop.test/news.html`, then the conditional request straight to the origin with the `ETag` gives 304. Save the status to `~/example/conditional.txt`.
@@ -200,9 +200,9 @@ Checks: the three files hold `304`, `https://www.shop.test` and a line starting 
 | Id | Type | Skill | Scenario and right answer |
 | --- | --- | --- | --- |
 | `mcq-retry-which` | mcq | methods-and-status | A client library retries automatically when a connection drops before the response. For which request is that safe? Right: `PUT /basket/items/42` with the full new quantity. Distractors: `POST /orders`; `POST /payments`; `PATCH /basket` with "add one" (PATCH isn't idempotent by definition). |
-| `mcq-idempotency-key` | mcq | methods-and-status | Why do payment APIs ask for an `Idempotency-Key` header on POST? Right: so a retried POST can be recognised and not charged twice. |
+| `mcq-idempotency-key` | mcq | methods-and-status | Why do payment APIs ask for an `Idempotency-Key` header on POST? Right: so a retried POST can be recognized and not charged twice. |
 | `mcq-502-or-504` | mcq | methods-and-status | nginx in front of an app returns 504 after exactly 60 s on a slow report. Right: nginx's `proxy_read_timeout` (60 s default) ran out waiting for the app; a 502 would mean the app answered badly or closed the connection. |
-| `status-classes` | predict_shell | methods-and-status | An access log excerpt (constructed, labelled so). `awk '{print substr($9,1,1)"xx"}' access.log \| sort \| uniq -c` counts the classes. The explanation reads the 5xx as the server's fault and the 4xx as the client's. |
+| `status-classes` | predict_shell | methods-and-status | An access log excerpt (constructed, labeled so). `awk '{print substr($9,1,1)"xx"}' access.log \| sort \| uniq -c` counts the classes. The explanation reads the 5xx as the server's fault and the 4xx as the client's. |
 | `conditional-304` | predict_shell | methods-and-status | Two captured `curl -sI` outputs (the first with an ETag; the second, sent with `If-None-Match`, gives 304). `head -n1` on each. |
 
 ### 7.3 Recall on caching (calculation skill: four estimates)
@@ -300,16 +300,16 @@ About 35 minutes.
 
 That's 23 quick items (35 minutes), a worked example, a fill-in and a write. Review-only: `mcq-idempotency-key`, `est-origin-load`, `mcq-vary`, `mcq-vary-origin`, `mcq-browser-grpc`.
 
-Practised before proven:
+Practiced before proven:
 
-| Skill | Practised in |
+| Skill | Practiced in |
 | --- | --- |
 | caching | the example, 8 items, the fill-in |
 | cors | the example, 6 items, the write |
 | methods-and-status | 4 items |
 | api-styles | the example (upgrade), 6 items |
 
-The build's WebSocket part (upgrade headers and `proxy_read_timeout`) is practised in the example and two items. The writer may add the upgrade lines as a fifth gap to the fill-in, if the cold review finds the build's step too big. Recommended.
+The build's WebSocket part (upgrade headers and `proxy_read_timeout`) is practiced in the example and two items. The writer may add the upgrade lines as a fifth gap to the fill-in, if the cold review finds the build's step too big. Recommended.
 
 ## 8. Proofs
 
@@ -396,7 +396,7 @@ Wrong fixes:
 | --- | --- | --- |
 | `cache-policy` | yes | assets: long `max-age` plus `immutable` because the name changes; HTML: `no-cache` with an ETag so a deploy shows at once; account: `private` or `no-store`, or a shared cache shows one customer's page to another; API: `no-store`; `s-maxage` for the CDN where wanted |
 | `cors-purpose` | yes | the same-origin policy protects users' data in their browser from other sites; the server lists origins that may read; preflight for non-simple requests; exact origin plus `Allow-Credentials` with cookies; `Vary: Origin`; never reflect or suffix-match |
-| `cors-not-auth` | yes | non-browser clients ignore CORS; the API still authenticates and authorises every call |
+| `cors-not-auth` | yes | non-browser clients ignore CORS; the API still authenticates and authorizes every call |
 | `idempotency` | yes | GET, PUT and DELETE are idempotent, so retries are safe; POST isn't; idempotency keys |
 | `board-choice` | yes | push to many screens: SSE or WebSockets (justified); every hop must pass the upgrade (for WebSockets) and keep idle connections longer than the ping interval |
 | `grpc` | no | for internal service-to-service calls, gRPC over HTTP/2 end to end; browsers need gRPC-Web |

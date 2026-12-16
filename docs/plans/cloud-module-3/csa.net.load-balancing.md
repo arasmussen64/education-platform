@@ -49,7 +49,7 @@ Design only. Nothing here is in the repository. Sources were read on 2026-11-11,
 | `drain-and-stick` | Drain, wait, maintenance; deregistration delay and connection draining on each cloud; sticky sessions by cookie or by source address, their cost (uneven load, users behind one NAT, lost sessions when a server dies) and how stickiness and draining interact |
 | `read-the-balancer` | HAProxy's real state through its runtime API (`show stat`: `status`, `chkfail`, `chkdown`, `stot`; `show servers state`: operational and administrative state) and its log (DOWN and UP with their reasons, `<NOSRV>`, "no server available"); runtime state against the configuration, which wins at a restart |
 
-Five skills. Each is practised before any proof needs it, and each has at least four questions that can come back (section 9).
+Five skills. Each is practiced before any proof needs it, and each has at least four questions that can come back (section 9).
 
 ## 4. Lesson plan
 
@@ -125,12 +125,12 @@ Where sources disagree or I couldn't confirm: AWS's NLB page gives a 6-second HT
 
 Fetched on 2026-11-11 unless noted. Minutes are reading at about 130 words a minute for the assigned part.
 
-| # | Title (as the topic should list it) | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title (as the topic should list it) | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 (main) | HAProxy Starter Guide, section 2: "Quick introduction to load balancing and load balancers" | https://docs.haproxy.org/2.8/intro.html | reading | GPL-2.0 (HAProxy's LICENSE: GPL for everything but its LGPL include files); linked, not copied | 17 (about 2,200 words) | choose-the-balancer, health-checks, drain-and-stick | 2026-11-11 |
 | R2 | David Yanacek, "Implementing health checks" (Amazon Builders' Library): read "Ways to measure health" to the end of "Real things that have gone wrong" | https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks | reading | © Amazon Web Services; linked, not copied | 25 (about 3,300 of its 4,000 words) | health-checks, failover-math | 2026-11-11 |
 | R3 | Google Cloud, "Choose a load balancer": the section on proxy and passthrough load balancers | https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer | reading | CC BY 4.0 (Google Cloud documentation; the footer didn't come through my fetch: confirm on the day) | 6 | choose-the-balancer | 2026-11-11 |
-| R4 | Sam Rose, "Load Balancing" (interactive essay): optional | https://samwho.dev/load-balancing/ | interactive | no licence stated on the page: link only | 15 (about 2,500 words with simulations) | choose-the-balancer | 2026-11-11 |
+| R4 | Sam Rose, "Load Balancing" (interactive essay): optional | https://samwho.dev/load-balancing/ | interactive | no license stated on the page: link only | 15 (about 2,500 words with simulations) | choose-the-balancer | 2026-11-11 |
 | R5 | AWS, "Health checks for Application Load Balancer target groups": the settings table and the fail-open paragraph | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html | reading | © AWS; linked | 5 | health-checks, failover-math | 2026-11-11 |
 | R6 | AWS, "Edit target group attributes for your Application Load Balancer": "Deregistration delay" and "Sticky sessions" only | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html | reading | © AWS; linked | 6 | drain-and-stick | 2026-11-11 |
 | R7 | Azure, "Azure Load Balancer health probes": "Probe down behavior", "Probe interval & timeout", "Probe threshold" | https://learn.microsoft.com/en-us/azure/load-balancer/load-balancer-custom-probe-overview | reading | CC BY 4.0 (MicrosoftDocs/azure-docs, as recorded in `csa.hw.windows-ad`); linked | 5 | health-checks | 2026-11-11 |
@@ -234,7 +234,7 @@ Wrong fixes: `maint-at-once.sh` (sets maintenance straight away: never seen in d
 
 ### 7.6 The predict-the-output items, pinned
 
-Run on 2026-11-11 in Git Bash; the writer re-runs them in the validator. Files are constructed in HAProxy 2.8's formats from the prototype's captures (labelled constructed).
+Run on 2026-11-11 in Git Bash; the writer re-runs them in the validator. Files are constructed in HAProxy 2.8's formats from the prototype's captures (labeled constructed).
 
 **`predict-stat-columns`** (`read-the-balancer`). Prompt: `stat.csv` is the first 24 columns of `show stat`; the command prints each web server's status, its UP-to-DOWN count and how many requests it has served. File:
 
@@ -341,7 +341,7 @@ Confirm on CI that each fault alone turns only its own checks red (the Module 2 
 
 ## 9. Review pool
 
-At least two per skill, mostly judgement and numbers. ● marks items already in the practice ladder.
+At least two per skill, mostly judgment and numbers. ● marks items already in the practice ladder.
 
 | Skill | Items |
 | --- | --- |
@@ -388,4 +388,4 @@ Checkpoint 3's debug is "a local network of routers, a DNS server and an app" wi
 
 ## Appendix: what was tried
 
-See `prototypes/lb-ipsec/README.md`, section "Load balancing". In short: the scenery boots in 4 to 5 s and survives `docker restart`; the fleet-down, flapping, frozen-server, stickiness, drain, maint-lost-at-reload and speaks-first behaviours all reproduce, with the numbers quoted in section 5, fact 20. Not yet tried: the hiccup as a fast 503, the `stock-sync` stand-in, the API backend, the write lab's checks as code, and anything on a GitHub runner (nothing here needs more than Module 1's networking labs did).
+See `prototypes/lb-ipsec/README.md`, section "Load balancing". In short: the scenery boots in 4 to 5 s and survives `docker restart`; the fleet-down, flapping, frozen-server, stickiness, drain, maint-lost-at-reload and speaks-first behaviors all reproduce, with the numbers quoted in section 5, fact 20. Not yet tried: the hiccup as a fast 503, the `stock-sync` stand-in, the API backend, the write lab's checks as code, and anything on a GitHub runner (nothing here needs more than Module 1's networking labs did).

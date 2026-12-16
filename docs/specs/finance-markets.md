@@ -186,7 +186,7 @@ Stage 3 starts with the ML track's Modules 3 to 5 as prerequisites: linear algeb
 16. **Portfolio theory and factors.** Mean-variance, CAPM, Fama-French factor regressions (on Kenneth French's free data, license checked), risk parity, the Kelly criterion.
 17. **Derivatives II.** Black-Scholes derived, the volatility surface, hedging and its costs, stochastic calculus in outline (Itô's lemma, risk-neutral pricing), Monte Carlo pricing.
 18. **Research and backtesting.** How backtests overfit and how to stop it: out-of-sample tests, transaction costs, survivorship bias, look-ahead bias, multiple testing.
-19. **Decisions and behaviour.** Behavioural finance, the decision journal, calibration, position sizing under uncertainty, the investment policy statement.
+19. **Decisions and behavior.** Behavioral finance, the decision journal, calibration, position sizing under uncertainty, the investment policy statement.
 
 **The paths.** A learner takes one, and may come back for others. Each has 10 to 12 topics and its own capstone.
 
@@ -225,7 +225,7 @@ The first module is about money the learner already has opinions about: savings,
 
 | # | Topic | ID | Needs | You'll be able to… |
 | --- | --- | --- | --- | --- |
-| 1 | Compound interest | `fin.money.compounding` | `ml.math.exponents-and-logs`, `py.for-and-range` | grow money year by year with a loop and then with the formula, and check that they agree; estimate doubling time with the rule of 72; say why compounding favours starting early |
+| 1 | Compound interest | `fin.money.compounding` | `ml.math.exponents-and-logs`, `py.for-and-range` | grow money year by year with a loop and then with the formula, and check that they agree; estimate doubling time with the rule of 72; say why compounding favors starting early |
 | 2 | Present and future value | `fin.money.time-value` | `fin.money.compounding`, `py.return-values` | discount a future amount to today and grow today's amount to the future; compare offers paid at different times; value a list of uneven cash flows |
 | 3 | Loans and annuities | `fin.money.annuities` | `fin.money.time-value`, `py.lists` | value a stream of equal payments; work out a loan's monthly payment; build an amortization schedule and say why early payments are mostly interest |
 | 4 | Rates, inflation and real returns | `fin.money.rates` | `fin.money.compounding` | turn an APR into an effective annual rate for any compounding frequency; tell nominal from real; measure inflation from the CPI and deflate a price history |

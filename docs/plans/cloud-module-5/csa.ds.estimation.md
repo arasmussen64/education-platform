@@ -76,9 +76,9 @@ All of it "within a factor of 2" from a one-paragraph brief (the spec's line), w
 | `storage-sizing` | Items × size × days kept × copies; rows × bytes; growth by doubling; the unit the answer is wanted in. **Four estimates.** |
 | `bandwidth` | Requests a second × size × 8 in Mbit/s; many streams at once; a month's data out in GB; how long a copy takes over a link. **Four estimates.** |
 | `cost-from-prices` | Reading a price sheet; what each service is billed on; GB-months, per million requests, per GB out with a free allowance, per hour with 730 hours; adding the lines; the three clouds' units and what each calls the line. **Five estimates and two with real, dated prices.** |
-| `sanity-checks` | Carrying units through a sum; fact or assumption; the cross-check per user; the biggest line of a bill; spotting an answer that is a thousand or eight times out; how exact to be. Proven mainly on the sheet (the `sums` and `facts` checks) and in the debug. **Two estimates, five judgement items.** |
+| `sanity-checks` | Carrying units through a sum; fact or assumption; the cross-check per user; the biggest line of a bill; spotting an answer that is a thousand or eight times out; how exact to be. Proven mainly on the sheet (the `sums` and `facts` checks) and in the debug. **Two estimates, five judgment items.** |
 
-Six skills. Each is taught in the lesson, practised on the ladder before a proof asks for it (section 7.8) and has at least two come-back questions (section 9).
+Six skills. Each is taught in the lesson, practiced on the ladder before a proof asks for it (section 7.8) and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -102,7 +102,7 @@ About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, 
 3. **Powers of two, and the 7% trap.** Computers count in twos, so sizes come as 2¹⁰ = 1,024, "about a thousand". Ten doublings is a thousand, twenty a million, thirty a billion, forty a trillion (fact 13). The **binary prefixes**: KiB, MiB, GiB, TiB (fact 11). A GiB is 2³⁰ = 1,073,741,824 bytes, 7.4% more than a GB of 10⁹; a TiB is 10% more than a TB. Where it bites: a "500 GB" disk shows as 466 GiB (the learner saw this in `df -h`), and all three clouds bill storage in binary gigabytes while calling them GB (facts 7 to 9). For a napkin the gap is inside the noise; for a bill of petabytes it is 13%. `<Check item="est-two-to-ten" />`
 4. **Bits and bytes.** Links are sold in bits a second (Mbit/s, Gbit/s), files are sized in bytes. Eight bits to a byte, so a 200 Mbit/s link moves 25 MB a second. The single most common factor-of-8 mistake in a design review. `<Check item="est-mbit-to-mbyte" />`
 5. **Time.** 60 × 60 × 24 = 86,400 seconds in a day, about 10⁵. A month is billed as 730 hours (365 × 24 ÷ 12; facts 10), which is 2.628 million seconds; a year is 31.5 million. Three rules that fall out: per second × 86,400 = per day; a million a day ≈ 12 a second; one a second ≈ 2.6 million a month. `<Check item="est-million-a-day" />`
-6. **Carry the units.** The lesson's central habit. Write every number with what it counts and "per" what: `2,000,000 people`, `30 requests/person/day`. Multiply and the units multiply; "people" cancels and leaves requests/day. Divide by 86,400 s/day and "day" cancels. If what is left isn't what the question asked for, the sum is wrong before any digit is checked. One worked line shown as a fraction with the cancelling drawn. `<Figure name="units-cancel" … />` (new drawing, below).
+6. **Carry the units.** The lesson's central habit. Write every number with what it counts and "per" what: `2,000,000 people`, `30 requests/person/day`. Multiply and the units multiply; "people" cancels and leaves requests/day. Divide by 86,400 s/day and "day" cancels. If what is left isn't what the question asked for, the sum is wrong before any digit is checked. One worked line shown as a fraction with the canceling drawn. `<Figure name="units-cancel" … />` (new drawing, below).
 
 **Part 2: load, storage and bandwidth (about 1,400 words)**
 
@@ -115,7 +115,7 @@ About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, 
 `<Story>` here (the incident is about a load estimate):
 
 - **Title:** "Pokémon GO's launch, 2016: fifty times the target".
-- **Source:** Luke Stone (Director of Customer Reliability Engineering, Google), "Bringing Pokémon GO to life on Google Cloud", Google Cloud Blog, 29 September 2016, https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud . **Read by the designer on 2026-12-12** (fact 17). `license="linked, not copied"` (the page states no licence).
+- **Source:** Luke Stone (Director of Customer Reliability Engineering, Google), "Bringing Pokémon GO to life on Google Cloud", Google Cloud Blog, 29 September 2016, https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud . **Read by the designer on 2026-12-12** (fact 17). `license="linked, not copied"` (the page states no license).
 - **What the story may say (all in the source):** the teams planned for a target load and a worst case of about five times that; within 15 minutes of the launch in Australia and New Zealand traffic passed expectations; it reached 50 times the target, ten times the worst case; Google's engineers added capacity, the cluster was upgraded to take more than a thousand more nodes before the Japan launch, and the load balancer was replaced; Japan then launched without incident. The source gives no absolute numbers and the story must not invent any.
 - **The lesson to keep:** the arithmetic was not the failure. The input was: one assumption (how many people would play) carried the whole estimate. So an estimate names its assumptions, says which one the answer leans on hardest, and the design says what happens at ten times that.
 - **Backup incident** if the writer prefers a public-sector one: HealthCare.gov, 1 October 2013, 250,000 concurrent users, "much greater than the planned capacity", outages within 2 hours (HHS OIG, OEI-06-14-00350, PDF page 40; fact 18). The planned capacity is not given there as a number, so the story could not state one.
@@ -136,7 +136,7 @@ About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, 
     The points: the units differ (per 1,000 against per 10,000: a factor of ten waiting to happen), the storage prices are within 15% of each other, and data out costs four to six times what storing the same gigabyte for a month does, so a design that serves its data many times is priced by its traffic. The **free allowance** is taken off before the price applies. Each cloud's calculator is named (AWS Pricing Calculator, Azure pricing calculator, Google Cloud pricing calculator) as the tool for the second pass; the napkin is the first.
 14. **Add the lines, then look at them.** The total matters less than its shape: which line is biggest, and what would double it. `<Check item="est-share-of-the-bill" />` is left for the ladder; the lesson shows one bill of three lines.
 15. **Facts, assumptions and sums.** Every number on a napkin is one of three things: the brief said it, you chose it (and say why), or you worked it out from the two. A reviewer reads the assumptions first. `<Check item="mcq-fact-or-assumption" />`
-16. **Four checks before you show anyone.** (a) Units: does every sum come out in what it claims? (b) Per user: divide the total by the users; is 30 MB of photos a user a year believable? (c) The neighbours: is the peak above the average, the year above the month? (d) The question: did it ask for the peak or the average, active or registered, bits or bytes? Then how exact: a design choice needs the power of ten; a bill needs two digits and real conversions (730, not "about 700").
+16. **Four checks before you show anyone.** (a) Units: does every sum come out in what it claims? (b) Per user: divide the total by the users; is 30 MB of photos a user a year believable? (c) The neighbors: is the peak above the average, the year above the month? (d) The question: did it ask for the peak or the average, active or registered, bits or bytes? Then how exact: a design choice needs the power of ten; a bill needs two digits and real conversions (730, not "about 700").
 17. **The estimate sheet (150 words, leading into the worked example).** The same napkin as a text file the labs can check: `given`, `assume`, `calc`, `answer`, one number a line with its unit, each `calc` showing its sum. The checker is "a colleague who checks your units and your arithmetic and knows nothing about the brief": it tells you where a sum doesn't follow, and only the lab's checks know whether the answer is right.
 
 **`<Check>` items placed (eight):** `est-two-to-ten`, `est-mbit-to-mbyte`, `est-million-a-day`, `est-users-to-rps`, `est-peak-factor`, `est-kept-and-copied`, `est-peak-bandwidth`, `est-storage-bill`, and `mcq-fact-or-assumption` if the writer wants a ninth and drops one estimate. Each tests the paragraph above it and nothing else.
@@ -144,7 +144,7 @@ About 12. A day has 24 × 60 × 60 = 86,400 seconds, which is close to 100,000, 
 **`<Figure>` ideas (two; neither exists in `web/src/figures/`, where 33 figures and no chart of traffic were found on 2026-12-12):**
 
 1. **`day-of-traffic`, to try.** A day's requests as 24 bars. Sliders: daily users (10,000 to 10 million, on a log scale), requests each (1 to 100), and "how peaky" (the busiest hour's share, 5% to 30%). It shows the average line, the busiest bar, and in words under it: "694 a second on average; 3,333 a second in the busiest hour; peak factor 4.8". Its sums go in a file of their own with tests (`traffic.ts`), as `growth.ts` does for `compound-growth`. The lesson's numbers (2,000,000 users, 30 requests, 20%) are the starting position, so the picture and the words agree.
-2. **`units-cancel`, a drawing.** The lesson's line `2,000,000 people × 30 requests/person/day ÷ 86,400 s/day` set as fractions, with "people" and "day" struck through in the series colours and `requests/s` left standing. Alt text of about 40 words.
+2. **`units-cancel`, a drawing.** The lesson's line `2,000,000 people × 30 requests/person/day ÷ 86,400 s/day` set as fractions, with "people" and "day" struck through in the series colors and `requests/s` left standing. Alt text of about 40 words.
 
 **`<Recap>`:** the six-month core of section 1, as seven bullets.
 
@@ -165,12 +165,12 @@ All read on 2026-12-12. **How they were read:** facts 1 to 16 and 18 were read b
 | 9 | Google: "Storage and network usage are calculated in JEDEC binary gigabytes (GB), also known as IEC gibibytes (GiB), where 1 JEDEC GB is 2^30 bytes." | https://cloud.google.com/storage/pricing |
 | 10 | Hours in a month: AWS's calculator "assumes 730 hours in a month, (365 days in a year x 24 hours in a day / 12 months in year)"; Azure's blob pricing page has the footnote "Monthly cost based on 730 hours." | https://aws.amazon.com/calculator/calculator-assumptions/ ; https://azure.microsoft.com/en-us/pricing/details/storage/blobs/ |
 | 11 | Binary prefixes: kibi (Ki) 2¹⁰, mebi (Mi) 2²⁰, gibi (Gi) 2³⁰; "1 GiB = 2^30 B = 1 073 741 824 B" and "1 GB = 10^9 B = 1 000 000 000 B"; the binary prefixes "are not part of the International System of Units (SI)". The page does not say SI prefixes "strictly" mean powers of ten in those words, so the lesson doesn't either. | https://physics.nist.gov/cuu/Units/binary.html |
-| 12 | donnemartin/system-design-primer is **CC BY 4.0** (its README's "License" section and LICENSE.txt). Its appendix has "Powers of two table" (8 rows, 2⁷ to 2⁴⁰, labelling 2³⁰ "1 GB") and "Latency numbers every programmer should know"; about 409 words, mostly two tables. | https://github.com/donnemartin/system-design-primer |
+| 12 | donnemartin/system-design-primer is **CC BY 4.0** (its README's "License" section and LICENSE.txt). Its appendix has "Powers of two table" (8 rows, 2⁷ to 2⁴⁰, labeling 2³⁰ "1 GB") and "Latency numbers every programmer should know"; about 409 words, mostly two tables. | https://github.com/donnemartin/system-design-primer |
 | 13 | sirupsen/napkin-math is **MIT** (its LICENSE file). Its "Cost Numbers" table, "Approximate numbers that should be consistent between Cloud providers": CPU 1 vCPU $30 a month; memory 1 GB $2.5; blob storage 1 GB $0.02; internet egress 1 GB $0.1; CDN egress 1 GB $0.08. | https://github.com/sirupsen/napkin-math |
 | 14 | The Google SRE book's pages carry "Copyright © 2017 Google, Inc. Published by O'Reilly Media, Inc. Licensed under CC BY-NC-ND 4.0". No Derivatives is not on the list in `tools/reading_html.py` ("no derivatives … stay links", content/README.md), so the book is linked and never copied or excerpted. | https://sre.google/sre-book/table-of-contents/ |
 | 15 | Jeff Dean's "Numbers Everyone Should Know" is slide 24 of his LADIS 2009 keynote (74 pages, reachable). They are latency numbers, so they are topic 51's; this topic doesn't use them. They differ from the system-design-primer's later table (for example compressing 1 KB: 3,000 ns against 10,000 ns), which topic 51's designer will have to choose between. | https://www.cs.cornell.edu/projects/ladis2009/talks/dean-keynote-ladis2009.pdf |
 | 16 | Three videos on back-of-the-envelope estimation answer YouTube's oEmbed address with 200 (so they may be embedded): ByteByteGo, "Back-Of-The-Envelope Estimation / Capacity Planning", 8:31, 2022-09-13 (`watch?v=UC5xf8FbdJc`); Last Minute Lecture, 14:15 (`watch?v=jl2npmtIPIA`); udaykiran.tech, 14:56 (`watch?v=tOCmBbVdR9A`). **None was watched.** | https://www.youtube.com/oembed?format=json&url=… |
-| 17 | Pokémon GO: "the teams targeted 1X player traffic, with a worst-case estimate of roughly 5X this target"; "Pokémon GO's popularity quickly surged player traffic to 50X the initial target, ten times the worst-case estimate"; "Within 15 minutes of launching in Australia and New Zealand, player traffic surged well past Niantic's expectations"; Google "provisioned extra capacity on behalf of Niantic"; an upgrade of GKE "that would allow for more than a thousand additional nodes" before Japan; the Network Load Balancer replaced by the HTTP/S Load Balancer. The multiples are of Cloud Datastore traffic; no absolute figure is given. Luke Stone, 29 September 2016. No licence stated. **Read by the designer.** | https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud |
+| 17 | Pokémon GO: "the teams targeted 1X player traffic, with a worst-case estimate of roughly 5X this target"; "Pokémon GO's popularity quickly surged player traffic to 50X the initial target, ten times the worst-case estimate"; "Within 15 minutes of launching in Australia and New Zealand, player traffic surged well past Niantic's expectations"; Google "provisioned extra capacity on behalf of Niantic"; an upgrade of GKE "that would allow for more than a thousand additional nodes" before Japan; the Network Load Balancer replaced by the HTTP/S Load Balancer. The multiples are of Cloud Datastore traffic; no absolute figure is given. Luke Stone, 29 September 2016. No license stated. **Read by the designer.** | https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud |
 | 18 | HealthCare.gov: "On October 1, 2013, HealthCare.gov experienced 250,000 concurrent users, much greater than the planned capacity. Website outages began within 2 hours of launch"; "only six consumers were able to submit an application and select a plan on the first day". The report gives no number for the planned capacity (it cites a newspaper for "five times the number of simultaneous users anticipated"). | HHS OIG, OEI-06-14-00350, PDF page 40: https://oig.hhs.gov/oei/reports/oei-06-14-00350.pdf |
 | 19 | **Tried:** the estimate-sheet checker and both prototype labs (sections 7.9, 8.1, 8.2). | `prototypes/` |
 
@@ -198,19 +198,19 @@ All read on 2026-12-12. **How they were read:** facts 1 to 16 and 18 were read b
 
 ## 6. Resources
 
-The lesson stands alone (ADR-0031, step 3), so every page is `optional: true` and out of `estimated_minutes`. **`resources[0]` is linked, not brought in:** the two candidates whose licences would allow a copy are tables of numbers with a sentence around them, which the lesson already carries in its own words, and half of the first one is latency numbers that belong to topic 51.
+The lesson stands alone (ADR-0031, step 3), so every page is `optional: true` and out of `estimated_minutes`. **`resources[0]` is linked, not brought in:** the two candidates whose licenses would allow a copy are tables of numbers with a sentence around them, which the lesson already carries in its own words, and half of the first one is latency numbers that belong to topic 51.
 
-| # | Title | URL | Type | Licence (read on the page, 2026-12-12) | What it adds | Skills |
+| # | Title | URL | Type | License (read on the page, 2026-12-12) | What it adds | Skills |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | "Napkin Math", Simon Eskildsen: the "Cost Numbers" table and "Techniques" | https://github.com/sirupsen/napkin-math | reading | MIT (the repository's LICENSE). On the importer's list, so it could be copied; recommended linked (above). | a practitioner's own table of round prices to carry, and the habit of estimating before measuring | cost-from-prices, sanity-checks |
 | 1 | "The System Design Primer", Donne Martin: appendix, "Powers of two table" | https://github.com/donnemartin/system-design-primer#powers-of-two-table | reading | CC BY 4.0 (README "License", LICENSE.txt). Could be copied; recommended linked. | the powers-of-two table on one screen. Its "1 GB" for 2³⁰ is the JEDEC usage this lesson warns about: say so beside the link | powers-and-units |
 | 2 | "Prefixes for binary multiples" (NIST) | https://physics.nist.gov/cuu/Units/binary.html | reference | US government work (NIST); the writer confirms the page's own notice. Linked | where KiB, MiB and GiB come from | powers-and-units |
-| 3 | "Bringing Pokémon GO to life on Google Cloud", Luke Stone (Google Cloud Blog, 2016) | fact 17's URL | reading | no licence stated. Linked, not copied | the story's source, in full | request-rate, sanity-checks |
+| 3 | "Bringing Pokémon GO to life on Google Cloud", Luke Stone (Google Cloud Blog, 2016) | fact 17's URL | reading | no license stated. Linked, not copied | the story's source, in full | request-rate, sanity-checks |
 | 4 | Amazon S3 pricing | https://aws.amazon.com/s3/pricing/ | reference | © Amazon Web Services. Linked | today's storage, request and data-out prices, and the "binary gigabytes" note | cost-from-prices |
 | 5 | Azure Blob Storage pricing; Azure bandwidth pricing | fact 2's and fact 5's URLs | reference | © Microsoft (a pricing page, not Microsoft Learn). Linked | the same for Azure | cost-from-prices |
 | 6 | Cloud Storage pricing; network pricing (Google Cloud) | fact 3's and fact 6's URLs | reference | Google Cloud's site terms (a pricing page; the writer reads its footer). Linked | the same for Google Cloud, in GiB | cost-from-prices |
 | 7 | AWS Pricing Calculator: assumptions | https://aws.amazon.com/calculator/calculator-assumptions/ | reference | © Amazon Web Services. Linked | the 730-hour month, from the source | cost-from-prices |
-| 8 | "Back-Of-The-Envelope Estimation / Capacity Planning", ByteByteGo (8:31) | https://www.youtube.com/watch?v=UC5xf8FbdJc | video | Standard YouTube licence (official embed); oEmbed answered 200. **Not watched.** | a second voice on the same sums | request-rate, storage-sizing |
+| 8 | "Back-Of-The-Envelope Estimation / Capacity Planning", ByteByteGo (8:31) | https://www.youtube.com/watch?v=UC5xf8FbdJc | video | Standard YouTube license (official embed); oEmbed answered 200. **Not watched.** | a second voice on the same sums | request-rate, storage-sizing |
 
 **No video is assigned.** If the writer watches resource 8 and finds it sound for a beginner (no latency table presented as this topic's, no unsourced peak factors), it may become `resources[0]` with `use: embed`, `end: 511`, and the lesson then shrinks by nothing: it must still teach everything the items ask. Books: Kleppmann's *Designing Data-Intensive Applications* (chapter 1, "Describing load") and the SRE book (fact 14) are named under "Go deeper" with a sentence each and never excerpted.
 
@@ -218,7 +218,7 @@ The lesson stands alone (ADR-0031, step 3), so every page is `optional: true` an
 
 Five labs, all **plain labs** (`runtime: lab`, `lab: { restart_trial: true }`, no systemd, no network) on a new small base, `lab-base-sheet` (section 10), which is to this topic what `lab-base-tm` is to threat modeling. The learner's whole tool is `nano` and `sheet-check`. Nothing is programmed: a `calc` line's sum is the arithmetic a person writes on a napkin, with names in place of "that number up there".
 
-### 7.1 The estimate sheet and its checker (the written artefact; **tried**)
+### 7.1 The estimate sheet and its checker (the written artifact; **tried**)
 
 **The format** (as `sheet-check --help` prints it; `prototypes/base/sheet-check`'s docstring is the text to keep):
 
@@ -304,7 +304,7 @@ A "Before your first estimate sheet" note (two sentences: a sheet is a text file
 
 > The shop has 600,000 registered customers, and 90,000 of them visit on an ordinary day. A visit makes 25 requests, and a response is 300 KB with its pictures. The busiest hour is 4 times an average hour. Customers place 3,000 orders a day; an order is 2 KB, kept for 7 years, in 2 copies. Prices: `~/prices.md` (storage $0.02 for each GB each month; data out $0.09 for each GB).
 
-Labelled steps, each ending with `sheet-check sums ~/sheet.est`:
+Labeled steps, each ending with `sheet-check sums ~/sheet.est`:
 
 1. **Read the help and the brief.** Which numbers will no question need? (The 600,000.)
 2. **Write the facts** as `given` lines, each with its unit. Stop on `25 requests/visit` and `300 KB/request`: the unit says what the number is per.
@@ -437,7 +437,7 @@ Three more estimates have one set of numbers each, because their numbers are fac
 | `est-s3-ten-tb` | cost-from-prices | "S3 Standard in US East costs $0.023 for each GB each month for the first 50 TB. What does storing 10,000 GB for a month cost? Exactly." **$230** (`gb * price`). Mistakes: 2,760 (a year), 23 (1,000 GB). `prices_as_of: 2026-12-12`, `prices_source:` fact 1's URL. |
 | `est-azure-data-out` | cost-from-prices | "Azure gives the first 100 GB of data out each month free and then charges $0.087 for each GB. What do 1,100 GB out cost? Exactly." **$87.00** (`(out - free) * price`). Mistakes: 95.70 (no allowance), 8.70 (the free part). Dated; fact 5. |
 
-### 7.4 Recall: judgement and naming (multiple choice and typed)
+### 7.4 Recall: judgment and naming (multiple choice and typed)
 
 The writer writes every choice out in full, measures lengths before anything else (content/README.md: right answer at most 1.5 times the longest wrong one, the longest in at most a third), and gives each wrong choice a real, specific, wrong claim.
 
@@ -475,9 +475,9 @@ Review-only (16): `est-messages-a-month`, `est-writes-from-ratio`, `est-rows-to-
 
 Multiple choice: 9 on the ladder, 5 review-only. 28 estimates, 25 of them with three sets.
 
-### 7.8 Practised before proven
+### 7.8 Practiced before proven
 
-| What the build or debug needs | Where it was practised first |
+| What the build or debug needs | Where it was practiced first |
 | --- | --- |
 | the sheet's four kinds of line, units with `/`, `x` for a ratio | the worked example, steps 2 to 4; the fill-in's gaps |
 | a conversion inside a sum, and what `sums` says without it | the worked example, step 5; `est-mbit-to-mbyte`, `est-million-a-day` |
@@ -528,13 +528,13 @@ Multiple choice: 9 on the ladder, 5 review-only. 28 estimates, 25 of them with t
 
 A story the ladder hasn't used. `~/brief.md` (the one paragraph; `prototypes/build-bikes/brief.md` is the text to keep):
 
-> Harbour Bikes hires out 12,000 bikes. Every bike's lock sends 2 position reports a minute, day and night, ridden or not. Nobody has measured a report yet; the lock's maker says "a couple of hundred bytes", which the team reads as somewhere from 150 to 300 bytes. The city's contract says reports are kept for 2 years, and the team keeps 3 copies of everything it stores. The app has been installed by 300,000 people. On an ordinary day riders make 45,000 trips, and the app makes 40 requests to the API in the course of a trip; a response is 50 KB. Trips bunch up in the two rush hours: the team has no figures, only that the busiest hour is between 2 and 5 times an average hour. The prices are in `~/prices.md`.
+> Harbor Bikes hires out 12,000 bikes. Every bike's lock sends 2 position reports a minute, day and night, ridden or not. Nobody has measured a report yet; the lock's maker says "a couple of hundred bytes", which the team reads as somewhere from 150 to 300 bytes. The city's contract says reports are kept for 2 years, and the team keeps 3 copies of everything it stores. The app has been installed by 300,000 people. On an ordinary day riders make 45,000 trips, and the app makes 40 requests to the API in the course of a trip; a response is 50 KB. Trips bunch up in the two rush hours: the team has no figures, only that the busiest hour is between 2 and 5 times an average hour. The prices are in `~/prices.md`.
 
 with a table of five questions (`ingest-rate` in reports/s, `api-peak` in requests/s, `storage` in GB, `peak-bandwidth` in Mbit/s, `monthly-cost` in $/month "once two years of reports are stored: storage, the ingest queue and the API's data out"), and `~/prices.md`, "Northwind Cloud, made up for this lab": storage $0.02 for each GB each month; queue $0.25 for each million messages; data out $0.09 for each GB; a month is 730 hours.
 
 **Prompt (draft, ready to keep):**
 
-> Harbour Bikes goes to its review board on Friday, and the board wants numbers. `~/brief.md` is everything the team knows, with the five questions the board asks and the unit each answer is wanted in; `~/prices.md` is the price sheet. Write the estimate in `~/sheet.est` (`nano ~/sheet.est`), from a blank file, in the format of this topic's labs. `sheet-check --help` prints the format.
+> Harbor Bikes goes to its review board on Friday, and the board wants numbers. `~/brief.md` is everything the team knows, with the five questions the board asks and the unit each answer is wanted in; `~/prices.md` is the price sheet. Write the estimate in `~/sheet.est` (`nano ~/sheet.est`), from a blank file, in the format of this topic's labs. `sheet-check --help` prints the format.
 >
 > - Every number on the sheet is one of three things: the brief states it (`given`), you had to choose it (`assume`, with your reason), or you worked it out from lines above (`calc`, with its sum). Nothing else counts, so a number typed in from anywhere else will be refused.
 > - Where the brief leaves something open, choose inside what its words support and say why. Your answers are checked against your own choices.
@@ -621,7 +621,7 @@ Two or more per skill, mostly produced answers; 25 of the estimates have three s
 
 | # | What | Smallest version |
 | --- | --- | --- |
-| E1 | **A plain base, `content/lab-bases/sheet/` (`lab-base-sheet`)**, built like `tm`: layer 1 is Module 3's plain labs' first `RUN`, byte for byte (Ubuntu 24.04, `sudo nano less python3 ipcalc sipcalc openssl curl`); layer 2 is `COPY --chmod=755 sheet-check /usr/local/bin/sheet-check`. Nothing is downloaded from outside Ubuntu's archive, so there is nothing to pin. Licence: the checker is the repository's own; Python 3.12.3 is Ubuntu's (PSF licence). Size: 268 MB as Docker reports it, of which the new layer is about 28 KB. Memory running: 712 KiB (measured). Boot: none (`sleep infinity`); a check takes about 0.1 s. | `prototypes/base/` is the starting point. Format the checker for Python 3.12 (`ruff format --target-version py312`), as the `tm` base's README says. |
+| E1 | **A plain base, `content/lab-bases/sheet/` (`lab-base-sheet`)**, built like `tm`: layer 1 is Module 3's plain labs' first `RUN`, byte for byte (Ubuntu 24.04, `sudo nano less python3 ipcalc sipcalc openssl curl`); layer 2 is `COPY --chmod=755 sheet-check /usr/local/bin/sheet-check`. Nothing is downloaded from outside Ubuntu's archive, so there is nothing to pin. License: the checker is the repository's own; Python 3.12.3 is Ubuntu's (PSF license). Size: 268 MB as Docker reports it, of which the new layer is about 28 KB. Memory running: 712 KiB (measured). Boot: none (`sleep infinity`); a check takes about 0.1 s. | `prototypes/base/` is the starting point. Format the checker for Python 3.12 (`ruff format --target-version py312`), as the `tm` base's README says. |
 | E2 | **`tools/tests/test_sheet_check.py`** with the cases as data, as `test_tm_check.py` has: the two reference sheets pass every part; each wrong sheet fails the part aimed at it with its sentence; the five must-pass sheets pass; the fuzz; a wrong reference is refused with status 2; every sentence is held, and none of `facts`' or `answer`'s names a line or a direction. | `prototypes/make_cases.py`, `run_cases.py` and `fuzz.py` hold 42 sheets and the method. |
 | E3 | **`tools/sheet_fill.py`, an author's tool** (never in an image): works every `calc` number out from its sum, so a wrong sheet written for a test fails only what it is aimed at. Without it this designer's first six wrong sheets all failed `sums` instead of their target. | `prototypes/sheet_fill.py`, 40 lines. |
 | E4 | **Two figures:** `day-of-traffic` (to try, with `traffic.ts` and tests) and `units-cancel` (a drawing). | Section 4. The lesson can ship with the drawing alone. |

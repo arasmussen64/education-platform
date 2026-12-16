@@ -82,9 +82,9 @@ Every lab on it is then `FROM lab-base-sec`, its own story files, `CMD ["/sbin/i
 
 **Untried as one Dockerfile:** the four layers were built as two prototypes (`comp-probe`, `vuln-probe`). Build the base once as written before any lab.
 
-### What each package and download is, and its licence
+### What each package and download is, and its license
 
-| What | Version | From | Licence | Why |
+| What | Version | From | License | Why |
 | --- | --- | --- | --- | --- |
 | openscap-scanner (`oscap`) | 1.3.9+dfsg-1.1ubuntu2 | Ubuntu archive | LGPL-2.1 (OpenSCAP repository) | the benchmark scanner Module 1 named; evidence for compliance |
 | scap-security-guide (ComplianceAsCode) data stream `ssg-ubuntu2404-ds.xml` | 0.1.82 (2026-09-01) | GitHub release zip, sha512 pinned, one file kept | BSD-3-Clause (repository `LICENSE`) | Ubuntu's own `ssg-debderived` 0.1.71 has content only up to 22.04, whose platform check marks every rule "notapplicable" on 24.04 (tried) |
@@ -92,24 +92,24 @@ Every lab on it is then `FROM lab-base-sec`, its own story files, `CMD ["/sbin/i
 | libpam-pwquality | archive | archive | GPL-2+/BSD (package) | password-length rules (PCI DSS 8.3.6, NIST IA-5) |
 | systemd-journal-remote | 255.4-1ubuntu8.18 | archive | LGPL-2.1+ (systemd) | `journal-remote`, used once to show that an unsealed journal can be rewritten so that it still verifies |
 | OSV-Scanner | v2.7.1 (2026-11-09) | GitHub release binary, sha256 pinned | Apache-2.0 | offline scanner whose database the lab can supply (section 3) |
-| sudo, openssh, less, rsync, git at release versions | as in the Dockerfile | archive release pocket | each package's own (sudo ISC-style, OpenSSH BSD, less GPL-3/less licence, rsync GPL-3, git GPL-2) | the story's vulnerabilities, deterministic forever |
+| sudo, openssh, less, rsync, git at release versions | as in the Dockerfile | archive release pocket | each package's own (sudo ISC-style, OpenSSH BSD, less GPL-3/less license, rsync GPL-3, git GPL-2) | the story's vulnerabilities, deterministic forever |
 
 **Why OSV-Scanner and not Trivy or Grype** (the brief's question): both are Apache-2.0 and current (Trivy v0.76.2 of 2026-11-05, Grype v0.121.3 of 2026-11-09), but neither can be fed a small, frozen database. Grype's database is one 201 MB zstd archive per day (`grype.anchore.io/databases/v6/latest.json`, read 2026-11-12), with no documented retention for old builds; its v5 listing keeps three builds. Trivy's is an OCI artifact replaced every few hours. Either would mean a 200 MB download in every CI shard, results that change with the day's data, and a pin that may 404 next year. OSV-Scanner's offline mode reads `$OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY/osv-scalibr/<Ecosystem>/all.zip`, any zip of OSV records (tried: its own download of the full Ubuntu database was 805 MB and still growing when stopped; a hand-made zip of seven real records is 10.6 KB and scans in 0.19 s). The lesson names Trivy and Grype as the common choices (Grype's table even shows EPSS and KEV), and says why the lab freezes its own copy.
 
-## 3. The lab's data, and its licences
+## 3. The lab's data, and its licenses
 
-All small, committed in `content/lab-bases/sec/data/`, each with a `SOURCES.md` beside it naming the source, the snapshot date and the licence.
+All small, committed in `content/lab-bases/sec/data/`, each with a `SOURCES.md` beside it naming the source, the snapshot date and the license.
 
-| File (in the image) | What | Source and licence | Size |
+| File (in the image) | What | Source and license | Size |
 | --- | --- | --- | --- |
 | `advisories/osv-scalibr/Ubuntu/all.zip` | seven Ubuntu OSV records, copied whole: UBUNTU-CVE-2025-32463, -2025-32462 (sudo), -2024-6387, -2025-26465 (openssh), -2024-32487 (less), -2024-12084 (rsync), -2025-48384 (git) | api.osv.dev, originally canonical/ubuntu-security-notices, **CC BY-SA 4.0** (its README and LICENSE, read 2026-11-12): attribution in `SOURCES.md`, the zip itself shared alike | 10.6 KB |
-| `epss-2026-11-10.csv` | EPSS scores and percentiles for the story's CVEs plus about fifty unrelated real rows, so that a lookup has to be a lookup; first line `#model_version:v2026.06.15,score_date:2026-11-10T12:00:24Z` kept | `https://epss.empiricalsecurity.com/epss_scores-2026-11-10.csv.gz` (the daily file FIRST links to). **No licence is stated** (FIRST's page says EPSS "makes the data freely and openly accessible"): a small extract with attribution; see open question 4 | about 3 KB |
+| `epss-2026-11-10.csv` | EPSS scores and percentiles for the story's CVEs plus about fifty unrelated real rows, so that a lookup has to be a lookup; first line `#model_version:v2026.06.15,score_date:2026-11-10T12:00:24Z` kept | `https://epss.empiricalsecurity.com/epss_scores-2026-11-10.csv.gz` (the daily file FIRST links to). **No license is stated** (FIRST's page says EPSS "makes the data freely and openly accessible"): a small extract with attribution; see open question 4 | about 3 KB |
 | `kev-2026.11.10.csv` | the KEV columns the topic uses (`cveID,vendorProject,product,dateAdded,dueDate,knownRansomwareCampaignUse,forensicTriage`) for the story's CVEs and about fifty others | CISA's catalog version 2026.11.10 (1,779 entries), **CC0 1.0** (cisagov/kev-data `LICENSE`) | about 4 KB |
 | `ssvc.csv` | `cve,exploitation,automatable,technical_impact` for the same CVEs | cisagov/vulnrichment (ADP records), **CC0 1.0** | about 2 KB |
 | `refs.tsv` | `rule<TAB>framework<TAB>control`, made at build time from the data stream's `<reference>` elements for the rules of the CIS Level 1 Server profile: 4,159 rows (CIS Ubuntu 24.04 sections 415, PCI DSS 4.0 292, NIST 800-53 rev 4 607, HIPAA 164, NIST 800-171 74, ISO 27001:2013 2,607) | derived from ComplianceAsCode (BSD-3-Clause); tried, 0.25 s | 216 KB in the image, not in git |
 | `nist-800-53r5/AC-7.txt` and the others the compliance labs quote | the control statements, parameters and discussion, as text | NIST SP 800-53 Rev. 5 (release 5.2.0, 2025-08-27) from usnistgov/oscal-content, **public domain in the US and CC0 worldwide** (its `LICENSE.md`) | a few KB |
 
-What the lab may **not** carry: the text of PCI DSS (copyright PCI SSC, licence agreement), ISO 27001 (sold by ISO), the CIS Benchmark PDFs (free only for non-commercial use after registration; licence not confirmed) or the AICPA criteria. The labs use their **identifiers** (`pci-dss-4.0 8.3.4`, `cis 5.1.20`) and NIST's text; facts and identifiers are not the documents.
+What the lab may **not** carry: the text of PCI DSS (copyright PCI SSC, license agreement), ISO 27001 (sold by ISO), the CIS Benchmark PDFs (free only for non-commercial use after registration; license not confirmed) or the AICPA criteria. The labs use their **identifiers** (`pci-dss-4.0 8.3.4`, `cis 5.1.20`) and NIST's text; facts and identifiers are not the documents.
 
 ## 4. The vulnerable packages, the fixes, and why it never drifts
 
@@ -159,4 +159,4 @@ In `/usr/local/bin` (for learners and checks) and `/usr/local/lib/lab-sec/` (che
 1. **The `KillSignal=SIGKILL` workaround for sealing.** It is lab plumbing that a real server shouldn't copy. Alternatives: leave journald alone and tell learners "restart the audit journal once" (fragile: one extra restart breaks the proof, with a message that looks like tampering); or drop forward-secure sealing from the labs and teach it from captured output (loses the strongest real tamper-evidence the module has). **Recommendation:** keep the drop-in, say why in one sentence in the lesson, and record the systemd version and the reproduction in the base's README so the writer can drop it when a fixed systemd reaches 24.04.
 2. **OpenSCAP's one crash.** **Recommendation:** named rules only, one retry, and the CI spike runs the compliance labs' contracts three times before they are written.
 3. **A downloaded 183 MB zip for one 12.6 MB file.** Alternatives: commit the data stream (12.6 MB of XML in a public repository), or use Ubuntu's 0.1.71 content (no 24.04 profile). **Recommendation:** download as written; Docker caches it, and the checksum makes the pin exact.
-4. **EPSS has no stated licence.** **Recommendation:** ship the small extract with attribution to FIRST and Empirical Security and the score date, which is how FIRST describes the data ("freely and openly accessible"); the owner queue lists it under _Decided for you_.
+4. **EPSS has no stated license.** **Recommendation:** ship the small extract with attribution to FIRST and Empirical Security and the score date, which is how FIRST describes the data ("freely and openly accessible"); the owner queue lists it under _Decided for you_.

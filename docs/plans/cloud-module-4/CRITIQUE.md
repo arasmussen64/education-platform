@@ -67,7 +67,7 @@ Read this before trusting the rest.
 | federation and checkpoint `api-keys-by-url` ("no `jwk`, `pem` or `pubkey` line") | a pin spelled another way | an allowlist; recorded as a reading check |
 | checkpoint `no-extra-leeway` (one directive in the site's files) | the same setting in an included file | read every included file |
 | compliance `evidence-current` ("written after the latest change") | depends on file times, which differ between Docker Desktop and CI | content against a fresh run |
-| strong authentication `brute-force` (settings only) | fine, but cheap to prove | behaviour added |
+| strong authentication `brute-force` (settings only) | fine, but cheap to prove | behavior added |
 | secrets `no-secret-zero-on-disk` (a token pattern) | wrong if the pinned OpenBao's tokens look different | confirm the format first |
 
 **Used before taught:** time sync (problem 6); PCI scope (6); tokens in strong authentication (2); `date -d` in a `predict_shell` item would break the content README's rule (vulnerabilities: kept to labs). Found already handled by the designers: the read loop (audit teaches it), awk's two-file join (vulnerabilities), git (secrets), systemd timers (PKI).
@@ -133,4 +133,4 @@ Each is in the brief's section 10 with its reason. The ones a designer left to t
 - Zero trust against Keycloak.
 - The `pay` base as one Dockerfile; the audit, vulnerability and compliance debugs as labs.
 - Every contract whose prototype is no longer on disk.
-- Nine briefs' ladders, facts and resources beyond the samples above; every licence called copyable; five of the eleven incidents.
+- Nine briefs' ladders, facts and resources beyond the samples above; every license called copyable; five of the eleven incidents.
