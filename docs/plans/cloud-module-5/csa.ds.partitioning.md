@@ -63,7 +63,7 @@ Prototype files, under `prototypes/`:
 | `spot-the-hot-partition` | Skew, a hot key, a monotonic key, on paper and on a live cluster (keys per node, commands per node, keys in a slot, the hottest key); the hot node's share; a cloud's per-partition limit; what rebalancing cannot fix. |
 | `plan-resharding` | Adding a node and moving slots live; waiting for the nodes to agree; a half-moved slot and its repair; weights; renaming keys with a backfill; write sharding; what the clouds' automatic splits do. |
 
-Five skills. Each is taught in the lesson, practised (section 7.8), proven (section 8) and has at least two come-back questions (section 9).
+Five skills. Each is taught in the lesson, practiced (section 7.8), proven (section 8) and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -90,7 +90,7 @@ Answer: "About four in five. A page stays put only if its number leaves the same
 
 7. **`hash mod N` and the puzzle.** Work 4 to 5 on a table of the numbers 0 to 19: four stay. In general N/(N+1) move when one is added (fact 31). Doubling is the gentlest case and still moves half.
 8. **Consistent hashing.** Put the hash's whole range on a circle, the **hash ring**. Each node sits at a point; a key belongs to the first node clockwise from its own point. A new node takes over only the arc behind it: about 1/(N+1) of the keys move, all of them to the newcomer. From Karger and others (1997), made famous by Amazon's Dynamo (fact 23).
-9. **Virtual nodes.** With one point each, arcs are uneven by luck and a new node relieves only one neighbour; Dynamo's paper names both problems (fact 23). Give each node many points (**virtual nodes**): shares even out, a newcomer takes a little from everyone, and a bigger machine gets more points.
+9. **Virtual nodes.** With one point each, arcs are uneven by luck and a new node relieves only one neighbor; Dynamo's paper names both problems (fact 23). Give each node many points (**virtual nodes**): shares even out, a newcomer takes a little from everyone, and a bigger machine gets more points.
 10. **Fixed slots: the directory version.** Valkey Cluster "does not use consistent hashing" (its own words, fact 20): it cuts the key space once into 16,384 **hash slots**, slot = CRC16(key) mod 16,384, and keeps a small directory of which node holds which slot. Adding a node moves slots, never rehashes keys: three nodes to four moved exactly 4,096 slots and 25.4% of the keys in the lab, against 74.6% under `mod N` (fact 28). A client that asks the wrong node is told `MOVED` and where to go. **Hash tags**: only what is between `{` and `}` is hashed, so `basket:{42}` and `items:{42}` share a slot and one command may touch both; without the tag it is refused with `CROSSSLOT`. A tag is a partition key you choose by hand, and it passes or fails the same three tests.
 11. **Resharding.** Moving partitions while serving: copy, switch, delete. What the lab shows about it: nodes hear of a newcomer by gossip, and a move started before every node says the cluster is whole stops half way and leaves a slot open (fact 29); a half-moved slot is found and closed with the cluster's own tools; a smaller node gets a smaller weight. Changing the *key* is harder than moving partitions: every record gets a new name, so it is a **backfill** (copy to the new name, switch readers, delete the old), and Cosmos DB says outright that a partition key cannot be changed in place (fact 12).
 12. **Where the clouds differ** (facts 5 to 19). DynamoDB hashes the partition key and splits partitions itself; Cosmos DB hashes it into **logical partitions** that live on physical ones it splits itself; Bigtable and Spanner keep rows in key order (range) and split by size and load. In all four you never run a rebalance; in all four the key is still yours to get right.
@@ -167,14 +167,14 @@ Fetched 2026-12-12 with `curl`; "text" means the words are in the page's text as
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills |
+| # | Title | URL | Type | License | Minutes | Skills |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | Valkey cluster tutorial: "Valkey Cluster data sharding" and "Valkey Cluster hash tags" only | https://valkey.io/topics/cluster-tutorial/ | reading | CC BY-SA 4.0 (the docs repository's LICENSE, fact 22). On the list in `tools/reading_html.py`, so **copied** with `import_reading.py` (`use: embed`); the importer needs a `SITES` line for valkey.io | 4 (about 450 words) | choose-the-strategy, rehash-arithmetic |
 | 1 | "Designing partition keys to distribute your workload" (AWS) | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html | reading, optional | © AWS. Linked | 4 | choose-the-key |
-| 2 | "Partitioning and horizontal scaling in Azure Cosmos DB" | https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview | reading, optional | Microsoft Learn; licence not read by me. Linked | 12 | choose-the-key, spot-the-hot-partition |
-| 3 | "Schema design best practices" (Bigtable), "Row keys to avoid" | https://cloud.google.com/bigtable/docs/schema-design | reading, optional | Google Cloud docs; licence name not captured: the writer reads the footer. Linked | 5 | spot-the-hot-partition |
+| 2 | "Partitioning and horizontal scaling in Azure Cosmos DB" | https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview | reading, optional | Microsoft Learn; license not read by me. Linked | 12 | choose-the-key, spot-the-hot-partition |
+| 3 | "Schema design best practices" (Bigtable), "Row keys to avoid" | https://cloud.google.com/bigtable/docs/schema-design | reading, optional | Google Cloud docs; license name not captured: the writer reads the footer. Linked | 5 | spot-the-hot-partition |
 | 4 | "Schema design best practices" (Spanner), "Choose a primary key to prevent hotspots" | https://cloud.google.com/spanner/docs/schema-design | reading, optional | as 3 | 6 | spot-the-hot-partition |
-| 5 | PostgreSQL 16, "Table Partitioning", 5.11.1 and 5.11.4 | https://www.postgresql.org/docs/16/ddl-partitioning.html | reference | The PostgreSQL Licence (not on the importer's list by name). Linked | 8 | choose-the-strategy |
+| 5 | PostgreSQL 16, "Table Partitioning", 5.11.1 and 5.11.4 | https://www.postgresql.org/docs/16/ddl-partitioning.html | reference | The PostgreSQL License (not on the importer's list by name). Linked | 8 | choose-the-strategy |
 | 6 | "Dynamo: Amazon's Highly Available Key-value Store", section 4.2 | https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html | reading, optional | © ACM and the authors. Linked | 6 | rehash-arithmetic |
 | 7 | *Designing Data-Intensive Applications* (Kleppmann), chapter 6 | https://dataintensive.net/ | book, optional | All rights reserved. Linked, never excerpted. **Not read for this brief** | 0 | all |
 
@@ -247,7 +247,7 @@ sum ELEMENT NUMBER UNIT
 | E5 | Tickets are partitioned by status: available, held, sold, refunded. | low-cardinality |
 | E6 | "My tickets" asks for one customer's tickets; tickets are partitioned by event over 48 partitions. | scatter |
 | E7 | Seat maps are keyed by venue: 4,000 venues read about equally, 30 KB each. | sound |
-| E8 | *(sum, GB)* The audit trail is partitioned by organiser, kept 12 months. The biggest organiser writes 3 GB a month. One key's partition may hold 20 GB. | oversize; **36 GB** |
+| E8 | *(sum, GB)* The audit trail is partitioned by organizer, kept 12 months. The biggest organizer writes 3 GB a month. One key's partition may hold 20 GB. | oversize; **36 GB** |
 | E9 | Orders are also stored by hash of order id, and looked up by it. | sound |
 | E10 | `tickets_sold_today` is one key, incremented on every sale. | hot-key |
 | E11 | The ticket cache uses a hash ring with 150 points per node; a tenth node will be added to nine. | sound |
@@ -274,7 +274,7 @@ Ten items; `rehash-arithmetic` has five. Tolerance exact (absolute 0) unless sai
 
 The cloud limits in `est-write-shards`, `est-reads-of-one-item`, `est-months-to-full` and `est-partitions-needed` are stated in each prompt, with "as documented on 2026-12-12" in the explanation; they are not prices, so the items may have variants.
 
-### 7.5 Recall: judgement and naming
+### 7.5 Recall: judgment and naming
 
 | Id | Kind | Skill | The idea | Answer | Distractors or mistakes |
 | --- | --- | --- | --- | --- | --- |
@@ -307,7 +307,7 @@ Twenty-two; with the ten estimates, 32 quick questions.
 
 `example-three-nodes-and-a-fourth`; `mcq-three-tests`\*, `mcq-range-newest`\*, `mcq-hash-low-cardinality`\*, `mcq-key-for-chat`, `mcq-read-the-plan`, `typed-directory`; `fill-orders-by-month`; `est-modulo-move`\*, `est-ring-move`\*, `typed-crossslot`\*, `typed-slots`, `mcq-why-vnodes`, `est-weighted-slots`, `est-new-node-points`, `mcq-tag-choice`; `mcq-which-sign`\*, `est-hot-share`\*, `mcq-rebalance-cannot`\*, `mcq-sign-skew`, `est-write-shards`, `est-reads-of-one-item`, `mcq-timestamp-first`, `typed-open-slot`, `mcq-wait-for-gossip`, `est-move-time`; `write-review-the-ticket-seller`. (\* placed in the lesson as a `<Check>`.) The rest are review-only (section 9).
 
-### 7.7 Practised before proven
+### 7.7 Practiced before proven
 
 Everything the proofs need is met first: adding a node, waiting, rebalancing and weights (idea 11, example steps 6 and 8, `mcq-wait-for-gossip`); tags and `CROSSSLOT` (idea 10, example step 3, `typed-crossslot`, `mcq-tag-choice`); finding the busy node, the big slot and the hot key (example step 4, `mcq-which-sign`, `mcq-sign-skew`); a half-moved slot (`typed-open-slot`); write sharding (idea 16, `est-write-shards`); the 40% line (`est-hot-share`). **Two gaps for the writer to close:** `--cluster create` is in neither the lesson nor the worked example yet (add a step that shows how the example's cluster was made), and `rekey` needs a sentence and a `shop-baskets names 17` in the worked example.
 
@@ -414,11 +414,11 @@ Two or more per skill, most with a produced answer; `review_labs: [write-review-
 
 **From `lab-base-ds`:**
 
-| What | Package and version | Licence | Disk | Memory running | Boot |
+| What | Package and version | License | Disk | Memory running | Boot |
 | --- | --- | --- | --- | --- | --- |
 | Valkey with its tools (already asked for) | `valkey-server`, `valkey-tools` 7.2.14+dfsg1-0ubuntu0.1 | BSD-3-Clause | with `eatmydata`, the image grew from 659 to 677 MB as Docker reports it | 14 to 15 MB a node (four: 59 MB); the store's own data 2.3 MB | the five-machine lab is booted and seeded in 8 s |
 | **`eatmydata`** (new) | 131-1ubuntu1, Ubuntu's archive | GPL-3 | 21 KB | none | |
-| PostgreSQL (already asked for) | `postgresql-16` 16.16-0ubuntu0.24.04.1 | PostgreSQL Licence | my image with it and the seeded database was 1.05 GB (44 MB of programs, 80 MB of data directory, the rest its dependencies) | 70 MB summed over its processes, idle | not timed |
+| PostgreSQL (already asked for) | `postgresql-16` 16.16-0ubuntu0.24.04.1 | PostgreSQL License | my image with it and the seeded database was 1.05 GB (44 MB of programs, 80 MB of data directory, the rest its dependencies) | 70 MB summed over its processes, idle | not timed |
 
 | # | What | Why, and the smallest version |
 | --- | --- | --- |
@@ -456,6 +456,6 @@ Two or more per skill, most with a produced answer; `review_labs: [write-review-
 - **No contract ran under the real `tools/labcheck.py`**, only under `contract.py`, which copies it. Nothing ran on GitHub's runner; `eatmydata` under `lab-enter` is tried on Docker Desktop only.
 - **The one unexplained "a basket is missing"** (section 8.2).
 - **Learner minutes**: no lab was done from its prompt by a person.
-- **Not read:** Kleppmann's chapter 6; Karger and others' 1997 paper (fetched as a PDF, not searched as text); the licence names on the Google Cloud and Microsoft Learn pages; each cloud's page for its hot-partition tool (Key Visualizer is named from Bigtable's menu only). DynamoDB's item-size and item-collection limits were not found in the quotas page's text, so no item uses them.
+- **Not read:** Kleppmann's chapter 6; Karger and others' 1997 paper (fetched as a PDF, not searched as text); the license names on the Google Cloud and Microsoft Learn pages; each cloud's page for its hot-partition tool (Key Visualizer is named from Bigtable's menu only). DynamoDB's item-size and item-collection limits were not found in the quotas page's text, so no item uses them.
 - **Estimates were worked by hand**, not by the validator: `make_variant.py` will prove each. `est-weighted-slots`' variants are rounded to two places and need "within 1%".
 - Discord's post is an engineering account, not a post-incident review of one dated outage.

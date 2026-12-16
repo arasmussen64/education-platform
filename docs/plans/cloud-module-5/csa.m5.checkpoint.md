@@ -58,7 +58,7 @@ All three parts are `runtime: lab`, `lab: {restart_trial: true}`, on a plain bas
 - 900,000 people hold a library card; on an ordinary day **150,000** of them open the app, and each makes **24** requests to the API in the day.
 - Members borrow **9,000** titles a day, each downloaded once; a file is **10 MB** on average.
 - The busiest hour carries **between 2 and 4 times** an average hour (the web team's words; nobody has measured it).
-- The catalogue holds **250,000** titles and grows by **2,500 a month**; each title is one file kept in **3 copies**; the contract runs **3 years**.
+- The catalog holds **250,000** titles and grows by **2,500 a month**; each title is one file kept in **3 copies**; the contract runs **3 years**.
 - One API server answers **40 requests a second** before it falls behind (a load test); servers stay at most **70%** busy; the API runs in **3 zones**, the same number in each, and must carry the busiest hour with **any one zone lost**.
 - The API's own answers are small: the data out the bill counts is the downloads.
 - Six questions, each an `answer` line: `api-peak` (requests/s), `per-zone` (server/zone), `servers` (server), `storage` (GB at the end of the contract, copies included), `peak-bandwidth` (Mbit/s for the downloads in the busiest hour), `monthly-cost` ($/month at the end of the contract: storage then, today's downloads, the servers sized).
@@ -95,7 +95,7 @@ The reference goes to `sheet-check` on standard input in every check, so it is n
 | `api-peak` | The busiest hour's request rate follows from the brief and your assumptions. | `csa.ds.estimation/request-rate` | card holders as users; the average hour |
 | `per-zone` | The servers in each zone follow from the brief and your assumptions. | `csa.ds.capacity/measured-capacity`, `csa.ds.capacity/failure-headroom` | no utilization limit; no zone lost; the fleet rounded once |
 | `servers` | The whole fleet follows from the brief and your assumptions. | `csa.ds.capacity/failure-headroom` | as above |
-| `storage` | The catalogue's storage at the end of the contract follows from the brief. | `csa.ds.estimation/storage-sizing` | today's catalogue; one copy |
+| `storage` | The catalog's storage at the end of the contract follows from the brief. | `csa.ds.estimation/storage-sizing` | today's catalog; one copy |
 | `peak-bandwidth` | The busiest hour's bandwidth follows from the brief and your assumptions. | `csa.ds.estimation/bandwidth` | the average hour |
 | `monthly-cost` | The month's bill follows from the brief, the price sheet and your assumptions, within 15%. | `csa.ds.estimation/cost-from-prices` | servers off the bill; the free 100 GB ignored (within 15%, refused because the working leaves a fact out) |
 | `nothing-extra` | Each of the six questions has one answer line, and no other question is answered. | `csa.ds.estimation/sanity-checks` | another story's sheet |
@@ -142,7 +142,7 @@ Correct variations that **pass**, on purpose: any peak from 2 to 4; MB/s for Mbi
 
 ### 4.1 What the learner gets
 
-`~/design.md` (`files/part2/design.md`, ready to keep): the libraries want borrowing to work **99.85% of the time over a year**. A borrow needs, every time: DNS `dns` 99.99%, the balancer `lb` 99.95%, the API `api` 99.97% (spread over three zones), the loans database `db` 99.9% (one server), the publishers' licence service `lic` 99.5%. The recommendations service (`recs`, 99.0%) is left out of the page when it is slow, and the borrow goes ahead. Up to **500 a month** (made-up money) may buy: `db2`, a standby database that takes over when `db` fails, "leaving nobody served for a few seconds", about 6 switches a year (220); `lic2`, the licence service's second region, which the API asks at the same time as the first, either answer enough, sharing nothing (260); `lb-premium`, 99.999% in place of `lb` (300). And `~/drill/probe.log`: last month's failover drill of the database pair, 10 requests a second for 30 seconds, the active server hung 5 seconds in.
+`~/design.md` (`files/part2/design.md`, ready to keep): the libraries want borrowing to work **99.85% of the time over a year**. A borrow needs, every time: DNS `dns` 99.99%, the balancer `lb` 99.95%, the API `api` 99.97% (spread over three zones), the loans database `db` 99.9% (one server), the publishers' license service `lic` 99.5%. The recommendations service (`recs`, 99.0%) is left out of the page when it is slow, and the borrow goes ahead. Up to **500 a month** (made-up money) may buy: `db2`, a standby database that takes over when `db` fails, "leaving nobody served for a few seconds", about 6 switches a year (220); `lic2`, the license service's second region, which the API asks at the same time as the first, either answer enough, sharing nothing (260); `lb-premium`, 99.999% in place of `lb` (300). And `~/drill/probe.log`: last month's failover drill of the database pair, 10 requests a second for 30 seconds, the active server hung 5 seconds in.
 
 **The drill log is real.** It was captured on 2026-12-13 from the availability brief's pair prototype (`availability/prototypes/pair`, real HAProxy 2.8.30 on the network base, the active server hung with `SIGSTOP`), run with `inter 1500ms fall 3 rise 2`: 85 requests failed, the first at 5.000 s and the last at 13.400 s, so about **8.5 seconds** with nobody served (`files/captured/drill-1.log`). The second capture, `inter 2500ms fall 2`, 9.0 seconds, is the fresh version's.
 
@@ -167,7 +167,7 @@ It never says which lines to write, which groups are parallel, or the sum.
 | `lic2` + `lb-premium` | 99.8565% | 560 | meets the target, over the money |
 | all three | 99.9562% | 780 | over the money |
 
-The database pair: 1 − 0.001² − 6 × 8.5 ÷ 31,536,000 = 99.99974%; the licence pair 1 − 0.005² = 99.9975%. `first lb`: with the pairs bought, the balancer's 0.05% is the largest gap, and the tempting wrong answer is `lic`, the lowest number on the sheet, now half of a pair.
+The database pair: 1 − 0.001² − 6 × 8.5 ÷ 31,536,000 = 99.99974%; the license pair 1 − 0.005² = 99.9975%. `first lb`: with the pairs bought, the balancer's 0.05% is the largest gap, and the tempting wrong answer is `lic`, the lowest number on the sheet, now half of a pair.
 
 ### 4.4 Checks (`files/part2/checks.yaml`; `--quiet` is the one change to `av-check`, section 9)
 
@@ -175,7 +175,7 @@ The database pair: 1 − 0.001² − 6 × 8.5 ÷ 31,536,000 = 99.99974%; the lic
 | --- | --- | --- | --- |
 | `budget-reads` | The budget reads: every line is one of the format's. | `csa.ds.availability/series` | |
 | `sums-right` | Every group's availability, and the downtime, follow from the budget's own lines. | `csa.ds.availability/series`, `csa.ds.availability/downtime-from-nines` | an averaged whole; a year's minutes written as a month's |
-| `design-is-the-sheets` (`--quiet`) | The budget is the design you chose, as the sheet and the drill describe it: every part it needs, nothing it doesn't, each with its own numbers. | `csa.ds.availability/redundancy`, `csa.ds.availability/failover-cost`, `csa.ds.availability/series` | the soft part counted; the standby as a free switch; seconds wished down (1) or guessed from settings (4.5); the licence service left out or made perfect; the licence regions given a switch; another story's budget |
+| `design-is-the-sheets` (`--quiet`) | The budget is the design you chose, as the sheet and the drill describe it: every part it needs, nothing it doesn't, each with its own numbers. | `csa.ds.availability/redundancy`, `csa.ds.availability/failover-cost`, `csa.ds.availability/series` | the soft part counted; the standby as a free switch; seconds wished down (1) or guessed from settings (4.5); the license service left out or made perfect; the license regions given a switch; another story's budget |
 | `replace-first-right` | The part named first is the one whose failures cost borrowing most, in the design as you leave it. | `csa.ds.availability/replace-first` | the lowest number on the sheet |
 | `meets-target-within-money` (`--quiet`) | The design meets the libraries' promise within what there is to spend. | `csa.ds.availability/replace-first`, `csa.ds.availability/redundancy` | nothing bought; one purchase; overspending |
 | `sheet-and-log-unchanged` | `~/design.md` and the drill's log are as they were. | `csa.linux.shell/navigate` | the target lowered; the log cut short |
@@ -217,7 +217,7 @@ Pagewell's holds service: when every copy is on loan, a member places a hold; wh
 | **E7 who is next** | a lock from a lock service of four members, two in zone `a` and two in `b`, granted only with a majority | **single-point** (either zone takes the majority) |
 | E8 the notice queue | 3 copies, one a zone; acknowledged after sending; an idempotency key the gateway checks | sound |
 | E9 API and loans database | waits at most 300 ms; the database's p99 is 40 ms; a late answer fails fast | sound |
-| E10 copies available | the catalogue's counts from an asynchronous copy in another zone, a few seconds behind; borrowing asks the primary | sound (stale is harmless here) |
+| E10 copies available | the catalog's counts from an asynchronous copy in another zone, a few seconds behind; borrowing asks the primary | sound (stale is harmless here) |
 | E11 readiness | asks only whether the server has started and loaded its settings, never anything the servers share | sound |
 | E12 unclaimed holds | the job every minute with E7's lock, every write carrying the lock's fencing token, which the table checks | sound |
 
@@ -286,7 +286,7 @@ The per-flaw checks run `found`, `sums` and `cures` for one element (`--only`) a
 
 The task asked whether one part should be a real system that must meet its target, as the availability and capacity builds are. I chose paper for all three, with one real measurement carried in:
 
-1. **The spec's word is "napkin".** Parts 1 and 2 are "estimate" and "design with the maths shown"; part 3 is a review of "someone else's design". Each is a judgement on paper, which the designers' brief (section 3) says a written artefact may prove.
+1. **The spec's word is "napkin".** Parts 1 and 2 are "estimate" and "design with the maths shown"; part 3 is a review of "someone else's design". Each is a judgment on paper, which the designers' brief (section 3) says a written artifact may prove.
 2. **The live skills are already proven where they are taught.** Availability's build measures a real HAProxy switch against a target; capacity's runs the fleet and loses a zone; failure's watches a real retry storm; partitioning's finds a hot key on a real Valkey Cluster. A checkpoint is where those skills are retrieved together weeks later (ADR-0012's amendment, "Alternatives"); repeating one of those labs in a fourth story would test one topic's mechanics again and leave the napkin untested.
 3. **Container time is the module's biggest cost** (the README's first ruling). The three paper contracts took 3 minutes in all; availability's build contract took 672 s and failure's storm lab measured for 40 s a run. A checkpoint carries a main build, two fresh versions, four steps and an example, so a live part 1 or 2 would multiply that.
 4. **Flake.** The live labs' checks sit in measured gaps (half a second on a switch, 40% on a hot node); a paper check has none.
@@ -321,7 +321,7 @@ The writer checks each cloud number against the topics' verified facts on the da
 
 ### 8.1 Every idea tested, and where it is taught and proven
 
-| Idea in the checkpoint | Taught and proven in | Practised in that exact form? |
+| Idea in the checkpoint | Taught and proven in | Practiced in that exact form? |
 | --- | --- | --- |
 | the sheet format from blank; givens, assumptions, sums with units; an answer at the learner's assumption | estimation (its build, from blank) | yes |
 | peak from a factor; active, not registered | estimation (`request-rate`) | yes |
@@ -341,7 +341,7 @@ The writer checks each cloud number against the topics' verified facts on the da
 
 ### 8.2 Gaps, by topic
 
-1. **failure, partitioning (and fallacies): the `cure` line is new.** No topic's review lab asks for a cure word; their reasons are free text. The ideas are taught and proven (failure's build fixes a storm with a budget and one layer; partitioning's fixes a hot key; availability's adds a standby), but the format line is met first in the checkpoint. **Recommendation:** failure's `write-review-the-ticket-sale` and partitioning's `write-review-the-ticket-seller` each add `cure` lines with their own cure words (one line of format each, the same `design-check`), so the format is practised before it is proven. The alternative is to drop cures from the checkpoint, which leaves the debug "find" without "fix".
+1. **failure, partitioning (and fallacies): the `cure` line is new.** No topic's review lab asks for a cure word; their reasons are free text. The ideas are taught and proven (failure's build fixes a storm with a budget and one layer; partitioning's fixes a hot key; availability's adds a standby), but the format line is met first in the checkpoint. **Recommendation:** failure's `write-review-the-ticket-sale` and partitioning's `write-review-the-ticket-seller` each add `cure` lines with their own cure words (one line of format each, the same `design-check`), so the format is practiced before it is proven. The alternative is to drop cures from the checkpoint, which leaves the debug "find" without "fix".
 2. **consensus: the lock service's downtime is a composed sum.** Consensus teaches that two sites can't survive either's loss; availability teaches series and minutes from nines. Putting the two together (both zones in series for a quorum) is new in the checkpoint. **Recommendation:** add one estimate to consensus: "a store of four, two in each of two zones, each zone up 99.9%: minutes a 30-day month with no majority" (86.4), with the one-zone slip (43.2) as its mistake. Cheap, and it makes flaw-b fair beyond doubt.
 3. **partitioning: the hot share's unit.** `est-hot-share` asks for the hot node's **share in %** (62.5), the checkpoint asks for **a multiple of an even share** (13.0 x), as partitioning's own review lab's sum does (`E1: [9, 2, ["x"]]`). Both are taught. **Recommendation:** partitioning's lesson says once that the two forms are the same thing (share ÷ even share), and its `est-hot-share` gains a variant asking the multiple.
 4. **estimation and availability: two months.** `sheet-check` bills a month as 730 hours (30.4 days); `av-check` counts downtime in a 30-day month (43.2 minutes at 99.9%), and the checkpoint's single-point sum follows availability. A learner who carries 730 hours into part 3 gets 43.8 minutes, inside the 2% tolerance, so nobody is failed by it; but the module teaches two months. **Recommendation:** the module brief rules one convention for downtime (the clouds' SLAs use the billing month; availability's brief chose 30 days) and says the other in a sentence.
@@ -413,4 +413,4 @@ Part 1 never names an availability, a purchase or a flaw; part 2's sheet names n
 - **The explain's model answer has not been graded** against its rubric by the AI grader, and its cloud numbers (DynamoDB's and Cosmos DB's partition limits) are taken from the partitioning brief's facts (read 2026-12-12), not read again today.
 - **The drill logs** come from the availability brief's pair prototype, not from the shipped `lab-base-ds`, and the drill script's own "marked down after" line failed (the container has no `bc`); the probe's log, which is what the part uses, was unaffected (85 and 90 failed requests, 8.5 and 9.0 seconds).
 - **`av-check --quiet`** was tried on every wrong budget here and the availability prototype's 16 cases without the flag; it was not tried on availability's own debug, which asked for it.
-- **That `compound-key` is an acceptable cure for E3** and `make-it-soft` for E6 is my judgement from the partitioning and degradation briefs' section 1, not checked against their lessons, which are not written.
+- **That `compound-key` is an acceptable cure for E3** and `make-it-soft` for E6 is my judgment from the partitioning and degradation briefs' section 1, not checked against their lessons, which are not written.

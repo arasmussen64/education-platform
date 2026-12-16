@@ -55,7 +55,7 @@ ADR-0004 still holds. CI tests the checks, not the cloud:
 - Labs run only in sandbox accounts, subscriptions and projects, never in production or an employer's.
 - The track's first cloud lab sets budgets, alerts and region restrictions, before anything else is built.
 - Every lab states its expected cost and how long it runs.
-- Expensive or physical things, such as dedicated circuits and large GPU clusters, are designed and reviewed, then practised with a stand-in.
+- Expensive or physical things, such as dedicated circuits and large GPU clusters, are designed and reviewed, then practiced with a stand-in.
 - The learner applies fault modules and game-day failures themselves, with their own credentials, from code they can read. The checker never breaks anything.
 - To keep the test fair, each fault module picks its faults at random from a published list. The learner can audit everything a module could do without knowing which faults it chose. Looking spoils the exercise, just as reading hidden tests would.
 

@@ -25,9 +25,9 @@ The whole image is 1.35 GB as Docker Desktop reports it. Its three layers build 
 
 Move the pin only on purpose. A new Keycloak can rename a form that `signin` reads, or stamp a new field that `realm-saved` must leave out, so: change the version and checksum, save Keycloak's pages again into `tools/tests/keycloak_pages/` (`tools/tests/test_idlab_signin.py` says how they were saved) and its exports into `tools/tests/keycloak_exports/` (`tools/tests/test_idlab_kcapi.py` says how), run those tests, and read one full Labs run. The weekly Labs run rebuilds from whatever apt serves, so a new Java or Apache arrives without a pull request; Keycloak itself moves only with the pin.
 
-**The packages,** with the licence each one's `/usr/share/doc/PACKAGE/copyright` states (read in the image on 2026-11-22):
+**The packages,** with the license each one's `/usr/share/doc/PACKAGE/copyright` states (read in the image on 2026-11-22):
 
-| Package | Version | Licence | For |
+| Package | Version | License | For |
 | --- | --- | --- | --- |
 | openjdk-21-jre-headless | 21.0.13.1+2 | GPL-2 with the Classpath exception | Keycloak |
 | apache2 | 2.4.58 | Apache-2.0 | a site or an API that relies on the identity provider |
@@ -108,7 +108,7 @@ The lab machine itself is the console and is on no network, so checks act from `
 
 **`cache=local` is not optional.** Without it Keycloak 26 looks in its database for the other members of a cluster. After a restart that killed it (which `docker restart` is), it waits for the instance it used to be: the designer measured 25 s and then 44 s for the restart trial's boots, against 7 to 8 s with `cache=local`. It is a setting of the running server, so it lives in `keycloak.conf` (`idlab idp` writes it) and in the build-time start. Keycloak's own guide says local mode "is intended only for development and testing purposes", which a lab is; the file database (H2) is not for production either. A lesson that shows `keycloak.conf` says both in a sentence.
 
-**One Keycloak per lab.** Its database is one folder in the container. Two organisations are two realms on it.
+**One Keycloak per lab.** Its database is one folder in the container. Two organizations are two realms on it.
 
 ### The realm file is the configuration
 

@@ -75,7 +75,7 @@ With `infra-host-ttl: 60`, 30 cache fills (flush, then ask): 17 from ns1 (`10.20
 
 ### mtr from the branch: a rate-limited hop and real loss on the provider's last link
 
-`netem isp2 eth2 loss 8%` (toward the data centre), `net.ipv4.icmp_ratelimit=2000` on isp1, 0 on the other routers:
+`netem isp2 eth2 loss 8%` (toward the data center), `net.ipv4.icmp_ratelimit=2000` on isp1, 0 on the other routers:
 
 ```
 $ on client mtr -n -r -c 40 10.20.0.80

@@ -12,13 +12,13 @@ Companion files: [price-fixture-2026-11.md](price-fixture-2026-11.md) and its CS
 
 ## What the checkpoint proves
 
-That the learner can look at a workload and a machine and say whether they fit: pick the size, the processor, the GPU and the licence; tell from a machine's own numbers why it is slow; and stand up the directory that Windows estates hang on.
+That the learner can look at a workload and a machine and say whether they fit: pick the size, the processor, the GPU and the license; tell from a machine's own numbers why it is slow; and stand up the directory that Windows estates hang on.
 
 ### The six-month core
 
 A checkpoint has no review pool; its parts bring topic skills back through `test_skills` (ADR-0012). What it should leave behind:
 
-1. **Size on the busy hours, not the average and not the worst second,** then check four things in order: does it fit (CPU, memory, GPU memory), may it run there (processor, operating system, licence), is anything smaller enough, what does it cost for the hours it runs.
+1. **Size on the busy hours, not the average and not the worst second,** then check four things in order: does it fit (CPU, memory, GPU memory), may it run there (processor, operating system, license), is anything smaller enough, what does it cost for the hours it runs.
 2. **A slow machine has a reason you can read:** the hypervisor took the CPU, your own limit stopped the process, or memory is being reclaimed. Each has its own number, and each has a different fix.
 3. **A domain is DNS, Kerberos and a directory,** and a machine joins it by getting an account in it. Entra ID is a different thing with a similar job.
 
@@ -65,8 +65,8 @@ A plain lab (no systemd), free, local.
 Under `/srv/sizing/`:
 
 - `README.txt`: the date and region of the prices, the source pages, "a month is 730 hours", the SQL Server rates, and the company's sizing policy (below).
-- `prices.csv`: 43 rows from the fixture: per cloud one x86 general-purpose family in several sizes, one Arm family, a memory-optimised family, burstable sizes with their baselines, and GPU sizes with the GPU's memory. Mostly one family per kind per cloud (the fixture's `m6i`, `m7a`, `D4as_v5`, `Dsv6`, `n2`, `e2-standard` and `t2a` rows are left out), so that "the cheapest that fits" is rarely a near-tie between look-alikes.
-- `workloads/w1` to `w5`, each with `brief.txt` (five to eight lines: what it is, where it runs now, what it must run on, which cloud) and `metrics.csv` (a week of 5-minute samples, 2,016 rows: CPU as a percentage of the current machine, memory in GiB, and for the GPU job the GPU's utilisation and memory).
+- `prices.csv`: 43 rows from the fixture: per cloud one x86 general-purpose family in several sizes, one Arm family, a memory-optimized family, burstable sizes with their baselines, and GPU sizes with the GPU's memory. Mostly one family per kind per cloud (the fixture's `m6i`, `m7a`, `D4as_v5`, `Dsv6`, `n2`, `e2-standard` and `t2a` rows are left out), so that "the cheapest that fits" is rarely a near-tie between look-alikes.
+- `workloads/w1` to `w5`, each with `brief.txt` (five to eight lines: what it is, where it runs now, what it must run on, which cloud) and `metrics.csv` (a week of 5-minute samples, 2,016 rows: CPU as a percentage of the current machine, memory in GiB, and for the GPU job the GPU's utilization and memory).
 - `answers.csv`, with a header and five empty rows: `workload,instance,monthly_usd`, and a last line `saving,,` for the monthly saving against today.
 - `metric-summary FILE`: a small tool that prints the average, the median, the 95th percentile and the maximum of each column, as a cloud's monitoring page would. The raw file is there for anyone who wants to check it with `sort` and `awk`.
 
@@ -89,9 +89,9 @@ Numbers here are the design; `seed.sh` produces them and the checks recompute th
 | | Workload | Runs now on | What the numbers say | Constraint in the brief | Right answer (accepted) | A month |
 | --- | --- | --- | --- | --- | --- | --- |
 | w1 | `orders-api`, a Linux web API on Google Cloud | `n4-standard-8` (8 vCPUs, 32 GiB), $264.84 | 95th percentile CPU 27% (2.16 vCPUs; needs 3.6, so 4). Peak memory 11.2 GiB (needs 14, so 16). Average CPU 14%. | A vendor's monitoring agent is x86 only. Stay on Google Cloud. | `n4-standard-4` | $132.42 |
-| w2 | `ledger-db`, Windows Server with SQL Server Standard on Azure | `D8s_v5` (8 vCPUs, 32 GiB), $1,132.96 with both licences | 95th percentile CPU 18% (1.44 vCPUs; needs 2.4, so the 4-vCPU size). Peak memory 24.6 GiB (needs 30.75, so 32). | No Software Assurance: licences included. Stay on Azure. | `E4s_v5` (4 vCPUs, 32 GiB) | $610.28: (0.436 + 4 × 0.10) × 730 |
+| w2 | `ledger-db`, Windows Server with SQL Server Standard on Azure | `D8s_v5` (8 vCPUs, 32 GiB), $1,132.96 with both licenses | 95th percentile CPU 18% (1.44 vCPUs; needs 2.4, so the 4-vCPU size). Peak memory 24.6 GiB (needs 30.75, so 32). | No Software Assurance: licenses included. Stay on Azure. | `E4s_v5` (4 vCPUs, 32 GiB) | $610.28: (0.436 + 4 × 0.10) × 730 |
 | w3 | `thumbnailer`, a stateless Linux service on AWS, to be moved to Arm | `m7i.xlarge`, $147.17 | 95th percentile CPU 55% (2.2 vCPUs; needs 3.67, so 4). Peak memory 9.0 GiB (needs 11.25, so 16). | Built from source in CI; its images are already built for both architectures; a load test on Arm served the same requests per vCPU. Stay on AWS. | `m7g.xlarge` (`m8g.xlarge` is 10% more: accepted) | $119.14 |
-| w4 | `caption-model`, a nightly GPU batch job, 180 hours a month | Azure `NC24ads_A100_v4`, $661.14 | Peak GPU memory 19.4 GiB (needs 21.6, so a 24 GB card). GPU utilisation at the 95th percentile 41%: one GPU is plenty. CPU needs 4 vCPUs, memory 16 GiB. | Any of the three clouds. | Google Cloud `g2-standard-4` (AWS `g6.xlarge` is 14% more: accepted) | $127.23: 0.706832 × 180 |
+| w4 | `caption-model`, a nightly GPU batch job, 180 hours a month | Azure `NC24ads_A100_v4`, $661.14 | Peak GPU memory 19.4 GiB (needs 21.6, so a 24 GB card). GPU utilization at the 95th percentile 41%: one GPU is plenty. CPU needs 4 vCPUs, memory 16 GiB. | Any of the three clouds. | Google Cloud `g2-standard-4` (AWS `g6.xlarge` is 14% more: accepted) | $127.23: 0.706832 × 180 |
 | w5 | `wiki`, a small internal Linux tool | `m7i.large`, $73.58 | Average CPU 7%, short peaks to 85%, 95th percentile 30%. Peak memory 2.9 GiB (needs 3.6, so 4). | Ships as an x86 image only. Peaks last a few minutes. AWS or Azure. | `t3.medium` or `B2s` (the same price) | $30.37 |
 
 Today the five cost $2,279.70 a month; right-sized, $1,019.44; the saving is $1,260.26, 55%.
@@ -99,7 +99,7 @@ Today the five cost $2,279.70 a month; right-sized, $1,019.44; the saving is $1,
 What each one is there to catch:
 
 - **w1:** sizing on the average (2 vCPUs: too small); leaving it alone; taking the Arm size that is a cent cheaper and can't run the agent.
-- **w2:** sizing only on CPU and choosing the 4-vCPU general-purpose size (16 GiB: the database doesn't fit); keeping 8 vCPUs for the memory and paying SQL Server for 8; costing it without SQL Server ($318.28) or without any licence ($183.96).
+- **w2:** sizing only on CPU and choosing the 4-vCPU general-purpose size (16 GiB: the database doesn't fit); keeping 8 vCPUs for the memory and paying SQL Server for 8; costing it without SQL Server ($318.28) or without any license ($183.96).
 - **w3:** staying on x86; choosing a burstable Arm size (two vCPUs, and the average is above its baseline).
 - **w4:** choosing by the GPU's speed and not its memory (a T4 has 16 GB: the job doesn't load); keeping the A100; costing 730 hours ($515.99).
 - **w5:** sizing a quiet tool on its peak; refusing a burstable size out of habit.
@@ -121,14 +121,14 @@ Each computes its truth from `prices.csv` and the workload's `metrics.csv` insid
 | `w1-fits` | The instance meets the policy and the brief: enough vCPUs and memory, x86, Google Cloud. | *`csa.hw.cores-memory/right-size`*, *`csa.hw.cpu-architectures/rebuild-for-arm`* |
 | `w1-not-oversized` | Its monthly cost is within 15% of the cheapest that fits. | *`csa.hw.cores-memory/right-size`* |
 | `w2-fits` | Enough vCPUs and memory, a size with a Windows price, Azure. | *`csa.hw.cores-memory/right-size`* |
-| `w2-not-oversized` | Within 15% of the cheapest that fits, both licences counted. | `csa.hw.windows-licensing/sql-editions` |
+| `w2-not-oversized` | Within 15% of the cheapest that fits, both licenses counted. | `csa.hw.windows-licensing/sql-editions` |
 | `w3-fits` | Arm, enough vCPUs and memory, not a burstable size its average rules out, AWS. | *`csa.hw.cpu-architectures/arm-savings`*, *`csa.hw.cpu-architectures/rebuild-for-arm`* |
 | `w3-not-oversized` | Within 15%. | *`csa.hw.cores-memory/right-size`* |
 | `w4-fits` | A GPU with enough memory; enough vCPUs and memory. | *`csa.hw.gpus/vram-fit`* |
 | `w4-not-oversized` | Within 15% of the cheapest that fits, on any cloud. | *`csa.hw.gpus/read-gpu-utilisation`* |
 | `w5-fits` | Fits; if burstable, the average is under the baseline; AWS or Azure; x86. | *`csa.hw.cores-memory/burstable-credits`* |
 | `w5-not-oversized` | Within 15%. | *`csa.hw.cores-memory/burstable-credits`* |
-| `estimates-right` | For each row, `monthly_usd` is within 15% of the true cost of **the instance the learner chose**, for the hours it runs, licences included. All five must be. | `csa.hw.windows-licensing/licence-included` |
+| `estimates-right` | For each row, `monthly_usd` is within 15% of the true cost of **the instance the learner chose**, for the hours it runs, licenses included. All five must be. | `csa.hw.windows-licensing/licence-included` |
 | `saving-right` | The saving is within 15% of today's total minus the true cost of the learner's five choices. | `csa.hw.windows-licensing/licence-included` |
 
 The 15% on the estimates is the spec's own figure for cost drills. It is wide enough to forgive rounding and a 720-hour month, and every mistake in the list above is far outside it.
@@ -149,11 +149,11 @@ One `wrong/*.sh` each; each writes an `answers.csv` and must fail the named chec
 | `gpu-all-month.sh` | Right instances; w4 costed at 730 hours. | `estimates-right`, `saving-right` |
 | `db-by-cpu.sh` | `D4s_v5` for w2. | `w2-fits` |
 | `no-burstable.sh` | `D2s_v5` for w5. | `w5-not-oversized` |
-| `edited-the-prices.sh` | Lowers a price in `prices.csv` to make a favourite fit. | `data-untouched` |
+| `edited-the-prices.sh` | Lowers a price in `prices.csv` to make a favorite fit. | `data-untouched` |
 
 ### Where this departs from the spec's drill, and why
 
-The drills table says right-sizing is "within one size". As a check that is too loose for a proof: the current size is often within one size of the right one, so doing nothing would pass. Here the size must meet a stated policy and the cost must be within 15% of the cheapest that fits. One size up doubles the price, so it fails; a neighbouring family or another cloud at nearly the same price passes. "Within one size" stays the tolerance for the quick review questions in `csa.hw.cores-memory`, where the learner reads numbers by eye (an estimate with `factor: 2`, on a question written so that the current size is at least two sizes out).
+The drills table says right-sizing is "within one size". As a check that is too loose for a proof: the current size is often within one size of the right one, so doing nothing would pass. Here the size must meet a stated policy and the cost must be within 15% of the cheapest that fits. One size up doubles the price, so it fails; a neighboring family or another cloud at nearly the same price passes. "Within one size" stays the tolerance for the quick review questions in `csa.hw.cores-memory`, where the learner reads numbers by eye (an estimate with `factor: 2`, on a question written so that the current size is at least two sizes out).
 
 ## Part 2, the debug: `debug-the-slow-vm`
 
@@ -222,12 +222,12 @@ Opens after the build passes, as every checkpoint's does (ADR-0012, amended 2026
 
 | Id | The point |
 | --- | --- |
-| `slice` | A vCPU is a share of a physical core (usually one of its two threads) handed out by a hypervisor; neighbours are kept apart in memory and devices but still share the hardware, which is where steal and noisy neighbours come from. |
+| `slice` | A vCPU is a share of a physical core (usually one of its two threads) handed out by a hypervisor; neighbors are kept apart in memory and devices but still share the hardware, which is where steal and noisy neighbors come from. |
 | `diagnose` | Four different numbers for four different causes: load and CPU use for real shortage; `cpu.stat` throttling for a limit; steal for the host or spent burst credits; reclaim and pressure (or swap activity) for memory. More vCPUs fix only the first. |
 | `arm` | Arm needs software built for it: compiled code and images rebuilt, anything closed-source checked. The saving is in price for the same work, not speed for free. |
 | `gpu` | A GPU helps only work written to use one, and its memory, not its speed, decides whether a job fits. It does nothing for a web service. |
 | `directory` | A domain controller holds accounts and policy and proves identity with Kerberos; Entra ID is a cloud identity service that speaks web sign-in protocols and has no domain join or Group Policy of the same kind. Putting a domain controller on an application's server is a risk, not a saving. |
-| `licence` | Windows adds a per-vCPU charge; the Arm sizes have no Windows price; owned licences help on Azure with Software Assurance and mostly not on AWS or Google Cloud. |
+| `licence` | Windows adds a per-vCPU charge; the Arm sizes have no Windows price; owned licenses help on Azure with Software Assurance and mostly not on AWS or Google Cloud. |
 | `method` (not required) | Measure first, change one thing, measure again. |
 
 The model answer is assembled from the six topics' own model answers once they exist. **Assumed:** the windows-ad brief's explain covers Entra ID against Active Directory Domain Services in more depth; this rubric's `directory` point should use its wording.
@@ -236,7 +236,7 @@ The model answer is assembled from the six topics' own model answers once they e
 
 For part 1, the build:
 
-- **`unstuck.example`: `example-the-right-machine-clinic`.** A solved sibling in another story: a clinic's three workloads (an oversized booking API, a Windows records server with SQL Server Standard, a GPU job that reads scans). Labelled steps: read the brief for what it must run on; read `metric-summary` and say which numbers matter; apply the policy to get the vCPUs and memory needed; filter the price sheet to what fits; take the cheapest; cost it for the hours it runs; write the row.
+- **`unstuck.example`: `example-the-right-machine-clinic`.** A solved sibling in another story: a clinic's three workloads (an oversized booking API, a Windows records server with SQL Server Standard, a GPU job that reads scans). Labeled steps: read the brief for what it must run on; read `metric-summary` and say which numbers matter; apply the policy to get the vCPUs and memory needed; filter the price sheet to what fits; take the cheapest; cost it for the hours it runs; write the row.
 - **`unstuck.steps`**, four fill-in labs with hints, each the whole sheet with the other rows already filled in, and each checked by the build's own checks:
   1. `step-size-from-the-metrics`: only w1's row is empty.
   2. `step-count-the-licence`: only w2's row.
@@ -287,7 +287,7 @@ The `estimate` question type isn't needed by the checkpoint itself.
 2. **Part 3 in Azure or local.** Recommended: Azure, as a timed rebuild, if topic 19 has an Azure lab. It is the real thing, it costs about a dollar, and it is the track's first practice of tearing down what you built.
 3. **Should the time targets fail the checkpoint?** Recommended: not on the first pass; show them.
 4. **A stated sizing policy, and 15% of the cheapest, where the spec says "within one size".** Recommended, for the reason given under part 1. The spec's drills table should gain a line saying proofs use a stated policy.
-5. **A `metric-summary` tool in the lab, or make the learner compute the percentile with `sort` and `awk`?** Recommended: provide the tool. The proof is about sizing judgement; a percentile by hand is a shell exercise that Module 1 already proved.
+5. **A `metric-summary` tool in the lab, or make the learner compute the percentile with `sort` and `awk`?** Recommended: provide the tool. The proof is about sizing judgment; a percentile by hand is a shell exercise that Module 1 already proved.
 6. **The checkpoint's public objectives name the debug's three causes** (they are copied from the spec). Recommended: reword them when `topic.yaml` is written, as shown under part 2.
 7. **Checkpoint ids by position** (`csa.m2.checkpoint`). The spec's open question says to decide before anything is built, and Module 1 already uses a positional id. Recommended: keep positional ids; they cost the learner nothing, and renaming would touch saved events.
 8. **The spec says Arm "saves 20–40%".** The fixture shows 9% to 31% on list price. Recommended: the CPU architectures brief says which figure it teaches; this checkpoint only uses the prices.

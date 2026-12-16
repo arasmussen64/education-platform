@@ -132,7 +132,7 @@ Not confirmed, so not used: AWS's maximum number of BGP routes a customer gatewa
 
 Fetched on 2026-11-11.
 
-| # | Title (as the topic should list it) | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title (as the topic should list it) | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 (main) | strongSwan documentation, "IPsec Protocol": ESP, tunnel and transport mode, the IKEv2 exchanges, NAT traversal | https://docs.strongswan.org/docs/5.9/howtos/ipsecProtocol.html | reading | CC BY 4.0 (the strongSwan Team); linked, not copied | 12 (about 1,250 words with diagrams) | ipsec-building-blocks | 2026-11-11 |
 | R2 | strongSwan documentation, "Introduction to strongSwan": read "Securing a Network", "IKE and IPsec Basics", "Authentication Basics", "Routing" and "Site-to-Site Configurations" | https://docs.strongswan.org/docs/5.9/howtos/introduction.html | reading | CC BY 4.0 | 15 (about 2,000 of its 4,000 words) | ipsec-building-blocks, route-based-tunnel | 2026-11-11 |
@@ -145,7 +145,7 @@ Fetched on 2026-11-11.
 | R9 | swanctl.conf reference (lookup during labs) | https://docs.strongswan.org/docs/5.9/swanctl/swanctlConf.html | reference | CC BY 4.0 | lookup | all | 2026-11-11 |
 | R10 | RFC 7296, IKEv2: sections 1 to 1.3, optional, for the exchanges exactly | https://www.rfc-editor.org/rfc/rfc7296.html | reading | IETF Trust Legal Provisions; linked | 20 | ipsec-building-blocks | 2026-11-11 |
 
-Assigned before the labs: R1 to R5, 45 minutes. R6 to R8 are "More resources": the lesson's comparison table carries their numbers, so nobody has to read three clouds' pages to answer a question. Considered and dropped: Cloudflare's "What is IPsec?" (HTTP 403 from here); Steve Friedl's "An Illustrated Guide to IPsec" (reachable over plain HTTP only, IKEv1-era, licence not confirmed); no free video was found and opened that covers IKEv2 well enough to recommend.
+Assigned before the labs: R1 to R5, 45 minutes. R6 to R8 are "More resources": the lesson's comparison table carries their numbers, so nobody has to read three clouds' pages to answer a question. Considered and dropped: Cloudflare's "What is IPsec?" (HTTP 403 from here); Steve Friedl's "An Illustrated Guide to IPsec" (reachable over plain HTTP only, IKEv1-era, license not confirmed); no free video was found and opened that covers IKEv2 well enough to recommend.
 
 ## 7. Practice ladder
 
@@ -230,7 +230,7 @@ Wrong fixes: `no-phase.sh` (prints `no proposal chosen` without the phase), `aut
 | `mcq-filter-what-you-accept` | mcq | bgp-over-tunnel | Why a route-map in that refuses `0.0.0.0/0` from the cloud? Right: a default route from the cloud would send the office's internet traffic into the tunnel. |
 | `mcq-two-tunnels-med` | mcq | bgp-over-tunnel | AWS maintenance on tunnel 1; your router prefers tunnel 1 by local preference; traffic drops. Right: AWS lowers the MED on tunnel 2, but local preference beats MED, so keep weight and local preference equal on both tunnels. |
 | `mcq-azure-timers` | mcq | bgp-over-tunnel | Azure's BGP uses keepalive 60 s and hold 180 s, fixed. Right: match them; a silent failure can take up to 180 s to move traffic. |
-| `mcq-azure-prefixes` | mcq | bgp-over-tunnel | The data centre advertises 4,200 prefixes to an Azure VPN gateway. Right: Azure drops the BGP session (limit 4,000); summarise. |
+| `mcq-azure-prefixes` | mcq | bgp-over-tunnel | The data center advertises 4,200 prefixes to an Azure VPN gateway. Right: Azure drops the BGP session (limit 4,000); summarize. |
 | `predict-cloud-proposals` | predict_shell | read-ike-logs | File and command in 7.6. |
 | `mcq-psk-or-identity` | mcq | read-ike-logs | The lab logs `AUTHENTICATION_FAILED`; the provider's log says `no matching peer config found`. Right: the identity the lab sent isn't the one the provider expects; the PSK was never tried. |
 | `mcq-retransmits` | mcq | read-ike-logs | `retransmit 3 of request with message ID 1` from port 4500, IKE_SA_INIT fine. Right: something on the path drops UDP 4500 (or the reply); it isn't a proposal or key problem. |
@@ -285,7 +285,7 @@ Explanation: an `ESP:` proposal is phase 2; the lab offered AES-CBC with SHA-1, 
 1. `tunnel-up-route-based` (route-based-tunnel): in `cloud-vpn-status`, the IKE SA established with 198.51.100.10 and a CHILD SA installed with `0.0.0.0/0 === 0.0.0.0/0`.
 2. `the-sheets-proposals` (ipsec-building-blocks): the IKE SA's algorithms are `AES_CBC-256/HMAC_SHA2_384_192/PRF_HMAC_SHA2_384/ECP_384` and the CHILD SA's `ESP:AES_GCM_16-256` (read from the provider's side, so a lab config that only *lists* strong proposals behind a weak one fails too).
 3. `survives-a-rekey` (ipsec-building-blocks, `timeout: 30`): the check rekeys the CHILD SA from the provider's side (`swanctl --rekey --child` in the cloud); within 10 s a new CHILD SA is installed and shows `/ECP_384`, and the office still reaches the app.
-4. `bgp-up` (bgp-over-tunnel): the lab's FRR neighbour 169.254.44.1 is `Established`.
+4. `bgp-up` (bgp-over-tunnel): the lab's FRR neighbor 169.254.44.1 is `Established`.
 5. `learns-by-bgp` (bgp-over-tunnel, `timeout: 45`): the check advertises from the cloud a fresh `10.R1.R2.0/24` (R1 from 31 to 229, R2 from 0 to 255, chosen now), a fresh `172.16.R2.0/24` and `0.0.0.0/0`; within 15 s the lab's kernel has the first by `proto bgp` on `vti0` and neither of the others; the check withdraws all three. (**Tried**: 0.3 s to arrive.)
 6. `sends-only-the-office` (bgp-over-tunnel): the cloud has received from the lab exactly `192.168.10.0/24` (the scenery's cloud accepts anything, so the check sees what the lab sends).
 7. `office-through-the-tunnel` (route-based-tunnel): the office downloads the app's page and the ESP byte counters (`ip -s xfrm state`, outbound) rose during the request.

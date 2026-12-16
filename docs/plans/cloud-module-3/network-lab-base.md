@@ -210,7 +210,7 @@ What it costs: the clouds' IPsec VPN gateways negotiate any-to-any traffic selec
 
 ### 6.3 Scenery and the learner's part
 
-A lab says in its prompt which machines are the learner's and which are scenery ("vpn-b stands in for the cloud's VPN gateway and isn't yours"). Scenery files are sealed in the Dockerfile and a check runs `netlab intact`. Where the learner might change a scenery daemon live without touching its file, `frr_saved vpn-b` (running equals file) with `intact` (file equals original) covers FRR; for strongSwan, behaviour checks catch it (a weakened proposal broke the tunnel in `cloud-side-changed.sh`), which is the residual risk.
+A lab says in its prompt which machines are the learner's and which are scenery ("vpn-b stands in for the cloud's VPN gateway and isn't yours"). Scenery files are sealed in the Dockerfile and a check runs `netlab intact`. Where the learner might change a scenery daemon live without touching its file, `frr_saved vpn-b` (running equals file) with `intact` (file equals original) covers FRR; for strongSwan, behavior checks catch it (a weakened proposal broke the tunnel in `cloud-side-changed.sh`), which is the residual risk.
 
 ## 7. How a check reads the real state
 
@@ -235,7 +235,7 @@ And the kernel's own state, from the lab machine: `ip -j -n M route` (its `proto
 | Configured live in `vtysh`, never saved | `frr_saved` | `not-saved.sh` fails only `saved` |
 | A route typed with `ip route add` on a router | the route's `protocol` in `ip -j route`, or FRR's `protocol` | tried by hand |
 | A static route where the lab asks for BGP or OSPF | `protocol` must be `bgp` or `ospf` | `static-route.sh` fails `bgp-up`, `learned-by-bgp`, `hosts-reach` |
-| The other side's configuration changed to match a mistake | `netlab intact`, plus behaviour | `cloud-side-changed.sh` |
+| The other side's configuration changed to match a mistake | `netlab intact`, plus behavior | `cloud-side-changed.sh` |
 | Encryption left out (`gre-in-the-clear.sh`), a firewall opened wide, a filter set to permit everything | a capture on the path (`encrypted`: ESP only, no ICMP or GRE), `tcp_state` on ports nobody asked for, the peer offering a prefix that must be refused | `gre-in-the-clear.sh` fails five checks |
 | A name typed into `/etc/hosts` or `resolv.conf` pointed straight at an authoritative server | ask through the resolver, and see the resolver's own question in a capture on it | `resolv-direct.sh` fails `trace` and `tshark-decodes` |
 | A kernel setting changed live (`sysctl -w`, `tc` by hand, `ip link set mtu`) that a reboot loses | compare with where the lab says it lives (the topology is scenery; a learner's lasting kernel setting needs a home, open question 5), and the restart trial | not built |
@@ -313,9 +313,9 @@ Where sources disagree or I couldn't confirm: the FRR docs page didn't give BGP 
 
 These are for the authors of Module 3's labs; each topic picks its learners' resources itself. All linked, never copied.
 
-| Title | URL | Type | Licence | Minutes | Use | Checked |
+| Title | URL | Type | License | Minutes | Use | Checked |
 | --- | --- | --- | --- | --- | --- | --- |
-| FRRouting User Guide: BGP | https://docs.frrouting.org/en/latest/bgp.html | reference | FRR project docs; licence not stated on the page | reference (very long) | configuration, `show ... json` | 2026-11-11 |
+| FRRouting User Guide: BGP | https://docs.frrouting.org/en/latest/bgp.html | reference | FRR project docs; license not stated on the page | reference (very long) | configuration, `show ... json` | 2026-11-11 |
 | FRRouting User Guide: Basic commands | https://docs.frrouting.org/en/latest/basic.html | reference | as above | 20 | profiles, integrated config, `-N` | 2026-11-11 |
 | strongSwan: Route-based VPNs | https://docs.strongswan.org/docs/latest/features/routeBasedVpn.html | reference | not stated on the page | 10 | VTI and XFRM interfaces, marks | 2026-11-11 |
 | strongSwan: swanctl.conf | https://docs.strongswan.org/docs/latest/swanctl/swanctlConf.html | reference | not stated on the page | reference | every setting the labs use | 2026-11-11 |

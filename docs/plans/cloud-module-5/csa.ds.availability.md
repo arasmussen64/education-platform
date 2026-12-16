@@ -51,7 +51,7 @@ Design only; nothing here is in the repository. Sources were read on 2026-12-12 
 | SLA | `csa.sec.vulnerabilities`' glossary already has it ("a promised level of service"), so this topic can't define it again. | The lesson explains the availability kind in its own words and the glossary adds **service credit** and **SLO** only. |
 | MTTR | `csa.sec.vulnerabilities` has `MTTR` with the alias "mean time to remediate". | Here the glossary term is the phrase **mean time to recover**, with no `MTTR` alias; the lesson says once that the letters are shared. |
 | SLI, error budget, burn rate | `csa.ops.slos` (topic 162, Module 15) | One sentence each, no glossary entry. |
-| What an SLA's fine print excludes, claiming a credit, per-service SLA reading | `csa.cloud.slas` (topic 96, Module 8), whose line also says "compute the composite SLA of dependent services" | **Overlap.** Recommendation in section 12: this topic owns the sum, topic 96 owns the reading and practises the sum on real architectures. |
+| What an SLA's fine print excludes, claiming a credit, per-service SLA reading | `csa.cloud.slas` (topic 96, Module 8), whose line also says "compute the composite SLA of dependent services" | **Overlap.** Recommendation in section 12: this topic owns the sum, topic 96 owns the reading and practices the sum on real architectures. |
 | RTO, RPO, recovery strategies (pilot light, warm standby) | `csa.rel.dr` (Module 22) | One sentence: RTO is the promise, a failover's seconds are what you measured. |
 | health check, liveness, deep check, fail open | `csa.net.load-balancing` (taught), `csa.ds.failure` (topic 62, designs them) | Used, never re-taught. |
 | region, availability zone | Module 8 (no glossary entry exists yet; `csa.net.ipsec`'s lesson explains a zone in a bracket) | One sentence each here; this topic's glossary takes **failure domain** only. |
@@ -70,7 +70,7 @@ Design only; nothing here is in the repository. Sources were read on 2026-12-12 
 | `failover-cost` | MTBF and time to recover; switches a year × seconds a switch; detection from health-check settings; hung against dead; active-passive against active-active; measuring a switch with a probe and reading its log; whole outages against half outages. **A calculation skill: five estimates, and a doing skill (the pair labs).** |
 | `replace-first` | The part whose failures cost the whole most; what a better part or a second copy gains; cost per minute gained; writing an availability budget that a checker proves. **A calculation skill: four estimates, and a doing skill (the budget labs).** |
 
-Six skills. Each is practised before a proof asks for it (section 7.9) and has at least two come-back questions (section 9).
+Six skills. Each is practiced before a proof asks for it (section 7.9) and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -187,7 +187,7 @@ All read or measured on 2026-12-12. An SLA page is a contract that changes witho
 | C12 | **Azure SQL Database** | 99.995% zone redundant (General Purpose, Business Critical, Premium, Hyperscale); 99.99% otherwise | a minute counts "if all continuous attempts by Customer to establish a connection to the Database within the minute fail" | same, "Azure SQL Database" |
 | C13 | **Azure DNS**, a zone | 100% | a minute counts if no response arrives "within two seconds to a valid DNS Request", asked of "all name servers associated with the DNS Zone", retrying "for at least 60 consecutive seconds" | same, "Azure DNS" |
 | C14 | **Google Compute Engine**, instances in two or more zones of a region | 99.99% (Premium network tier; 99.9% Standard tier) | "loss of external connectivity or persistent disk access for … all applicable running instances"; a downtime period is "one or more consecutive minutes"; "intermittent Downtime for a period of less than one minute will not count" | https://cloud.google.com/compute/sla (last modified October 14, 2026) |
-| C15 | Google Compute Engine, a single instance | 99.9% (99.95% memory-optimised family) | the same, for that instance | same |
+| C15 | Google Compute Engine, a single instance | 99.9% (99.95% memory-optimized family) | the same, for that instance | same |
 | C16 | **Google Cloud Load Balancing** | 99.99% (Premium tier; 99.9% Standard) | "loss of external connectivity (via the external IP addresses associated with load balancing forwarding rules with all Healthy Backend Instances) due to the failure of Google's systems" | same page (the load-balancing SLA address serves the Compute Engine SLA) |
 | C17 | **Google Cloud Storage**, Standard class | 99.95% multi-region or dual-region; 99.9% regional; 99.0% for Nearline, Coldline and Archive in one region | "100%, minus the average of Error Rates measured over each five minute period"; an error is a response "with an HTTP Status in the 500 range"; repeated requests count only if they back off (1 second, doubling to 32) | https://cloud.google.com/storage/sla (last modified October 14, 2026) |
 | C18 | **Google Cloud SQL** | 99.99% Enterprise Plus with high availability; 99.95% Enterprise with high availability; **none** for a single-zone or shared-core instance | "all Valid Requests to a Cloud SQL Instance with high availability fail" for "one consecutive minute"; scheduled maintenance doesn't count for Enterprise edition | https://cloud.google.com/sql/sla (last modified September 10, 2025) |
@@ -230,11 +230,11 @@ A refused request showed as "no answer in time" to the probe, not as an error pa
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | "Building blocks of reliability in Google Cloud", the section **"Aggregate infrastructure availability"** (from that heading to "Location scopes": Google Cloud SLAs, Resource redundancy, Stack depth, Summary of design considerations) | https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks | reading | **CC BY 4.0**, the page's footer: "Except as otherwise noted, the content of this page is licensed under the Creative Commons Attribution 4.0 License". On `tools/reading_html.py`'s list, so it is **copied into the page** (`use: embed`) | 9 (about 1,140 words, counted from the page's text) | series, redundancy | 2026-12-12 |
 | 1 | "Availability" (AWS Well-Architected, Reliability Pillar). Optional. Adds: the nines table with kinds of application, hard and soft dependencies, MTBF | https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html | reading | © Amazon Web Services. Linked, not copied. The page carries a banner: "This whitepaper is for historical reference only and will be deprecated" | 8 | series, redundancy, downtime-from-nines | 2026-12-12 |
-| 2 | "Architecture strategies for defining reliability targets" (Azure Well-Architected). Optional. Adds: SLA against SLO, and a composite SLO worked for a real design, with numbers marked down for what an SLA doesn't cover | https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics | reading | Microsoft Learn. **Licence not confirmed on the page** (the fetch showed no footer; the repository's LICENSE address answered 404). Linked | 12 | read-an-sla, series | 2026-12-12 |
+| 2 | "Architecture strategies for defining reliability targets" (Azure Well-Architected). Optional. Adds: SLA against SLO, and a composite SLO worked for a real design, with numbers marked down for what an SLA doesn't cover | https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics | reading | Microsoft Learn. **License not confirmed on the page** (the fetch showed no footer; the repository's LICENSE address answered 404). Linked | 12 | read-an-sla, series | 2026-12-12 |
 | 3 | "Embracing Risk", *Site Reliability Engineering*, chapter 3. Optional. Adds: why 100% is the wrong target, time-based against request-based availability | https://sre.google/sre-book/embracing-risk/ | reading | CC BY-NC-ND 4.0 (footer). **No derivatives: linked, never copied or excerpted** | 15 | downtime-from-nines, read-an-sla | 2026-12-12 |
 | 4 | "Measuring availability" (AWS, *Availability and Beyond*). Optional. Adds: client-side against server-side measurement, canaries, why a sum can hide a failing API | https://docs.aws.amazon.com/whitepapers/latest/availability-and-beyond-improving-resilience/measuring-availability.html | reading | © Amazon Web Services. Linked | 8 | failover-cost | 2026-12-12 |
 | 5 | The SLAs themselves, as reference: AWS (EC2, ELB, S3, RDS, Route 53), Microsoft's consolidated document, Google (Compute Engine, Cloud Storage, Cloud SQL, Cloud DNS) | the addresses in section 5.2 | reference | each provider's legal terms. Linked | 0 (reference) | read-an-sla | 2026-12-12 |
@@ -273,15 +273,15 @@ A name may stand in **one** group only: `av-check reads` refuses a part used twi
 | --- | --- | --- | --- |
 | `reads` | no | Every line is one of the format's; names defined before use; nothing used twice. The only part that names a line for a design reason. | |
 | `sums` | no | Each group's `PERCENT` is what its rule gives from its members' **exact** values (the checker's own, so a learner's rounding doesn't pile up); the downtime follows from the whole. Names the line: it is about the file's arithmetic. | 0.001 percentage points; downtime 1% or 0.05 minutes |
-| `design` | yes | The parts are the design's (or the catalogue's), with its numbers; nothing the service needs is left out; only things the design calls stand-ins share a `parallel` or `failover` group; a pair the design says needs switching isn't written `parallel`; a `failover`'s switches a year are the design's and its seconds lie in the reference's range. | exact |
+| `design` | yes | The parts are the design's (or the catalog's), with its numbers; nothing the service needs is left out; only things the design calls stand-ins share a `parallel` or `failover` group; a pair the design says needs switching isn't written `parallel`; a `failover`'s switches a year are the design's and its seconds lie in the reference's range. | exact |
 | `first` | no | The part named gains the whole the most if made perfect (F10); ties accepted. | exact |
-| `target` | yes | The whole meets the target, and what was bought from the catalogue fits the money. | exact |
+| `target` | yes | The whole meets the target, and what was bought from the catalog fits the money. | exact |
 
 A learner can run `reads`, `sums` and `first` themselves; `design` and `target` without a reference say "only the lab's checks hold the design's answers for this part". Failure sentences never name a part, a group or a right value, except `sums`, which names a line. The reference is JSON on standard input from `checks.yaml`, never a file in the lab (`parts`, `catalogue` with `percent`, `cost` and `replaces`, `alternatives`, `switch` with `pair`, `per_year` and a `seconds` range, `target`, `money`): `prototypes/av-check/ref.json`.
 
 ### 7.2 `example-measure-a-switch` (worked example, pair lab), skills `failover-cost`, `replace-first`
 
-Scenery: the pair as seeded, `app2` a `backup`, `default-server inter 2s fall 3 rise 2`, no `timeout check`. Labelled steps:
+Scenery: the pair as seeded, `app2` a `backup`, `default-server inter 2s fall 3 rise 2`, no `timeout check`. Labeled steps:
 
 1. **See the pair.** `netlab show`; `on lb cat /etc/haproxy/haproxy.cfg` and the one new word, `backup`: HAProxy sends a backup server traffic only when no other server in the backend is up. `on office curl -s -D - -o /dev/null http://10.0.9.1/` shows `x-served-by: app1`; `echo "show stat" | on lb socat stdio /run/haproxy/admin.sock | cut -d, -f1,2,18` shows both `UP`.
 2. **A quiet half minute.** `on office avprobe http://10.0.9.1/ 30`: 10 requests a second, each given a second. `sent 300  ok 300  failed 0`.
@@ -396,16 +396,16 @@ Review-only: `est-measured-month`, `est-budget-left`, `typed-nines-per-nine`, `m
 
 Counts: 26 estimates (78 sets of numbers), 18 multiple choice (9 on the ladder, 9 review-only), 4 typed, 1 predict.
 
-**Practised before proven:**
+**Practiced before proven:**
 
-| Skill | Practised in | What the proofs then ask |
+| Skill | Practiced in | What the proofs then ask |
 | --- | --- | --- |
 | downtime-from-nines | three ladder estimates, the fill-in's downtime gap | the build's and the write's `downtime` line |
 | read-an-sla | five ladder items | the explain only (no lab pretends to be a provider) |
 | series | five ladder items, the fill-in | every budget's `series` line |
 | redundancy | five ladder items, the write's `parallel` group | the debug's budget; the explain |
 | failover-cost | the worked example (hang, measure, predict, tune), six ladder items, the write's drill log | the build's tuned and measured switch; the debug's drill |
-| replace-first | four ladder items, the fill-in's `first`, the write | the build's `first` with a pair in the tree (practised by `mcq-first-with-a-pair` and the write) |
+| replace-first | four ladder items, the fill-in's `first`, the write | the build's `first` with a pair in the tree (practiced by `mcq-first-with-a-pair` and the write) |
 
 The build needs `backup` (worked example step 1), `timeout check` and the hung-server sum (`csa.net.load-balancing`, retrieved in the worked example's steps 4 and 6 and `est-hung-active-minutes`), and working backwards from a target to the seconds a switch may cost: **the writer adds that to the worked example's step 8** ("how many seconds could a switch cost before 99.97% is missed?"), since no ladder item asks it and the build depends on it.
 
@@ -413,7 +413,7 @@ The build needs `backup` (worked example step 1), `timeout check` and the hung-s
 
 ### 8.1 Build: `build-booking-switch` (pair lab, 50 minutes), skills `failover-cost`, `replace-first`, `series`, `downtime-from-nines`
 
-**Story** (not the practice labs' shop). A clinic's booking service. `~/design.md` gives facts only: the balancer is up 99.99% of the time, each of the two booking servers 99.9%, the managed database (not in the lab) 99.99%; all three tiers are needed for a booking. The licence lets one server take bookings at a time, so `app2` stands by. The team deploys once a day, and each deploy hangs the active server until the standby takes over: 365 switches a year. The clinic's contract says **99.97% a year**.
+**Story** (not the practice labs' shop). A clinic's booking service. `~/design.md` gives facts only: the balancer is up 99.99% of the time, each of the two booking servers 99.9%, the managed database (not in the lab) 99.99%; all three tiers are needed for a booking. The license lets one server take bookings at a time, so `app2` stands by. The team deploys once a day, and each deploy hangs the active server until the standby takes over: 365 switches a year. The clinic's contract says **99.97% a year**.
 
 **Prompt, in short.** The machines are the worked example's (`office`, `lb` with `haproxy@lb`, `app1`, `app2`); all the work is lb's `/etc/haproxy/haproxy.cfg` and `~/budget.av`. Make all of this true:
 
@@ -473,7 +473,7 @@ Unfamiliar work: somebody else's balancer and somebody else's budget.
 4. The budget writes the pair as `parallel`: a free switch.
 5. The budget has no line for the parcel store, which both servers need: the single point of failure.
 
-**Numbers for the writer to finalise with `av-check`:** balancer 99.99, servers 99.9 each, store 99.95. With the store in series the ceiling is 99.94%, so 99.93% leaves the pair 99.98999%: at 120 switches a year, about 26 seconds a switch. The seeded settings allow 60; `inter 2s fall 3` (12) or faster passes.
+**Numbers for the writer to finalize with `av-check`:** balancer 99.99, servers 99.9 each, store 99.95. With the store in series the ceiling is 99.94%, so 99.93% leaves the pair 99.98999%: at 120 switches a year, about 26 seconds a switch. The seeded settings allow 60; `inter 2s fall 3` (12) or faster passes.
 
 **Checks** (descriptions state end states; `av-check` runs with a `--quiet` flag, to be added, that replaces each sentence with one fixed sentence a part, as `tm-check --quiet` does, so a failure never says which kind of fault is left):
 
@@ -523,7 +523,7 @@ Two or more per skill, mostly produced answers; every estimate comes back with o
 
 **What this topic asks of `lab-base-ds`.** Nothing from outside Ubuntu's archive, and no package the network base lacks.
 
-| # | What | Version, licence | Size, memory, boot (measured 2026-12-12) |
+| # | What | Version, license | Size, memory, boot (measured 2026-12-12) |
 | --- | --- | --- | --- |
 | D1 | Everything `lab-base-net` has: machines as namespaces, `on`, `name@machine` units, `netlab intact`, HAProxy, socat, curl, Python for the checks | HAProxy 2.8.30-0ubuntu0.24.04.2, socat 1.8.0.0-4ubuntu0.1, curl 8.5.0-2ubuntu10.16, Python 3.12.3 (`dpkg-query` in the prototype). HAProxy is GPL-2.0-or-later by its own statement (not re-read today; it is already in the base) | the pair lab's image is 659 MB as Docker reports it, the network base's own size; our files add under 100 KB |
 | D2 | **`avprobe`** in `/usr/local/bin` (`prototypes/pair/avprobe`, 75 lines, Python standard library): N requests a second for S seconds, each on a new connection with a timeout; a log of one line a request (seconds, status, milliseconds); a one-line count with the longest outage. Sealed scenery: the checks run the same file | ours | 4 KB |
@@ -544,7 +544,7 @@ A convenience, not a need: if `netlab` learned `shop-app` as a service word (`ru
 | P4 | A `SITES` line for `docs.cloud.google.com` in `tools/import_reading.py`, or `--select` on the command line, to copy the main reading | one line |
 | P5 | Nothing in the validator or the app's item types. Estimates with `absolute` tolerances down to 0.001 already exist in content (searched: one at 0.001, one at 0.005, thirteen at 0.01); this topic's finest is 0.0005 (`est-pair-with-switch`). **Not run through the validator:** see "Not verified" | |
 
-No ADR is needed: a written artefact checked by a script in a plain lab is ADR-0018 as the threat-model base used it; shared bases are its third amendment.
+No ADR is needed: a written artifact checked by a script in a plain lab is ADR-0018 as the threat-model base used it; shared bases are its third amendment.
 
 ## 11. Cost and time
 
@@ -571,7 +571,7 @@ No ADR is needed: a written artefact checked by a script in a plain lab is ADR-0
 
 ## 12. Open questions, each with a recommendation
 
-1. **Overlap with `csa.cloud.slas` (topic 96, Module 8),** whose line says "read an SLA's fine print … compute the composite SLA of dependent services". **Recommendation:** this topic owns every sum and teaches just enough reading to know an SLA is not a forecast (what counts as down, credits, the redundant shape); topic 96 owns the reading in depth (exclusions, claiming, per-service traps) and practises the composite on real three-cloud architectures as retrieval, with new numbers. Its spec line can stay.
+1. **Overlap with `csa.cloud.slas` (topic 96, Module 8),** whose line says "read an SLA's fine print … compute the composite SLA of dependent services". **Recommendation:** this topic owns every sum and teaches just enough reading to know an SLA is not a forecast (what counts as down, credits, the redundant shape); topic 96 owns the reading in depth (exclusions, claiming, per-service traps) and practices the composite on real three-cloud architectures as retrieval, with new numbers. Its spec line can stay.
 2. **Glossary collisions.** `SLA` and `MTTR` already belong to `csa.sec.vulnerabilities` (MTTR as "mean time to remediate"). **Recommendation:** leave them; this topic defines `service credit`, `SLO`, `MTBF` and the phrase `mean time to recover`. `SLO` here pre-empts `csa.ops.slos` (topic 162), which then owns SLI, error budget and burn rate; if the coordinator would sooner keep `SLO` for topic 162, this lesson can carry it in a sentence without a glossary entry.
 3. **Two things in this brief are the course's own, not a cited standard:** the failover formula F8 (two small terms added) and the definition of "replace first" F10 (the part whose perfection gains most). **Recommendation:** keep both and have the lesson say "this is how this course's budget counts it". F8 is the standard first-order sum; F10 was chosen because a checker can compute it for any tree and it agrees with "the lowest number" in a plain series.
 4. **Whose incident is S3, 2017?** It is the cleanest public example of a shared hard dependency, and `csa.ds.fallacies` (topic 54) may want it too. **Recommendation:** it stays here (it is the series sum made visible, status page and all); topic 54 has eight fallacies to find outages for and loses nothing.
@@ -583,17 +583,17 @@ No ADR is needed: a written artefact checked by a script in a plain lab is ADR-0
 10. **292 minutes is close to the 300 line.** **Recommendation:** one topic. If it must shrink, the debug loses fault 5 (and the checkpoint's part 3 keeps the single point of failure), or `read-an-sla`'s four review-only cloud questions move to topic 96.
 11. **Who carries "Before your first Module 5 lab"?** Whichever topic's lab comes first on `lab-base-ds`. If that is this one, the note goes on `example-measure-a-switch` (the pair, the probe, what hanging a server means), and a second short note on the fill-in for the budget labs.
 
-**Look up again on the day of writing:** every row of section 5.2 (AWS's load balancer SLA changed on November 25, 2026, seventeen days before this brief; Microsoft reissues its document monthly); Google's Stockholm rows; whether AWS's "Availability" page (resource 1) still exists, given its banner; the story's page title; Microsoft Learn's licence line.
+**Look up again on the day of writing:** every row of section 5.2 (AWS's load balancer SLA changed on November 25, 2026, seventeen days before this brief; Microsoft reissues its document monthly); Google's Stockholm rows; whether AWS's "Availability" page (resource 1) still exists, given its banner; the story's page title; Microsoft Learn's license line.
 
 ## Not verified
 
 - **No lab ran under `tools/labcheck.py`.** A lab must live in the repository to be run by it, and this brief may not write there. The build's contract was run by hand (`contract.sh`: fresh container, checks as root, the solution as the learner, `docker restart`, each wrong fix in a fresh container), which is what `labcheck test` does, without its retry or its timeouts.
-- **Labs not run as labs:** the worked example's `checks.yaml` and wrong fixes; the fill-in and the write (their checker cases ran, in the plain container; their `design.md`, `Dockerfile` and `checks.yaml` are not written); the whole debug lab (only its faults' behaviour was tried); the build's four further wrong fixes and the servers' request count.
+- **Labs not run as labs:** the worked example's `checks.yaml` and wrong fixes; the fill-in and the write (their checker cases ran, in the plain container; their `design.md`, `Dockerfile` and `checks.yaml` are not written); the whole debug lab (only its faults' behavior was tried); the build's four further wrong fixes and the servers' request count.
 - **Not measured:** `inter 10s fall 3` (the debug's seed); anything on a GitHub runner; any learner's minutes.
 - **Estimates were worked out in my own script** (Python's exact fractions, the validator's operators), not by `tools/validate_content.py`, and `tools/make_variant.py` was not run. Prompts are given in short: the writer writes each in full with every given in digits, and the validator then proves answers, mistakes and tolerances. Five sets were changed after the first run because two sets shared an answer or a mistake met the answer (`est-chain` b, `est-mtbf` c, `est-after-replacing` c, `est-cost-per-minute` b, `est-hung-active-minutes` c) or sat inside the tolerance (`est-two-in-series` c); `est-three-zones` c and `est-budget-left` were rewritten in the brief and recomputed by hand only.
 - **Multiple-choice items** are scenarios, right answers and distractor ideas; no choice was written in full or measured for length.
-- **Sources not read:** "The Calculus of Service Availability" (403 and 404); the HAProxy manual itself today (F9 rests on the load-balancing topic's reading of 2026-11-12 and on this brief's measurements); HAProxy's licence; Microsoft Learn's licence for resource 2; Azure Storage's cool, cold and archive tier percentages (the hot tier's were read); the Google Cloud Storage SLA has no "Downtime" definition that I found, only the error-rate one quoted.
-- **Read through a summarising fetch, not as raw text:** the five AWS SLA pages, AWS's two guidance pages, the S3 summary, Microsoft's reliability-targets page and the SRE chapter. Quoted phrases are as the fetch returned them. Google's four SLA pages and its reliability guide were read as the pages' own text (downloaded and stripped of markup), and Microsoft's SLA document as its own text (the December 1, 2026 file).
+- **Sources not read:** "The Calculus of Service Availability" (403 and 404); the HAProxy manual itself today (F9 rests on the load-balancing topic's reading of 2026-11-12 and on this brief's measurements); HAProxy's license; Microsoft Learn's license for resource 2; Azure Storage's cool, cold and archive tier percentages (the hot tier's were read); the Google Cloud Storage SLA has no "Downtime" definition that I found, only the error-rate one quoted.
+- **Read through a summarizing fetch, not as raw text:** the five AWS SLA pages, AWS's two guidance pages, the S3 summary, Microsoft's reliability-targets page and the SRE chapter. Quoted phrases are as the fetch returned them. Google's four SLA pages and its reliability guide were read as the pages' own text (downloaded and stripped of markup), and Microsoft's SLA document as its own text (the December 1, 2026 file).
 - **The story's `sourceTitle`** and its 200 words are the writer's; "257 minutes" and "six months of the allowance" are my arithmetic on the source's times, not the source's words.
 - **Topic 50's content** is unknown to me: section 2 assumes it teaches minutes in a month and seconds in a year.
 - **The figures** are ideas; neither was built.

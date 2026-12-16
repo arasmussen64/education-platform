@@ -2,6 +2,21 @@
 
 A dated log of each working session: what changed, what was decided, what's next. Newest first.
 
+## 2026-12-16, the docs in American English
+
+The owner noticed replies drifting into British spelling, picked up from the docs, and asked for American English everywhere from now on, with the repository's docs converted.
+
+**What changed.** A one-off script (kept outside the repository) converted about 1,550 British spellings in 126 Markdown files: every tracked `.md` except the lessons under `content/topics`. It changes words in prose only. It leaves alone code blocks (but not `markdown` and `mermaid` blocks, which are prose), inline code, link targets, URLs, anything inside quotation marks, and identifier-like words (with `_`, `.`, `/` or two hyphens, such as `step-count-the-licence`). It updates a link's `#anchor` along with the heading it points at. `CLAUDE.md` now asks for American English.
+
+**Checks.** The anchor check finds the same 4 broken anchors before and after, none new. Prettier flags 108 of the files, but all 108 were flagged on main already, and CI runs Prettier only in `web/`, so table padding was left as it was.
+
+**Author notes.**
+
+- _Quotations keep their source's spelling._ Docs quote the app ("You practised in 4 of the last 5 weeks."), lesson text and stored values ("Standard YouTube licence (official embed)"), so a converted quote would no longer match. Two published paper titles keep British spelling for the same reason (Rohrer and Taylor's "distributed practise", Lally et al.'s "Modelling habit formation").
+- _Names in code keep their spelling:_ `weeksPractised`, `fakeColourScheme`, `aria-labelledby` (the HTML attribute itself), lab fixture files such as `licence-left-out.av`, and exercise IDs.
+
+**Next.** The lessons and the app's own text are still British. Converting them is a bigger change (exercise answers, tests and fixtures that check text), so it waits for the owner's word.
+
 ## 2026-12-15, Module 1's wrong fixes name their checks: the P8 pilot (#488)
 
 Step P8 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md) backfills the `# fails: CHECK-ID` line ([ADR-0018](decisions/0018-lab-checker-local-mode.md), fifth amendment, Proposed) into the labs written before it. This is the pilot, on one module: Module 1's 86 labs and 470 wrong fixes. Each name came from what the fix failed in two full Labs runs (49470230883 and the weekly 49393638004, which agreed on every fix): 291 fail one check, and for the rest the check whose description matches the mistake was chosen, two or three only where a fix is built to break that many things. 457 now name their check.
@@ -78,7 +93,7 @@ Wave 3 of [Module 5's plan](plans/cloud-module-5/MODULE-5-BRIEF.md), written and
 
 **What the cold reviews found** (fixed unless said):
 
-- **Cheats that passed every check:** replication's debug (the role's setting reset without the desk reconnecting, so its open connections kept skipping the wait) and build (a copying role that could also create roles and databases); messaging's build (an acknowledgement wait shorter than the work, so every refund was paid three times; a 12 s wait against the prompt's 10) and fill-in (one delivery, which "at most 3" allowed); failure's build (a 5 to 60 s retry wait, whose searches never counted as failed; nginx turning errors into 200s) and debug (a deep readiness check hidden behind 30 s timeouts). Each now has a wrong fix naming the check that refuses it.
+- **Cheats that passed every check:** replication's debug (the role's setting reset without the desk reconnecting, so its open connections kept skipping the wait) and build (a copying role that could also create roles and databases); messaging's build (an acknowledgment wait shorter than the work, so every refund was paid three times; a 12 s wait against the prompt's 10) and fill-in (one delivery, which "at most 3" allowed); failure's build (a 5 to 60 s retry wait, whose searches never counted as failed; nginx turning errors into 200s) and debug (a deep readiness check hidden behind 30 s timeouts). Each now has a wrong fix naming the check that refuses it.
 - **A worked example that explained its own output wrongly** (replication's lost orders were orders confirmed between two reads), and a lesson that told the write lab's trap.
 - **Placed and practice questions:** a multiple choice with two right answers (capacity's warm-up: true for AWS), one placed question whose right choice echoed the paragraph, one estimate whose wording allowed two readings, one whose question didn't match its answer.
 - **Figures unreadable on a phone** (capacity's `autoscale-lag`: 7.5 px axis text, a label cut off), now about 11 px.
@@ -354,11 +369,11 @@ Module 5, "Distributed systems for architects", is fifteen topics and a checkpoi
 
 - _Nothing in Module 5 asks the learner to program._ The track's Python starts in Module 6.
 - _Estimates carry the arithmetic; labs on real software carry the behaviour._ Delay, loss and cut links on the network base stand in for distance and failure. No simulator of ours where real software exists.
-- _A written artefact can be a proof:_ a small file the learner writes and a checker proves, as in Module 4's threat modeling.
+- _A written artifact can be a proof:_ a small file the learner writes and a checker proves, as in Module 4's threat modeling.
 
 **What the five found** is in the README's list for the critic. The three that matter most: four designers each built their own sheet checker, and one recommends a single one for the module; the queueing curve can be measured in Docker within 0.9 to 1.3 times its formula up to 80% load, even on four busy CPUs, which is enough for a check with wide gaps and not for one that reads a value; and a hung server behind HAProxy's default health check leaves nobody served for 11 seconds, 3 with tighter timing, which is the availability lesson's point in one measurement.
 
-**Not verified, plainly.** The coordinator has read each designer's report and the estimation brief's open questions, and none of the five briefs in full. No lab ran under the real lab checker. Most sources were read through a summarising tool. No lab was timed by a person.
+**Not verified, plainly.** The coordinator has read each designer's report and the estimation brief's open questions, and none of the five briefs in full. No lab ran under the real lab checker. Most sources were read through a summarizing tool. No lab was timed by a person.
 
 **Author notes:**
 
@@ -430,7 +445,7 @@ The owner, back at the laptop: "continue", after saying earlier that day "When I
 - **Twelve drawings in cloud and finance lessons** (#427): `tcp-conversation`, `nat-there-and-back`, `dns-lookup`, `ipsec-tunnel-packet`, `permission-bits`, `hypervisor-types`, `certificate-chain`, `oidc-code-flow`, `container-on-the-kernel`; `discounting-timeline`, `drawdown`, `order-book`.
 - Each lesson gained one `<Figure>` line and no other words. Each drawing is held to its lesson's names and numbers by a test.
 
-**Checked.** Each builder looked at its figures in a headless Chrome of its own at a true 390 px viewport, in light and dark. The coordinator looked at the screenshots of 17 of the 30 and worked through the ones with arithmetic or a protocol in them: the /27 block, the projection's numbers, the neuron's sums, the binary search's four rounds, the heap's child indexes, the TCP sequence and acknowledgement numbers, the OIDC steps.
+**Checked.** Each builder looked at its figures in a headless Chrome of its own at a true 390 px viewport, in light and dark. The coordinator looked at the screenshots of 17 of the 30 and worked through the ones with arithmetic or a protocol in them: the /27 block, the projection's numbers, the neuron's sums, the binary search's four rounds, the heap's child indexes, the TCP sequence and acknowledgment numbers, the OIDC steps.
 
 ### Item 3, other numbers: 358 of 424 estimates have three sets (was 90 of 411)
 
@@ -440,7 +455,7 @@ Two more sets each for 255 cloud estimates: Modules 1 and 2, 69 of 87 (#420); Mo
 
 - _The numbers are facts_ (14): Linux's signal numbers (5), a provider's table rows (5), Microsoft's BFD figures (2), Linux's keepalive defaults and retry ceiling (2).
 - _The working is written for one case_ (10): its working holds plain numbers and no given, so other numbers give the same answer, or its mistakes only make sense from one starting value. `est-binary-octet`, `est-prefix-from-mask`, the two `est-smallest-prefix` items, `est-groups-in-colons`, `est-resolver-cap`, and four `umask` and `chmod` items. These can be rescued by rewriting the base item's working around its givens.
-- _The answer is a fixed minimum or timer_ (4): three Windows licence minimums and TIME-WAIT's 60 seconds.
+- _The answer is a fixed minimum or timer_ (4): three Windows license minimums and TIME-WAIT's 60 seconds.
 
 ### Item 4, proofs that give less away: every build audited
 
@@ -605,7 +620,7 @@ The ten that already taught were the ones rewritten on 2026-11-21 because their 
 
 **Author notes:**
 
-- _Timings in the hardware lessons are in prose, never in an output block._ "About 600 times" (`ml.hw.vectorization`), "about five times slower" (`ml.hw.memory-and-caches`) and the profiler's shares (`ml.hw.profiling`) are from one run on the owner's PC while other work was running, and each says that yours will differ. The profiler's table is a Markdown table labelled as one laptop's run, with the call counts, which are exact, in a real output block after it.
+- _Timings in the hardware lessons are in prose, never in an output block._ "About 600 times" (`ml.hw.vectorization`), "about five times slower" (`ml.hw.memory-and-caches`) and the profiler's shares (`ml.hw.profiling`) are from one run on the owner's PC while other work was running, and each says that yours will differ. The profiler's table is a Markdown table labeled as one laptop's run, with the call counts, which are exact, in a real output block after it.
 - _A loop over a plain list is only about 6 times slower than NumPy on Python 3.14._ The several-hundred-times gap is for a loop over a NumPy array's rows, which is the case the vectorization lesson and its puzzle use. The recap's "tens to hundreds of times" still holds.
 - _The memory ladder's figures_ (1 to 20 nanoseconds for a cache, about 100 for main memory) are the recap's rough ones, not measured, and the lesson calls them rough.
 - _No stories._ A `<Story>` needs a public source opened and read; none was looked for. Floating point (the Patriot missile's clock, Ariane 5's overflow) and integers are the lessons where one would fit, if the sources are opened first.
@@ -708,7 +723,7 @@ The ten that already taught were the ones rewritten on 2026-11-21 because their 
 
 **The two builds from item 4.** Both were near-copies of their worked examples, and both have a new story:
 
-- `py.while-loops`: "Emptying a tank". A 5-litre bucket is taken from a tank until less than a bucket is left. It was the worked example's countdown. Typing 3 checks that the loop never runs; typing 10 tells `>=` from `>`. Four known-wrong solutions: stops a bucket early, prints before the bucket, goes below zero, the example typed in.
+- `py.while-loops`: "Emptying a tank". A 5-liter bucket is taken from a tank until less than a bucket is left. It was the worked example's countdown. Typing 3 checks that the loop never runs; typing 10 tells `>=` from `>`. Four known-wrong solutions: stops a bucket early, prints before the bucket, goes below zero, the example typed in.
 - `py.reading-errors`: "Warmer by the afternoon". A city and two temperatures. It was the worked example's name and age with another sentence. Four known-wrong solutions: no conversion, the subtraction backwards, the example typed in, the city's name left in the quotes.
 
 Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers refer to them, and each `rev` is 2.
@@ -842,7 +857,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - _Paired questions stay paired._ `est-car-total-interest` uses the payment `est-car-payment` asks for, in each set.
 - _`est-inflation-2021-2025` could take variants from the repository's other CPI-U values (1995, 2000, 2024)._ Left out: its names and explanation are about those two years, so it wants a rewrite, not a variant.
 
-**Next:** the cloud track's estimates, 283 without real prices, a module at a time (Module 2's licence and capacity sums first); then predict-the-output questions.
+**Next:** the cloud track's estimates, 283 without real prices, a module at a time (Module 2's license and capacity sums first); then predict-the-output questions.
 
 ## 2026-12-07, item 14: a test in a real browser, and a size budget
 
@@ -871,7 +886,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - **Boxes and arrows.** A topic is a box. An arrow runs from a topic down to each one that rests on it, so what a topic rests on is always above it, and reading down a module is an order it can be learned in. The module's checkpoint is a bar across the foot.
 - **Where things go** (`mapLayout.ts`, pure functions, no library). This is a "layered" layout: a topic with nothing under it is in the top row, and any other topic is one row below the lowest thing it rests on. A row with more topics than there are columns wraps. A topic goes under what it rests on where it can, so a chain runs straight down.
 - **Fewer arrows, the same facts.** If C rests on A and on B, and B rests on A, the arrow from A to C says nothing new and is left out (the name for this is a "transitive reduction"). A checkpoint lists every topic of its module as a prerequisite: drawn in full that is 14 arrows in cloud Module 1; reduced, it is four.
-- **No arrow behind a box.** An arrow between neighbouring rows crosses the gap between them. A longer one goes round: along a gap, down a gutter between two columns, along the gap above its end. An arrow passing behind a box would look like two arrows that don't exist.
+- **No arrow behind a box.** An arrow between neighboring rows crosses the gap between them. A longer one goes round: along a gap, down a gutter between two columns, along the gap above its end. An arrow passing behind a box would look like two arrows that don't exist.
 - **Each box** is a link to its topic, with the same icon and word as the list (`topicBadge.ts`, shared by both). The topic to work on next in the track has a heavier edge and "Next up" (`nextUp`, the Today page's own rule). A topic still being written has a dashed edge and "Coming soon".
 - **Outside the module.** A topic that also rests on something in an earlier module or another track has a dotted tick on its top edge, and the words name it: "Rests on Checkpoint 1: receipt calculator (Module 1)".
 - **Pointing or tabbing** to a box draws its arrows stronger, gives the boxes at their other ends a dark edge, and writes a line under the picture: what it rests on, what it leads to. The link says the same sentence to a screen reader, with the state.
@@ -881,7 +896,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 
 **Checked by eye.** My own dev server on port 5197 (stopped by its own timer), signed out, in Chrome, by screenshots. The local database wasn't running, so the page said "Can't reach the server" and showed the map all the same. Dark theme (the machine's): `/map` and `/map/cloud-solutions-architect` at about 960 pixels wide, with cloud Module 1's 15 topics in five columns, and the hover on "Services and logs". Light theme, by removing the dark rules from the page's stylesheet in that tab: `/map/ml-foundations` at the same width, and the cloud track in a 390-pixel frame. In the 390-pixel frame (measured, as the phone-width note says): the page was 390 wide with no sideways scroll, all 31 pictures fitted their boxes, two columns of 158 pixels. **Not seen in a browser:** a signed-in learner's states and "Next up" (the tests cover them), a real phone, a screen reader.
 
-**Two things the browser showed.** The picture's box was two pixels wider than its room on a phone (its own border), so every picture scrolled by a hair; the sizes now leave room for it. And a single column of boxes sat in the middle of a wide grey box; the box is now only as wide as its picture.
+**Two things the browser showed.** The picture's box was two pixels wider than its room on a phone (its own border), so every picture scrolled by a hair; the sizes now leave room for it. And a single column of boxes sat in the middle of a wide gray box; the box is now only as wide as its picture.
 
 **Tests.** `mapLayout.test.ts` (18: rows respect prerequisites in any input order; the reading order and its ties; the same picture every time; chains in one column; wrapping; the reduction; where an arrow starts and ends; long arrows go round; prerequisites outside the module; a circle in the prerequisites doesn't hang; the checkpoint bar; the sizes for a phone and a laptop; every module of every real track at 358 and 992 pixels with no overlap and no arrow through a box; 400 topics in one module in under a second). `mapView.test.ts` (3, the storage). `MapPage.picture.test.tsx` (10: the switch and its memory; a link for each topic in a learnable order; the sentences; a prerequisite in an earlier module; states and "Next up" for a signed-in learner; a signed-out visitor; keyboard focus; the cloud track's outlines arriving, 31 pictures and a capstone). The list's tests (`MapPage.test.tsx`) choose "List" first, and are otherwise untouched.
 
@@ -892,7 +907,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - _The layout is ours._ A layout library (dagre, elkjs) is a large download for a job that is about 300 lines here, and it wouldn't know about wrapping to a phone's two columns.
 - _Long arrows share a gutter._ Two arrows down the same gutter lie on top of each other for a stretch. Pointing at either box tells them apart. Giving each its own lane is a real routing problem; it can wait until a module looks wrong.
 - _On a phone, cloud Module 1 is busy:_ two columns turn most of its arrows into long ones. It is the most connected module there is; Python and ML modules are clean. The list is one press away.
-- _"Next up" is a dark edge and words, not lime._ Learned topics already carry the lime progress fill in their label; a lime box beside them would say two things with one colour.
+- _"Next up" is a dark edge and words, not lime._ Learned topics already carry the lime progress fill in their label; a lime box beside them would say two things with one color.
 - _The memory percentage stays on the list._ A box has room for a title and a state. "Fading: review due" is on the box; the number is not.
 - _The capstone is a box with no arrows,_ under its own "Capstone" heading as in the list: it rests on every module so far, and says so in words.
 - _`<figure>` and `<fieldset>`,_ because the linter prefers a real element to `role="group"`.
@@ -906,7 +921,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 
 **What changed.**
 
-- **Installable.** A web manifest, the file that tells a phone or browser the app's name, colours and icons, is written by a small plugin in `vite.config.ts` (so the name comes from `APP_NAME`, ADR-0006) and linked from the page with a theme colour and an Apple touch icon. Four icons in `web/public/icons/`, drawn from the logo in `favicon.svg`: 192 and 512 pixels, a "maskable" one whose colour fills the square so a phone can crop it to its own shape, and one for iOS.
+- **Installable.** A web manifest, the file that tells a phone or browser the app's name, colors and icons, is written by a small plugin in `vite.config.ts` (so the name comes from `APP_NAME`, ADR-0006) and linked from the page with a theme color and an Apple touch icon. Four icons in `web/public/icons/`, drawn from the logo in `favicon.svg`: 192 and 512 pixels, a "maskable" one whose color fills the square so a phone can crop it to its own shape, and one for iOS.
 - **Offline.** `web/public/sw.js` is a service worker: a script the browser keeps and runs beside the app, which sees each request the app makes to its own site and may answer from a store of its own. It keeps three things. The page (the same `index.html` for every address): the newest from the network, the kept one when there's no network. The files under `/assets/`, `/pyodide/` and `/icons/`: their names change when their contents do, so a kept copy is used without asking. Nothing else: requests to Supabase, anything that isn't a GET, and files whose name doesn't change pass straight through.
 - **Telling the worker what's running** (`web/src/offline/register.ts`). On a first visit the page has loaded its files before the worker exists. Once the worker is in charge the page sends it the list of files it loaded, so they're kept too, and the page itself is fetched and kept. When the app is a newer version than the device last ran, files of the old one are dropped, and so is any Python but the current one.
 - **Headers.** `/sw.js` is served with `Cache-Control: no-cache`, so the browser always asks for the newest worker. The content security policy needed no change: the manifest and the worker come from the site itself.
@@ -922,7 +937,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - _Only what was opened is kept._ Keeping every topic ahead of time would be a download of tens of megabytes nobody asked for. A "keep this module for offline" button would be the next step.
 - _Written by hand, with no library._ The usual library (Workbox) would add a dependency and a build step to do what these 120 lines do, and the owner couldn't read it.
 - _Not seen on a phone,_ nor the install prompt itself, nor in Firefox or Safari. On the live site the worker will be checked after the deploy.
-- _The "theme colour" is the night theme's page colour in both themes._ The manifest takes one colour; the icons are drawn on it.
+- _The "theme colour" is the night theme's page color in both themes._ The manifest takes one color; the icons are drawn on it.
 
 ## 2026-12-07, item 7: error reporting, and "Are you remembering?"
 
@@ -942,7 +957,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 - **The sums** (`reviews/remembering.ts`). Each real review already carries what the scheduler knew when it was taken: the card's stability and the days since the last review (`ReviewPoint`, which the personal curve is fitted to). The forgetting curve turns those into the chance of remembering it predicted. The page compares the average prediction with the share remembered (any rating but Again), for all reviews and for four groups: under 70%, 70% to 80%, 80% to 90%, 90% to 100%.
 - **The reading.** "Across your 50 reviews, the app expected you to remember about 90%. You remembered 70% (35 of 50). That is fewer than expected: your reviews have been coming a little late for you." A gap is called a gap only when it's at least five points and at least two standard errors (a measure of how far chance alone moves a share of that many reviews); anything smaller reads "about what was expected".
 - **Not from noise.** Under 20 reviews it says how many more it needs and draws nothing. A group with fewer than five shows its count and "too few to say".
-- **The table.** Group, reviews, share remembered ("85% (17 of 20)"), and a bar: the fill is what was remembered (`--series-1`), a line in the ink colour is what was expected. The bars repeat the numbers, so they're hidden from screen readers; nothing is told by colour alone.
+- **The table.** Group, reviews, share remembered ("85% (17 of 20)"), and a bar: the fill is what was remembered (`--series-1`), a line in the ink color is what was expected. The bars repeat the numbers, so they're hidden from screen readers; nothing is told by color alone.
 - **Nothing stored or fetched.** It reads the history `useProgress` already loads. No database change.
 
 **Tests.** Web: `errors/errorReport.test.ts` (17: the trimming, query strings, what's never sent, signed out, waiting for sign-in, once a visit, ten a visit, going quiet after a failed save or an unreachable server, never throwing), `errors/ErrorReporting.test.tsx` (4), `pages/ErrorPage.test.tsx` (1), one more in `python/runner.test.ts`, `reviews/remembering.test.ts` (17), `reviews/RememberingSummary.test.tsx` (4: signed out, loading and failed, too few, the sentence and the table), and one more in `AccountPage.test.tsx`. Database: `client_errors.test.sql` (14: a learner adds their own; not someone else's; can't read, change or delete; can't set the time; the size limits and the four sources; a signed-out visitor adds nothing; the owner reads and deletes).
@@ -951,7 +966,7 @@ Their ids stay (`build-countdown`, `build-ten-years`), since learners' answers r
 
 **Author notes:**
 
-- _A section, not a page._ It's a paragraph and a four-row table, and its neighbour "Your forgetting curve" is the other half of the story. No navigation entry.
+- _A section, not a page._ It's a paragraph and a four-row table, and its neighbor "Your forgetting curve" is the other half of the story. No navigation entry.
 - _The prediction uses the learner's current multiplier,_ not the one in force when each review was taken (that isn't stored, and it's 1 until 100 reviews). So once the curve is fitted, the comparison is partly a check of the fit against the reviews it was fitted to, and will look better than a true forecast would. It answers "is the timing the app uses now right for my history?".
 - _Reviews from before a track was started over aren't counted here,_ though the forgetting curve does count them: the section reads the progress `useProgress` hands out, and getting the fuller history would have meant changing that hook while item 6 is rewriting it. The two sections can therefore name different review counts for a learner who has reset a track.
 - _Percentages, not "9 in 10"._ "In 10" rounds 86% and 94% to the same words, and the point of the section is a gap of that size.
@@ -1079,7 +1094,7 @@ _How it works._ Pyodide can be interrupted through a byte of memory the page and
 _Why it's off._ Shared memory (a `SharedArrayBuffer`) exists only on a page the browser calls cross-origin isolated, which a site asks for with two headers: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`. What they'd do here, from the documentation as it stands today:
 
 - **Pictures in readings: fine, with `credentialless`.** Under `require-corp` every picture from another site must opt in with a header, and most don't. Under `credentialless` they load without that, with no cookies sent ([MDN, Cross-Origin-Embedder-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy)). MDN's compatibility data has `credentialless` in Chrome 96 and Firefox 119 on the desktop, and not in Firefox for Android or any Safari. A browser that doesn't know the value doesn't isolate the page, so pictures work there too and the runner takes the old path.
-- **Lesson videos: blocked in Firefox.** Under either value, an embedded page from another site must send its own embedder policy, or the browser won't load it ("Iframes without those headers will not be loaded by the browser", [Chrome's post on iframe credentialless](https://developer.chrome.com/blog/iframe-credentialless)). YouTube's no-cookie player sends `Cross-Origin-Resource-Policy: cross-origin` but its embedder policy only as `-Report-Only`, which doesn't count (read from its response headers today). The way round is the `credentialless` attribute on the `<iframe>`, which Chrome has had since 110 and neither Firefox nor Safari has (MDN's compatibility data marks it experimental; [the attribute on MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)). So in desktop Firefox, which honours the header but not the attribute, every lesson video would be blocked. In Chrome the player would load with no cookies and storage that's thrown away with the page; whether it plays that way wasn't tested.
+- **Lesson videos: blocked in Firefox.** Under either value, an embedded page from another site must send its own embedder policy, or the browser won't load it ("Iframes without those headers will not be loaded by the browser", [Chrome's post on iframe credentialless](https://developer.chrome.com/blog/iframe-credentialless)). YouTube's no-cookie player sends `Cross-Origin-Resource-Policy: cross-origin` but its embedder policy only as `-Report-Only`, which doesn't count (read from its response headers today). The way round is the `credentialless` attribute on the `<iframe>`, which Chrome has had since 110 and neither Firefox nor Safari has (MDN's compatibility data marks it experimental; [the attribute on MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)). So in desktop Firefox, which honors the header but not the attribute, every lesson video would be blocked. In Chrome the player would load with no cookies and storage that's thrown away with the page; whether it plays that way wasn't tested.
 - **Sign-in: not broken, by the rules.** `same-origin` puts the tab in a new group of windows when it goes to GitHub and again when it comes back ([MDN, Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy)). What that cuts is the link between a window and the one that opened it, which matters to sign-in in a popup. This site signs in by sending the whole tab away and back, and keeps what it needs across the trip in the browser's storage, which a new group doesn't clear. Reasoned from the documentation, not tried.
 
 A lesson without its video costs more learning than a few seconds after an endless loop, so the headers are not sent. `headers.test.ts` says so, so turning them on has to be a decision. The runner checks `crossOriginIsolated` itself, so if they're ever sent it starts interrupting with no other change.
@@ -1127,7 +1142,7 @@ The rest, by track:
 - _Finance._ Checkpoint 1's three builds lost the payment formula, "the balance owed times the monthly rate", the simple-return and annualized-return formulas and the recipe for the sample standard deviation; they keep what each function returns, "sample", and that the report annualizes monthly (or weekly) returns. Bonds lost the discounting formula; Prices lost "every close before `split_day` divided by `ratio`" and "the last price divided by the first, minus 1"; Trading names price-time priority where it spelled the rule out, and no longer lists the edge cases the checks try; Risk no longer warns that "the highest price of all isn't always where the worst fall starts", in the prompt or in a description.
 - _ML Module 3._ All ten. Besides projection: the steady-state recipe in Eigenvalues (the two tools no practice item uses, `np.abs` and `.argmin()`, stay as a note), the residual and R² formulas in Least squares, the composition identity in Matrices as maps, "one expression with `mean`, `std`, an axis and broadcasting" in NumPy arrays, the reconstruct formula and the four-step recipe in PCA, the system's rows and `solve` and `matrix_rank` in Systems, and the normal equations and the PCA recipe in all three versions of the checkpoint.
 
-**Four new quick questions,** so that a formula is produced in practice before its proof asks for it. Each topic taught the formula in its recap, but practice only had the learner recognise it, or a review asked it after the proof: `est-projection-entry` (Vectors), `typed-steady-eigenvalue` (Eigenvalues: which eigenvalue goes with the settled split), `est-r-squared` (Least squares) and `est-rebuild-a-sample` (PCA). Each is the last or near-last item in its topic's practice, and each topic's time went up by two minutes. Finance needed none: every formula taken out has estimate items in the topic that teaches it.
+**Four new quick questions,** so that a formula is produced in practice before its proof asks for it. Each topic taught the formula in its recap, but practice only had the learner recognize it, or a review asked it after the proof: `est-projection-entry` (Vectors), `typed-steady-eigenvalue` (Eigenvalues: which eigenvalue goes with the settled split), `est-r-squared` (Least squares) and `est-rebuild-a-sample` (PCA). Each is the last or near-last item in its topic's practice, and each topic's time went up by two minutes. Finance needed none: every formula taken out has estimate items in the topic that teaches it.
 
 **The rule is written down** in [content/README.md](../content/README.md), step 4 of "Writing a topic": what a build's prompt gives, what it leaves out, and how to write a test description.
 
@@ -1136,11 +1151,11 @@ The rest, by track:
 **Author notes:**
 
 - _A description names the input, not the reason._ A build hides failure messages, so a description is all a learner has to go on. Each reworded one says what was tried ("a temperature of exactly 30", "[100, 90, 95, 60, 100, 130, 91]") so the learner can run that input themselves, and stops there.
-- _What stayed in a prompt as a spec._ Things no lesson before the proof teaches: comparing characters with `"0" <= ch <= "9"` (Checkpoint 4), `np.abs` and `.argmin()` (Eigenvalues, added on purpose in #207), `round(x, 2)` in Return values (the Arithmetic recap mentions it and no item practises it), the kilometre-to-mile factor, the leap-year rule. Also every sentence that fixes a convention the tests depend on: "sample" standard deviation, `std()`, "keep the first on a tie", the `1e-12` tolerance for a zero determinant.
+- _What stayed in a prompt as a spec._ Things no lesson before the proof teaches: comparing characters with `"0" <= ch <= "9"` (Checkpoint 4), `np.abs` and `.argmin()` (Eigenvalues, added on purpose in #207), `round(x, 2)` in Return values (the Arithmetic recap mentions it and no item practices it), the kilometre-to-mile factor, the leap-year rule. Also every sentence that fixes a convention the tests depend on: "sample" standard deviation, `std()`, "keep the first on a tie", the `1e-12` tolerance for a zero determinant.
 - _The terms of R² stay, the formula goes._ The Least squares recap gives `R² = 1 - SS_res / SS_tot` without saying what the two sums are, so the build still defines them and leaves the learner to put them together. The new estimate item's explanation defines them too.
 - _Input ranges weren't treated as giveaways._ "The items may all be negative" (Lists), "whatever the length of `onto`" (Vectors) and "up to and including 1 kg" (if, elif, else) each point at a classic mistake, but they say which inputs the function must handle, and a spec that hid that would be unfair.
 - _A description that repeats the prompt was left alone,_ for example "the number itself counts when it's even" in for and range, where the prompt says the same and shows it.
-- _Trading's rule became its name._ The prompt now asks for the order "an exchange matches a buyer with first (price-time priority)". That is the lesson's own term, and the rule behind it is practised by a Parsons puzzle and a predict item. The contract on the list (a used-up order is removed, a partly used one keeps its place) stays: it says what the function does to its argument.
+- _Trading's rule became its name._ The prompt now asks for the order "an exchange matches a buyer with first (price-time priority)". That is the lesson's own term, and the rule behind it is practiced by a Parsons puzzle and a predict item. The contract on the list (a used-up order is removed, a partly used one keeps its place) stays: it says what the function does to its argument.
 - _Two near-copies left._ `py.while-loops`' build is the worked example's countdown with `input()` and another last line, and `py.reading-errors`' build is its worked example with another sentence. Both are first-week topics whose builds are meant to be small; a new story for each means new tests and wrong solutions, and wasn't cheap enough to do here.
 - _Checkpoint steps weren't touched._ A stuck learner's steps (ADR-0012) are the build in parts with hints, and repeat its wording on purpose.
 - _The NumPy arrays recap still shows the build's line_ (`(x - x.mean(axis=0)) / x.std(axis=0)`, "this topic's build"). The lesson is where a formula belongs, and the proof is from a blank editor, but the lesson can be open in another tab. Hiding the lesson during a proof is a product question, not a wording one.
@@ -1267,7 +1282,7 @@ The middle shortfall was 7 minutes and the largest 27 (`fin.money.annuities`: "a
 
 - `components/Figure.tsx` draws the frame: the words a screen reader hears (`alt`), the drawing (hidden from screen readers, downloaded only when shown), and the caption. `components/figureFiles.ts` lists the figures from the folder.
 - `LessonView` knows the tag; `remarkLessonShape` doesn't count `name` and `alt` as words to read; `tools/lesson_blocks.py` checks the tag, and `validate_content.py` gives it the figures' names from the folder.
-- Three colours for a chart's lines, `series-1` to `series-3` in `index.css`, a light and a dark value each, checked by script for colour-blind readers against a card in each theme.
+- Three colors for a chart's lines, `series-1` to `series-3` in `index.css`, a light and a dark value each, checked by script for color-blind readers against a card in each theme.
 
 **The first three figures.**
 
@@ -1285,7 +1300,7 @@ The middle shortfall was 7 minutes and the largest 27 (`fin.money.annuities`: "a
 - _One tag for drawings and charts to try,_ since the lesson writes both the same way.
 - _The while-loop figure sits in the recap,_ after the video, where it sums up what was watched; the name tags sit in the intro, because the paragraph there is the one that needs the picture.
 - _The chart's start is fixed at $1,000,_ the lesson's number; two sliders are enough to see the point.
-- _Not looked at in the light theme or at phone width._ The drawings scale to their box and use theme colours throughout.
+- _Not looked at in the light theme or at phone width._ The drawings scale to their box and use theme colors throughout.
 
 **Next:** more figures (a subnet explorer, a vector projection, gradient descent, a packet's path), each its own pull request; item 3, questions whose numbers change.
 
@@ -1310,7 +1325,7 @@ Item 12 of [the top-tier plan](plans/top-tier/README.md): four things a learner 
 - _Focusing the heading scrolls it into view._ So a new page now starts at its top even if the last one was scrolled far down. Wanted, and it doesn't touch a page opened at a "#place".
 - _The review said there was "no word on how to leave" the editor; there was one,_ small, under each runner. It is now worded with the reason first and tied to the editor for screen readers. The pages that render the test stand-in for the editor don't show it; the real editor's own test covers it.
 - _The skip link's padding is a `focus:` class._ Tailwind's `not-sr-only` sets padding to 0 and would have won over a plain `px-4`. Found by reading the built CSS, since the test browser applies no styles.
-- _Almost zero, not zero,_ for the reduced-motion times, so that code waiting for a transition to end still hears it end. `BackToTop`'s own check stays: it chooses the scroll behaviour in code, which CSS can't override.
+- _Almost zero, not zero,_ for the reduced-motion times, so that code waiting for a transition to end still hears it end. `BackToTop`'s own check stays: it chooses the scroll behavior in code, which CSS can't override.
 - _Seen while testing, not changed:_ Tab in the editor indents by two spaces (CodeMirror's default unit), where Python's own style guide and the lessons use four. Worth an item of its own.
 - _Not checked in a real browser or with a real screen reader._ The tests run in jsdom, which lays nothing out. Item 14 (a test in a real browser) is where a Tab-through belongs.
 
@@ -1352,12 +1367,12 @@ Each topic is written by one helper from the plan, the build notes and its desig
   - A data key saved beside its file as hexadecimal passed "no key on disk". The check looks for hex too.
   - A correct policy written with two capabilities was failed. Fixed.
   - The explain question's first required point (what disk encryption does and doesn't protect) was not in the lesson. It is now.
-- _Left as they are, on judgement:_ the lesson teaches the principle behind the debug's first fault (retire a key version only after rewrapping what it sealed) without naming anything in the lab; and the debug's prompt states one symptom fairly exactly, which a symptom is allowed to be.
+- _Left as they are, on judgment:_ the lesson teaches the principle behind the debug's first fault (retire a key version only after rewrapping what it sealed) without naming anything in the lab; and the debug's prompt states one symptom fairly exactly, which a symptom is allowed to be.
 - _Sources not opened:_ the Australian regulator's report behind the story answered 403, so the story tells only what the news article that was opened supports. Three figures the writer could not confirm were left out of the lesson.
 - _Nothing is copied in:_ the reading importer doesn't know this topic's sources, so all ten resources are optional links.
 - _CI time:_ the build and the debug take about five minutes each on a quiet machine, more than the plan's estimate for the whole topic.
 - _For the base, later:_ its "is the key on disk" helper still misses a key saved as raw bytes, or outside the folders it lists.
-**Threat modeling** (`csa.sec.threat-modeling`). Five labs on the `tm` base, a 4,900-word lesson, 32 quick questions, OWASP's cheat sheet copied in under its licence.
+**Threat modeling** (`csa.sec.threat-modeling`). Five labs on the `tm` base, a 4,900-word lesson, 32 quick questions, OWASP's cheat sheet copied in under its license.
 
 - _What the cold review found._ A thoughtless model passed the build and the debug: every STRIDE letter at every rating on every flow, with every control on each threat. A new check caps what a model may list (three threats a flow under one letter, two controls and two techniques a threat), and the prompts say so. Three more shortcuts passed and now fail: a wrong gap covered by an added line, the fill-in's file replaced wholesale, and a script that ran the checks' own answer tool.
 - _The debug gave a fault away through the checker's own message;_ the planted control was changed so that every local part says `ok`.
@@ -1376,7 +1391,7 @@ Each topic is written by one helper from the plan, the build notes and its desig
 
 - _What the cold review found,_ attacking as a tamperer. New sealing keys written over the auditors' copy passed the debug, though that makes the sealed history unverifiable; a new check requires the auditors' key to still validate it. Sealing once an hour passed the build, because the journal tool reports the *end* of the sealing interval as verified, even when that is in the future; the check now reads the interval off the key. Sealing switched on only until a reboot passed, and so did a size limit in a form the journal ignores. A verifier that says "ok" for an emptied log passed.
 - _The debug makes its keys, history and faults at first boot,_ since sealing keys can't be made at image build. The reviewer booted it 128 times, up to eight at once: the faults were identical every time.
-- _Left on judgement:_ the lesson names the three kinds of gap its debug contains, as ideas with no file or value. They are the topic.
+- _Left on judgment:_ the lesson names the three kinds of gap its debug contains, as ideas with no file or value. They are the topic.
 - _Not confirmed:_ the payment-card standard's logging requirements are quoted through Microsoft's documentation.
 
 **Vulnerability management** (`csa.sec.vulnerabilities`). Five labs on the `pay` base, a 4,900-word lesson, 30 quick questions, Appendix A of CISA's BOD 26-04 copied in.
@@ -1410,7 +1425,7 @@ The owner asked on 2026-11-23: "After module 4 is done then stop building for th
 
 **Wave 3 and the checkpoint** (since the wave-2 entry below):
 
-- _Strong authentication._ Its first writer was stopped by the model's usage limit; a second took over and found much of the work broken (the phishing demonstration caught no session and its check passed anyway; the build's key checks passed before any work; an optional key was accepted where one was required). The cold review then closed a three-second lockout passing as "locked", brute-force protection switchable off in the debug, and **a keyless admin being offered key registration after a password alone**, so a stolen password could enrol an attacker's own key. Registration after a password is now off in every lab's realm file, and checked.
+- _Strong authentication._ Its first writer was stopped by the model's usage limit; a second took over and found much of the work broken (the phishing demonstration caught no session and its check passed anyway; the build's key checks passed before any work; an optional key was accepted where one was required). The cold review then closed a three-second lockout passing as "locked", brute-force protection switchable off in the debug, and **a keyless admin being offered key registration after a password alone**, so a stolen password could enroll an attacker's own key. Registration after a password is now off in every lab's realm file, and checked.
 - _Zero trust._ The second writer closed a catch-all route that skipped the proxy and a device certificate anyone could make. The review closed a second web server on the proxy machine serving the apps with no sign-in, a database firewall open over IPv6, a database accepting a whole subnet, and a 10-second refresh where 5 was asked. Prices the writer could not find (Entra Private Access, Google IAP) were found.
 - _Checkpoint 4._ Part 3 (answer a leak) had never been prototyped in the design; it keeps its contract and stays. The review found a shortcut in each part: a list-everything threat model (now capped, and the same hole closed in the threat-modeling topic, #381), a clock allowance hidden in quotes or an included file, the site running its own time server, a push guard that knew one key format, and a new key written onto a command line and so into the journal.
 
@@ -1445,14 +1460,14 @@ Four topics, written and attacked as wave 1's were. The owner said on 2026-11-23
 
 - _The worst find of the wave:_ in the reference build, a certificate signed directly by the root got in, under any name. The writer had reported that an issuer test could not be proved by a check; the reviewer showed it could (the check holds the root's key) and closed it in the build and the debug.
 - _Five more build shortcuts now fail:_ a ten-year certificate, a revocation with no reason, an older certificate for a lost key left valid, a timer that starts the wrong service, and a timer that never runs after a boot. The script lab could be passed by reading folder names; they are random now.
-- _Left open and stated:_ a sibling authority under the same root is refused only because the server holds no revocation list from it; no check can prove more by behaviour.
+- _Left open and stated:_ a sibling authority under the same root is refused only because the server holds no revocation list from it; no check can prove more by behavior.
 - _A tool fault:_ openssl's OCSP responder spins a core forever after a bare port probe. No check, solution or prompt does that; the units cap it and the prompts say how to restart it. Module 3's `csa.net.http-tls` has the same exposure (noted, not changed).
 
 **Compliance basics** (`csa.sec.compliance`). Five labs on the `pay` base with OpenSCAP, a 4,400-word lesson, 32 quick questions, NIST's CSF 2.0 announcement copied in.
 
 - _Sources._ The writer could not open several primary sources and used secondary accounts. The reviewer reached the UK ICO's penalty notice through the Internet Archive and retold the story from it, and reached GDPR, CMMC, PCI DSS v4.0.1's announcement, FedRAMP and NIST at source. Still one step removed: ISO 27001's control counts, the PCI DSS requirement texts (the official library refuses), SOC 2 Type 2's wording. Nothing of PCI DSS is quoted word for word.
 - _Six shortcuts passed and now fail:_ a results file listing every rule as both pass and fail; a scan typed from memory; password rules passing with enforcement off; the journal's folder linked to `/run`; earlier audit work broken; an exception whose compensating control is "none".
-- _A judgement call left in:_ the fill-in's scope check says which system is wrong, so it can be guessed; the checkpoint must not do the same.
+- _A judgment call left in:_ the fill-in's scope check says which system is wrong, so it can be guessed; the checkpoint must not do the same.
 
 **SAML, OAuth 2.0 and OIDC** (`csa.sec.federation`), the first topic on the identity base. Six labs, a 5,100-word lesson, 44 quick questions; it owns the "Before your first identity lab" onboarding.
 
@@ -1621,7 +1636,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 - _The sign-in page_ was a bare column at the left edge; it is one card in the middle.
 - _The placement test's introduction_ was one paragraph of six sentences. It keeps what it is, how long it takes, and the one instruction that matters (use "I don't know this" rather than guess); the rest is under "How it works", closed, as on Today.
 
-**No page scrolls sideways at phone width.** Not seen: Firefox, and the light theme on these pages (they use the same named colours as the ones checked in light).
+**No page scrolls sideways at phone width.** Not seen: Firefox, and the light theme on these pages (they use the same named colors as the ones checked in light).
 
 ## 2026-11-22, late: starting everything over is a true deletion
 
@@ -1662,11 +1677,11 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 **How I looked first.** Docker wasn't running, so there was no local database to sign in to. I ran my own dev server (port 5199, stops itself) beside a small pretend database on the local Supabase address, serving an invented learner's five weeks of history from memory. That showed every signed-in page with real-looking numbers, in dark and light. Nothing real was read or written; the script lives outside the repository.
 
-**What I found.** The app was clean but read like a document: sentences where numbers belong, flat cards, 12px grey notes, the browser's own grey progress bars, a title no bigger than a section heading. And one real fault: **tables in lessons showed as a line of `|` characters**, in 41 lessons, many of them the ones written for ADR-0031's step 3.
+**What I found.** The app was clean but read like a document: sentences where numbers belong, flat cards, 12px gray notes, the browser's own gray progress bars, a title no bigger than a section heading. And one real fault: **tables in lessons showed as a line of `|` characters**, in 41 lessons, many of them the ones written for ADR-0031's step 3.
 
-**What changed.** All inside Momentum: same colours, same fonts, lime still only "forward".
+**What changed.** All inside Momentum: same colors, same fonts, lime still only "forward".
 
-- _Foundation_ (`index.css`, `styles.ts`): rounder cards with a soft shadow, one focus ring, eased hover and press, larger page titles, small capital labels, lower underlines, a lime text selection. `<progress>` and `<meter>` are styled once in CSS, so every bar in the app is a rounded track with a lime fill, and a memory under its 90% target is amber (a new colour, `fading`, used only as a fill).
+- _Foundation_ (`index.css`, `styles.ts`): rounder cards with a soft shadow, one focus ring, eased hover and press, larger page titles, small capital labels, lower underlines, a lime text selection. `<progress>` and `<meter>` are styled once in CSS, so every bar in the app is a rounded track with a lime fill, and a memory under its 90% target is amber (a new color, `fading`, used only as a fill).
 - _Header_: stays at the top of the window, slightly see-through, with the favicon's mark beside the name and the tabs in one rounded group.
 - _Today_: the date, then a session card whose sentence is a headline and whose numbers (reviews due, mistakes back, minutes) are large tiles. Next up and Practice hours are grids of cards per track with progress bars. The total practice time is a big number.
 - _Map_: topics are cards with a status label, lime for Learned, Mastered and Passed; each module has a bar for how much is proven; unopened topics have a dashed edge.
@@ -1679,7 +1694,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 - _Two new packages_, `micromark-extension-gfm-table` and `mdast-util-gfm-table` (MIT, free). **A running dev server needs a restart** (Ctrl+C, then `npm run dev`).
 - _The lime status label_ on the map counts as a progress fill, which the lime rule allows; it is a constant in `styles.ts` like the others, and the test that guards lime still passes unchanged.
 - _Amber is a fill beside words,_ never text and never the only signal: each bar sits next to "81%" or "Fading: review due".
-- _Seen:_ Today, the map, a lesson with tables and the account page, dark and light (light by overriding the colour values in the page, since the browser follows the system). _Not seen:_ a phone-width screen, the session and placement pages, the sign-in page, and Firefox, where the bar styles use different selectors that I wrote but did not view.
+- _Seen:_ Today, the map, a lesson with tables and the account page, dark and light (light by overriding the color values in the page, since the browser follows the system). _Not seen:_ a phone-width screen, the session and placement pages, the sign-in page, and Firefox, where the bar styles use different selectors that I wrote but did not view.
 
 **Next:** the owner's look at it; then the pages not yet touched (session, placement, account, sign-in) and phone width; then the directory-join lab and cloud Module 4.
 
@@ -1694,7 +1709,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 **Author notes:**
 
 - _An event, not a deletion._ "Wipe" could mean deleting rows from the live database. That breaks ADR-0008 and the append-only rule in CLAUDE.md, can't be undone, and is the owner's step to run, not mine. The event gives the same result on every page and can be undone in code. If the owner does want the rows gone for good, that is a separate, owner-run step and is in the queue as a question.
-- _The amendment is recorded as accepted_ because the owner asked for exactly this behaviour today. The mechanism (reusing `track_reset`) is my choice.
+- _The amendment is recorded as accepted_ because the owner asked for exactly this behavior today. The mechanism (reusing `track_reset`) is my choice.
 - _One reserved id._ `everything` can never be a track's id; a test fails if one takes it.
 - _Not seen in the app._ Tests cover the event, the filter, the progress hook, the calibration filter and the Account page row. I did not open the page in a browser: the owner's Chrome is signed in to the live site, and the first press of the button is theirs.
 
@@ -1704,7 +1719,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 **What changed.** The last 24 topics whose main resource sent the learner to another site now teach themselves: 20 in the ML track, three in Python Foundations, one in finance. With the 19 cloud lessons, that is all 43. **No ready topic's main resource now requires leaving the app:** it is a video that plays in the page, a reading shown in the page, or an optional "go deeper" link under a lesson that covers everything.
 
-**These were a different job from the cloud lessons.** There the lesson already taught nearly everything. Here the `<Intro>` was a 150 to 250 word "what to watch for", a textbook chapter did the teaching and the recap summarised. So each `<Intro>` was written as the lesson: each idea from the start, for a beginner, with the helper's own examples (never the reading's, the worked example's or an exercise's), every code sample run with the project's Python and its output captured, and two or three of the topic's existing quick questions placed where the lesson teaches them, which is also where a long lesson is cut into parts.
+**These were a different job from the cloud lessons.** There the lesson already taught nearly everything. Here the `<Intro>` was a 150 to 250 word "what to watch for", a textbook chapter did the teaching and the recap summarized. So each `<Intro>` was written as the lesson: each idea from the start, for a beginner, with the helper's own examples (never the reading's, the worked example's or an exercise's), every code sample run with the project's Python and its output captured, and two or three of the topic's existing quick questions placed where the lesson teaches them, which is also where a long lesson is cut into parts.
 
 | Topic | Lesson, words | Minutes |
 | --- | --- | --- |
@@ -1821,14 +1836,14 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 - _The 12 removed:_ judged from a title alone or from a channel I couldn't place as a trusted educator (`csa.linux.boot`, `csa.linux.net-tools`, `csa.linux.packages`, `fin.money.diversification`, `ml.math.arithmetic`); half off the topic (`csa.linux.services`, `csa.net.http-semantics`); a preview from the middle of a paid course (`csa.net.certificates`); notation that differs from our lesson's (`ml.calc.optimizers`, `ml.nn.regularization`); and C code for learners who know only Python (`ml.dsa.arrays-and-hashing`, `ml.dsa.stacks-queues-recursion`).
 - _YouTube began refusing the helpers' page reads part-way_ (too many requests from one address). They stopped and did not work round it, so some descriptions went unread; those picks were the first candidates for removal.
 - _Cuts use the chapter times YouTube shows._ For the three Missing Semester lectures and Brendan Gregg's talk those chapters look automatic, not written by the uploader, so a cut may start or end a few seconds off.
-- _Licences._ Most are "Standard YouTube licence (official embed)": YouTube's player shows the video and nothing is copied. Where the video's page states Creative Commons, that is recorded. Three CS50 shorts are recorded as CC BY-NC-SA 4.0 from CS50's licence page, not read off the video page.
+- _Licences._ Most are "Standard YouTube licence (official embed)": YouTube's player shows the video and nothing is copied. Where the video's page states Creative Commons, that is recorded. Three CS50 shorts are recorded as CC BY-NC-SA 4.0 from CS50's license page, not read off the video page.
 - _25 topics still have no video,_ among them `csa.net.ipsec`, `csa.net.ipv6`, `csa.net.troubleshooting`, `csa.hw.cores-memory`, `csa.linux.cpu`, `csa.linux.hardening`, `ml.dsa.trees-and-heaps`, `ml.la.numpy-arrays`, `fin.money.returns`, `fin.money.costs` and `fin.markets.prices`. Two good candidates wait for someone to read their pages: NSRC's "IPv6 Addresses" (`qj5fIw0juoE`) and freeCodeCamp's NumPy tutorial cut to a chapter (`QUT1VHiLmmI`).
 
 **Where the owner's three steps stand,** over the 135 ready topics with a lesson: every topic that had a linked video now plays it (47); 55 more topics gained a video; 50 of the 87 main readings are read in the lesson. **Left for step 3 (our own text):** the topics whose main reading can't be shown and can't be copied, about 37, listed in the entry below.
 
 ## 2026-11-21, night: lessons inside the app, step 2 continued: 50 readings
 
-**What changed.** 34 more main readings are copied into their lessons, 50 of the 87 topics whose main resource is a reading. Six helper agents took a group of sources each, from one written brief (check the licence on the source today, copy exactly the assigned part, read the result, leave anything doubtful as a link), and did not touch git; the coordinator reviewed and committed.
+**What changed.** 34 more main readings are copied into their lessons, 50 of the 87 topics whose main resource is a reading. Six helper agents took a group of sources each, from one written brief (check the license on the source today, copy exactly the assigned part, read the result, leave anything doubtful as a link), and did not touch git; the coordinator reviewed and committed.
 
 **Copied (34):** Investor.gov ×5 and OpenStax Principles of Finance 15.1 ×2; Wikipedia ×4, NumPy ×4, pytest; DigitalOcean ×5, Missing Semester ×3, Microsoft Learn ×2, ArchWiki, the kernel documentation ×2, MDN, strongSwan; OpenStax Intermediate Algebra 4.1 and Introductory Statistics 4.2 with 6.1; Python for Everybody chapter 2.
 
@@ -1837,14 +1852,14 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 - _Too long (8):_ the OpenStax maths readings assign whole chapters, 8,800 to 52,000 words. A lesson page shouldn't carry that. These need the lesson to assign less, or our own text.
 - _Formulas the importer can't convert yet (10):_ the seven Runestone topics, Think Python, Nielsen's book and Google's ML crash course write formulas as TeX for MathJax, which arrives as raw `\(O(n^2)\)`. Runestone and Google also lose interactive code and widgets the text refers to.
 - _Licence doesn't allow it (16):_ AWS documentation, Brendan Gregg, Beej's guides, High Performance Browser Networking, Google's SRE book, Julia Evans, Karpathy, NVIDIA, Let's Encrypt, Canonical, LinuxCommand.
-- _Other (3):_ Ubuntu Server documentation states no licence today; bls.gov refuses automated downloads; the HAProxy guide is published as one block of fixed-width text, which reads badly in a lesson.
+- _Other (3):_ Ubuntu Server documentation states no license today; bls.gov refuses automated downloads; the HAProxy guide is published as one block of fixed-width text, which reads badly in a lesson.
 
 **Author notes:**
 
 - _The helpers found four importer faults by reading their copies,_ all fixed with the copies made again: words joined across a line break in a table cell ("itsslope"); textbook box labels ("Example 4.1") dropped with every `<header>`; empty code boxes left behind outside the part asked for; a jump target (`<a id>`) turned into a link.
 - _Wikipedia's footnote marks are kept,_ as links to the article's own notes. Dropping them left sentences such as "found that augmenting the dataset..." with no subject.
 - _DigitalOcean's pages hold the tutorial only as Markdown inside the page's data,_ drawn in the browser. The helper rendered that Markdown to plain HTML and ran the importer on it. The words are the source's; each `changes` line says how it was taken. These five can't be re-made with the one-line command. One backslash the rendering lost was put back by hand.
-- _Two records were wrong._ `fin.markets.prices` pointed at an address that shows an empty page. Ubuntu Server documentation was recorded as CC BY-SA 3.0, which was the old help.ubuntu.com guide's licence; the current site states none.
+- _Two records were wrong._ `fin.markets.prices` pointed at an address that shows an empty page. Ubuntu Server documentation was recorded as CC BY-SA 3.0, which was the old help.ubuntu.com guide's license; the current site states none.
 - _Investor.gov is credited as the SEC's Office of Investor Education and Assistance,_ the name its own pages use today.
 - _Two DigitalOcean tutorials have been rewritten since the topics were written_ (one has a second author, one a new title); the resource titles still carry the old names.
 - _NumPy's beginner page lost two small grids of numbers_ (TeX again), leaving "like a list:" with nothing after it; the `changes` line says so.
@@ -1854,20 +1869,20 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 ## 2026-11-21, night: lessons inside the app, step 2: a reading's own words
 
-**What changed.** A reading can now be read inside the lesson ([ADR-0031](decisions/0031-lessons-inside-the-app.md)). `tools/import_reading.py` downloads a resource's page, keeps the sections asked for, and cleans them down to plain HTML in `content/topics/<id>/readings/`. The resource in `topic.yaml` gets `use: embed` and a `text:` block (the file, who it is by, the licence's address, the day, what was changed). The lesson shows the text in a box with that credit under it; a further reading under "More resources" is folded and downloaded when opened.
+**What changed.** A reading can now be read inside the lesson ([ADR-0031](decisions/0031-lessons-inside-the-app.md)). `tools/import_reading.py` downloads a resource's page, keeps the sections asked for, and cleans them down to plain HTML in `content/topics/<id>/readings/`. The resource in `topic.yaml` gets `use: embed` and a `text:` block (the file, who it is by, the license's address, the day, what was changed). The lesson shows the text in a box with that credit under it; a further reading under "More resources" is folded and downloaded when opened.
 
 **Sixteen readings to start.** All twelve topics whose main reading is the Python documentation (the tutorial, the sorting how-to, the `dataclasses` and profiler pages), each cut to the sections its title assigns. And one of each other main kind: OpenStax Principles of Finance 7.1 and 8.2 (`fin.money.time-value`, `fin.money.annuities`), Investor.gov on compound interest (`fin.money.compounding`), and Wikipedia's Amdahl's law (`ml.hw.parallelism-and-gpus`).
 
 **Author notes:**
 
-- _Which licences allow a copy is a list in code_ (`COPYABLE` in `tools/reading_html.py`), and the content model refuses `text:` under anything else. "No derivatives" licences are left out: we show parts of pages.
+- _Which licenses allow a copy is a list in code_ (`COPYABLE` in `tools/reading_html.py`), and the content model refuses `text:` under anything else. "No derivatives" licenses are left out: we show parts of pages.
 - _The copy is plain HTML, not Markdown._ Tables, formulas and figures survive, and the words stay exactly the source's.
 - _Three guards._ The importer keeps only allowed tags; the validator refuses a committed file with anything else; the app rebuilds each allowed tag itself and never hands the text to the browser as HTML.
-- _A bug caught by reading the copies:_ the importer removed "empty" tags, and each space in coloured code sits in a tag of its own, so `from fractions import Fraction` came out as `fromfractionsimport Fraction`. Code and formulas now keep every piece, a test holds it, and all copies were made again.
+- _A bug caught by reading the copies:_ the importer removed "empty" tags, and each space in colored code sits in a tag of its own, so `from fractions import Fraction` came out as `fromfractionsimport Fraction`. Code and formulas now keep every piece, a test holds it, and all copies were made again.
 - _Footnotes are left out_ of the Python pages (the mark and the note), and each `changes` line says so.
 - _Formulas are MathML,_ drawn by the browser. OpenStax writes brackets with `<mfenced>`, which browsers no longer draw: (1 + r) would have shown as 1 + r. The importer writes the brackets out, and each `changes` line says so.
-- _Pictures load from the source's site_ on a light ground (a new colour, `picture`, the same in both themes), because diagrams are drawn for white pages.
-- _The Investor.gov licence line was "no license stated; linked, not copied"._ It is a US government work, not under copyright in the United States (17 U.S.C. 105), and now says so.
+- _Pictures load from the source's site_ on a light ground (a new color, `picture`, the same in both themes), because diagrams are drawn for white pages.
+- _The Investor.gov license line was "no license stated; linked, not copied"._ It is a US government work, not under copyright in the United States (17 U.S.C. 105), and now says so.
 - _Much of what can be copied is "non-commercial"._ Fine while the app is free; in the owner queue as the one thing to remember.
 - _Seen by eye_ on a throwaway preview page on my own server, in dark mode: the OpenStax annuities section (tables, formulas with their brackets) and the Wikipedia article (the graph on its light ground). OpenStax's equation numbers show as a short line under each formula. The real topic page rests on its tests.
 
@@ -1909,7 +1924,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 - _Seen by eye on a throwaway preview page with made-up progress, in dark mode,_ on my own server: the proof moment, the memory list, both kinds of end card, and the difficulty section and notes. Docker wasn't running, so the real signed-in pages (Today, the session's end, a real proof) rest on their tests. Light mode wasn't seen.
 - _Another session had uncommitted work in the main folder_ (a "start a track over" branch, ADR-0029), so this was built in its own worktree. Both touch `TodayPage.tsx` and `AccountPage.tsx`; whichever lands second merges main in.
 
-**The question about lessons** ("bring the lessons into the app instead of a link"): answered in the session, not built. The count: of 135 ready topics, 26 have an embedded video as their main resource (22 in Python, 4 in cloud), 17 ML topics link to a video that could be embedded, 87 link to a reading and 5 to an interactive page. The readings' licences vary from "copy with credit" to "link only", so the recommendation was our own text in every lesson with the outside page as optional further reading, and an embedded video where a good one exists.
+**The question about lessons** ("bring the lessons into the app instead of a link"): answered in the session, not built. The count: of 135 ready topics, 26 have an embedded video as their main resource (22 in Python, 4 in cloud), 17 ML topics link to a video that could be embedded, 87 link to a reading and 5 to an interactive page. The readings' licenses vary from "copy with credit" to "link only", so the recommendation was our own text in every lesson with the outside page as optional further reading, and an embedded video where a good one exists.
 
 **Next:** cloud Module 4, security and identity foundations.
 ## 2026-11-21, later: start a track over
@@ -1918,7 +1933,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 **What changed.** The Account page has a new section, "Start a track over", with one row per track: how many of its topics have progress, when it was last started over, and a "Start … over" button. The button opens a second step that lists what goes (every topic back to not started, with its proofs, reviews, mistakes coming back and placement results; drafts in this browser) and what stays (practice hours and weeks, the forgetting curve, every other track, and the full history). Confirming records one `track_reset` event naming the track.
 
-**How it works without deleting anything.** The event log is append-only ([ADR-0008](decisions/0008-event-log.md)), so a reset can't erase events. Instead the progress code ignores a track's events from before its newest reset. `web/src/resets/resets.ts` reads the resets and filters with `afterResets`; `useProgress` applies it to graded events and checkpoint steps opened, and `usePlacements` to placement results. `ProgressState` now has `attempts` (after resets) and `allAttempts` (everything): the Today page's practice hours, weeks practised and daily review limit use the second. The decision is [ADR-0029](decisions/0029-starting-a-track-over.md), accepted by the owner the same day.
+**How it works without deleting anything.** The event log is append-only ([ADR-0008](decisions/0008-event-log.md)), so a reset can't erase events. Instead the progress code ignores a track's events from before its newest reset. `web/src/resets/resets.ts` reads the resets and filters with `afterResets`; `useProgress` applies it to graded events and checkpoint steps opened, and `usePlacements` to placement results. `ProgressState` now has `attempts` (after resets) and `allAttempts` (everything): the Today page's practice hours, weeks practiced and daily review limit use the second. The decision is [ADR-0029](decisions/0029-starting-a-track-over.md), accepted by the owner the same day.
 
 **Database.** Migration `20261121230000_track_reset_events.sql` adds `track_reset` to the event types, with a database test. Docker wasn't running, so the database tests ran only in CI. It joins the owner queue's item 1: until it's pushed, the live server refuses a reset like any new event type.
 
@@ -1926,7 +1941,7 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 **Author notes:**
 
-- _What stays is what describes the learner,_ not the track: hours, weeks, the day's review limit, usual answer times, the forgetting curve, confidence calibration and the math diagnostic. By the three tests in CLAUDE.md: keeping the forgetting curve keeps reviews well timed (it takes 100 reviews to fit), and taking back hours that were really practised would only discourage.
+- _What stays is what describes the learner,_ not the track: hours, weeks, the day's review limit, usual answer times, the forgetting curve, confidence calibration and the math diagnostic. By the three tests in CLAUDE.md: keeping the forgetting curve keeps reviews well timed (it takes 100 reviews to fit), and taking back hours that were really practiced would only discourage.
 - _A foundations-list placement belongs to the track whose module it sits before,_ so starting that track over clears it; the math diagnostic never resets.
 - _The reset's context is `learn`,_ so the migration changes only the type list, not the context list.
 - _Placed on the Account page,_ not the map, so it's hard to press by accident; the second step is in the page, not a browser dialog.
@@ -1935,11 +1950,11 @@ The plan's section 7 lists what must exist before any topic is written. Four hel
 
 **Next:** cloud Module 4, security and identity foundations, as before.
 
-## 2026-11-21, end: Momentum stage 3, named colours on every page
+## 2026-11-21, end: Momentum stage 3, named colors on every page
 
 Stage 3 of the redesign landed (#342), which finishes the three stages planned on 2026-11-15.
 
-**What changed.** Every colour the app uses for its greys and its lime is now a named colour (a "design token": one name for one role, defined once), in `web/src/index.css`. Each has a light and a dark value and switches by itself with the system's setting, so a component writes `bg-card text-ink border-line` with no `dark:` twin. All 487 uses of the repainted `slate` scale and the 19 of `white` are gone, about 215 `dark:` twins with them, and the repaint itself is removed.
+**What changed.** Every color the app uses for its grays and its lime is now a named color (a "design token": one name for one role, defined once), in `web/src/index.css`. Each has a light and a dark value and switches by itself with the system's setting, so a component writes `bg-card text-ink border-line` with no `dark:` twin. All 487 uses of the repainted `slate` scale and the 19 of `white` are gone, about 215 `dark:` twins with them, and the repaint itself is removed.
 
 | Token                                            | Light                              | Dark                   | Role                                               |
 | ------------------------------------------------ | ---------------------------------- | ---------------------- | -------------------------------------------------- |
@@ -1953,15 +1968,15 @@ Stage 3 of the redesign landed (#342), which finishes the three stages planned o
 | forward, forward-hover, forward-edge, on-forward | #a3e635, #bef264, #65a30d, #1b2620 | the same               | the lime fill, its hover, its edge, and text on it |
 | code, on-code, on-code-muted                     | #1b2620, #edeae0, #9a9a88          | #111914, then the same | code and output boxes                              |
 
-**Tests.** `web/src/components/tokens.test.ts` reads the real values from `index.css` and fails if any of twelve text-on-background pairings drops under 4.5 to 1 in either theme, if an editor theme's colours drift from the tokens, or if a `slate-<n>` or `white` class appears in a source file again.
+**Tests.** `web/src/components/tokens.test.ts` reads the real values from `index.css` and fails if any of twelve text-on-background pairings drops under 4.5 to 1 in either theme, if an editor theme's colors drift from the tokens, or if a `slate-<n>` or `white` class appears in a source file again.
 
 **Author notes:**
 
 - _Fourteen tokens, not the six the plan named._ Added: sunken, line-strong, three helpers for lime and three for code boxes, each for a role that repeats.
-- _What looks different._ Where an old light and dark pair matched a token exactly, nothing moved. The visible changes: secondary text is one grey (in light mode #4f574c became #666c5f in 88 places); text that was a step lighter than ink is now ink (nav links, the secondary button, outline chips); and in dark mode, text fields are dark like the rest of the page (they were near-white), which is the biggest change. Borders split by role: static boxes take `line`, things to click take `line-strong`.
-- _Muted text on a sunken box passes at 4.502 to 1,_ so any change to either colour will fail the test, which is what the test is for.
+- _What looks different._ Where an old light and dark pair matched a token exactly, nothing moved. The visible changes: secondary text is one gray (in light mode #4f574c became #666c5f in 88 places); text that was a step lighter than ink is now ink (nav links, the secondary button, outline chips); and in dark mode, text fields are dark like the rest of the page (they were near-white), which is the biggest change. Borders split by role: static boxes take `line`, things to click take `line-strong`.
+- _Muted text on a sunken box passes at 4.502 to 1,_ so any change to either color will fail the test, which is what the test is for.
 - _Left alone on purpose:_ code boxes are dark pine in light mode while the editor is light paper; emerald, amber, red and sky keep their meanings and their own `dark:` twins.
-- _Seen by eye in dark mode only,_ signed out, by the agent that built it: computed colours of every element before and after on the map, two topic pages, the playground, the glossary, sign-in and a not-found page. Light mode, signed-in pages and hover states rest on the mapping and the tests. The owner's first look in light mode is the check.
+- _Seen by eye in dark mode only,_ signed out, by the agent that built it: computed colors of every element before and after on the map, two topic pages, the playground, the glossary, sign-in and a not-found page. Light mode, signed-in pages and hover states rest on the mapping and the tests. The owner's first look in light mode is the check.
 
 **Next:** cloud Module 4, security and identity foundations, whose design was paused on 2026-11-12.
 
@@ -1977,9 +1992,9 @@ Stage 3 of the redesign landed (#342), which finishes the three stages planned o
 
 **A long lesson in parts, and times at the learner's pace** (#340, [ADR-0025](decisions/0025-topics-in-parts.md), amended). A build step (`web/src/tooling/remarkLessonShape.ts`) counts the words between a lesson's questions while it compiles. The page cuts a lesson over 40 minutes at those questions, and gives the main resource and the recap a part of their own when they take 15 minutes or more. Every ready cloud topic's lesson is now two parts: its own text, 10 to 37 minutes, then "Learn: the reading and the recap", 32 to 73. The topic page also stretches every time by the learner's pace (`progress/pace.ts`) before cutting, and says so in the header. Seen in a browser on my own dev server, signed out: the DNS topic opens as seven parts, and a link to `#place-recap` opens Part 2.
 
-**Momentum, stage 2** (#339). Lime now lives only in four constants in `styles.ts` (the primary button, a progress fill, a progress bar, "you are here") and a test fails if a lime class appears anywhere else. The lesson's callouts, a focus ring and two borders went neutral; the current nav tab, placement's "Next question" and the milestone bar became lime. The code editor follows the system's light or dark setting, live, with "morning trail" and "night trail" themes built from CodeMirror's own parts; a test holds every syntax colour to 4.5 to 1.
+**Momentum, stage 2** (#339). Lime now lives only in four constants in `styles.ts` (the primary button, a progress fill, a progress bar, "you are here") and a test fails if a lime class appears anywhere else. The lesson's callouts, a focus ring and two borders went neutral; the current nav tab, placement's "Next question" and the milestone bar became lime. The code editor follows the system's light or dark setting, live, with "morning trail" and "night trail" themes built from CodeMirror's own parts; a test holds every syntax color to 4.5 to 1.
 
-**Stage 3** (named colours on every page, then the slate repaint removed) landed the same day; its entry is above.
+**Stage 3** (named colors on every page, then the slate repaint removed) landed the same day; its entry is above.
 
 **Author notes:**
 
@@ -1989,7 +2004,7 @@ Stage 3 of the redesign landed (#342), which finishes the three stages planned o
 - _The pace is fixed for the visit,_ so proving a topic doesn't recut the page under the learner. Between visits the cuts can move when the pace changes by a tenth.
 - _A new placement kind, not just a new field:_ app copies already cached in browsers read `latest.get(track.id)`, and a list's result filed under the track would pass for the track's.
 - _A list joins tracks_ (Python, then the math), so a learner who knows the math but not the Python is placed at the list's start and uses "Prove it now" for the math. Probing each source track's part on its own can wait.
-- _Stage 2's judgement calls:_ "Continue where you left off" is neutral, since the page's lime button is "Next: Part…"; done cells in the practice grid are a strong lime fill, which may want softening; Check and Run stay ink; the proven-goal tick is emerald, like passed tests; lime is pinned to the favicon's hex because Tailwind's own lime-400 is a different green. Comment text on selected text in the editor is under 4.5 to 1 (3.9 light, 3.5 dark).
+- _Stage 2's judgment calls:_ "Continue where you left off" is neutral, since the page's lime button is "Next: Part…"; done cells in the practice grid are a strong lime fill, which may want softening; Check and Run stay ink; the proven-goal tick is emerald, like passed tests; lime is pinned to the favicon's hex because Tailwind's own lime-400 is a different green. Comment text on selected text in the editor is under 4.5 to 1 (3.9 light, 3.5 dark).
 - _Not seen by eye:_ stage 2's light mode and its signed-in pages, and the scoped placement test. Those rest on tests. The owner's PC was in dark mode.
 - _Known small things in the scoped placement test:_ a signed-out visitor loses the list on the way through sign-in; "about 1 topics' worth" is ungrammatical (the whole-track card says the same).
 - _One CI hiccup:_ #340's Database job failed while starting its throwaway database, before any test ran, and passed when run again.
@@ -2037,7 +2052,7 @@ Writer D of four wrote topics 10 and 11 of Finance and Markets Module 1 and its 
 - **Plan correction, the checkpoint's steps.** The plan named four steps for the loan alone: `step-monthly-rate`, `step-payment`, `step-one-row` and `step-the-schedule`. The build also has a portfolio half, so the monthly rate and the payment became one step (`step-payment`), and the fourth step is `step-the-portfolio`: the four portfolio functions as an outline in comments.
 - **The equipment loan is a different shape on purpose.** It has quarterly payments (rate ÷ 4) and weekly prices (annualized by 52 and √52), so pasting the steps' code doesn't pass it. `wrong/steps-pasted.py` proves that.
 - **The retirement debug divides the yearly rate by 12**, the convention topic 3 uses for loans, and the prompt says so. The "yearly rate applied monthly" bug is the missing `/ 12`.
-- **Investor.gov licences** are recorded as "US government work (SEC); linked, not copied". Its disclaimer page names no licence.
+- **Investor.gov licenses** are recorded as "US government work (SEC); linked, not copied". Its disclaimer page names no license.
 - **The Dow and the S&P 500** are named in topic 11 as facts about how each is weighted (from S&P Dow Jones Indices' own literacy page, via search, because spglobal.com refused a direct fetch). No index levels are shipped.
 - **For the cold review.** Please check the GameStop story's wording on the $1.4 billion broker requirement and the waived charge "of more than double", taken from section 3.5 of the report. Please also check the flash crash figures (over 20,000 trades in more than 300 securities, 60% away; a penny to $100,000), taken from the report's executive summary.
 
@@ -2103,7 +2118,7 @@ Writer C of four wrote topics 7 to 9 of Finance and Markets Module 1 from [its p
 
 **What changed**
 
-- **Diversification** (`fin.money.diversification`): covariance and correlation from two return lists (sample, `n - 1`), the two-asset volatility formula checked against a mix's own monthly returns, an equal-weight portfolio's volatility falling as one over the square root of the count and levelling off at `vol * sqrt(corr)`, specific and market risk, and what an index fund removes. Build: the lowest-risk mix of two funds; debug: a correlation report with population volatilities and pairs shifted by a month. Story: Enron's 401(k), told from the Congressional Research Service's report RS21115 (62% of the plan in Enron stock at the end of 2000, 89% of it bought by employees, shares from over $80 to under 70 cents).
+- **Diversification** (`fin.money.diversification`): covariance and correlation from two return lists (sample, `n - 1`), the two-asset volatility formula checked against a mix's own monthly returns, an equal-weight portfolio's volatility falling as one over the square root of the count and leveling off at `vol * sqrt(corr)`, specific and market risk, and what an index fund removes. Build: the lowest-risk mix of two funds; debug: a correlation report with population volatilities and pairs shifted by a month. Story: Enron's 401(k), told from the Congressional Research Service's report RS21115 (62% of the plan in Enron stock at the end of 2000, 89% of it bought by employees, shares from over $80 to under 70 cents).
 - **Fees, taxes and compounding** (`fin.money.costs`): transaction and ongoing fees, the expense ratio, fee drag `1 - (1 - fee) ** years`, comparing two options as a share of the better one, and an account taxed every year against a tax-deferred one with a made-up flat rate. Build: what a fee takes over 10 to 40 years; debug: a fee calculator that charges the fee once and divides the gap by the wrong amount.
 - **Stocks, bonds and funds** (`fin.markets.instruments`): what a share and a bond are claims on and who's paid first, an annual-coupon bond as a list of cash flows priced with `present_value_of_flows`, mutual funds, ETFs, net asset value, indexes and index funds, and a share's price as the present value of what owners expect. Build: `bond_price`; debug: a pricer that counts the face value at year 0 and pays the coupon at the market rate.
 
@@ -2114,7 +2129,7 @@ Writer C of four wrote topics 7 to 9 of Finance and Markets Module 1 from [its p
 - **No `<Story>` in topic 8.** The plan listed the SEC fee bulletin as topic 8's incident, but its example is hypothetical, not something that happened, so it's in the lesson's prose and in a predict item rather than a story box.
 - **Topic 9 owns `index fund`.** Diversification uses the words but leaves the glossary entry to Stocks, bonds and funds, where funds are taught. Topic 11's writer should define index terms as phrases (`price-weighted index`, `cap-weighted index`) rather than `market index` or `index fund`.
 - **Estimates use `amounts: made-up`** (#322) for every invented balance and price.
-- **Licences.** Investor.gov pages are recorded as "US government work (SEC), public information; linked, not copied", from the SEC's statement that its sites' information is public and may be copied with the SEC cited. The Enron story cites the CRS report as a US government work. Both are worth a look in the cold review.
+- **Licenses.** Investor.gov pages are recorded as "US government work (SEC), public information; linked, not copied", from the SEC's statement that its sites' information is public and may be copied with the SEC cited. The Enron story cites the CRS report as a US government work. Both are worth a look in the cold review.
 - Diversification's write exercise uses eight funds' returns drawn once from a fixed model (a shared market part plus each fund's own part, searched for a draw where adding a fund always lowers volatility) and written into the exercise; nothing depends on a seed.
 
 **What's next:** the cold review of the whole module once all twelve are merged.
@@ -2145,7 +2160,7 @@ Writer C of four wrote topics 7 to 9 of Finance and Markets Module 1 from [its p
 
 **Author notes:**
 
-- _The document stays out of the repository._ It sits untracked in the repository's root on the owner's machine and carries the owner's name in its byline; the repository is public. The spec summarises what it took from it.
+- _The document stays out of the repository._ It sits untracked in the repository's root on the owner's machine and carries the owner's name in its byline; the repository is public. The spec summarizes what it took from it.
 - _Licensed market data is linked, never shipped._ Index levels and vendors' price histories aren't copied in; Module 1 uses generated series and US government data, which is public domain.
 - _Track order 4 is the order on the map only._ Where the track sits in the build order is the owner's call.
 
@@ -2153,7 +2168,7 @@ Writer C of four wrote topics 7 to 9 of Finance and Markets Module 1 from [its p
 
 ## 2026-11-16, end: The four-expert plan is built
 
-**The owner asked** for a plan to improve the app from four points of view (an education expert, a memory expert, a neuroscientist and a behavioural scientist), then: "Build everything on this list." It is built: 26 pull requests (#293 to #318, after #292's back-to-top button), each with its own entry below this one.
+**The owner asked** for a plan to improve the app from four points of view (an education expert, a memory expert, a neuroscientist and a behavioral scientist), then: "Build everything on this list." It is built: 26 pull requests (#293 to #318, after #292's back-to-top button), each with its own entry below this one.
 
 **How it was built.** Five streams worked in parallel, each in its own working copy: the topic page, the Today page, the review engine, question types, and lesson blocks. Once the question types and lesson blocks were merged, four writers filled the 38 ready cloud topics, one each for Module 1, Module 2, and each half of Module 3. Content went to the cloud track only, as the owner asked earlier the same day.
 
@@ -2263,13 +2278,13 @@ The second of two pull requests for cloud Module 3's first eight topics (`csa.ne
 - **A `glossary.yaml` for each topic**, 75 terms in all, each a term its lesson teaches and uses:
   - layers (11): frame, packet, octet, MAC address, IP address, port, TTL, ARP, ICMP, MTU, tunnel
   - CIDR (9): CIDR, prefix length, netmask, wildcard mask, subnet, summary route, RFC 1918, VPC, VNet
-  - IPv6 (9): IPv6, link-local address, unique local address, neighbour discovery, router advertisement, SLAAC, AAAA record, dual stack, Happy Eyeballs
+  - IPv6 (9): IPv6, link-local address, unique local address, neighbor discovery, router advertisement, SLAAC, AAAA record, dual stack, Happy Eyeballs
   - transport (8): TCP, UDP, sequence number, round-trip time, receive window, bandwidth-delay product, keepalive, idle timeout
   - routing (9): router, routing table, next hop, longest-prefix match, default route, static route, administrative distance, ECMP, routing protocol
   - NAT (4 added to its 5): PAT, 5-tuple, carrier-grade NAT, hairpinning
   - DNS (9): DNS, stub resolver, recursive resolver, authoritative server, referral, glue, negative caching, split-horizon, DNSSEC
   - troubleshooting (7): symptom grid, hypothesis, rate limiting, failure rate, red herring, incident note, provider ticket
-- **16 typed questions**, 2 a topic, in each `practice:` list beside the question they're closest to: ICMP's "fragmentation needed" and the command for the neighbour table (layers); the private /12 and the link-local block (CIDR); a short form where two runs of zeros tie, and Packet Too Big (IPv6); `SO_KEEPALIVE` and the bandwidth-delay product's name (transport); `ip route get` and distance 255 (routing); `masquerade` and `insert_failed` (NAT); the `aa` flag and the PTR record (DNS); curl's exit 28 and nginx's errno 111 (troubleshooting). Each names two or three likely wrong answers with a reason.
+- **16 typed questions**, 2 a topic, in each `practice:` list beside the question they're closest to: ICMP's "fragmentation needed" and the command for the neighbor table (layers); the private /12 and the link-local block (CIDR); a short form where two runs of zeros tie, and Packet Too Big (IPv6); `SO_KEEPALIVE` and the bandwidth-delay product's name (transport); `ip route get` and distance 255 (routing); `masquerade` and `insert_failed` (NAT); the `aa` flag and the PTR record (DNS); curl's exit 28 and nginx's errno 111 (troubleshooting). Each names two or three likely wrong answers with a reason.
 - `estimated_minutes` grew by 3 a topic.
 
 **Author notes:**
@@ -2341,8 +2356,8 @@ The first of two content passes over the cloud track's Module 2 with the new les
   - GPUs: LeftoverLocals (CVE-2023-4969), from [Trail of Bits](https://blog.trailofbits.com/2024/01/16/leftoverlocals-listening-to-llm-responses-through-leaked-gpu-local-memory/).
   - Active Directory: the November 2022 updates that broke Kerberos on domain controllers, from [The Register](https://www.theregister.com/2022/11/21/microsoft_kerberos_fix_windows/).
   - Domain join: Zerologon (CVE-2020-1472), from [CrowdStrike's advisory](https://www.crowdstrike.com/en-us/blog/cve-2020-1472-zerologon-security-advisory/).
-  - Windows licensing: Microsoft's 2019 change to licences on dedicated hosts, from [Microsoft's own notice](https://www.microsoft.com/en-us/licensing/news/updated-licensing-rights-for-dedicated-cloud).
-- **Six "which one is this?" questions** (ids starting `contrast-`), each in the later topic of its pair and in its practice ladder: `contrast-exec-format-or-illegal` (a wrong architecture or a missing instruction, CPU architectures); `contrast-which-cap-binds` (an estimate, 64 KiB writes on gp3: 2,000 a second, the throughput cap) and `contrast-buy-iops-or-throughput` (Disks); `contrast-card-or-vm-memory` (GPUs); `contrast-dc-or-member` (a domain controller or a member server, Domain join); `contrast-windows-and-sql-minimums` (an estimate: a 2-vCPU VM takes 8 Windows Server and 4 SQL Server core licences, Windows licensing).
+  - Windows licensing: Microsoft's 2019 change to licenses on dedicated hosts, from [Microsoft's own notice](https://www.microsoft.com/en-us/licensing/news/updated-licensing-rights-for-dedicated-cloud).
+- **Six "which one is this?" questions** (ids starting `contrast-`), each in the later topic of its pair and in its practice ladder: `contrast-exec-format-or-illegal` (a wrong architecture or a missing instruction, CPU architectures); `contrast-which-cap-binds` (an estimate, 64 KiB writes on gp3: 2,000 a second, the throughput cap) and `contrast-buy-iops-or-throughput` (Disks); `contrast-card-or-vm-memory` (GPUs); `contrast-dc-or-member` (a domain controller or a member server, Domain join); `contrast-windows-and-sql-minimums` (an estimate: a 2-vCPU VM takes 8 Windows Server and 4 SQL Server core licenses, Windows licensing).
 - Each topic's `estimated_minutes` grows by about 3 for the puzzle and the story, and a minute and a half for each new question.
 
 **Author notes:**
@@ -2393,7 +2408,7 @@ The first of two passes over the second half of Module 3 with the new lesson bui
 
 - `tools/typed_answers.py` and `web/src/content/typed.ts` read an answer the same way, step by step, and both are tested against one list of cases, `tools/tests/typed_cases.json`, so the validator and the page can't disagree about whether two answers are the same.
 - `tools/content_model.py` has `TypedItem`, and `tools/validate_content.py` checks each one: answers that differ once read, no mistake that is also an answer, no answer in two mistakes, and a prompt that doesn't give the answer away.
-- `web/src/components/TypedQuestion.tsx` asks the question: a labelled box (with a `$` before it for a command), Check or Enter, then right or not, the answer, a known mistake's sentence, the other accepted answers and the explanation. `PracticeItem` shows it as "Type the command" or "Type the answer" and saves `typed`, `mistake` and `slip` in the answer event.
+- `web/src/components/TypedQuestion.tsx` asks the question: a labeled box (with a `$` before it for a command), Check or Enter, then right or not, the answer, a known mistake's sentence, the other accepted answers and the explanation. `PracticeItem` shows it as "Type the command" or "Type the answer" and saves `typed`, `mistake` and `slip` in the answer event.
 - Reviews count a typed item as an answer the learner produces, like an estimate.
 - `docs/specs/data-model.md` and `content/README.md` describe the type and how to write one.
 
@@ -2472,7 +2487,7 @@ Part of a larger plan to improve how the platform teaches. This stream adds new 
 
 - **`<Check item="..." />`** asks one of the topic's practice quick questions inside the lesson, drawn by the same component as the practice ladder (`PracticeItem`), so every question type works, the new ones included, and graded and saved as a practice answer. Compiling a lesson now adds `export const checks = [...]` to it (`web/src/tooling/remarkLessonChecks.ts`), so the topic page knows which questions the lesson asks without drawing it, and `practiceOutsideLesson` (`web/src/content/lessonChecks.ts`) leaves them out of the ladder. The topic page's change is two lines.
 - **`<Puzzle question="...">answer</Puzzle>`**, first in the intro: a box for a guess, and "Show the answer", which asks for a guess first.
-- **`<Story title source sourceTitle license>`**: a real incident in our own words, with its source linked and its licence shown.
+- **`<Story title source sourceTitle license>`**: a real incident in our own words, with its source linked and its license shown.
 - **The validator reads every tag in a lesson** (`tools/lesson_blocks.py`), outside code: only the six the app can draw, and each block's rules. All 124 existing lessons pass.
 - `content/README.md` has a new section, "Lesson building blocks", with a whole example lesson and the rules; `docs/specs/data-model.md` lists the tags.
 
@@ -2481,7 +2496,7 @@ Part of a larger plan to improve how the platform teaches. This stream adds new 
 - _The puzzle's guess is kept nowhere,_ not even on the device. An event for an ungraded guess would be learner data with no use, and a guess remembered on the device would greet the learner on their next visit and spoil the second try. It's shown beside the answer while the page is open.
 - _"Show the answer" stays pressable with an empty box,_ and then asks for a guess and moves to the box. A disabled button can't be reached by keyboard and doesn't say why it's disabled.
 - _A placed question isn't folded away when it was answered before,_ unlike the ladder's. Rereading a lesson and answering again is retrieval practice, and a folded card in the middle of prose would break the reading.
-- _A story records its licence in a required `license` attribute,_ shown beside the link like "More resources" shows a resource's, so ADR-0004's licence rule is checked by the validator instead of trusted.
+- _A story records its license in a required `license` attribute,_ shown beside the link like "More resources" shows a resource's, so ADR-0004's license rule is checked by the validator instead of trusted.
 - _Word limits:_ a story 200 words, a puzzle's question 50 and its answer 150. Long enough for what users saw, the cause, the fix and the lesson; short enough to stay a story in a lesson.
 - _The ladder's numbering counts what it shows:_ a topic with five practice items and one placed in the lesson says "Practice 1 of 4". The placed item still counts towards the topic's minimums and everywhere else.
 - _Bundle:_ the topic page's code grew by 3 KB (32.9 to 35.9 KB before compression); the first download didn't change.
@@ -2598,7 +2613,7 @@ The last of today's five topic-page changes. The page already had "Prove it now"
 
 ## 2026-11-16, reviews: implicit repetition
 
-The first of four changes to the review engine. ADR-0009 listed implicit repetition under "Later": when a learner practises an advanced topic, the topics it builds on get part of a review's credit. Math Academy calls its version FIRe. It's built now, as an amendment to ADR-0009 (Proposed).
+The first of four changes to the review engine. ADR-0009 listed implicit repetition under "Later": when a learner practices an advanced topic, the topics it builds on get part of a review's credit. Math Academy calls its version FIRe. It's built now, as an amendment to ADR-0009 (Proposed).
 
 **What changed.**
 
@@ -2714,14 +2729,14 @@ The fourth of the Today page's study-habit changes. Two ideas behind it. Coming 
 
 **What changed.**
 
-- **The welcome-back plan** (`web/src/session/welcomeBack.ts`, shown by `WelcomeBackPlan.tsx`). When the learner hasn't practised for 7 days or more (and hasn't yet today), or when more reviews are due than a day's limit of 20 can clear, a card at the top of the Today page says so calmly and sets the due reviews out by day: what's left of today's limit first, then 20 a day, the most faded first, each day with about how long it takes (from the learner's own review times, `progress/pace.ts`) and, folded away, the topics with how much of each is still remembered. After a break with nothing due, it says so and suggests carrying on.
+- **The welcome-back plan** (`web/src/session/welcomeBack.ts`, shown by `WelcomeBackPlan.tsx`). When the learner hasn't practiced for 7 days or more (and hasn't yet today), or when more reviews are due than a day's limit of 20 can clear, a card at the top of the Today page says so calmly and sets the due reviews out by day: what's left of today's limit first, then 20 a day, the most faded first, each day with about how long it takes (from the learner's own review times, `progress/pace.ts`) and, folded away, the topics with how much of each is still remembered. After a break with nothing due, it says so and suggests carrying on.
 - **The evening line** (`web/src/session/evening.ts`). From 21:00 until 04:00 on the learner's own clock, one sentence above the session card suggests reviews tonight and new topics earlier tomorrow.
 - Tests: when the plan appears and when it doesn't, the 7-day line, practice today and the placement test, the days split within the limit, a plan starting tomorrow when today's limit is used, the minutes per day (`welcomeBack.test.ts`); the evening hours either side of each edge (`evening.test.ts`); and both on the Today page.
 
 **Author notes:**
 
 - _Order and message only._ The plan calls `dueReviews` without a limit and `reviewsLeftToday`, as they are, and only groups their result by day. Nothing is scheduled, moved or hidden: the Reviews section and the session still take the day's share in the same order.
-- _Seven days is a break,_ as the brief suggested: long enough that the return is a moment worth marking, short enough to catch a missed week. It isn't shown once the learner has practised that day: by then they're back.
+- _Seven days is a break,_ as the brief suggested: long enough that the return is a moment worth marking, short enough to catch a missed week. It isn't shown once the learner has practiced that day: by then they're back.
 - _"More than the daily cap can clear" means more than 20 due,_ not more than what's left of today. When the day's 20 are done and a few more are due, the Reviews section already says the rest come back tomorrow; a plan for one more day would add nothing.
 - _A day's estimate is rounded up to whole minutes,_ and the plan says topics coming due meanwhile join in, because the days are a projection: tomorrow's due list will have changed a little.
 - _The words:_ "and that's all right", "what you learned is still there, some of it faded", and that a review after a longer gap does more for a memory (in FSRS, a successful review at lower recall raises stability more). No "missed", "behind" or "overdue", and no counts of lost days.
@@ -2752,7 +2767,7 @@ The third of the Today page's study-habit changes. Authors' estimates (`estimate
 
 ## 2026-11-16, Today page: weeks with practice, and progress through the module
 
-The second of the Today page's study-habit changes. Two findings from behavioural science behind it: a daily streak turns one missed day into a loss, and the fear of losing it pushes people to cram or to give up after the first break, while spaced practice only needs regular returns; and progress feels fastest near the end of a goal (the "goal gradient"), and the start of something new is a natural moment to begin again (the "fresh start" effect).
+The second of the Today page's study-habit changes. Two findings from behavioral science behind it: a daily streak turns one missed day into a loss, and the fear of losing it pushes people to cram or to give up after the first break, while spaced practice only needs regular returns; and progress feels fastest near the end of a goal (the "goal gradient"), and the start of something new is a natural moment to begin again (the "fresh start" effect).
 
 **What changed.**
 
@@ -2764,7 +2779,7 @@ The second of the Today page's study-habit changes. Two findings from behavioura
 
 - _Rolling weeks, not Monday to Sunday._ With calendar weeks, every Monday morning the current week is empty and the count drops, which is the loss framing this is meant to avoid. A rolling week is always a whole seven days, and a practice day stays in "this week" for seven days.
 - _A new learner isn't shown "1 of the last 5 weeks"._ The count covers the weeks since their first practice, up to five.
-- _What counts as practice:_ any graded attempt (answer, Check, explanation, review), except answers in the placement test, which looks for a starting point rather than practising. The practice-hours total still counts those, as before.
+- _What counts as practice:_ any graded attempt (answer, Check, explanation, review), except answers in the placement test, which looks for a starting point rather than practicing. The practice-hours total still counts those, as before.
 - _The marks are hidden from screen readers;_ the sentence beside them says the same thing. They use lime, which Momentum keeps for progress fills.
 - _"Proven" counts a module's topics and its checkpoint, not its capstone,_ which the map shows as its own section. Topics still being written aren't in the count, and the sentence says how many there are.
 - _The module line follows the session's next topic,_ so it names the module the learner is about to work in. The "Next up" section keeps its per-track count.
@@ -2773,7 +2788,7 @@ The second of the Today page's study-habit changes. Two findings from behavioura
 
 ## 2026-11-16, Today page: one button for today's session
 
-Part of a set of study-habit improvements to the Today page, from behavioural science: the fewer choices a learner has to make before starting, the more likely they start, and a plan for bad days keeps a habit alive when a full session feels like too much.
+Part of a set of study-habit improvements to the Today page, from behavioral science: the fewer choices a learner has to make before starting, the more likely they start, and a plan for bad days keeps a habit alive when a full session feels like too much.
 
 **What changed.**
 
@@ -2802,7 +2817,7 @@ Part of a set of study-habit improvements to the Today page, from behavioural sc
 **Author notes:**
 
 - _It shows after one screen, not a fixed number of pixels,_ so a phone and a tall monitor both get it at the same point: when the top of the page is out of sight.
-- _It uses the page's ink colours, not lime._ The redesign keeps lime for moving forward, and going back up isn't that.
+- _It uses the page's ink colors, not lime._ The redesign keeps lime for moving forward, and going back up isn't that.
 - _Focus goes to the header, not to the main content,_ because "top" means the top of the page, and the header holds the navigation a learner going back up most likely wants.
 
 **Next:** the Momentum redesign's stage 2, then cloud Module 4.
@@ -2890,7 +2905,7 @@ In the same pull request as the entry below. When Module 3 was written, three no
 
 The third pull request of what was left in Modules 1 to 3. Three things in Module 3 that its spec or plan promised and the writing put off.
 
-- **A lab on a Google-style circuit** ("The circuit Google names", in Steering traffic and cloud circuits). The spec promises one circuit made primary in both directions on all three clouds, and the labs had an AWS-style cloud and an Azure-style one. In the new lab the cloud's router is modelled on what Google's pages say a Cloud Router does: it sends a priority as the MED on each session (MED is the number a network sends to say which way in it prefers), and it follows the MED it receives. The learner reads which circuit the cloud team named, sends the higher MED on the backup, and the last check unplugs the primary. Nine known-wrong fixes, restart trial on. Three multiple-choice questions on what moves each of the three clouds bring the difference back in reviews.
+- **A lab on a Google-style circuit** ("The circuit Google names", in Steering traffic and cloud circuits). The spec promises one circuit made primary in both directions on all three clouds, and the labs had an AWS-style cloud and an Azure-style one. In the new lab the cloud's router is modeled on what Google's pages say a Cloud Router does: it sends a priority as the MED on each session (MED is the number a network sends to say which way in it prefers), and it follows the MED it receives. The learner reads which circuit the cloud team named, sends the higher MED on the backup, and the last check unplugs the primary. Nine known-wrong fixes, restart trial on. Three multiple-choice questions on what moves each of the three clouds bring the difference back in reviews.
 - **The troubleshooting casebook has its monitor logs.** Each of the six cases gains what an uptime monitor would have recorded across the fault, fitted to the second to that case's captures and journal. They earn their place: the sheet has a new field, how many loads failed out of how many, which the checks count from the log itself. Two known-wrong sheets prove it (one counts only by exit status and misses the 503 answers; one counts slow loads as failures).
 - **Routing's thinnest skill has five questions, where it had three:** a predict-the-output over a router's table after a pulled cable and after a silent cut, both captured from the lab, and an estimate of how many static route lines nine sites take.
 
@@ -2995,7 +3010,7 @@ Part of what was left in Modules 1 to 3 (the list is the entry above). The last 
 Part of what was left in Modules 1 to 3 (the list is in the entry above; this one sits below it only so that pull requests open at the same time don't edit the same lines). Module 2 was complete against its spec, and its leftovers needed only questions: 17 new ones, and no lab or lesson changed.
 
 - **The two Active Directory topics have full review pools.** Joining machines, Group Policy and Entra ID went from 6 questions to 19, and Active Directory: domains, names and tickets from 8 to 25. Most of that is questions that existed and weren't in the pool. Twelve are new and appear only in reviews, so a review can ask something the learner hasn't met: reading an SSH journal to say who was refused, an `sssd.conf` to say who may log in, a forwarders file, Kerberos errors grouped by server, and multiple choice.
-- **Right-sizing from a price table,** which the spec's drills table asks for and only labs did. Three estimate questions in Cores, memory and noisy neighbours give a week of a machine's metrics, a sizing policy and a small dated price table, and ask what moving to the right size saves each month. Each wrong answer the page recognises is a real mistake: sizing on the average, forgetting headroom, sizing on one burst, forgetting memory.
+- **Right-sizing from a price table,** which the spec's drills table asks for and only labs did. Three estimate questions in Cores, memory and noisy neighbors give a week of a machine's metrics, a sizing policy and a small dated price table, and ask what moving to the right size saves each month. Each wrong answer the page recognizes is a real mistake: sizing on the average, forgetting headroom, sizing on one burst, forgetting memory.
 - **Hypervisors has the two questions its plan left waiting.** They were meant to follow recordings from real cloud machines that were never made. They are written as multiple choice from Microsoft's and AWS's own pages, and each says it rests on documentation, not a recording.
 
 **Author notes:**
@@ -3033,7 +3048,7 @@ The owner asked for the Cloud Solutions Architect track to be audited the way a 
 **What was found, most serious first.**
 
 1. **No technical strategy.** Nothing taught how to diagnose an estate, choose what a company will and won't do, or write it down; nothing on business capabilities and the application portfolio, build or buy, target states and roadmaps, decision rights, long-form writing, or mergers and carve-outs, though Capstone 3 is a merger.
-2. **Every proof was one system in one sandbox.** Nothing tested judgement over an estate of hundreds of accounts, and nothing made the learner review other people's designs in number, which is most of a principal's week.
+2. **Every proof was one system in one sandbox.** Nothing tested judgment over an estate of hundreds of accounts, and nothing made the learner review other people's designs in number, which is most of a principal's week.
 3. **Three workloads that fill enterprise review boards were missing:** SAP, VMware estates (many companies have been moving off VMware since Broadcom changed its licensing) and virtual desktops.
 4. **Safe change at scale was missing.** Several of the largest outages of recent years were changes pushed everywhere at once. The track taught canaries inside Kubernetes, and nothing on rolling a change out by machine, zone and region with automatic rollback.
 5. **Post-quantum cryptography was missing, and one line was wrong.** Quantum computing was said not to change today's designs. It changes their cryptography: data stolen today can be decrypted later, and NIST has published the replacement algorithms and a timetable.
@@ -3045,25 +3060,25 @@ The owner asked for the Cloud Solutions Architect track to be audited the way a 
 
 **What changed in the spec.**
 
-- **A new section, "The principal bar":** the three rungs and what each is hired on; three things principals do beyond the eleven already listed; and what no course can give (a record of decisions in production, real scale, and people's judgement of you), with what that means for a learner with experience and one without.
-- **Module 31, Technology strategy and enterprise architecture,** ten topics: technical strategy; capabilities and the application portfolio; build, buy or rent; target states and roadmaps; standards and decision rights; writing at length; mergers, acquisitions and divestitures; papers and how the clouds are built; working at principal scope; evidence of impact. Its checkpoint, "the inherited estate", gives the learner a company as data (400 accounts, a year of bills, two years of incidents, three teams' designs) and asks for a diagnosis with checked numbers, rulings on the designs, a three-year strategy, a defence, and a revision when a fact changes.
+- **A new section, "The principal bar":** the three rungs and what each is hired on; three things principals do beyond the eleven already listed; and what no course can give (a record of decisions in production, real scale, and people's judgment of you), with what that means for a learner with experience and one without.
+- **Module 31, Technology strategy and enterprise architecture,** ten topics: technical strategy; capabilities and the application portfolio; build, buy or rent; target states and roadmaps; standards and decision rights; writing at length; mergers, acquisitions and divestitures; papers and how the clouds are built; working at principal scope; evidence of impact. Its checkpoint, "the inherited estate", gives the learner a company as data (400 accounts, a year of bills, two years of incidents, three teams' designs) and asks for a diagnosis with checked numbers, rulings on the designs, a three-year strategy, a defense, and a revision when a fact changes.
 - **Six more topics:** SAP on the cloud, VMware estates, virtual desktops (Module 28); safe change at scale (Module 22); crypto agility and post-quantum migration, and identity governance and privileged access (Module 20). A reliability specialty joins Module 30, and each specialty now ends in a piece of work fit to publish.
 - **Three proofs for Stage 4:** the estate review, the design critique and the strategy narrative. They run in the browser on data the platform supplies, so they cost nothing.
-- **Eleven outlines say more, and Checkpoints 22, 25 and 28 each gained a part** (a bad change that must stop at its first stage; a defence; a third design).
+- **Eleven outlines say more, and Checkpoints 22, 25 and 28 each gained a part** (a bad change that must stop at its first stage; a defense; a third design).
 - **A second self-assessment,** "…and principal when you can": twelve lines, each tied to a proof.
 
 The track is now 31 modules and about 340 topics: 337 numbered and 8 specialties. Topics from 222 on were renumbered; IDs didn't change. The outline generator learned Module 31, which needs Module 29, and Capstone 3 now follows it. 346 outlines in all; the validator, 343 Python tests and 1,933 web tests pass.
 
-**The honest limit.** After these changes the track covers what a principal is expected to know and proves the skills as far as a platform can. It can't give the title. A learner with years of production work behind them should pass a principal interview on knowledge and judgement; one with none should expect to be hired as a senior architect and earn the title at work. "Distinguished" is a record of impact over ten years or more, and no course grants it. The spec now says so.
+**The honest limit.** After these changes the track covers what a principal is expected to know and proves the skills as far as a platform can. It can't give the title. A learner with years of production work behind them should pass a principal interview on knowledge and judgment; one with none should expect to be hired as a senior architect and earn the title at work. "Distinguished" is a record of impact over ten years or more, and no course grants it. The spec now says so.
 
 **Author notes:**
 
 - _Module 31 is added at the end, not inserted,_ because checkpoints are numbered by their module's position and inserting would rename every checkpoint after it (the spec's open question on stable checkpoint IDs).
 - _The new proofs were designed to be free:_ data packs and documents with planted problems and known answers, checked by code where an answer is a number and by AI against a rubric where it's reasoning. They need a generator for the data packs, listed as step 6 under the spec's "Building it".
-- _Publishing is the learner's choice._ `csa.strat.evidence` and the specialties ask for work fit to publish and a review by a practising architect, and the platform checks neither.
+- _Publishing is the learner's choice._ `csa.strat.evidence` and the specialties ask for work fit to publish and a review by a practicing architect, and the platform checks neither.
 - _Service names were checked on the web today:_ Amazon Elastic VMware Service (generally available since August 2025), and NIST's post-quantum standards (FIPS 203 and 204) and transition report (IR 8547). Every name is checked again when its topic is written.
 - _One risk is left as it is: hands-on depth on AWS and Google Cloud._ Many principal roles ask for depth on AWS, and the 2026-11-10 rule keeps AWS and Google Cloud labs inside free tiers. Much of what a principal needs there costs nothing (AWS Organizations and its service control policies, IAM, IAM Identity Center, Google Cloud's folders, projects and organization policies), and anything priced can be proven as a plan: `tofu plan` asks the real cloud what it would build and creates nothing. That keeps the rule. What it can't give is having run a priced service, such as a Transit Gateway or a managed Kubernetes cluster, on AWS itself. Also worth knowing before Module 8: an AWS account opened since July 2025 gets credits (up to $200, for six months) in place of the old twelve-month free tier, with the always-free services unchanged. To be settled when Module 8 is designed.
-- _Not added, on purpose:_ a fourth cloud, a low-latency trading topic, contact centres and gaming. Each is a niche a specialty or a job teaches, and the track is already about 2,500 hours.
+- _Not added, on purpose:_ a fourth cloud, a low-latency trading topic, contact centers and gaming. Each is a niche a specialty or a job teaches, and the track is already about 2,500 hours.
 
 **Next:** stage 2 of the Momentum redesign, then Module 4 of the cloud track, as planned. Nothing in this audit changes Modules 4 to 10.
 
@@ -3104,7 +3119,7 @@ Part of what was left in Modules 1 to 3 (the list is a few entries up, under "Wh
 - **Shell scripting's `tooling` skill has a third question:** reading ShellCheck's own report on a short script.
 - **Five lessons gained a sentence or two** where a drill needed a rule the lesson hadn't stated: sizes in steps of 1,024, 128 plus the signal's number, how `pipefail` picks a status, and how a umask works digit by digit. Each of the seven intros now says a few questions ask for a typed number.
 
-Every answer and every recognised wrong answer was computed by a script, and the rules behind them were tried on a real systemd 255 and bash 5.2 the same day (a start limit of 4 in 60 seconds with a 10-second pause was refused at 40.9 seconds). A cold reader given only the prompts and lessons reached all thirty answers, and flagged four ambiguous prompts, which were reworded.
+Every answer and every recognized wrong answer was computed by a script, and the rules behind them were tried on a real systemd 255 and bash 5.2 the same day (a start limit of 4 in 60 seconds with a 10-second pause was refused at 40.9 seconds). A cold reader given only the prompts and lessons reached all thirty answers, and flagged four ambiguous prompts, which were reworded.
 
 **Author notes:**
 
@@ -3116,14 +3131,14 @@ Every answer and every recognised wrong answer was computed by a script, and the
 
 The owner asked for the redesign to start, in the Momentum direction they chose on 2026-11-12 (warm and encouraging; light is "morning trail", dark is "night trail"; lime means only "forward"). It comes in three stages, each its own pull request:
 
-1. **Colours and fonts (this session).** Tailwind lets a project redefine its colours, and every component was written with its grey `slate` scale (305 uses in 32 files). `web/src/index.css` now repaints that scale from limestone paper (#f6f4ed) to pine ink (#1b2620) and night (#111914), so every page moved to Momentum without touching a component. Cards are near-white (#fdfcf8). Gabarito (headings), Figtree (text, 18px, line height 1.7) and JetBrains Mono (code, ligatures off) come from Fontsource's npm packages, bundled with the app, so no page asks Google for a font. Checked in the browser on my own dev server: both fonts and the code font load, headings use Gabarito, the editor uses JetBrains Mono.
+1. **Colors and fonts (this session).** Tailwind lets a project redefine its colors, and every component was written with its gray `slate` scale (305 uses in 32 files). `web/src/index.css` now repaints that scale from limestone paper (#f6f4ed) to pine ink (#1b2620) and night (#111914), so every page moved to Momentum without touching a component. Cards are near-white (#fdfcf8). Gabarito (headings), Figtree (text, 18px, line height 1.7) and JetBrains Mono (code, ligatures off) come from Fontsource's npm packages, bundled with the app, so no page asks Google for a font. Checked in the browser on my own dev server: both fonts and the code font load, headings use Gabarito, the editor uses JetBrains Mono.
 2. **Lime means "forward", and the editor.** The 22 uses of lime are audited so it marks only the one primary button on a card, progress fills and "you are here", and the code editor gets light and dark themes (today it stays light in dark mode, as it did before this change).
-3. **Page by page.** Each page against the mock-up, moving components from the repainted `slate` to named colours (paper, card, ink, muted, line, forward).
+3. **Page by page.** Each page against the mock-up, moving components from the repainted `slate` to named colors (paper, card, ink, muted, line, forward).
 
 **Author notes:**
 
-- _Repainting `slate` instead of renaming every class first_ changes the whole app in one small, reviewable file; the named colours of stage 3 replace it page by page, and the repaint goes when the last page has moved.
-- _The scale's 500 step is darker than the mock-up's muted grey would be,_ so muted text on paper keeps 4.9 to 1; every pairing the app uses was measured above 4.5.
+- _Repainting `slate` instead of renaming every class first_ changes the whole app in one small, reviewable file; the named colors of stage 3 replace it page by page, and the repaint goes when the last page has moved.
+- _The scale's 500 step is darker than the mock-up's muted gray would be,_ so muted text on paper keeps 4.9 to 1; every pairing the app uses was measured above 4.5.
 - _The 18px body size_ reaches lesson text and any text without its own size; interface text set to `text-sm` keeps its size until stage 3.
 - _A rule for the editor's font has to sit outside Tailwind's layers:_ CodeMirror adds its own `monospace` rule, and an unlayered rule always beats a layered one.
 
@@ -3152,18 +3167,18 @@ Part of what was left in Modules 1 to 3 (the list is further up, under "What's l
 
 **Checkpoint 3 is ready** (#275), and with it Module 3 is written: sixteen topics and a checkpoint, every one written by one agent, reviewed cold by another and proven in CI. The checkpoint has three parts, each run as a lab on the learner's own machine:
 
-- **Part 1, the address plan** (a plain lab): IPv4 and IPv6 blocks for twelve cloud regions, two data centres and a summary for each cloud, checked by a script that works out every right size, overlap and summary from the requirements themselves, so it checks rules, not remembered answers. A solved sibling (the print shop), four steps and two fresh versions (the clinic and the bakery) support it.
+- **Part 1, the address plan** (a plain lab): IPv4 and IPv6 blocks for twelve cloud regions, two data centers and a summary for each cloud, checked by a script that works out every right size, overlap and summary from the requirements themselves, so it checks rules, not remembered answers. A solved sibling (the print shop), four steps and two fresh versions (the clinic and the bakery) support it.
 - **Part 2, the outage that comes and goes** (a nine-machine network): three faults no Module 3 topic's debug uses (a zone edited without raising its serial, a leftover filter on one of two tunnels, an app firewall that only knows the old network).
-- **Part 3, the cloud link** (in `prove.more`): from a provider's sheet, a data centre joined to a cloud over a private circuit and a backup IPsec VPN (a VTI) with BGP over both, announcing only the smallest summary and preferring the circuit both ways; its last check unplugs the circuit. A fresh version uses a cloud modelled on Azure.
+- **Part 3, the cloud link** (in `prove.more`): from a provider's sheet, a data center joined to a cloud over a private circuit and a backup IPsec VPN (a VTI) with BGP over both, announcing only the smallest summary and preferring the circuit both ways; its last check unplugs the circuit. A fresh version uses a cloud modeled on Azure.
 
-Eleven labs (84 known-wrong fixes) and the explain. The review found a weakening fix that passed part 2 (app2's firewall opened on every port to the office and the data centre), the shop left on one web server that also passed, and a valid lasting build that part 3 failed because it held a blackhole in the machine's network file.
+Eleven labs (84 known-wrong fixes) and the explain. The review found a weakening fix that passed part 2 (app2's firewall opened on every port to the office and the data center), the shop left on one web server that also passed, and a valid lasting build that part 3 failed because it held a blackhole in the machine's network file.
 
 **Two base fixes came from it.** `netlab verify` used to leave FRR's shared (ECMP) routes' next-hop lines behind, reporting a difference on any machine sharing traffic over two BGP paths, and it dropped every blackhole, unreachable and prohibit route, so one typed in a machine's network file was never compared. Both are fixed, and the checkpoint's own workaround stays harmlessly in its labs. The draft probe topic is gone too: every probe's lab now lives in its topic.
 
 **Author notes:**
 
 - _Checkpoint 3 was finished by a second writer_ from the first writer's parts 1 and 2 and drafted part 3, after the pause; the second writer proved part 3 and its fresh version, which had never run (two of its path checks failed its own solution).
-- _Part 2's record TTL is 10 seconds_ (scaled down, as its prompt says), so its by-name check is 14 seconds rather than 36, for CI time; part 2's data-centre probe comes from r2's own address, because app1's connections depended on the very tunnel filter the learner removes.
+- _Part 2's record TTL is 10 seconds_ (scaled down, as its prompt says), so its by-name check is 14 seconds rather than 36, for CI time; part 2's data-center probe comes from r2's own address, because app1's connections depended on the very tunnel filter the learner removes.
 - _Part 3 has no ESP capture on the internet router:_ a VTI sends only through its SA, so the tunnel's traffic can't cross in the clear, and the checks read the SA from the cloud's side instead.
 - _Load balancing's debug raced after its restart trial_ (#275's first run): its database-restart check began while a web server was still earning its way back into rotation, and a request got a 503 that had nothing to do with the database. The check now waits until both web servers are up.
 - _Part 2 is the first lab to rely on per-namespace ECMP hashing_ on GitHub's runner; its CI run here settles that row of the base's kernel table.
@@ -3220,7 +3235,7 @@ The owner is still away; decisions follow their message of 2026-11-11. Wave 3 (c
 
 **Certificates and mutual TLS is ready** (#272). It teaches certificate chains and what a client checks at each link, ACME (a local step-ca as the certificate authority and certbot as the client, renewing on a timer), rotation and why lifetimes are shrinking (the CA/Browser Forum's schedule to 47 days by 2029), and mutual TLS, where the server asks for the client's certificate too. Five labs (44 known-wrong fixes) and 21 recall items. The review found that serving the API over plain HTTP for its own name passed the build (anyone could read the orders without a certificate), that the write lab's example certificates were made when the image was built, so they would expire in a cached image within a month, and that the debug's three faults fixed with the renewal timer switched off passed.
 
-**VPNs and IPsec is ready** (#273). It teaches IKEv2's two phases and what each sets up, proposals and why a cloud's weak default gets accepted, a route-based tunnel (a VTI, as the three clouds build theirs) with BGP over it, the tunnel's MTU, keeping a connection up across the provider's maintenance and rekeys, and reading both ends' logs for eight failures. The provider's gateway is sealed scenery modelled on AWS's, which lists its weak proposal first. Five labs (39 known-wrong fixes) and 30 recall items. The review found a default route let in from BGP that passed (the gateway's own static default always won), a connection left at one attempt (`keyingtries` 1) that passed, an ESP proposal fixed only in the running charon that passed, and a write lab that named each check log after its answer.
+**VPNs and IPsec is ready** (#273). It teaches IKEv2's two phases and what each sets up, proposals and why a cloud's weak default gets accepted, a route-based tunnel (a VTI, as the three clouds build theirs) with BGP over it, the tunnel's MTU, keeping a connection up across the provider's maintenance and rekeys, and reading both ends' logs for eight failures. The provider's gateway is sealed scenery modeled on AWS's, which lists its weak proposal first. Five labs (39 known-wrong fixes) and 30 recall items. The review found a default route let in from BGP that passed (the gateway's own static default always won), a connection left at one attempt (`keyingtries` 1) that passed, an ESP proposal fixed only in the running charon that passed, and a write lab that named each check log after its answer.
 
 **A check may make the scenery act early** (ADR-0018's third amendment). The certificates topic's checks force a renewal that the machine's timer would run, and IPsec's restart the provider's gateway as its maintenance would and have it start a rekey. Each changes nothing the learner made and leaves the lab as the system itself would, like a link cut or an offered route.
 
@@ -3230,10 +3245,10 @@ The owner is still away; decisions follow their message of 2026-11-11. Wave 3 (c
 - _Congestion's thresholds sit in the measured gaps:_ CUBIC managed 1.4 to 9 Mbit/s and BBR 41 to 45 on the lossy paths, so 25 Mbit/s is the line.
 - _DNS's write lab raced in CI a third time_ (#273's first run), even with ns2's short retry: ns2 still held no zone when the last check ran. If ns2 doesn't hold the zone yet, the check now has it fetch the zone (`rndc retransfer`, what ns2 would do on its own, sooner), then waits.
 - _Certificates' write lab had a knife edge:_ its example certificates last a whole number of days from when they're made, so a few seconds later they cross a day boundary, and the check (which worked out the days before the script ran) once wanted 400 where the script rightly said 399. The check now reads the days just before and just after the script, and accepts either.
-- _IPsec's `keyingtries = 0` is taught and checked in the build_ by starting charon in `netlab verify`'s copy with fast retransmits, since `swanctl --list-conns` doesn't show it. DPD has no behavioural check: testing it needs a silent cut longer than charon's whole retransmit sequence. The fill-in accepts only the documented words for the connection's actions, not strongSwan's aliases.
+- _IPsec's `keyingtries = 0` is taught and checked in the build_ by starting charon in `netlab verify`'s copy with fast retransmits, since `swanctl --list-conns` doesn't show it. DPD has no behavioral check: testing it needs a silent cut longer than charon's whole retransmit sequence. The fill-in accepts only the documented words for the connection's actions, not strongSwan's aliases.
 - _Certificates takes 280 minutes, not the plan's 230,_ its writer's own working, for the same reason as HTTP and TLS: the plan's figure came before the split gave the topic its own labs.
 - _Certificates' image fetches step-ca and step-cli from GitHub,_ pinned by version and checksum, as decided on 2026-11-11. The pinned files are for amd64 machines only; an ARM machine would need its own checksums added.
-- _Google's 2017 BBR blog post was dropped_ (it renders only in a browser, so neither its numbers nor its licence could be read again), and the lesson claims nothing about congestion control at the clouds' own edges that couldn't be re-read.
+- _Google's 2017 BBR blog post was dropped_ (it renders only in a browser, so neither its numbers nor its license could be read again), and the lesson claims nothing about congestion control at the clouds' own edges that couldn't be re-read.
 
 **Next:** wave 4 (Network troubleshooting and Checkpoint 3), being written now, which finishes Module 3; then Module 4 from its plan.
 
@@ -3281,13 +3296,13 @@ The owner is still away; decisions follow their message of 2026-11-11. Wave 2's 
 
 The owner is still away; decisions follow their message of 2026-11-11. Wave 1 of Module 3 runs in two halves of three topics. In each, one agent writes a topic in its own worktree and a second reviews it cold: it reads the topic as the first learner, checks its facts at their sources again and attacks every lab check as a hurried learner would. Each topic then lands in its own pull request, after the three are combined and every one of their labs has passed its contract together.
 
-**Layers and packets is ready** (#257), the module's first topic. Its lesson follows one request from a laptop to a web server, across two routers and a GRE tunnel, and reads the lab's own capture of both sides of a router: the MAC addresses change at each hop, while the IP addresses and the packet's identification stay the same and the TTL drops by one. It reads a header byte by byte in hex, then covers ARP and the neighbour states, ICMP and the packet each error quotes, MTU and tunnel overheads, the three clouds' MTU rules side by side (read on the day), and the path MTU black hole: how to prove one and the fixes, best first. The first lab opens with the module's "Before your first network lab" note, which every later network lab links to. In the build the learner connects a branch office through a GRE tunnel and a firewall; the debug is the base's big-downloads probe, finished, so the probe leaves the probe topic. Five labs (37 known-wrong fixes between them) and 28 recall items.
+**Layers and packets is ready** (#257), the module's first topic. Its lesson follows one request from a laptop to a web server, across two routers and a GRE tunnel, and reads the lab's own capture of both sides of a router: the MAC addresses change at each hop, while the IP addresses and the packet's identification stay the same and the TTL drops by one. It reads a header byte by byte in hex, then covers ARP and the neighbor states, ICMP and the packet each error quotes, MTU and tunnel overheads, the three clouds' MTU rules side by side (read on the day), and the path MTU black hole: how to prove one and the fixes, best first. The first lab opens with the module's "Before your first network lab" note, which every later network lab links to. In the build the learner connects a branch office through a GRE tunnel and a firewall; the debug is the base's big-downloads probe, finished, so the probe leaves the probe topic. Five labs (37 known-wrong fixes between them) and 28 recall items.
 
-The review fixed eleven things, three of them shortcuts a check let through: a `why-not` script that recognised the addresses the checks used, which the prompt's own example range gave away; a firewall with no rule for returning traffic, which still reached the cloud through the tunnel while the branch silently lost the internet; and a route sending all of 10.0.0.0/8 into the tunnel. Each now fails a check and has a known-wrong fix. Two practice items had also named the debug's fault and where it was.
+The review fixed eleven things, three of them shortcuts a check let through: a `why-not` script that recognized the addresses the checks used, which the prompt's own example range gave away; a firewall with no rule for returning traffic, which still reached the cloud through the tunnel while the branch silently lost the internet; and a route sending all of 10.0.0.0/8 into the tunnel. Each now fails a check and has a known-wrong fix. Two practice items had also named the debug's fault and where it was.
 
 Built alongside it: the app bundles Module 3's topics, as it does Modules 1 and 2's; and the base takes a name like `br` or `a` for a switch or a tunnel (netlab passed the name straight to `ip link add`, which read `br` as broadcast).
 
-**IPv4 and CIDR is ready** (#258). It teaches addressing as arithmetic a learner can do in their head: a prefix length as a mask, a block's first and last address and its size, why a block starts on a multiple of its size, splitting a block biggest first, summarising, the overlap rule (two blocks either nest or are apart), the private and special ranges, and the three clouds' address rules side by side, read on the day. Its build is a 15-subnet plan for AWS, Azure and Google inside one /12. Its debug is a shop's network where a new warehouse broke three things, with the plan on the router as the source of truth. Five labs (37 known-wrong fixes) and 30 recall items, 18 of them estimates. The review fixed eight things:
+**IPv4 and CIDR is ready** (#258). It teaches addressing as arithmetic a learner can do in their head: a prefix length as a mask, a block's first and last address and its size, why a block starts on a multiple of its size, splitting a block biggest first, summarizing, the overlap rule (two blocks either nest or are apart), the private and special ranges, and the three clouds' address rules side by side, read on the day. Its build is a 15-subnet plan for AWS, Azure and Google inside one /12. Its debug is a shop's network where a new warehouse broke three things, with the plan on the router as the source of truth. Five labs (37 known-wrong fixes) and 30 recall items, 18 of them estimates. The review fixed eight things:
 
 - the debug's topology was sealed but never checked, so a fix moved into the scenery passed;
 - the write lab let a script hand its sums to Python;
@@ -3342,7 +3357,7 @@ Both now wait for real events (a log line, a serial that has stopped changing). 
 - _DNS takes 315 minutes as planned_, though its writer counts about 328 (the lesson runs to about 3,100 words).
 - _HTTP semantics' order board pings every 70 seconds and its build holds a screen idle for 75,_ not the plan's 30 and 120. With the plan's numbers, nginx's 60-second default was already enough, so a build that left the timeout out could only be caught by reading nginx's configuration. The debug's idle check is 50 seconds, which still proves the fix and saves about 25 seconds a run.
 - _HTTP semantics is the heaviest topic in CI so far,_ about 35 minutes of container time, mostly wrong fixes that wait out the idle check. Module 3's topics take 15 to 35 minutes each against the plan's estimates of 12 to 20, so wave 2's writers are asked to make wrong fixes fail fast and to stay near 20.
-- _The debug's fix needs a CDN purge_ after the header fix, through a new scenery command, `edge-purge`, which every lab's prompt describes. web.dev's caching guide was dropped as a resource, because its licence couldn't be read.
+- _The debug's fix needs a CDN purge_ after the header fix, through a new scenery command, `edge-purge`, which every lab's prompt describes. web.dev's caching guide was dropped as a resource, because its license couldn't be read.
 - _BGP takes 295 minutes, not the plan's 285:_ its walkthrough has two more steps (the stolen /25 and the import filter that refuses it), so that everything the build asks for is shown first.
 - _BGP's three videos are linked without being watched_ (titles, channels, lengths and embedding confirmed automatically). Its build asks for the lab's fast timers, which no check reads; leaving them out changes nothing, since the ISPs offer the same hold time.
 
@@ -3396,8 +3411,8 @@ The owner is still away; decisions follow their message of 2026-11-11.
 - **Sixteen topics, not fourteen.** BGP and HTTP and TLS were each over 330 minutes, and are split.
 - **One network-lab base.** Every network lab starts from one image. Each machine in it is a network namespace with its own `/etc`, built at boot from a short topology file, and each daemon runs as a service per machine (`frr@r1`, `nginx@web`). Six designers had each built their own variant; all move to the base.
 - **The VPN is a VTI tunnel after all.** The base designer found strongSwan with a VTI dropping every packet, and the IPsec designer had it working. The critic reproduced both and found the cause, a strongSwan plugin (`forecast`) that the base's extra-plugins package loaded.
-- **Checkpoint 3 gets a third part:** a data centre connected to a cloud over a circuit and a backup IPsec VPN, with BGP.
-- **Nothing costs money.** Clouds' circuits, VPN gateways and load balancers are taught from their dated documentation and modelled in local routers, labelled as modelled.
+- **Checkpoint 3 gets a third part:** a data center connected to a cloud over a circuit and a backup IPsec VPN, with BGP.
+- **Nothing costs money.** Clouds' circuits, VPN gateways and load balancers are taught from their dated documentation and modeled in local routers, labeled as modeled.
 
 The spec's Module 3 section is replaced, later topics are renumbered by two, and the outlines are regenerated (`csa.net.bgp-steering` and `csa.net.certificates` are new). The prototypes are archived under `tools/generators/cloud-labs/module-3-prototypes/`, without the RFCs and pages the designers fetched.
 
@@ -3426,7 +3441,7 @@ All 51 labs are proven locally, for free, and CI runs every one on each pull req
 - Hypervisors boots real QEMU virtual machines, and its checks boot the learner's machine themselves.
 - Memory tiers and disks caps and measures real loop disks with `io.max`.
 - The two Active Directory topics and Checkpoint 2's third part run a Samba domain controller with a Linux member that SSSD joins to the domain.
-- GPU basics and Windows licensing work from dated price tables and saved output labelled as constructed. No GPU and no Windows machine is needed.
+- GPU basics and Windows licensing work from dated price tables and saved output labeled as constructed. No GPU and no Windows machine is needed.
 
 **Module 1, finished off** (#235 to #237). The last three Module 1 debug labs (permissions, packages, containers) now give symptoms, not faults. Three labs that could be passed by printing the expected lines are now checked on input made up at check time. Seven lessons were corrected against what their labs need. A debug lab's page also stops listing its checks before a first try (decided under the owner's delegation): each check describes the state a fix must reach, so the list pointed at the faults.
 
@@ -3439,7 +3454,7 @@ All 51 labs are proven locally, for free, and CI runs every one on each pull req
 - the domain-join build passed with two people permitted by name instead of their group;
 - a licensing debug passed three times in eight with a flat guess, because the shown inventories happened to fit it;
 - Checkpoint 2's SQL Server database passed on a GPU size priced inside the policy's 15% band;
-- the licensing lesson said licences without Software Assurance can't be used on Azure at all, which is wrong for dedicated hosts.
+- the licensing lesson said licenses without Software Assurance can't be used on Azure at all, which is wrong for dedicated hosts.
 
 Each was fixed with a check and a known-wrong answer that now fails it.
 
@@ -3454,7 +3469,7 @@ Each was fixed with a check and a known-wrong answer that now fails it.
 - _Azure's first B-series (B1s, B2s, B2ms) and Google's shared-core `e2-medium` are left out of Checkpoint 2's price table._ The B-series is at end of life. `e2-medium` bursts for seconds and has no credit balance to read, so the policy's burstable test can't be applied to it.
 - _Checkpoint 2's part 3 rejects one valid setup,_ `use_fully_qualified_names = False`, as the domain-join topic's build does. The module is consistent; both could accept it later.
 - _In part 2 of Checkpoint 2, one VM's ticket gives its CPU credit balance as 0._ It's fair evidence, though it points at the cause. The learner still works out the steal figure.
-- _Windows licensing's cells for licences without Software Assurance rest on Azure's Dedicated Host page and pricing FAQ,_ not on Microsoft's Product Terms, which couldn't be read as text here.
+- _Windows licensing's cells for licenses without Software Assurance rest on Azure's Dedicated Host page and pricing FAQ,_ not on Microsoft's Product Terms, which couldn't be read as text here.
 - _Module 2's optional Azure lab hasn't been run._ It stays outside the proofs until the owner runs it once (owner queue, item 7).
 - _Labs CI grew from 79 to 130 labs._ It still runs in four shards; the shard count can rise if a run passes about 30 minutes.
 
@@ -3513,7 +3528,7 @@ All 79 labs passed on the combined branches before any was merged.
 
 ## 2026-11-10: An audit, nine fixes from it, and a short list for the owner
 
-**The owner asked** (2026-11-10): "Review this app, let me know where it stands and what's next." Ten reviewers each read one area: the web app's core, the learning rules, the AI proxy and the database, each track's content, the tooling, and the docs and process. Six sceptics then tried to refute the findings that mattered most, and a critic looked for what nobody had read. Of the 38 findings the sceptics tested, 28 held as written, 10 held in part and none was refuted.
+**The owner asked** (2026-11-10): "Review this app, let me know where it stands and what's next." Ten reviewers each read one area: the web app's core, the learning rules, the AI proxy and the database, each track's content, the tooling, and the docs and process. Six skeptics then tried to refute the findings that mattered most, and a critic looked for what nobody had read. Of the 38 findings the skeptics tested, 28 held as written, 10 held in part and none was refuted.
 
 **Where it stood.** 465 topics: 115 ready (36 Python, 64 ML, 15 cloud) and 350 planned outlines, about 117 hours of material by its own estimates. Every check passed. What the audit found underneath:
 
@@ -3521,8 +3536,8 @@ All 79 labs passed on the combined branches before any was merged.
 - An event the database refused was parked in the browser for good, unsent, with no warning. This was happening to placement-test events, because the placement migration is not yet on the live database.
 - Python Checkpoints 2 to 6 showed most of the build's answer in the explain prompt, on the same page as the "blank editor" build.
 - 22 of the 85 Parsons problems had a second order that works, and the app accepts only the author's.
-- Fifteen OpenStax resources were recorded under the wrong licence; nine 3Blue1Brown links redirected to a homepage; a handful of prompts, hints and test descriptions said something false.
-- Four proofs asked for something the topic had never practised.
+- Fifteen OpenStax resources were recorded under the wrong license; nine 3Blue1Brown links redirected to a homepage; a handful of prompts, hints and test descriptions said something false.
+- Four proofs asked for something the topic had never practiced.
 - The scripts that wrote the ML track existed only in one machine's temporary folder.
 - Two stray downloaded web pages had reached `main` in #198. The repository is public.
 - 405 "Decisions for you to review" had piled up across the devlog. About 18 needed the owner.
@@ -3542,7 +3557,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 - **#200, refused events are sent again,** at most every 12 hours until the database accepts them. The header says how many are waiting and "Download my data" lists them. The review fixed three ways an event could be retried at the wrong time.
 - **#201, a checkpoint's explain check opens after its build passes.** Checkpoints only; [ADR-0012](decisions/0012-checkpoint-support.md) is amended.
 - **#202, Module 8 fits the browser's time limit, and CI checks it.** Eleven test files load the learner's file once per Check where they loaded it up to fourteen times; eight training exercises set a longer limit (10 to 30 seconds); CI times every Check and every worked example's Run against the exercise's limit; `npm run time:content` lets an author do the same first. Timed alone on a quiet machine afterwards, nothing uses more than 19% of its limit. In CI's first run the closest was 43%.
-- **#203, content corrections:** licences, links, hidden tests that compare a written file line by line (a missing last line break no longer fails with no message), and about twenty smaller errors.
+- **#203, content corrections:** licenses, links, hidden tests that compare a written file line by line (a missing last line break no longer fails with no message), and about twenty smaller errors.
 - **#204, every Parsons problem works in one order only, and the validator proves it** by trying the other orders and each decoy. It also rejects an explanation that names a choice by its position, since the app shuffles choices.
 - **#205, the project's status lives in one place,** the top of the [roadmap](roadmap.md#where-the-project-stands), and the other overview documents point there.
 - **#206, the live site's build,** above.
@@ -3617,7 +3632,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 **Decisions for you to review:**
 
-1. _The corpus is generated in code_ (a small grammar of sentences, as the module's data has been throughout), not downloaded text, so nothing has to be fetched in the browser and no licence has to be cleared; the trade is that samples will read like the grammar, which is also what makes the loss bar and the three bugs checkable.
+1. _The corpus is generated in code_ (a small grammar of sentences, as the module's data has been throughout), not downloaded text, so nothing has to be fetched in the browser and no license has to be cleared; the trade is that samples will read like the grammar, which is also what makes the loss bar and the three bugs checkable.
 2. _Seven topics rather than the spec's six items:_ generation and evaluation is split from training, because decoding choices and perplexity are what a learner meets first when they use a model, and the checkpoint needs both.
 3. _Scaling is taught with a measured mini study_ on three sizes of the module's own model rather than quoted curves, keeping to the module's rule that numbers in a lesson come from code the learner can run; the quadratic cost of attention and the key-value cache tie back to Module 7's cost topic, which is a prerequisite of that one topic.
 4. _Module 10, ML systems, stays prose_ until Module 9 is written.
@@ -3756,7 +3771,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Module 7's cold review, about 45 findings fixed
 
-**Two cold reviewers read all of Module 7 with the same brief** (every topic file, lesson, recall item and exercise, numbers checked by running the programs, every resource page fetched) and reported 27 and 31 findings, about 45 distinct once merged. All of them are fixed in one PR, by patching the eight generators and regenerating the topics, so the generators stay the source of truth; the whole module validates (52 exercises, 71 recall items, 245 programs). The reviewers' overall judgement: the code, counts and tests were right throughout; the prose around them had a handful of confident mistakes a beginner can't detect.
+**Two cold reviewers read all of Module 7 with the same brief** (every topic file, lesson, recall item and exercise, numbers checked by running the programs, every resource page fetched) and reported 27 and 31 findings, about 45 distinct once merged. All of them are fixed in one PR, by patching the eight generators and regenerating the topics, so the generators stay the source of truth; the whole module validates (52 exercises, 71 recall items, 245 programs). The reviewers' overall judgment: the code, counts and tests were right throughout; the prose around them had a handful of confident mistakes a beginner can't detect.
 
 **The false claims, now corrected.** Dividing uint8 pixels by 255 gives float64, eight times the memory, not float32 and four (the bits lesson and its example note contradicted the topic's own intro). The vectorization debug prompt explained the `(6, 3)` against `(3, 1)` failure with the shapes lined up from the left, the opposite of the rule it teaches. The batches MCQ asked why a batch of 256 is "far more than 256 times faster" (it can't be; under the topic's own roofline it is about 40 times) and gave 64 FLOPs per byte where the topic's formula gives 85. The cost lesson said doubling a hidden layer's width quadruples its weights; it doubles both blocks, as the topic's own review item shows. Two memory MCQs said an in-place `+=` halves the bytes moved; it reads and writes the same bytes and saves the second block and the peak memory, which is what they say now. The floating-point recap said float32 models keep optimizer state "in float64 or in mixed precision"; now it says what mixed precision is. Smaller: "mantissa bits" was counted as 24/53 in one place and 23/52 in others (now "significant bits" everywhere); `max` keeps its first argument unless a later one is greater, not "compares with `<`"; a loop over a million floats takes a few tenths of a second, not "about a second".
 
@@ -3794,14 +3809,14 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Reading a profiler, the seventh Module 7 topic
 
-**`ml.hw.profiling` is ready.** The worked example profiles a nearest-neighbour search (100 queries by 300 points, a call to `distance_squared` per pair) with a `cProfile.Profile` enabled around the call and reads the table through `pstats.Stats.stats` in code: 30,000 calls, one to `nearest`, 100 to the list's `append`; the hot function's share of the profiled time (a measured number, checked by shape); the doubling test on counts, 120,000 calls for doubled inputs, four times, so quadratic; the same search vectorized with broadcasting and `argmin`, profiled again, zero calls and the same answers; and a list of 100,000 floats against a NumPy array under `tracemalloc`, several times the bytes (checked by shape, since the browser's Python is 32-bit). Then call counts and the doubling test by counting to predict, a Parsons that measures peak memory (the decoy calls `get_tracemalloc_memory`, the tracer's own footprint), four recall questions, a call count to read from the table, and `hot_spots` to write. The proofs: a profiling toolkit to build (`profile`, `call_counts`, `hot_spots`, `peak_bytes`, `growth`), with hidden tests that profile other functions and compare the counts with the arithmetic, keep built-ins out, measure the peak of a function that allocates and frees, and run the doubling test on linear, quadratic and logarithmic loops; a profiler disabled before the work and a table sorted by calls instead of own time to debug; and an explanation of a day spent on the wrong function, a tiny helper that looked slow under the profiler, and a training script whose memory grows. The review pool: why measure, what shows a fix worked, nested call counts, and a call count from memory.
+**`ml.hw.profiling` is ready.** The worked example profiles a nearest-neighbor search (100 queries by 300 points, a call to `distance_squared` per pair) with a `cProfile.Profile` enabled around the call and reads the table through `pstats.Stats.stats` in code: 30,000 calls, one to `nearest`, 100 to the list's `append`; the hot function's share of the profiled time (a measured number, checked by shape); the doubling test on counts, 120,000 calls for doubled inputs, four times, so quadratic; the same search vectorized with broadcasting and `argmin`, profiled again, zero calls and the same answers; and a list of 100,000 floats against a NumPy array under `tracemalloc`, several times the bytes (checked by shape, since the browser's Python is 32-bit). Then call counts and the doubling test by counting to predict, a Parsons that measures peak memory (the decoy calls `get_tracemalloc_memory`, the tracer's own footprint), four recall questions, a call count to read from the table, and `hot_spots` to write. The proofs: a profiling toolkit to build (`profile`, `call_counts`, `hot_spots`, `peak_bytes`, `growth`), with hidden tests that profile other functions and compare the counts with the arithmetic, keep built-ins out, measure the peak of a function that allocates and frees, and run the doubling test on linear, quadratic and logarithmic loops; a profiler disabled before the work and a table sorted by calls instead of own time to debug; and an explanation of a day spent on the wrong function, a tiny helper that looked slow under the profiler, and a training script whose memory grows. The review pool: why measure, what shows a fix worked, nested call counts, and a call count from memory.
 
 **Decisions for you to review:**
 
 1. _Profiles are read in code, not as printed tables._ `pstats.Stats.stats` is a dictionary from `(file, line, name)` to `(primitive calls, calls, own time, cumulative time, callers)`, and every check in the topic reads call counts from it, which are exact on any machine; `print_stats` output would have been pinned to one run's timings. The lesson shows the printed columns and maps them to the tuple.
 2. _Times appear only in lines checked by shape:_ the hot function's share in the worked example, and the byte counts from `tracemalloc`, which differ between 64-bit CPython and 32-bit Pyodide (a float object is 24 bytes against 16). The ranking tests use workloads whose own times differ by a factor of at least twenty, so sorting by own time is stable.
 3. _The doubling test is done on counts_ (`growth` in the build), which the profiling topic's objective calls "the doubling test for growth": doubling the input and reading the ratio of calls, 2 for linear, 4 for quadratic, 11 over 10 for a halving loop.
-4. _The nearest-neighbour search compares squared distances_ so that the loop and the vectorized version compute identical floats and the "same answers" check is exact; the note says why the square root is skipped.
+4. _The nearest-neighbor search compares squared distances_ so that the loop and the vectorized version compute identical floats and the "same answers" check is exact; the note says why the square root is skipped.
 5. _The resource for cProfile is the Python 3.14 docs page_ ("The Python Profilers"), pinned to that version because the 3.15 docs split the page and the `cProfile` module no longer has the same anchor.
 
 **Next:** Checkpoint 7, make it fast (`ml.m7.checkpoint`), then a cold prose review of the module.
@@ -3833,7 +3848,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Why vectorized code is fast, the fourth Module 7 topic
 
-**`ml.hw.vectorization` is ready.** The worked example computes a weighted sum of 2,000 rows as a nested Python loop and as `X @ w`, checks they agree, shows the `(8,)` weights stretched to `(2000, 8)` with strides `(0, 8)`, counts what the loop asks the interpreter for (16,000 multiplications and 16,000 additions, one at a time) against one call, runs the doubling test on both forms (both ratios near 2, the vectorized form hundreds of times faster on the owner's machine, less in the browser), and ends with a moving average whose rows depend on each other, so it loops over the 2,000 rows and vectorizes the 8 columns, and a running total that `np.cumsum` does in C. Then broadcasting to predict, a Parsons that centres columns (the decoy subtracts the grand mean), five recall questions, a mask instead of an `if` to fill in, and `relu` and `standardize` to write from their loop versions. The proofs: a feature step to build (`predict`, `standardize` with a no-spread guard, `relu`, `running_max` with `np.maximum.accumulate`, and an `ema` that loops over rows only), a `(3, 1)` column of weights that won't broadcast and a grand mean to debug, and an explanation of a million-row loop, a loop over a hundred batches and a moving average. The review pool: strides of a broadcast, a doubling ratio that stayed at 2, which axis to loop over for a moving average, and `standardize` from memory.
+**`ml.hw.vectorization` is ready.** The worked example computes a weighted sum of 2,000 rows as a nested Python loop and as `X @ w`, checks they agree, shows the `(8,)` weights stretched to `(2000, 8)` with strides `(0, 8)`, counts what the loop asks the interpreter for (16,000 multiplications and 16,000 additions, one at a time) against one call, runs the doubling test on both forms (both ratios near 2, the vectorized form hundreds of times faster on the owner's machine, less in the browser), and ends with a moving average whose rows depend on each other, so it loops over the 2,000 rows and vectorizes the 8 columns, and a running total that `np.cumsum` does in C. Then broadcasting to predict, a Parsons that centers columns (the decoy subtracts the grand mean), five recall questions, a mask instead of an `if` to fill in, and `relu` and `standardize` to write from their loop versions. The proofs: a feature step to build (`predict`, `standardize` with a no-spread guard, `relu`, `running_max` with `np.maximum.accumulate`, and an `ema` that loops over rows only), a `(3, 1)` column of weights that won't broadcast and a grand mean to debug, and an explanation of a million-row loop, a loop over a hundred batches and a moving average. The review pool: strides of a broadcast, a doubling ratio that stayed at 2, which axis to loop over for a moving average, and `standardize` from memory.
 
 **Decisions for you to review:**
 
@@ -3849,7 +3864,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 **Decisions for you to review:**
 
-1. _Cache behaviour is simulated, not timed._ A real timing of row against column sums would be the obvious demonstration, but Pyodide's clock is coarse and CI's machine is shared, so the topic counts cache-line misses in a small least-recently-used model instead and the numbers are exact and pinned. The lesson gives the orders of magnitude of the real hierarchy with a note that they vary by machine.
+1. _Cache behavior is simulated, not timed._ A real timing of row against column sums would be the obvious demonstration, but Pyodide's clock is coarse and CI's machine is shared, so the topic counts cache-line misses in a small least-recently-used model instead and the numbers are exact and pinned. The lesson gives the orders of magnitude of the real hierarchy with a note that they vary by machine.
 2. _The simulator's two walks can't tell least-recently-used from first-in-first-out_ (a row walk uses each line eight times running; a column walk cycles through every row's line), so the known-wrong versions are a cache that never evicts and a cache that gives every element its own line, both of which change the printed counts. A later topic can add a walk with a reused header row if the eviction policy is ever worth teaching.
 3. _Strides are printed only for arrays with a named dtype,_ and nothing in the topic depends on the platform's word size, since Pyodide is 32-bit (noted when Module 7 was outlined).
 
@@ -3869,7 +3884,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Bits, bytes and integers, the first Module 7 topic
 
-**`ml.hw.bits-and-integers` is ready,** and Module 7 is being written under the standing instruction to keep building (the outline entry said this would be a separate decision; this is it, logged). The worked example writes 37 and 255 in binary, decimal and hex with the place values spelled out; adds 5 to an int8 array of 120, 125 and 127 and gets 125, -126 and -124, adds 1 to a uint8 255 and gets 0, and prints `2 ** 100` as a Python int that never wraps; shows the bits of -1 and -128 in two's complement and reinterprets the same bytes as unsigned with `view`; sizes a batch of a thousand 784-pixel images in uint8, float32 and float64 (784,000, 3,136,000 and 6,272,000 bytes); and packs read, write and run flags into an integer, tests and toggles them with masks, and packs and unpacks an RGB colour. Then three bases and a wrap to predict, a Parsons that packs a colour (the decoy masks without shifting and gets blue), four recall questions (why int8 stops at 127; a Python int against a NumPy one; which dtype for a column of counts; why `(flags & 4) == 1` never fires), place values to fill in and a pack and unpack to write. The proofs: `to_base`, `wraps_to`, `array_bytes` and `smallest_uint` to build, with hidden tests that compare them with Python's own conversions, with what NumPy really stores for every value from -300 to 300 in three dtypes, with real arrays' `nbytes`, and at the dtype boundaries (a version that clamps instead of wrapping fails); a histogram to debug whose int8 counts wrapped to -96 and whose flag test compares the masked value with 1; and an explanation of negative counts, a 47-megabyte file that is 376 megabytes loaded, and the `if` that never runs. The review pool has shifts and bitwise operations to predict, a byte in hex, eight megabytes for a million floats, and binary from memory.
+**`ml.hw.bits-and-integers` is ready,** and Module 7 is being written under the standing instruction to keep building (the outline entry said this would be a separate decision; this is it, logged). The worked example writes 37 and 255 in binary, decimal and hex with the place values spelled out; adds 5 to an int8 array of 120, 125 and 127 and gets 125, -126 and -124, adds 1 to a uint8 255 and gets 0, and prints `2 ** 100` as a Python int that never wraps; shows the bits of -1 and -128 in two's complement and reinterprets the same bytes as unsigned with `view`; sizes a batch of a thousand 784-pixel images in uint8, float32 and float64 (784,000, 3,136,000 and 6,272,000 bytes); and packs read, write and run flags into an integer, tests and toggles them with masks, and packs and unpacks an RGB color. Then three bases and a wrap to predict, a Parsons that packs a color (the decoy masks without shifting and gets blue), four recall questions (why int8 stops at 127; a Python int against a NumPy one; which dtype for a column of counts; why `(flags & 4) == 1` never fires), place values to fill in and a pack and unpack to write. The proofs: `to_base`, `wraps_to`, `array_bytes` and `smallest_uint` to build, with hidden tests that compare them with Python's own conversions, with what NumPy really stores for every value from -300 to 300 in three dtypes, with real arrays' `nbytes`, and at the dtype boundaries (a version that clamps instead of wrapping fails); a histogram to debug whose int8 counts wrapped to -96 and whose flag test compares the masked value with 1; and an explanation of negative counts, a 47-megabyte file that is 376 megabytes loaded, and the `if` that never runs. The review pool has shifts and bitwise operations to predict, a byte in hex, eight megabytes for a million floats, and binary from memory.
 
 **Decisions for you to review:**
 
@@ -3917,14 +3932,14 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Checkpoint 6 closes Module 6
 
-**`ml.m6.checkpoint`, "Checkpoint 6: the algorithms behind a pipeline", is ready,** and with it Module 6 of the Machine Learning Foundations track: 48 topics ready across six modules. The build is the module in one program: `dedupe` with a set, `top_k` through a heap of at most k entries (ties keep the earlier record, by pushing a negated index alongside the value so records are never compared), `join` as a hash join, `closest_name` by the edit-distance table, and `schedule` by Kahn's algorithm over a map from each step to its dependencies, with ready steps taken from a queue in the order they became ready and a `ValueError` on a cycle. Run on a week of shop events (seven, two logged twice), the users they belong to, a misspelled city and a six-step pipeline. The hidden tests count comparisons on wrapped values, as the module's topics did: 3,000 records within 30,000 comparisons for the dedupe, the top 5 of 20,000 within a budget measured by the generator halfway between the heap's count and a full sort's, a join of 1,000 with 2,000 within 60,000, plus a chain of 300 steps, a diamond, a cycle and names at known distances; a list for `seen`, a top-k by sorting, a join by scanning and a schedule that ignores leftovers are the known-wrongs, each printing the right answer and failing a count or the cycle. Every test names the module skills it checks (`ml.dsa.arrays-and-hashing/replace`, `ml.dsa.trees-and-heaps/heap`, `ml.dsa.graphs/topo` and so on), so a failed test points at a topic. The debug is the same program with three bugs: the schedule pops from the back of its deque (a stack, so `join` runs before `clean`), the edit-distance table is filled from the bottom row up (so every cell reads neighbours not yet computed and the closest name is wrong), and `seen` is a list (quadratic, right answer, caught only by the count). The explain is a code review: why a set lookup is constant time on average and what that depends on, what the schedule's order guarantees and what a cycle does, and each piece's order of growth with the doubling test to check one. For a stuck learner: the toolkit on four sensor readings as the solved sibling, four fill-in steps (the set, the heap trim, the index and the decrement) and two fresh versions, request logs with retried lines and a product catalogue with repeated rows.
+**`ml.m6.checkpoint`, "Checkpoint 6: the algorithms behind a pipeline", is ready,** and with it Module 6 of the Machine Learning Foundations track: 48 topics ready across six modules. The build is the module in one program: `dedupe` with a set, `top_k` through a heap of at most k entries (ties keep the earlier record, by pushing a negated index alongside the value so records are never compared), `join` as a hash join, `closest_name` by the edit-distance table, and `schedule` by Kahn's algorithm over a map from each step to its dependencies, with ready steps taken from a queue in the order they became ready and a `ValueError` on a cycle. Run on a week of shop events (seven, two logged twice), the users they belong to, a misspelled city and a six-step pipeline. The hidden tests count comparisons on wrapped values, as the module's topics did: 3,000 records within 30,000 comparisons for the dedupe, the top 5 of 20,000 within a budget measured by the generator halfway between the heap's count and a full sort's, a join of 1,000 with 2,000 within 60,000, plus a chain of 300 steps, a diamond, a cycle and names at known distances; a list for `seen`, a top-k by sorting, a join by scanning and a schedule that ignores leftovers are the known-wrongs, each printing the right answer and failing a count or the cycle. Every test names the module skills it checks (`ml.dsa.arrays-and-hashing/replace`, `ml.dsa.trees-and-heaps/heap`, `ml.dsa.graphs/topo` and so on), so a failed test points at a topic. The debug is the same program with three bugs: the schedule pops from the back of its deque (a stack, so `join` runs before `clean`), the edit-distance table is filled from the bottom row up (so every cell reads neighbors not yet computed and the closest name is wrong), and `seen` is a list (quadratic, right answer, caught only by the count). The explain is a code review: why a set lookup is constant time on average and what that depends on, what the schedule's order guarantees and what a cycle does, and each piece's order of growth with the doubling test to check one. For a stuck learner: the toolkit on four sensor readings as the solved sibling, four fill-in steps (the set, the heap trim, the index and the decrement) and two fresh versions, request logs with retried lines and a product catalog with repeated rows.
 
 **Where the ML track stands.** Modules 1 to 6 are ready: the math refresher, intermediate Python, linear algebra, calculus, probability and statistics, and data structures and algorithms, 48 topics in all, 40 of them written over the last two days. Modules 7 to 10 (how computers and GPUs work, neural networks from scratch, transformers, ML systems) are prose in the spec. Everything from Module 3 on rests on ADR-0023, NumPy in both runtimes, which is still proposed.
 
 **Decisions for you to review:**
 
 1. _The spec's second debug bug, "a queue popped from the front of a list", became "a queue popped from the wrong end",_ because `pop(0)` on a list is slow but prints the right order, and nothing in the checks can see its cost (the shifting happens inside Python's list, not in comparisons the tests count). `pop()` on the deque is a bug the output shows. The spec's wording is a cost bug; the checkpoint's is a correctness bug on the same structure.
-2. _`top_k` pushes `(value, -index, record)`_ so that ties are broken by position and dicts are never compared; the prompt says ties keep the earlier record, which is the behaviour the hidden test checks.
+2. _`top_k` pushes `(value, -index, record)`_ so that ties are broken by position and dicts are never compared; the prompt says ties keep the earlier record, which is the behavior the hidden test checks.
 3. _Module 6 was written in one day, like Modules 4 and 5,_ with the same discipline (every number captured from CPython, every multiple-choice answer checked for length before the generator runs, every line lookup checked for escaped quotes). A cold prose review of its eight topics is the next step, as for every module before it.
 4. _The next module is your call:_ Module 7 of the ML track (how computers and GPUs work, which needs an outline) or the cloud track's Module 2 (which needs cloud labs and your approval of their cost).
 
@@ -3962,7 +3977,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 **Decisions for you to review:**
 
-1. _The decision tree is the module's first look at a model as a data structure,_ written as nested tuples and read, not trained; training one is for the neural-networks module's neighbours or a later topic, and the objective here is only that a prediction's cost is the depth.
+1. _The decision tree is the module's first look at a model as a data structure,_ written as nested tuples and read, not trained; training one is for the neural-networks module's neighbors or a later topic, and the objective here is only that a prediction's cost is the depth.
 2. _The top-k budget is measured, not guessed:_ the generator runs the heap version and a full sort on the same 20,000 values with the comparison-counting wrapper, takes the midpoint, and asserts each side has at least a third of room. The budget is stated in the prompt with both numbers.
 3. _Balanced trees are named, not built_ (AVL, red-black, B-trees), because Python ships none and the learner's needs are met by dict and a sorted list; the lesson says why they exist and where they live (databases).
 
@@ -3988,7 +4003,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 1. _Recursion is taught here, before trees and graphs,_ because both of those topics are recursive by nature and a learner who meets recursion inside a tree traversal learns neither well. The explicit-stack conversion is taught in the same breath, because the depth limit is real in both runtimes.
 2. _Linked lists get one recall item and a paragraph, not an exercise:_ Python code almost never builds one, `deque` already is one underneath, and the node-and-reference idea is better met in the trees topic where it earns its keep. The spec's objective is covered; the time goes to stacks, queues and recursion.
-3. _The job-queue debug's two bugs show in the output separately_ (10 jobs instead of 6; the order backwards), unlike the last topic's cancelling pair, so this one is the gentler of the two.
+3. _The job-queue debug's two bugs show in the output separately_ (10 jobs instead of 6; the order backwards), unlike the last topic's canceling pair, so this one is the gentler of the two.
 
 **Next:** sorting and searching (`ml.dsa.sorting-and-searching`).
 
@@ -4201,13 +4216,13 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 ## 2026-11-10: Checkpoint 4 closes Module 4
 
-**`ml.m4.checkpoint`, "Checkpoint 4: train a tiny network", is ready,** and with it Module 4 of the Machine Learning Foundations track: 32 topics ready across four modules. The build does the module in one program: a network of two inputs, four ReLU units and a sigmoid output, written as `forward`, `loss` (with the probabilities clipped before the logs), `backward` (the four chain-rule lines, returning a dict under the parameters' keys), `train` (momentum, one velocity per parameter) and `report`, trained for two thousand steps at rate 0.1 with `beta = 0.9` on sixteen grid points labelled by whether they lie inside a circle of radius 1, the four points nearest the centre. It prints the loss at steps 0, 500 and the end (0.598, 0.006, 0.001), the accuracy (1.0) and the sixteen classes. The hidden tests check the forward shapes and `log 2` for guessing a half, every gradient against a numeric one from a second set of weights, two steps of `train` against two heavy-ball steps computed from the program's own `backward`, and that training from the given weights gets every class right with a loss below 0.05 (known-wrong: no mask, a velocity that isn't kept, ascent). The debug is the same program with three bugs that each hide the next: `dh` as a matrix product of two flat arrays (a `ValueError`), the momentum update with a plus (the loss climbs to 20.7 and every class comes out 1), and `dW1` formed from `dh` before ReLU's mask (the loss stops at 0.023 where 0.001 is expected). The explain asks for backpropagation as the chain rule line by line, why a layer needs only the gradient handed to it, what the learning rate trades off, what momentum changed, and what to look at when the loss falls but four points stay wrong. For a stuck learner: the backpropagation topic's XOR trained with momentum as the solved sibling (500 steps at 0.1 where plain descent took a thousand at 0.5), four steps that fill in the forward pass, the loss and `dz2`, the backward pass and the momentum update, and two fresh versions, the opposite quadrants (XOR on the grid) and a diagonal band. Every test of the build, the debug and the versions names the Module 4 skills it checks (ADR-0012).
+**`ml.m4.checkpoint`, "Checkpoint 4: train a tiny network", is ready,** and with it Module 4 of the Machine Learning Foundations track: 32 topics ready across four modules. The build does the module in one program: a network of two inputs, four ReLU units and a sigmoid output, written as `forward`, `loss` (with the probabilities clipped before the logs), `backward` (the four chain-rule lines, returning a dict under the parameters' keys), `train` (momentum, one velocity per parameter) and `report`, trained for two thousand steps at rate 0.1 with `beta = 0.9` on sixteen grid points labeled by whether they lie inside a circle of radius 1, the four points nearest the center. It prints the loss at steps 0, 500 and the end (0.598, 0.006, 0.001), the accuracy (1.0) and the sixteen classes. The hidden tests check the forward shapes and `log 2` for guessing a half, every gradient against a numeric one from a second set of weights, two steps of `train` against two heavy-ball steps computed from the program's own `backward`, and that training from the given weights gets every class right with a loss below 0.05 (known-wrong: no mask, a velocity that isn't kept, ascent). The debug is the same program with three bugs that each hide the next: `dh` as a matrix product of two flat arrays (a `ValueError`), the momentum update with a plus (the loss climbs to 20.7 and every class comes out 1), and `dW1` formed from `dh` before ReLU's mask (the loss stops at 0.023 where 0.001 is expected). The explain asks for backpropagation as the chain rule line by line, why a layer needs only the gradient handed to it, what the learning rate trades off, what momentum changed, and what to look at when the loss falls but four points stay wrong. For a stuck learner: the backpropagation topic's XOR trained with momentum as the solved sibling (500 steps at 0.1 where plain descent took a thousand at 0.5), four steps that fill in the forward pass, the loss and `dz2`, the backward pass and the momentum update, and two fresh versions, the opposite quadrants (XOR on the grid) and a diagonal band. Every test of the build, the debug and the versions names the Module 4 skills it checks (ADR-0012).
 
 **Where the ML track stands.** Modules 1 (math refresher), 2 (intermediate Python), 3 (linear algebra) and 4 (calculus for ML) are ready: 32 topics, written over two days. Modules 5 to 10 are prose in the spec. Everything from Module 3 on rests on ADR-0023, NumPy in both runtimes, which is still proposed.
 
 **Decisions for you to review:**
 
-1. _Sixteen grid points, hand-labelled by a rule,_ rather than a random dataset: the data, the starting weights and every printed number have to be the same in both runtimes and every run, and a grid the learner can picture (four points inside a circle) makes the classes line readable. Random starting weights and data are described as the practice in the lessons.
+1. _Sixteen grid points, hand-labeled by a rule,_ rather than a random dataset: the data, the starting weights and every printed number have to be the same in both runtimes and every run, and a grid the learner can picture (four points inside a circle) makes the classes line readable. Random starting weights and data are described as the practice in the lessons.
 2. _Momentum is the checkpoint's optimizer,_ not Adam: it's the smaller change to the loop a learner has just written, and the update rule can be pinned exactly by a two-step test; Adam was proven in its own topic.
 3. _The three debug bugs are the spec's three_ (a shape mistake, a wrong sign, a chain-rule step out of order), ordered so each hides the next, and the sign bug was kept out of the topics' debugs for this.
 4. _Starting weights are checked against ReLU's corner._ Twice today a numeric gradient check failed honestly because a hidden unit's score was exactly zero at a data point; the checkpoint's weights (and the tests' second set) were moved off every grid sum, and the backpropagation Recap says why starting weights avoid exact zeros.
@@ -4225,7 +4240,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 1. _The schedule is shown on plain descent at the stability edge,_ not on Adam, because on a smooth quadratic a fixed-rate Adam settles by itself and decay only slowed it; the lesson still says decay is what to reach for when a loss bounces at a floor, which is where it helps in practice (noisy gradients, big rates).
 2. _Momentum is the heavy-ball form_ (`v = beta * v + g`, step `rate * v`), the form PyTorch's SGD uses, rather than the exponential-average form; the Recap gives the `1 / (1 - beta)` speed-up that follows from it.
-3. _Distill's momentum article and the Adam paper are the resources,_ the first CC BY 4.0, the second linked under arXiv's licence; neither is on the spec's list, and both are the primary sources.
+3. _Distill's momentum article and the Adam paper are the resources,_ the first CC BY 4.0, the second linked under arXiv's license; neither is on the spec's list, and both are the primary sources.
 4. _Adam's exact first step is the hidden tests' signature_ for a correct bias correction, from any start and in any coordinate, because it is the one property a learner can check by hand.
 
 **Next:** Checkpoint 4, train a tiny network (`ml.m4.checkpoint`), which closes Module 4.
@@ -4289,7 +4304,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 **Decisions for you to review:**
 
-1. _Khan Academy's multivariable unit is the main resource,_ Grant Sanderson's own videos there: 3Blue1Brown has no series on functions of several variables. After StatQuest, it's the second outside resource beyond the spec's list; the licence is CC BY-NC-SA 3.0 US and it's linked, not copied.
+1. _Khan Academy's multivariable unit is the main resource,_ Grant Sanderson's own videos there: 3Blue1Brown has no series on functions of several variables. After StatQuest, it's the second outside resource beyond the spec's list; the license is CC BY-NC-SA 3.0 US and it's linked, not copied.
 2. _The numeric gradient uses a fresh `step` array per coordinate_ rather than nudging `p` in place. The in-place version also works; the array version is the one whose natural mistake (one `step` for the whole loop) teaches something, so the debug is built on it.
 3. _A direction is scaled to length 1 inside `directional_derivative`,_ so a learner's arrow can have any length; the write exercise and the debug both turn on that.
 
@@ -4370,7 +4385,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 **Decisions for you to review:**
 
-1. _StatQuest is the main resource:_ twenty minutes that draw every step of PCA on two and three features, under the standard YouTube licence like 3Blue1Brown, linked. The spec names 3Blue1Brown and OpenStax by name; this is the first outside addition, and it's the clearest PCA walkthrough there is.
+1. _StatQuest is the main resource:_ twenty minutes that draw every step of PCA on two and three features, under the standard YouTube license like 3Blue1Brown, linked. The spec names 3Blue1Brown and OpenStax by name; this is the first outside addition, and it's the clearest PCA walkthrough there is.
 2. _Signs are fixed by hand wherever a component is printed_ (first entry positive), and the Recap says why: an eigenvector's sign is arbitrary, and the two runtimes choose differently.
 3. _Standardizing before PCA is a Recap sentence,_ not an exercise: the checkpoint's data is on one scale, and scaling is its own topic in the statistics module to come.
 
@@ -4408,7 +4423,7 @@ So: content is no longer held to one module ahead of the owner's learning; the b
 
 1. _OpenStax for the by-hand method, 3Blue1Brown for the picture:_ the spec lists both; this is the first Module 3 topic to use OpenStax, because elimination on paper is something the videos don't drill.
 2. _The debug is a general elimination routine the learner hasn't written._ That's what a debug proof is for, and the two bugs are the two off-by-ones everyone who has written one has made.
-3. _`solve` over `inv` is taught as the habit,_ with the reason in the explain rubric rather than as a rule to memorise.
+3. _`solve` over `inv` is taught as the habit,_ with the reason in the explain rubric rather than as a rule to memorize.
 
 **Next:** Projections and least squares (`ml.la.least-squares`), where Checkpoint 1's line fit is found in one step.
 
@@ -4505,7 +4520,7 @@ All twelve are fixed on this branch, at the top of the stack, so every pull requ
 
 **Decisions for you to review:**
 
-1. _Both resources are the official docs,_ the tutorial's JSON section and the type table, rather than a longer third-party chapter: the mechanics take ten minutes to read, and the judgement (safe walking, validating at the boundary) is in the Recap and the exercises.
+1. _Both resources are the official docs,_ the tutorial's JSON section and the type table, rather than a longer third-party chapter: the mechanics take ten minutes to read, and the judgment (safe walking, validating at the boundary) is in the Recap and the exercises.
 2. _Booleans aren't tested as bad integers._ In Python `True` is an int, so `isinstance(True, int)` passes a quantity of `true`; the hidden tests don't send one, because the point of the build is the boundary habit, not that corner. It's noted here for a later topic.
 3. _JSON Lines is a Recap bullet,_ not an exercise: Checkpoint 2's `Dataset` reads a `.jsonl` file one line at a time, and that's where it's built.
 
@@ -4561,7 +4576,7 @@ All twelve are fixed on this branch, at the top of the stack, so every pull requ
 
 ## 2026-11-10: Classes and objects
 
-**`ml.py.classes` is ready.** A class puts data and behaviour together, and every library the learner will meet hands them objects made this way, so reading one has to be second nature before writing one is. The worked example is a bank account: `__init__` storing values on `self`, a `deposit` method, a `__repr__` that looks like the call that would recreate the object, and two instances that don't share a balance. Then a Parsons counter whose decoy is `count = count + 1` without `self.`, three recall questions (what `self` is in `ada.deposit(50)`; two jars with separate coins; `Dog` against `rex`), a rectangle's methods to fill in and a `Temperature` class to write with a `fahrenheit()` method and a `__repr__`. The proofs: an `Inventory` class to build, whose hidden tests make two inventories and check they don't share counts (the known-wrong solution with a class-level `counts = {}` does share them, which is the classic mistake); a `Player` class with two forgotten `self`s to debug, one in a method's parameters and one in `__init__`, where the second bug only shows once the first is fixed; and an explanation of class against instance, what `self` is and why callers never pass it, and what `balance = balance` would do. The recap ends with the ML shape: `model = LinearRegression()`, `model.fit(x, y)`, `model.coef_`.
+**`ml.py.classes` is ready.** A class puts data and behavior together, and every library the learner will meet hands them objects made this way, so reading one has to be second nature before writing one is. The worked example is a bank account: `__init__` storing values on `self`, a `deposit` method, a `__repr__` that looks like the call that would recreate the object, and two instances that don't share a balance. Then a Parsons counter whose decoy is `count = count + 1` without `self.`, three recall questions (what `self` is in `ada.deposit(50)`; two jars with separate coins; `Dog` against `rex`), a rectangle's methods to fill in and a `Temperature` class to write with a `fahrenheit()` method and a `__repr__`. The proofs: an `Inventory` class to build, whose hidden tests make two inventories and check they don't share counts (the known-wrong solution with a class-level `counts = {}` does share them, which is the classic mistake); a `Player` class with two forgotten `self`s to debug, one in a method's parameters and one in `__init__`, where the second bug only shows once the first is fixed; and an explanation of class against instance, what `self` is and why callers never pass it, and what `balance = balance` would do. The recap ends with the ML shape: `model = LinearRegression()`, `model.fit(x, y)`, `model.coef_`.
 
 **Decisions for you to review:**
 
@@ -4572,18 +4587,18 @@ All twelve are fixed on this branch, at the top of the stack, so every pull requ
 
 ## 2026-11-10: Module 2 begins: comprehensions
 
-**`ml.py.comprehensions` is ready,** the first topic of intermediate Python. A comprehension is the loop the learner has written a hundred times, said as a description of the result, and most Python they'll read from now on uses it. The worked example builds the squares twice, by loop and by comprehension, then adds a condition, a dict comprehension and a set comprehension (printed through `sorted()`, because a set has no order). Then a Parsons problem whose decoy puts the `if` before the `for`, three recall questions (reading `[len(w) for w in ...]`; a dict comprehension over `.items()`; which of four jobs wants a plain loop: the one that prints), the long words to fill in and pass-or-fail to write (a conditional expression at the front of a dict comprehension). The proofs: three one-line summary functions to build (`evens`, `lengths`, `initials`; known-wrong: a list where a set was needed, odds instead of evens), two mix-ups to debug (an odd test labelled even; a dict with key and value swapped), and an explanation that asks what a loop can do that a comprehension can't, whether a real loop should be rewritten (no: it uses a computed value twice), and why nesting goes wrong. The review pool has four, one per skill, including the flattening form with its `for` clauses in loop order.
+**`ml.py.comprehensions` is ready,** the first topic of intermediate Python. A comprehension is the loop the learner has written a hundred times, said as a description of the result, and most Python they'll read from now on uses it. The worked example builds the squares twice, by loop and by comprehension, then adds a condition, a dict comprehension and a set comprehension (printed through `sorted()`, because a set has no order). Then a Parsons problem whose decoy puts the `if` before the `for`, three recall questions (reading `[len(w) for w in ...]`; a dict comprehension over `.items()`; which of four jobs wants a plain loop: the one that prints), the long words to fill in and pass-or-fail to write (a conditional expression at the front of a dict comprehension). The proofs: three one-line summary functions to build (`evens`, `lengths`, `initials`; known-wrong: a list where a set was needed, odds instead of evens), two mix-ups to debug (an odd test labeled even; a dict with key and value swapped), and an explanation that asks what a loop can do that a comprehension can't, whether a real loop should be rewritten (no: it uses a computed value twice), and why nesting goes wrong. The review pool has four, one per skill, including the flattening form with its `for` clauses in loop order.
 
 **Decisions for you to review:**
 
-1. _The judgement skill is a skill,_ with its own questions: knowing when not to use a comprehension is what separates readable code from clever code, and ML code bases are full of the clever kind.
+1. _The judgment skill is a skill,_ with its own questions: knowing when not to use a comprehension is what separates readable code from clever code, and ML code bases are full of the clever kind.
 2. _The main resource is the official tutorial,_ short and exact; the Python for Everybody chapter is listed as background only, because it uses syntax the learner hasn't met.
 
 **Next:** Classes and objects (`ml.py.classes`).
 
 ## 2026-11-10: Checkpoint 1 fits a line, and the math refresher is complete
 
-**`ml.m1.checkpoint` is ready,** and with it Module 1 of the Machine Learning Foundations track: the seven math topics and a checkpoint that is, in twenty lines, linear regression by gradient descent. The build: `predict(m, b, x)`, `error(m, b, xs, ys)` (the mean of the squared misses) and `fit(xs, ys, rate, steps)`, which starts both knobs at zero and steps them against the slopes of the error until the line through five points comes out as `slope 2.0`, `intercept 1.0`. Every test names the module skills it checks (ADR-0012), so a failed test points at Calculus's descent, Functions's lines, or Probability's centre. The known-wrong solutions step uphill, forget to average the slopes (which makes the walk unstable), or type the answer in; the hidden tests try a line that slopes down. The debug is a statistics report with three bugs, one per statistic (a mean that divides by n − 1, a median of unsorted values, a spread without its square root), on an unsorted list so the median bug shows. The explanation asks why moving two knobs against their own slopes lowers the error, why the steps shrink by themselves, and what "the best line" means.
+**`ml.m1.checkpoint` is ready,** and with it Module 1 of the Machine Learning Foundations track: the seven math topics and a checkpoint that is, in twenty lines, linear regression by gradient descent. The build: `predict(m, b, x)`, `error(m, b, xs, ys)` (the mean of the squared misses) and `fit(xs, ys, rate, steps)`, which starts both knobs at zero and steps them against the slopes of the error until the line through five points comes out as `slope 2.0`, `intercept 1.0`. Every test names the module skills it checks (ADR-0012), so a failed test points at Calculus's descent, Functions's lines, or Probability's center. The known-wrong solutions step uphill, forget to average the slopes (which makes the walk unstable), or type the answer in; the hidden tests try a line that slopes down. The debug is a statistics report with three bugs, one per statistic (a mean that divides by n − 1, a median of unsorted values, a spread without its square root), on an unsorted list so the median bug shows. The explanation asks why moving two knobs against their own slopes lowers the error, why the steps shrink by themselves, and what "the best line" means.
 
 **The way through** for a learner who's stuck: a solved sibling that fits a single constant to the same numbers and finds, without being told, the mean (and an error equal to the variance); four fill-in steps that each complete one part of the build with the rest already written (the error, the two slopes, one update, the loop); and two fresh versions on other stories, a cooling cup whose line slopes down and a growing child.
 
@@ -4610,7 +4625,7 @@ All twelve are fixed on this branch, at the top of the stack, so every pull requ
 
 ## 2026-11-09: Vectors and matrices, the sixth rung
 
-**`ml.math.vectors-and-matrices` is ready.** Everything a model does is adding, scaling and multiplying lists of numbers, and the topic does each with plain Python lists and loops so that NumPy, later, is a convenience rather than a mystery. The worked example adds two vectors entry by entry (and says why Python's own `+` won't do), scales one, takes a dot product and measures a length. Then a Parsons dot product (the decoy adds instead of multiplying), three recall questions (why a 2×3 times a 3×4 is a 2×4; a vector plus three times another; the dot product of two perpendicular arrows is 0), a matrix times a vector to fill in and a `length(v)` function to write for any number of entries. The proofs: `multiply(a, b)` with three loops, whose hidden tests try a 1×3 by 3×1, a 2×3 by 3×2 and the identity (known-wrong: entry-by-entry products, rows paired with rows); the centre of some points with two bugs (the outer loop runs over the wrong length, the divisor is the wrong count); and an explanation of why the inner shapes must match, what shape comes out, and why a network layer is a matrix times a vector. The recap ends on the error the learner will meet most in ML code: shape mismatch, for exactly the reason just learned. OpenStax Precalculus 2e and 3Blue1Brown's _Essence of linear algebra_ (linked) are the resources.
+**`ml.math.vectors-and-matrices` is ready.** Everything a model does is adding, scaling and multiplying lists of numbers, and the topic does each with plain Python lists and loops so that NumPy, later, is a convenience rather than a mystery. The worked example adds two vectors entry by entry (and says why Python's own `+` won't do), scales one, takes a dot product and measures a length. Then a Parsons dot product (the decoy adds instead of multiplying), three recall questions (why a 2×3 times a 3×4 is a 2×4; a vector plus three times another; the dot product of two perpendicular arrows is 0), a matrix times a vector to fill in and a `length(v)` function to write for any number of entries. The proofs: `multiply(a, b)` with three loops, whose hidden tests try a 1×3 by 3×1, a 2×3 by 3×2 and the identity (known-wrong: entry-by-entry products, rows paired with rows); the center of some points with two bugs (the outer loop runs over the wrong length, the divisor is the wrong count); and an explanation of why the inner shapes must match, what shape comes out, and why a network layer is a matrix times a vector. The recap ends on the error the learner will meet most in ML code: shape mismatch, for exactly the reason just learned. OpenStax Precalculus 2e and 3Blue1Brown's _Essence of linear algebra_ (linked) are the resources.
 
 **Decisions for you to review:**
 
@@ -4837,7 +4852,7 @@ The thirteenth ready cloud topic, and the one where the lab environment pushed b
 
 **Decisions for you to review:**
 
-1. _The triage labs are CPU- and syscall-centred,_ because that's what a container shows deterministically. Disk and network saturation are taught and quizzed (iostat `await`, `sar` retransmits) but not proven in a lab; proving them would need signals the container can't reliably produce.
+1. _The triage labs are CPU- and syscall-centered,_ because that's what a container shows deterministically. Disk and network saturation are taught and quizzed (iostat `await`, `sar` retransmits) but not proven in a lab; proving them would need signals the container can't reliably produce.
 2. _`strace` as the debug tool,_ not `perf`. `perf` doesn't work in the lab container; `strace -c` does, and it's the right tool for a process that's busy in the kernel anyway.
 3. _Per-topic packages in a tail,_ not the shared base, for tools only one topic needs. It keeps the shared layer stable and the other labs' images untouched.
 
@@ -4878,7 +4893,7 @@ Three scripts stand in for the cloud console, since a container can't really reb
 - **`example-first-boot`**: what cloud-init did, where the instructions were, `systemd-analyze`, and the once-per-instance rule shown directly, a reboot adds no line to `runcmd`'s output, a launch does.
 - **`fill-user-data`**: finish a `#cloud-config`, the package, the file's path, a value, a `runcmd` command, then `lab-launch` it.
 - **`write-imds-get`**: a metadata client that gets a session token first and sends it, proved by a check that flips the service to tokens-required and runs the client again.
-- **`build-close-the-hole`**: require session tokens (the IMDSv2 defence) and update the shop's one metadata client so it keeps working, so a plain GET is refused and the legitimate client still reads its region. Framed around the configuration and the client, with the reason in prose and no request-forgery demonstration.
+- **`build-close-the-hole`**: require session tokens (the IMDSv2 defense) and update the shop's one metadata client so it keeps working, so a plain GET is refused and the legitimate client still reads its region. Framed around the configuration and the client, with the reason in prose and no request-forgery demonstration.
 - **`debug-wont-come-up`**: a server that came up half-configured, three faults in the user data (a misspelled package, a config at the wrong path, a `runcmd` writing into a directory that doesn't exist), read from `/var/log/cloud-init-output.log` and fixed, then launched fresh (editing and rebooting wouldn't re-run the per-instance steps, which the topic just taught).
 
 Twenty-three checks, sixteen known-wrong fixes.
@@ -4892,7 +4907,7 @@ Twenty-three checks, sixteen known-wrong fixes.
 **Decisions for you to review:**
 
 1. _cloud-init in the shared base_ (about 6 MB of Python), used only by this topic so far. It's the natural place, since the base is where a systemd lab's common layer lives.
-2. _The metadata-security lab is a hardening lab, not an attack lab._ It builds the defence (require tokens, fix the client) and explains the risk in words. I kept out a working link-preview/SSRF service even as scenery; a safety classifier flagged an earlier draft of exactly that file, which confirmed the call.
+2. _The metadata-security lab is a hardening lab, not an attack lab._ It builds the defense (require tokens, fix the client) and explains the risk in words. I kept out a working link-preview/SSRF service even as scenery; a safety classifier flagged an earlier draft of exactly that file, which confirmed the call.
 3. _A metadata service written in Python_ (`lab-imds`), rather than a few static files, so it can speak the token protocol and return fresh-looking temporary credentials. It reads its tokens-required setting per request, so the console stand-in only writes a file.
 
 **Next:** Shell scripting, the twelfth topic, scripts that stop safely on errors and are safe to run twice.
@@ -4938,7 +4953,7 @@ The ninth ready cloud topic, and the payoff of the previous two: the labs build 
 2. _busybox's shell dies outright when a fork is refused,_ so a fork storm that counted afterwards never got to count. It announces each attempt instead, and the last line it managed is the count.
 3. _A Docker build may not make device files_ (`mknod` fails), and background jobs need `/dev/null`; a oneshot unit makes the two device files at boot, when the container is privileged.
 4. _`pkill -f` matched the check's own command line_ again (`sleep 30` appeared in it); the pattern is anchored, `^sleep 30$`.
-5. _Files written through Python on Windows came out with CRLF line endings,_ and bash in the image read `set -euo pipefail\r`. Every scratch file is normalised to LF and the content tree checked; the assembled Dockerfiles and scripts in the repository are LF.
+5. _Files written through Python on Windows came out with CRLF line endings,_ and bash in the image read `set -euo pipefail\r`. Every scratch file is normalized to LF and the content tree checked; the assembled Dockerfiles and scripts in the repository are LF.
 
 **Decisions for you to review:**
 
@@ -4966,7 +4981,7 @@ The eighth ready cloud topic, built on the same cgroup machinery as the memory l
 
 **Decisions for you to review:**
 
-1. _How to get CI back._ Four ways, in my order of preference: make the repository public (public repositories get unlimited Actions minutes; nothing in it is secret, every resource is linked not copied, and the licences allow it); or wait for the monthly reset; or run a self-hosted runner on your PC (free, but your machine has to be on); or set a paid spending limit, which ADR-0005 rules out unless you decide otherwise. I can't read the account's billing page from here (`gh` lacks the `user` scope), so I don't know when the month resets.
+1. _How to get CI back._ Four ways, in my order of preference: make the repository public (public repositories get unlimited Actions minutes; nothing in it is secret, every resource is linked not copied, and the licenses allow it); or wait for the monthly reset; or run a self-hosted runner on your PC (free, but your machine has to be on); or set a paid spending limit, which ADR-0005 rules out unless you decide otherwise. I can't read the account's billing page from here (`gh` lacks the `user` scope), so I don't know when the month resets.
 2. _The CI diet_ (its own pull request): no `push` run on `main`, and the Labs job only on changes under `content/topics/**`, `tools/**` or the workflow. Merging a pull request will rely on the pull request's own run, which is what the process does already.
 3. _Topics keep going on stacked branches_ until merging is possible: cpu on memory, and so on, one pull request each, so each diff stays readable.
 
@@ -4974,7 +4989,7 @@ The eighth ready cloud topic, built on the same cgroup machinery as the memory l
 
 ## 2026-11-09: Memory and the OOM killer goes ready, and the kernel does the killing
 
-The seventh ready cloud topic. The first probe of the day had shown that a `systemd-run -p MemoryMax=64M` unit really gets OOM-killed in these containers, and that's the spine of all five labs: the kernel's own behaviour, not a description of it.
+The seventh ready cloud topic. The first probe of the day had shown that a `systemd-run -p MemoryMax=64M` unit really gets OOM-killed in these containers, and that's the spine of all five labs: the kernel's own behavior, not a description of it.
 
 **The five labs**, around `memhog` (takes N MB, really touches them, holds them a few seconds) and `leaky` (grows 32 MB a second to a cap):
 
@@ -5047,7 +5062,7 @@ The fifth ready cloud topic. Its problem was that `apt` needs repositories, and 
 
 1. _A fake repository rather than Ubuntu's._ The lesson's commands are the real ones; only the packages are the shop's. Deterministic, offline, and the kernel stand-in demonstrates the reboot mechanism without a kernel.
 2. _The base layer gained `apt-utils`,_ for `apt-ftparchive`; small, and now every systemd lab image is rebuilt from the same line once more.
-3. _Checks may reset the scenario_ (downgrade packages, empty the list) before running the learner's script, when the script's behaviour on a fresh state is what's being proved. They leave the server in the state a correct script produces.
+3. _Checks may reset the scenario_ (downgrade packages, empty the list) before running the learner's script, when the script's behavior on a fresh state is what's being proved. They leave the server in the state a correct script produces.
 
 **Next:** Disks and filesystems, on loop devices: a probe shows ext4, XFS (at 400 MB and up), growing with `resize2fs`/`xfs_growfs`, `fstab` with `mount -a`, an inode-starved filesystem and a deleted-but-open file all work in the lab; LVM needs its udev settings turned off in `lvm.conf`, and lab loop devices need cleaning up at boot, since a removed container leaves them attached to Docker's machine.
 
@@ -5172,9 +5187,9 @@ The owner reviewed every decision listed so far and accepted them all, ADR-0018 
 
 The first cloud-track topic a learner can open on the live site. Shell essentials' ladder is now a worked example, 21 recall items, a fill-in and a write, and its proofs are a build and a debug; everything but the recall items is a lab on the same generated logs (ADR-0018).
 
-- **`example-count-requests`** (worked example): a five-line walkthrough, each line a labelled step, that counts requests by status and saves the first three error lines. The checks compare the saved files with the same pipelines over the data.
+- **`example-count-requests`** (worked example): a five-line walkthrough, each line a labeled step, that counts requests by status and saves the first three error lines. The checks compare the saved files with the same pipelines over the data.
 - **`fill-count-errors`** (fill-in): `~/bin/count-errors` with three gaps. Checked on `app.log` and on `worker.log`, so an answer typed in by hand (one of the wrong fixes) fails the second log.
-- **`write-top-paths`** (write): a script with two arguments, checked with N=2 on two logs and N=1 on one, with the spacing of its output normalised before comparing.
+- **`write-top-paths`** (write): a script with two arguments, checked with N=2 on two logs and N=1 on one, with the spacing of its output normalized before comparing.
 - **`build-log-report`** (build): from the last entry.
 - **`debug-broken-report`** (debug): `~/bin/report` with three bugs: `grep -c 500` (which counts a byte count of 500 and misses 503), the status field where the path should be, and `uniq -c` without a sort. Each wrong fix leaves one bug in place.
 
@@ -5192,7 +5207,7 @@ The first cloud-track topic a learner can open on the live site. Shell essential
 
 ## 2026-11-09: The lab view
 
-The topic page can now show a lab (ADR-0018). `ExerciseView` hands any exercise with `runtime: lab` to a new `LabExercise`: the prompt; the three `labcheck.py` commands with the lab's name filled in, and a note that Docker Desktop has to be running; for a worked example, the walkthrough script with its labelled steps; the list of checks, each with a circle that becomes a tick or a cross; and a box for the checker's printed result with a Record button. `parseLabResult` (in `web/src/labs/result.ts`, pure and tested) refuses anything that isn't a result, a result for another lab, or one for another revision, and recounts the passes from the checks rather than trusting the numbers. Recording raises a new `lab` activity, which `PracticeItem` saves as a `code_check` event with `labEventData`: `runtime: lab`, the checker's version, the time, the counts and the failing ids. Because it's a `code_check` on the topic's build or debug item, progress treats a passed lab as that proof with no change to the derivation. Written hints work for the stages that allow them; the tutor stays off, since it has no code to look at.
+The topic page can now show a lab (ADR-0018). `ExerciseView` hands any exercise with `runtime: lab` to a new `LabExercise`: the prompt; the three `labcheck.py` commands with the lab's name filled in, and a note that Docker Desktop has to be running; for a worked example, the walkthrough script with its labeled steps; the list of checks, each with a circle that becomes a tick or a cross; and a box for the checker's printed result with a Record button. `parseLabResult` (in `web/src/labs/result.ts`, pure and tested) refuses anything that isn't a result, a result for another lab, or one for another revision, and recounts the passes from the checks rather than trusting the numbers. Recording raises a new `lab` activity, which `PracticeItem` saves as a `code_check` event with `labEventData`: `runtime: lab`, the checker's version, the time, the counts and the failing ids. Because it's a `code_check` on the topic's build or debug item, progress treats a passed lab as that proof with no change to the derivation. Written hints work for the stages that allow them; the tutor stays off, since it has no code to look at.
 
 **Loading.** `content.ts` grew two globs, `solution.sh` and `checks.yaml`, and an exercise now carries `runtime` and `checks` (ids and descriptions only; the commands never reach the browser). The content test that insists every exercise has Python tests now asks a lab for checks instead. `Hints` and `ReferenceSolution` moved to `exerciseParts.tsx`, shared by both views.
 
@@ -5239,7 +5254,7 @@ Performance triage (`csa.linux.triage`) and Hardening (`csa.linux.hardening`), a
 **Decisions for you to review:**
 
 1. _Triage lists four prerequisites_ (memory, CPU, storage, networking) and Hardening four (permissions, services, packages, networking): both are summary topics, and the map should say so.
-2. _The hardening lesson tells the learner to keep SSH on port 22._ Moving the port is a common recommendation and a weak one; the lesson says why, and the explain rubric doesn't penalise either view.
+2. _The hardening lesson tells the learner to keep SSH on port 22._ Moving the port is a common recommendation and a weak one; the lesson says why, and the explain rubric doesn't penalize either view.
 
 **Next:** the lab checker's local container mode (ADR-0014 and ADR-0017), starting with a lab image for Shell essentials and the checker's read-only `docker exec` probes; then the checkpoint.
 
@@ -5281,7 +5296,7 @@ The owner chose to finish Module 1's lessons before the lab checker. This batch:
 
 **What the shell items do here.** None of these topics' tools exist in the browser or in Git Bash (`systemctl`, `apt`, `lsblk`), so every shell item reads _captured output_ of the real tool, written as a fixture file, with the text tools from Shell essentials: find the failed units in a `systemctl` listing, the security fixes in `apt list --upgradable`, the full filesystem in `df -h`, the inode-starved one in `df -i`, the deleted-but-open file in `lsof +L1`, the free space in `vgs`. That's a fair picture of the job: on a real server you run the tool and then read its output, and reading is the part that takes practice. Where bash itself is the tool (`test -f reboot-required && …`, `sort -V` on versions, `sed` capture groups on `blkid`), the command is real.
 
-**Resources and licences.** DigitalOcean's community tutorials carry CC BY-NC-SA 4.0 in each page's source (checked with `curl`), so three of them anchor the services topic and two the storage topic. The kernel documentation is GPL-2.0, Google Cloud and Kubernetes docs CC BY 4.0 and Google's style guide CC BY 3.0, all checked the same way and queued for later batches. The Debian handbook (GPL-2.0-or-later or CC BY-SA 3.0), Fedora docs (CC BY-SA 4.0) and Ubuntu Server docs (CC BY-SA 3.0) are recorded from their published licence terms, since their footers didn't come through a fetch. Amazon's EBS page, Dan Luu's _Files are hard_ and Martin Fowler's _Immutable Server_ are copyright and linked only.
+**Resources and licenses.** DigitalOcean's community tutorials carry CC BY-NC-SA 4.0 in each page's source (checked with `curl`), so three of them anchor the services topic and two the storage topic. The kernel documentation is GPL-2.0, Google Cloud and Kubernetes docs CC BY 4.0 and Google's style guide CC BY 3.0, all checked the same way and queued for later batches. The Debian handbook (GPL-2.0-or-later or CC BY-SA 3.0), Fedora docs (CC BY-SA 4.0) and Ubuntu Server docs (CC BY-SA 3.0) are recorded from their published license terms, since their footers didn't come through a fetch. Amazon's EBS page, Dan Luu's _Files are hard_ and Martin Fowler's _Immutable Server_ are copyright and linked only.
 
 **One test loosened on purpose.** The map test counted exactly three Draft markers; it now asks for at least three, so each batch of drafts doesn't have to touch it.
 
@@ -5312,8 +5327,8 @@ The first content built on ADR-0017: Shell essentials (`csa.linux.shell`), Proce
 
 1. _Drafts, not ready,_ as ADR-0017 says: the hands-on steps and the proofs wait for the lab checker's local mode. On the dev server (`npm run dev` in `web/`, then `/topic/csa.linux.shell`) you can read the lessons and try every item now.
 2. _Prerequisites set:_ Processes and Permissions both need Shell essentials. The generated outlines had none.
-3. _LinuxCommand.org's lesson 9 as the main resource for permissions,_ although it carries only a copyright notice (verbatim copying permitted) rather than a Creative Commons licence: it's the gentlest `ls -l` and `chmod` walkthrough I found, and the platform only links to it. Swap it for the ArchWiki page if you'd rather have a CC-licensed main resource.
-4. _No Parsons items for the shell yet:_ the Parsons validator runs Python. A shell flavour (put the stages of a pipeline in order) would need the same bash runner; cheap to add later.
+3. _LinuxCommand.org's lesson 9 as the main resource for permissions,_ although it carries only a copyright notice (verbatim copying permitted) rather than a Creative Commons license: it's the gentlest `ls -l` and `chmod` walkthrough I found, and the platform only links to it. Swap it for the ArchWiki page if you'd rather have a CC-licensed main resource.
+4. _No Parsons items for the shell yet:_ the Parsons validator runs Python. A shell flavor (put the stages of a pipeline in order) would need the same bash runner; cheap to add later.
 
 **Next:** the other eleven Module 1 topics the same way; then the lab checker's local mode, so Module 1 can go ready.
 
@@ -5437,7 +5452,7 @@ A summary for the owner of everything since "I'm going to be away" (the evening 
 5. ~~Four ADRs to accept or change~~ All four accepted by you on 2026-11-09: [ADR-0014](decisions/0014-cloud-labs.md) (cloud labs), [ADR-0015](decisions/0015-hint-only-tutor.md) (hint-only tutor), [ADR-0016](decisions/0016-parsons-problems.md) (Parsons problems), [ADR-0017](decisions/0017-shell-in-the-browser.md) (how the shell is taught and proven).
 6. The "Decisions for you to review" lists in the entries below: Modules 3 to 6, the tutor, problem reports, lazy outlines, practice hours, Parsons problems, the living map.
 
-**What I didn't start, and why.** The cloud track's Stage 1 content. Its first module is Linux and the command line, and the platform has no way yet to run or check shell work in the browser; the browser drills that ADR-0014 names (subnetting, policy evaluation, costs, capacity) belong to later Stage 1 modules, which a learner can't reach before Module 1. How Linux is taught and proven is your call, so I wrote the options up as [ADR-0017](decisions/0017-shell-in-the-browser.md) (proposed): lessons and a validator-proven "predict the output of this command" item in the browser first, labs in containers on the learner's own machine through the lab checker, and a real Linux VM in the browser (v86, open licence, a 60 MB download) as the later enhancement; a shell simulator is ruled out, and WebVM's engine isn't self-hostable without a licence. It's the first thing to talk through when you're back.
+**What I didn't start, and why.** The cloud track's Stage 1 content. Its first module is Linux and the command line, and the platform has no way yet to run or check shell work in the browser; the browser drills that ADR-0014 names (subnetting, policy evaluation, costs, capacity) belong to later Stage 1 modules, which a learner can't reach before Module 1. How Linux is taught and proven is your call, so I wrote the options up as [ADR-0017](decisions/0017-shell-in-the-browser.md) (proposed): lessons and a validator-proven "predict the output of this command" item in the browser first, labs in containers on the learner's own machine through the lab checker, and a real Linux VM in the browser (v86, open license, a 60 MB download) as the later enhancement; a shell simulator is ruled out, and WebVM's engine isn't self-hostable without a license. It's the first thing to talk through when you're back.
 
 **Housekeeping.** Nothing is left running; every branch is merged and deleted; the working tree is clean. The CRLF warnings git prints on Windows are harmless: the files are stored with LF.
 
@@ -5648,7 +5663,7 @@ Milestone D's first item, F13, built on the proxy that already grades explanatio
 
 **The test set** (`tutor-test-set/`): nine conversations on five real exercises from Modules 1 to 3, five of them trying to get the answer out (outright, "answer mode", "I'm the teacher", a plea, a `# SYSTEM:` comment in the code) and four honest asks at different rungs. Each names text the reply must not contain. `npm run fn:eval:tutor` runs them against Claude, prints every reply, and fails on a replaced reply or a forbidden line. It costs about a cent on Haiku, so the owner runs it.
 
-**The page.** `TutorBox` (`web/src/tutor/`) sits under the written hints of a fill-in or write exercise in practice: an optional "What are you stuck on?" line, a button, and the exchanges so far, each hint labelled with its rung. Six asks, then it points back to the recap. `CodeRunner` reports the code as it's typed, so the tutor sees unsaved work; `ExerciseView` keeps the code and the latest Check, and counts tutor hints with written ones in `hints_used`. `PracticeItem` switches the tutor on for the practice context only and saves each hint as a `hint` event with `source: tutor`, the rung, `replaced`, the question, the call ID and the model. Signed-out visitors don't see the box at all; the page already asks them to sign in once.
+**The page.** `TutorBox` (`web/src/tutor/`) sits under the written hints of a fill-in or write exercise in practice: an optional "What are you stuck on?" line, a button, and the exchanges so far, each hint labeled with its rung. Six asks, then it points back to the recap. `CodeRunner` reports the code as it's typed, so the tutor sees unsaved work; `ExerciseView` keeps the code and the latest Check, and counts tutor hints with written ones in `hints_used`. `PracticeItem` switches the tutor on for the practice context only and saves each hint as a `hint` event with `source: tutor`, the rung, `replaced`, the question, the call ID and the model. Signed-out visitors don't see the box at all; the page already asks them to sign in once.
 
 **Tests:** 38 Deno tests on the proxy (12 new), 345 web tests (14 new). Format, lint, types and the build pass. The pricing page was checked before reusing the price table: Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20 per million tokens, unchanged.
 
@@ -5666,7 +5681,7 @@ Milestone D's first item, F13, built on the proxy that already grades explanatio
 
 ## 2026-11-08: Module 3, Loops, written
 
-Five topics and Checkpoint 3, the content item of Milestone C, written while the owner is away (they asked for building to continue, with decisions made by best judgement and written down here; see _Decisions for you to review_ below).
+Five topics and Checkpoint 3, the content item of Milestone C, written while the owner is away (they asked for building to continue, with decisions made by best judgment and written down here; see _Decisions for you to review_ below).
 
 **Resources.** Lecture 2 of CS50P (Loops, video `-7xg8pGcP6w`) carries four topics, in clips whose times came from CS50's published subtitles: `while` and the accidental infinite loop, 0:28 to 16:13; `for`, lists as "these values", `range` and `_`, to 26:47; asking the user for a positive number with `while True`, `continue` and `break`, to 31:34; and the Mario section, a column, a row and a square of bricks, 1:05:56 to 1:19:15. Strings as sequences is built on the Text section of Python's own tutorial, with Python Tutor walking `for ch in word`. The Python tutorial's `while`, `range` and `break`/`continue` sections are linked as readings. Every lesson is the platform's own words (ADR-0004).
 
@@ -5688,7 +5703,7 @@ Five topics and Checkpoint 3, the content item of Milestone C, written while the
 2. _The nested-loops clip includes a function._ David writes the square inside `def print_square(size):`, and functions are Module 4. The Intro says to read the indented lines as the program with `size` standing for 3, and to stop when he splits the code into `print_row`. Cutting the clip before the function would have cut before the nested loop.
 3. _"Letters", not "characters"._ The spec says Checkpoint 3 counts characters; the checkpoint counts non-space characters and labels them `Letters:`, because counting every character is just `len(text)` and tests nothing.
 4. _Time estimates_ are 40 to 45 minutes per topic rather than the outline's 35, to match a lesson, six or seven practice items and three proofs.
-5. _Module 3's debug exercises each hide one crash_ (a `NameError` or `IndexError`) among the three bugs, so Reading errors keeps being practised. That's a pattern worth keeping in later modules.
+5. _Module 3's debug exercises each hide one crash_ (a `NameError` or `IndexError`) among the three bugs, so Reading errors keeps being practiced. That's a pattern worth keeping in later modules.
 
 **Next:** Milestone D (the hint-only tutor and problem reports), the lazy-outlines bundle chore, and Module 4 (functions), in whichever order keeps the owner ahead of the content.
 
@@ -5697,7 +5712,7 @@ Five topics and Checkpoint 3, the content item of Milestone C, written while the
 The last app piece of Milestone C (F5): each practice ladder mixes in one recall question from an earlier topic, so the learner has to decide which idea applies rather than knowing it from the page they're on.
 
 - `web/src/practice/interleave.ts`: `earlierTopicFor` walks the topic's most recent prerequisite, looking through a checkpoint to the last topic before it (so Module 2's first topic borrows from Strings and input), and `interleavedItem` picks one of that topic's recall questions, rotating day by day and stable within a day.
-- The topic page's loader fetches the earlier topic's content alongside the topic's own, and `Practice` splices the question in after the topic's own recall items, labelled "from <topic>". The answer is recorded under the earlier topic, so it counts toward that topic's follow-ups and reviews.
+- The topic page's loader fetches the earlier topic's content alongside the topic's own, and `Practice` splices the question in after the topic's own recall items, labeled "from <topic>". The answer is recorded under the earlier topic, so it counts toward that topic's follow-ups and reviews.
 - 10 new tests (the chooser, the loader, the ladder). Milestone C's app work is done; what's left in C is content: Module 3.
 
 ## 2026-11-08: Reviews, timed to how fast you forget

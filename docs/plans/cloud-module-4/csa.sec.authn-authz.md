@@ -62,7 +62,7 @@ The companion brief is [csa.sec.strong-auth.md](csa.sec.strong-auth.md) (topic 4
 | `separation-of-duties` | Duties that must not meet (request and approve, write and audit, deploy and approve the change); static (conflicting roles) against dynamic (a per-request rule); expressing it as a `forbid`; why a "temporary" exception is a hole. One estimate (pairs of roles to review). |
 | `cloud-policy-models` | AWS's evaluation (identity and resource-based policies as a union, boundaries, SCPs and RCPs as an intersection that grants nothing by itself, explicit deny), Azure's role assignments (principal, role, scope; additive; deny assignments; conditions), Google's allow and deny policies (bindings, inheritance as a union, deny checked first, conditions, principal access boundaries), and each cloud's just-in-time access (PIM, Google's Privileged Access Manager). |
 
-Five skills. Every one is practised before either proof asks for it (section 7.9), and every one has at least two come-back questions (section 9).
+Five skills. Every one is practiced before either proof asks for it (section 7.9), and every one has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -110,10 +110,10 @@ Each read on 2026-11-12 unless marked.
 | F3 | Least privilege: each entity is granted "the minimum system resources and authorizations that the entity needs to perform its function" (NIST SP 800-53 Rev. 5, citing CNSSI 4009-2022) | https://csrc.nist.gov/glossary/term/least_privilege |
 | F4 | Separation of duty: "no user should be given enough privileges to misuse the system on their own" (NIST SP 800-192); enforced statically through conflicting roles or dynamically at access time | https://csrc.nist.gov/glossary/term/separation_of_duty |
 | F5 | ABAC: access decided by evaluating attributes of the subject, object, requested operation and sometimes environment conditions against policy (NIST SP 800-162, January 2014, updated 2019-08-02, final) | https://csrc.nist.gov/pubs/sp/800/162/upd2/final |
-| F6 | OWASP's recommendations: enforce least privileges, deny by default, validate the permissions on every request, prefer attribute- and relationship-based access control over RBAC, and seven more; licence CC BY-SA 4.0 (the cheat-sheet repository's licence, read through GitHub's API) | https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html |
+| F6 | OWASP's recommendations: enforce least privileges, deny by default, validate the permissions on every request, prefer attribute- and relationship-based access control over RBAC, and seven more; license CC BY-SA 4.0 (the cheat-sheet repository's license, read through GitHub's API) | https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html |
 | F7 | Cedar: "no request is authorized ... unless there is a specific `permit` policy that grants it"; "any satisfied `forbid` policy _overrides_ it"; "if a policy's evaluation returns `error` ... it is skipped" | https://docs.cedarpolicy.com/auth/authorization.html |
 | F8 | Cedar policy syntax: effect (`permit`, `forbid`), scope (`principal`, `action`, `resource` with `==`, `in`, `is`), conditions (`when`, `unless`), annotations (about 1,300 words) | https://docs.cedarpolicy.com/policies/syntax-policy.html |
-| F9 | Cedar's documentation repository is Apache-2.0 (GitHub's licence API for `cedar-policy/cedar-docs`) | https://github.com/cedar-policy/cedar-docs |
+| F9 | Cedar's documentation repository is Apache-2.0 (GitHub's license API for `cedar-policy/cedar-docs`) | https://github.com/cedar-policy/cedar-docs |
 | F10 | Cedar CLI 4.14.0 released 2026-10-17 with a Linux x86_64 binary; tarball sha256 `2db9a0dbf6555c256c11c688b67f043ddbf9af06bdd1bf8d7c9fff3fa2e81886` (matched its published `.sha256`, tried); binary 18,461,520 bytes; Apache-2.0 (its `LICENSE`, "Copyright Cedar Contributors" in `NOTICE`). 4.14.1 followed on 2026-11-02 (too new to pin today) | https://github.com/cedar-policy/cedar/releases/tag/cedar-policy-cli-v4.14.0 |
 | F11 | **Tried:** `cedar run-tests` takes a JSON array of tests and refuses one without `reason` and `num_errors` (`missing field \`reason\``); with `"reason": []` and `"num_errors": 0` it checks the decision, printing `fail: expected Deny, got Allow` for a disagreement and `results: N passed, M failed` | prototype `policy/lab/policycheck` |
 | F12 | **Tried:** `cedar validate --schema ... --policies ...` rejects `principal.stor` with "attribute `stor` on entity type `Staff` not found" and "did you mean `store`?", exit status 3 | prototype |
@@ -133,13 +133,13 @@ Each read on 2026-11-12 unless marked.
 | F26 | Google role recommendations: observation period up to 90 days (30 or 60 for project-level); "a role recommendation never suggests a change that increases a principal's level of access"; basic-role recommendations "available at no charge", others need Security Command Center Premium or Enterprise; insights for newly granted roles can take up to 15 days | https://docs.cloud.google.com/policy-intelligence/docs/role-recommendations-overview |
 | F27 | Google Privileged Access Manager: just-in-time temporary elevation through entitlements and grants with a maximum duration, optional approval and justification, logged to Cloud Audit Logs; some features need Security Command Center Enterprise or Premium; core pricing not stated on the page | https://docs.cloud.google.com/iam/docs/pam-overview |
 
-Where sources disagree or couldn't be confirmed: F23 as marked; Google's pages showed no "last updated" date or licence footer in the text fetched (Module 3 recorded Google's pages as CC BY 4.0 "except as otherwise noted" from Google's site policies; the writer confirms in a browser); Microsoft Learn's Entra pages are in `MicrosoftDocs/entra-docs`, whose `LICENSE` file says MIT (read through GitHub's API), while Module 3 recorded Azure's pages as CC BY 4.0 (`azure-docs`): the writer records each page's licence from its own repository.
+Where sources disagree or couldn't be confirmed: F23 as marked; Google's pages showed no "last updated" date or license footer in the text fetched (Module 3 recorded Google's pages as CC BY 4.0 "except as otherwise noted" from Google's site policies; the writer confirms in a browser); Microsoft Learn's Entra pages are in `MicrosoftDocs/entra-docs`, whose `LICENSE` file says MIT (read through GitHub's API), while Module 3 recorded Azure's pages as CC BY 4.0 (`azure-docs`): the writer records each page's license from its own repository.
 
 ## 6. Resources
 
 Fetched on 2026-11-12. Minutes are the assigned parts at about 130 words a minute.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 (main) | Authorization Cheat Sheet (OWASP): read "Introduction" and the first five recommendations, "Enforce Least Privileges" to "Prefer Attribute and Relationship Based Access Control over RBAC" | https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html | reading | CC BY-SA 4.0 | 13 (about 1,700 of its 3,500 to 4,000 words) | `access-models`, `least-privilege`, `authn-or-authz` | 2026-11-12 |
 | R2 | Authentication vs. authorization (Microsoft identity platform) | https://learn.microsoft.com/en-us/entra/identity-platform/authentication-vs-authorization | reading | MIT per `MicrosoftDocs/entra-docs`'s LICENSE (confirm) | 6 | `authn-or-authz` | 2026-11-12 |
@@ -165,7 +165,7 @@ Every lab here is a **plain lab on the policy-lab base** (section 10): `runtime:
 
 The shop's order system. `~/shop/` holds `shop.cedarschema` (staff with a `store`, orders with `store`, `amount`, `handled_by`; actions `view`, `refund`, `export`; context `mfa`), `entities.json` (roles `support`, `supervisor`, `finance`, `warehouse`; eight staff; twelve orders), `session-alice.json` (what the identity provider said about Alice after she signed in: who she is, that she used a password and an authenticator app; no token format shown), and an empty `policies.cedar`. The base's helper **`ask PRINCIPAL ACTION RESOURCE [mfa=yes|no]`** builds the request from `entities.json`, runs `cedar authorize -v`, and prints `ALLOW` or `DENY` and the deciding policy ids.
 
-Labelled steps:
+Labeled steps:
 
 1. **Authentication already happened.** `cat ~/shop/session-alice.json`. The app trusts the identity provider's word on *who*; the policy decides *what*. `ask alice view o-1001` prints `DENY` with no policy listed: default deny.
 2. **A role.** Add `permit (principal in Role::"support", action == Action::"view", resource);`. Alice (support) may view; Wen (warehouse) may not. That's RBAC: the rule names a role, not a person.
@@ -230,14 +230,14 @@ The least-privilege loop, with a local stand-in for the clouds' analyzers.
 - `~/ops/policies.cedar` today gives three services broad access: `Service::"reports"` may do every action on every resource (`permit (principal == Service::"reports", action, resource);`), as may `Service::"deployer"` and `Service::"backup"`.
 - `~/ops/jobs.txt` says in plain words what each service is for: reports reads orders and writes report files, and **once a quarter** exports a summary to finance; the deployer creates and updates releases but must never approve its own change; backup reads every store's data and writes to the backup vault, never deletes.
 - `/var/log/ops/access.log`: 120 days of requests (constructed, written by `seed.sh` from a loop counter so the checks can compute the truth), including exactly one quarterly export, 104 days ago.
-- The base's **`access-review [--days N] PRINCIPAL`** (scenery, an analyzer stand-in labelled "modelled on IAM Access Analyzer's unused access findings and Google's role recommendations") evaluates the current policy over the catalogue of actions and resource types (`~/ops/catalogue.txt`) with `cedar`, compares it with the log over the last N days (default 90), and prints `granted and used`, `granted, never used in N days`.
+- The base's **`access-review [--days N] PRINCIPAL`** (scenery, an analyzer stand-in labeled "modelled on IAM Access Analyzer's unused access findings and Google's role recommendations") evaluates the current policy over the catalog of actions and resource types (`~/ops/catalogue.txt`) with `cedar`, compares it with the log over the last N days (default 90), and prints `granted and used`, `granted, never used in N days`.
 
 The task: replace the three broad policies with one role per service (`Role::"report-writer"` and so on, each service `in` its role in `~/ops/entities.json`), each with only what its job needs, and keep the deployer's separation of duties with a `forbid`. The prompt says: run `access-review` with `--days 90`, then read `jobs.txt`, and reconcile the two; anything the job needs stays, whether the log's window saw it or not.
 
 Checks (generated requests, new resource names every run):
 
 - `jobs-still-work`: every kind of request in the log (action and resource type, with new resource ids) is allowed for its service, **including the quarterly export** (which `--days 90` doesn't show).
-- `nothing-else`: for each service, every other action and resource type in the catalogue is denied (made up from the catalogue, so a policy that lists only the log's resource ids fails `jobs-still-work`, and one that keeps `action` unconstrained fails here).
+- `nothing-else`: for each service, every other action and resource type in the catalog is denied (made up from the catalog, so a policy that lists only the log's resource ids fails `jobs-still-work`, and one that keeps `action` unconstrained fails here).
 - `no-self-approval`: the deployer may not approve a change it made; another principal with the approver role may.
 - `own-principal-only`: a made-up new service with no role is denied everything (no `permit (principal, ...)` left behind).
 - `validates`.
@@ -270,7 +270,7 @@ Wrong fixes: `window-90.sh` (built from the 90-day review only: quarterly export
 
 `example-who-may-refund`, `mcq-401-or-403`, `mcq-which-step`, `mcq-two-factors`, `est-decide-eight`, `mcq-forbid-wins`, `mcq-no-rule-matches`, `fill-warehouse-rules`, `mcq-rbac-or-abac`, `est-role-explosion`, `unused-from-log`, `est-unused-share`, `est-window-to-see`, `est-analyzer-cost`, `mcq-loop-order`, `write-tighten-service-roles`, `mcq-sod-static-dynamic`, `est-sod-pairs`, `mcq-aws-explicit-deny`, `mcq-azure-additive`, `mcq-gcp-deny-first`, `mcq-analyzer-by-cloud`: 22 entries, of which 17 recall. The rest are review-only (section 9).
 
-| Skill | Practised in | Needed by |
+| Skill | Practiced in | Needed by |
 | --- | --- | --- |
 | `authn-or-authz` | example steps 1 and 6, four recall items | build (the MFA rule), explain |
 | `access-models` | example, fill-in, four recall items | build, debug |
@@ -352,7 +352,7 @@ At least two come-back questions per skill; the estimates in it use new numbers.
 | `separation-of-duties` | `mcq-sod-static-dynamic`, `mcq-sod-which-pair` (review-only), `mcq-temporary-exception` (review-only), `est-sod-pairs` |
 | `cloud-policy-models` | `mcq-aws-explicit-deny`, `mcq-aws-scp-grants-nothing` (review-only), `mcq-azure-additive`, `mcq-azure-deny-assignment` (review-only), `mcq-gcp-inherit` (review-only), `mcq-gcp-deny-first`, `mcq-jit` (review-only) |
 
-Calculation skills and their estimates: `least-privilege` 4 (`est-unused-share`, `est-window-to-see`, `est-analyzer-cost`, `est-unused-count`), `access-models` 4 (`est-role-explosion`, `est-decide-eight`, `est-decide-six`, `est-decide-seven`). No proof reuses an item's numbers. The six-month core is mostly judgement on real policies and real numbers: which rule decides, which cloud adds up and which denies first, how long a window must be.
+Calculation skills and their estimates: `least-privilege` 4 (`est-unused-share`, `est-window-to-see`, `est-analyzer-cost`, `est-unused-count`), `access-models` 4 (`est-role-explosion`, `est-decide-eight`, `est-decide-six`, `est-decide-seven`). No proof reuses an item's numbers. The six-month core is mostly judgment on real policies and real numbers: which rule decides, which cloud adds up and which denies first, how long a window must be.
 
 ## 10. Platform work needed first
 
@@ -381,4 +381,4 @@ No app work. No new item types: everything is `mcq`, `estimate`, `predict_shell`
 4. **Should topic 40 teach MFA methods?** **Recommendation: only the factor kinds and that MFA is an input to authorization.** Which methods resist phishing is topic 41's whole first skill; teaching it twice would split one idea across two topics.
 5. **Azure's analyzer gap.** Microsoft's cross-cloud analyzer is retired (F23) and its features moved into a paid Defender plan. **Recommendation:** say so plainly in the lesson's table rather than leave the Azure cell empty, and re-read Microsoft's two posts before quoting dates (the facts list marks them as read from search summaries).
 
-**Look up again on the day of writing:** the Cedar CLI's newest release older than two weeks and its sha256; IAM Access Analyzer's prices; Google's role-recommendation tiers and the basic Editor role's permission count (for `est-unused-count`); the Permissions Management dates (F23); each Microsoft and Google page's licence in its own repository or footer.
+**Look up again on the day of writing:** the Cedar CLI's newest release older than two weeks and its sha256; IAM Access Analyzer's prices; Google's role-recommendation tiers and the basic Editor role's permission count (for `est-unused-count`); the Permissions Management dates (F23); each Microsoft and Google page's license in its own repository or footer.

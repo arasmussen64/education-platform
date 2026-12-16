@@ -73,4 +73,4 @@ For a wide class of learners, training goes fastest when about 85% of answers ar
 - The proof moment loads the next topic's content to ask its question, one more download at a moment when the learner is reading.
 - "Your memory" makes the Today page longer by one section once anything is learned.
 - The 85% figure can mislead a learner with few answers or an unusual mix of topics; the minimum counts and the wide band are the guard. The topic list on the Account page is the first view of which topics' questions are too easy or too hard, for one learner. With more learners it should be worked out per question.
-- A small fix came with it: the map's memory bar had no stated best value, so browsers coloured a fading topic as the good one and a fresh one as the poor one. It now says 100 is best.
+- A small fix came with it: the map's memory bar had no stated best value, so browsers colored a fading topic as the good one and a fresh one as the poor one. It now says 100 is best.

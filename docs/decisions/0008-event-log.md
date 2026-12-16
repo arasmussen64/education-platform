@@ -67,7 +67,7 @@ What is true now:
 
 Decided under the owner's delegation of 2026-11-11 and recorded in [docs/owner-queue.md](../owner-queue.md) under "Decided for you".
 
-The decision says progress is derived from events by one pure function. One part wasn't: an event's `occurred_at` is in UTC, and its calendar day, which decides when a missed skill comes back ([ADR-0011](0011-mistakes-come-back.md)), was worked out in the time zone of whichever device was showing it. The same history gave different follow-up days on a device set to UTC, after travelling, or rebuilt in Python for the ML capstone. Because the log is append-only, a day that isn't recorded at the time can never be recovered.
+The decision says progress is derived from events by one pure function. One part wasn't: an event's `occurred_at` is in UTC, and its calendar day, which decides when a missed skill comes back ([ADR-0011](0011-mistakes-come-back.md)), was worked out in the time zone of whichever device was showing it. The same history gave different follow-up days on a device set to UTC, after traveling, or rebuilt in Python for the ML capstone. Because the log is append-only, a day that isn't recorded at the time can never be recovered.
 
 What is true now:
 

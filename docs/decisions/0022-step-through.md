@@ -8,7 +8,7 @@
 - Reading and tracing code is a skill of its own, and novices who can't trace can't debug (Lister et al., 2004). Learners build a "notional machine", a mental model of what each line does to the variables, and most of their early confusion is a wrong one (du Boulay, 1986; [learning-science.md](../learning-science.md)).
 - v1 pointed at Python Tutor for this and listed a built-in visualizer as out of scope. The roadmap's Phase 2 brings it in.
 - The platform already runs every learner program through one small harness, in the browser (Pyodide) and in CI (CPython), and both must agree ([harness/README.md](../../harness/README.md)). Python's `sys.settrace` hook can watch that same run line by line.
-- Predict-the-output questions are where tracing is practised most. After a wrong prediction, "why?" is the moment to show the machine's view.
+- Predict-the-output questions are where tracing is practiced most. After a wrong prediction, "why?" is the moment to show the machine's view.
 
 ## Decision
 

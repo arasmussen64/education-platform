@@ -25,7 +25,7 @@ Written 2026-11-11 for whoever writes the topic. Every "read on" date below is 2
 - **Reading `klist`** and the four `kinit` errors on sight.
 - **The trust rule:** the domain that holds the resource trusts the domain that holds the accounts; access flows the opposite way to the trust.
 - **Last writer wins** for Group Policy (local, site, domain, OU; the closest OU last), with "enforced beats block".
-- **One paragraph on Entra ID against AD DS:** web sign-in tokens over HTTPS and a flat tenant, against Kerberos and LDAP inside a network with OUs and Group Policy; and the judgement that an application which speaks Kerberos or LDAP still needs domain services somewhere.
+- **One paragraph on Entra ID against AD DS:** web sign-in tokens over HTTPS and a flat tenant, against Kerberos and LDAP inside a network with OUs and Group Policy; and the judgment that an application which speaks Kerberos or LDAP still needs domain services somewhere.
 
 ## 3. Prerequisites and assumed knowledge
 
@@ -53,12 +53,12 @@ None of these has been taught by the time a learner reaches topic 19. Module 3 (
 | domain, domain controller (DC) | whole topic | A domain is one such directory with a DNS name; a DC is a server that holds a copy and answers logins. |
 | forest, tree, global catalog | structure, trusts | One or more domains that share a schema and trust each other; the catalog is a searchable index of all of them. |
 | organisational unit (OU), distinguished name (DN) | structure, policy | A folder inside the domain; the DN is an entry's full path, read right to left. |
-| authentication against authorisation | join, debug | Proving who you are, against being allowed to do the thing. Module 4 teaches it properly; this topic needs the two words. |
+| authentication against authorization | join, debug | Proving who you are, against being allowed to do the thing. Module 4 teaches it properly; this topic needs the two words. |
 | SRV record, forwarder, reverse lookup (PTR) | discovery | Module 1 taught `dig` and address records only. SRV: "which host and port offers this service for this domain". |
 | FQDN | join | A machine's full name, `lab.ad.shop.test`. |
 | Kerberos, KDC, realm, principal, ticket, TGT, service ticket, SPN, keytab | Kerberos, join | See the picture in section 5.2. Realm is the domain's name in capitals. |
 | "a key derived from your password" | Kerberos | Enough to say: both you and the DC can compute it, nobody else can, and the password itself never crosses the network. |
-| clock skew, time synchronisation | Kerberos | Module 1 didn't teach `chrony` or NTP. One sentence: machines keep their clocks agreed by asking a time server. |
+| clock skew, time synchronization | Kerberos | Module 1 didn't teach `chrony` or NTP. One sentence: machines keep their clocks agreed by asking a time server. |
 | computer account, machine password | join | A domain account for the machine itself, with a long random password the machine keeps in a file. |
 | SID, UPN, NetBIOS name | reading output | Only as labels on real output: `S-1-5-21-…`, `alice@ad.shop.test`, `SHOP\alice`. |
 | Group Policy object (GPO), link, SYSVOL | policy | A named bundle of settings; it does nothing until linked to a site, domain or OU; its files live on a share every DC carries. |
@@ -80,7 +80,7 @@ None of these has been taught by the time a learner reaches topic 19. Module 3 (
 | `group-policy` | What a GPO is and where it lives, linking, the order they apply in, block and enforce, refresh times, and predicting which GPOs reach a user or computer. |
 | `entra-vs-adds` | How Entra ID differs from AD DS in protocols, structure and device management; how they are connected; managed domain services on the three clouds; choosing for a workload. |
 
-Every skill has at least four questions that can come back (section 11) and is practised before a proof asks for it (section 9.4).
+Every skill has at least four questions that can come back (section 11) and is practiced before a proof asks for it (section 9.4).
 
 ## 5. Lesson plan
 
@@ -99,7 +99,7 @@ Each idea is tied to the resource section that teaches it (numbers are rows of t
 | 7 | When the machine's secret stops matching: the member is cut off although users' passwords still work; the fix is to join again. | Lesson (no resource explains this for a beginner) |
 | 8 | Group Policy: an object, a link, an order (local, site, domain, OU), block and enforce, a refresh every 90 minutes plus up to 30. | R7 |
 | 9 | Trusts: direction and whether they pass along. | R8 first third, lesson (one picture: "the house with the files gives the other house's ID office a key") |
-| 10 | Entra ID is not AD DS in the cloud: different protocols, no OUs, no Group Policy; how the two are synchronised; Entra-joined, hybrid-joined and domain-joined devices. | R9, R10 |
+| 10 | Entra ID is not AD DS in the cloud: different protocols, no OUs, no Group Policy; how the two are synchronized; Entra-joined, hybrid-joined and domain-joined devices. | R9, R10 |
 | 11 | When a cloud workload still needs a domain: DCs on VMs, or a managed domain. The three clouds' offerings and what each costs to think about. | R10, R11, R12, R13, R14 |
 | 12 | What this lab's DC is and isn't: Samba speaks the same protocols, and AWS sells a directory built on it, but it isn't Windows. | Lesson, R13, R15 |
 
@@ -134,7 +134,7 @@ Each claim the topic may make, where it was confirmed, and when. Anything not in
 | --- | --- | --- | --- |
 | F1 | Kerberos tolerates 5 minutes of clock difference by default in a Windows domain (Default Domain Policy). | learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization | 2026-11-11 |
 | F2 | The default lifetime of a user's first ticket is 10 hours. | …/security-policy-settings/maximum-lifetime-for-user-ticket (same site) | 2026-11-11 |
-| F3 | MIT Kerberos's `clockskew` default is 300 seconds; with `kdc_timesync` on (the default) the client corrects for its own wrong clock using the KDC's time. | web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html; behaviour confirmed in the prototype (16.4) | 2026-11-11 |
+| F3 | MIT Kerberos's `clockskew` default is 300 seconds; with `kdc_timesync` on (the default) the client corrects for its own wrong clock using the KDC's time. | web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html; behavior confirmed in the prototype (16.4) | 2026-11-11 |
 | F4 | Members find DCs by asking DNS for SRV records named `_ldap._tcp.<domain>`; the DC then tells the client which site it is in from its IP subnet. | learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/dc-locator (dated 2025-07-10) | 2026-11-11 |
 | F5 | The KDC runs on every domain controller and uses the directory as its account database; a client gets a ticket-granting ticket at sign-in and presents it to get a service ticket per service. | learn.microsoft.com/en-us/windows-server/security/kerberos/kerberos-authentication-overview (dated 2026-09-14) | 2026-11-11 |
 | F6 | Group Policy refreshes every 90 minutes by default, with a random extra of up to 30 minutes; local policy is processed before domain-based policy; enforced links and block inheritance change what is inherited. | learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing (dated 2025-06-16) | 2026-11-11 |
@@ -143,17 +143,17 @@ Each claim the topic may make, where it was confirmed, and when. Anything not in
 | F9 | Entra Domain Services offers domain join, Group Policy, LDAP and Kerberos/NTLM as a managed service; no domain-admin rights; no schema extensions; trusts need the Enterprise SKU. | same page, and …/domain-services/overview (dated 2026-02-16) | 2026-11-11 |
 | F10 | Entra Domain Services, Standard, is $0.15 an hour in East US 2 (about $110 a month). | Azure Retail Prices API, `contains(serviceName,'Domain Services')` | 2026-11-11 |
 | F11 | Active Directory needs a federation service for SaaS apps; Entra ID supports OAuth2, SAML and WS-* directly. Linux machines can use Active Directory as a Kerberos realm. | learn.microsoft.com/en-us/entra/fundamentals/compare (table; page dated 2022-08-17, updated 2026-06-23) | 2026-11-11 |
-| F12 | Every Azure, Microsoft 365 or Dynamics subscriber already has an Entra tenant; licences are Free, P1, P2 and others. | learn.microsoft.com/en-us/entra/fundamentals/what-is-entra (dated 2026-06-18) | 2026-11-11 |
+| F12 | Every Azure, Microsoft 365 or Dynamics subscriber already has an Entra tenant; licenses are Free, P1, P2 and others. | learn.microsoft.com/en-us/entra/fundamentals/what-is-entra (dated 2026-06-18) | 2026-11-11 |
 | F13 | Only paid customers can create an additional workforce tenant; a free tenant or a trial subscription can't. | learn.microsoft.com/en-us/entra/fundamentals/create-new-tenant (dated 2026-07-29) | 2026-11-11 |
 | F14 | AWS Simple AD "is powered by a Samba 4 Active Directory Compatible Server" and doesn't support trusts, MFA or PowerShell. | docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_simple_ad.html | 2026-11-11 |
 | F15 | AWS Managed Microsoft AD runs Microsoft Active Directory as a managed service, a pair of DCs across Availability Zones, and supports trusts. | docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html | 2026-11-11 |
 | F16 | Google's Managed Microsoft AD "runs actual Microsoft Active Directory domain controllers on Windows virtual machines", supports a forest trust to on-premises, and GPOs on OUs under its Cloud OU. | docs.cloud.google.com/managed-microsoft-ad/docs/overview | 2026-11-11 |
 | F17 | Ubuntu's own guide joins with `sudo realm join`, and `realm` doesn't set up home directories: `sudo pam-auth-update --enable mkhomedir`. It lists correct system time as a prerequisite. | documentation.ubuntu.com/server/how-to/sssd/with-active-directory/ (modified 2026-07-02) | 2026-11-11 |
-| F18 | Samba's guide: don't use `.local` for the domain (Avahi uses it); use a subdomain of a name you control; the realm can't be renamed after provisioning; Kerberos needs synchronised time on every member. | wiki.samba.org/index.php/Setting_up_Samba_as_an_Active_Directory_Domain_Controller | 2026-11-11 |
+| F18 | Samba's guide: don't use `.local` for the domain (Avahi uses it); use a subdomain of a name you control; the realm can't be renamed after provisioning; Kerberos needs synchronized time on every member. | wiki.samba.org/index.php/Setting_up_Samba_as_an_Active_Directory_Domain_Controller | 2026-11-11 |
 | F19 | `.test` is reserved for testing and never resolves on the internet. | rfc-editor.org/rfc/rfc6761.html | 2026-11-11 |
 | F20 | Entra publishes its sign-in endpoints as an OpenID Connect discovery document over HTTPS (authorize, token and key URLs; tokens signed RS256), and has no Kerberos or LDAP SRV records for its sign-in host. | login.microsoftonline.com/common/v2.0/.well-known/openid-configuration; `nslookup -type=SRV _kerberos._tcp.login.microsoftonline.com` returned "Non-existent domain" | 2026-11-11 |
 | F21 | Windows Server needs 2 GB of memory with Desktop Experience (4 GB recommended on the newest release) and 32 GB of disk as an absolute minimum to install. | learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements (dated 2025-07-02) | 2026-11-11 |
-| F22 | Windows 11 in Azure needs per-user licences the learner is unlikely to hold (Windows 11 Enterprise E3/E5 or Azure Virtual Desktop access). | learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment (dated 2025-05-22) | 2026-11-11 |
+| F22 | Windows 11 in Azure needs per-user licenses the learner is unlikely to hold (Windows 11 Enterprise E3/E5 or Azure Virtual Desktop access). | learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment (dated 2025-05-22) | 2026-11-11 |
 
 Azure facts used only by the extra lab are in section 12.
 
@@ -163,20 +163,20 @@ Azure facts used only by the extra lab are in section 12.
 
 All free to read, all opened on 2026-11-11, all linked and never copied. Minutes are from the page's own length at 200 words a minute, or the provider's stated duration.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Notes |
+| # | Title | URL | Type | License | Minutes | Skills | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Introduction to AD DS (Microsoft Learn training module, 8 units) | learn.microsoft.com/en-us/training/modules/introduction-to-ad-ds/ | interactive | Microsoft Learn terms of use; linked, not copied | 60 (the page's own figure) | directory-structure | **Main resource** (`index 0`). I confirmed it exists, its units and its length; I did not read every unit. The writer should go through it once and name the units to read. |
-| R2 | Active Directory Domain Services overview | learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview | reading | CC BY 4.0 (the source repository, MicrosoftDocs/windowsserverdocs, carries that licence); linked | 3 | directory-structure | Short; good as the two-minute map before R1. |
+| R2 | Active Directory Domain Services overview | learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview | reading | CC BY 4.0 (the source repository, MicrosoftDocs/windowsserverdocs, carries that license); linked | 3 | directory-structure | Short; good as the two-minute map before R1. |
 | R3 | Locating Active Directory domain controllers | learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/dc-locator | reading | CC BY 4.0 (same repository); linked | 11 (read the first half: 6) | dc-discovery | Dense after the SRV section; tell the learner where to stop. |
 | R4 | Kerberos authentication overview in Windows Server | learn.microsoft.com/en-us/windows-server/security/kerberos/kerberos-authentication-overview | reading | CC BY 4.0 (same repository); linked | 5 | kerberos-tickets | Dated 2026-09-14. |
 | R5 | Designing an Authentication System: a Dialogue in Four Scenes (MIT, 1988) | web.mit.edu/kerberos/dialogue.html | reading | © MIT 1988, 1997, with a notice permitting use and copying without fee; linked | 38 | kerberos-tickets | Optional. The best explanation of *why* tickets look the way they do; too long to require. |
-| R6 | How to set up SSSD with Active Directory (Ubuntu Server documentation) | documentation.ubuntu.com/server/how-to/sssd/with-active-directory/ | reading | Canonical; licence not found on the page or in the repository; linked only | 7 | domain-join | The lab follows this guide step for step. |
+| R6 | How to set up SSSD with Active Directory (Ubuntu Server documentation) | documentation.ubuntu.com/server/how-to/sssd/with-active-directory/ | reading | Canonical; license not found on the page or in the repository; linked only | 7 | domain-join | The lab follows this guide step for step. |
 | R7 | Group Policy processing for Windows | learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/group-policy/group-policy-processing | reading | CC BY 4.0 (same repository); linked | 11 | group-policy | |
-| R8 | How trust relationships work for forests in Active Directory | learn.microsoft.com/en-us/entra/identity/domain-services/concepts-forest-trust | reading | Microsoft Learn (the Entra docs repository's licence file is MIT, which reads as covering code; treat as linked only) | 20 (read to the end of "One-way and two-way trusts": 7) | directory-structure | |
+| R8 | How trust relationships work for forests in Active Directory | learn.microsoft.com/en-us/entra/identity/domain-services/concepts-forest-trust | reading | Microsoft Learn (the Entra docs repository's license file is MIT, which reads as covering code; treat as linked only) | 20 (read to the end of "One-way and two-way trusts": 7) | directory-structure | |
 | R9 | Compare Active Directory to Microsoft Entra ID | learn.microsoft.com/en-us/entra/fundamentals/compare | reading | Microsoft Learn; linked only | 5 | entra-vs-adds | One table; the page body dates from 2022 but was updated 2026-06-23. |
 | R10 | Compare Microsoft directory-based services (AD DS, Entra ID, Entra Domain Services) | learn.microsoft.com/en-us/entra/identity/domain-services/compare-identity-solutions | reading | Microsoft Learn; linked only | 8 | entra-vs-adds, domain-join | The device-join table is the clearest statement of F8. |
 | R11 | Overview of Microsoft Entra Domain Services | learn.microsoft.com/en-us/entra/identity/domain-services/overview | reading | Microsoft Learn; linked only | 7 | entra-vs-adds | |
-| R12 | AWS Managed Microsoft AD | docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html | reading | © AWS; no open licence found; linked only | 3 | entra-vs-adds | |
+| R12 | AWS Managed Microsoft AD | docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html | reading | © AWS; no open license found; linked only | 3 | entra-vs-adds | |
 | R13 | Simple AD (AWS Directory Service) | docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_simple_ad.html | reading | © AWS; linked only | 3 | entra-vs-adds | The link between the lab's Samba and a real cloud product. |
 | R14 | Managed Microsoft AD overview (Google Cloud) | docs.cloud.google.com/managed-microsoft-ad/docs/overview | reading | CC BY 4.0 (stated on the page) | 4 | entra-vs-adds | |
 | R15 | Setting up Samba as an Active Directory Domain Controller (Samba wiki) | wiki.samba.org/index.php/Setting_up_Samba_as_an_Active_Directory_Domain_Controller | reading | CC BY (the wiki's footer: "Content is available under CC-BY unless otherwise noted") | 12 | directory-structure, dc-discovery | Reference for Checkpoint 2 part 3. The wiki rate-limits automated fetches (HTTP 429); a browser is fine. |
@@ -234,7 +234,7 @@ Twenty-six, each answerable in about a minute, built on output captured from the
 | `mcq-trust-direction` | mcq | directory-structure | "People in CORP must open files on servers in PARTNER; nothing the other way." Right: PARTNER trusts CORP, one way. Wrong: CORP trusts PARTNER; two-way; no trust, duplicate accounts. |
 | `mcq-trust-passes-along` | mcq | directory-structure | "A trusts B with an external, non-transitive trust; B trusts C the same way. Can C's users reach A?" Right: no. Wrong: yes through B; only its admins; only by IP. |
 | `dns-srv-fields` | predict_shell | dc-discovery | `srv.txt`: the real answer line plus a second controller with a worse priority. `sort -k5,5n srv.txt \| head -n 1 \| awk '{print $NF, $7}'` prints the preferred host and its port. |
-| `dns-ports-services` | predict_shell | dc-discovery | `records.txt`: the real `dig +short` answers for `_ldap`, `_kerberos`, `_gc` and `_kpasswd` (ports 389, 88, 3268, 464), labelled. `grep -c ' 88 ' records.txt`. Explanation: which service is on which port. |
+| `dns-ports-services` | predict_shell | dc-discovery | `records.txt`: the real `dig +short` answers for `_ldap`, `_kerberos`, `_gc` and `_kpasswd` (ports 389, 88, 3268, 464), labeled. `grep -c ' 88 ' records.txt`. Explanation: which service is on which port. |
 | `mcq-wrong-resolver` | mcq | dc-discovery | Real: `dig` through the machine's resolver says NXDOMAIN, `dig @10.0.9.10` answers, `realm discover` says "No such realm found". Right: forward the domain's zone from the site's resolver to the DCs. Wrong: add dc1 to `/etc/hosts`; open port 389 in the firewall; set the realm in `krb5.conf`. Explanation: a hosts file can't hold an SRV record. |
 | `mcq-cloud-network-dns` | mcq | dc-discovery | "A new VM in a cloud network can't find the domain; it asks the provider's default resolver." Right: make the network hand out the DCs as its DNS servers, or forward the domain's zone to them, then renew the VM's lease. Wrong: give the VM a public address; open Kerberos's port to the internet; rename the VM. |
 | `krb-klist-lines` | predict_shell | kerberos-tickets | `klist.txt`: real output with a `krbtgt/`, an `ldap/dc1` and a `host/lab` line. `grep -c '@AD.SHOP.TEST$' …` or `awk` printing the service names. Explanation: which is the day pass. |
@@ -281,11 +281,11 @@ Skills: `group-policy`, `directory-structure`. About 30 minutes. Image: the buil
 - alice in Engineering, bob in Staff, frank in Contractors, carol left where she is;
 - a GPO `Lock screen` linked to Staff; `Engineering tools` linked to Engineering; `Contractor limits` linked to Contractors, which must not inherit anything from above **except** a GPO `Security baseline`, linked at the domain, that nobody may escape.
 
-Checks ask Samba which GPOs reach each of four people (`samba-tool gpo list USER`), by display name, never by GUID (GUIDs are new every run). Expected: alice gets Engineering tools, Lock screen, Security baseline (and the domain default); bob gets Lock screen and Security baseline; frank gets Contractor limits and Security baseline and **not** Lock screen or the domain default; carol gets Security baseline and the default only. Wrong fixes: `baseline-not-enforced.sh` (frank loses the baseline); `no-block.sh` (frank also gets Lock screen); `linked-to-the-wrong-ou.sh` (Engineering tools on Staff: bob gets it); `created-not-linked.sh`. All four behaviours (link, inherit, block, enforce) were confirmed in the prototype (16.5).
+Checks ask Samba which GPOs reach each of four people (`samba-tool gpo list USER`), by display name, never by GUID (GUIDs are new every run). Expected: alice gets Engineering tools, Lock screen, Security baseline (and the domain default); bob gets Lock screen and Security baseline; frank gets Contractor limits and Security baseline and **not** Lock screen or the domain default; carol gets Security baseline and the default only. Wrong fixes: `baseline-not-enforced.sh` (frank loses the baseline); `no-block.sh` (frank also gets Lock screen); `linked-to-the-wrong-ou.sh` (Engineering tools on Staff: bob gets it); `created-not-linked.sh`. All four behaviors (link, inherit, block, enforce) were confirmed in the prototype (16.5).
 
-**Each skill is practised before a proof asks for it:**
+**Each skill is practiced before a proof asks for it:**
 
-| Skill | Practised in | First asked for in |
+| Skill | Practiced in | First asked for in |
 | --- | --- | --- |
 | directory-structure | example, fill-in, write, six recall items | explain; Checkpoint 2 |
 | dc-discovery | example, fill-in, four recall items | build |
@@ -308,7 +308,7 @@ The brief the learner gets: make `lab` find the domain through the resolver it a
 | `site-names-resolve` | `intranet.shop.internal` still answers. | Replacing the site resolver's configuration wholesale. |
 | `joined` | The directory holds a computer account, and the machine can authenticate with its own keytab (`kinit -k 'LAB$'`). | Fixing names and stopping. |
 | `alice-logs-in`, `carol-logs-in` | A real SSH password login for each member of the group, landing in `/home/NAME@ad.shop.test` and holding a ticket (`klist -s`). | Permitting one person by name (carol fails); skipping home directories. |
-| `bob-kept-out` | bob *can* get a ticket with his password, and the login is still refused. | Leaving every domain account permitted. Checking that bob's password works first means the refusal is authorisation, not a typo. |
+| `bob-kept-out` | bob *can* get a ticket with his password, and the login is still refused. | Leaving every domain account permitted. Checking that bob's password works first means the refusal is authorization, not a typo. |
 | `dc-still-strict` | A password sent over unencrypted LDAP is still refused. | Turning off `ldap server require strong auth` on dc1 to make a simple bind work. |
 
 Still to add when writing: a wrong fix `dc-weakened.sh` that sets that option and restarts dc1 (the check exists; the wrong fix proving it doesn't yet).
@@ -327,7 +327,7 @@ The three faults (for the writer; never shown): the site resolver's forwarder fo
 | `machine-trusted` | `kinit -k 'LAB$'` succeeds. | `wrong/not-rejoined.sh`. |
 | `alice-logs-in`, `carol-logs-in` | Real logins. | |
 | `bob-kept-out` | bob gets a ticket; SSSD's own access rule refuses him for a service other than SSH (`sssctl user-checks bob@… -a acct -s login`), and SSH refuses him too. | `wrong/forgot-the-rule.sh`: joining again writes a fresh SSSD configuration that permits every domain account. SSH's group list still stops bob, so only the direct question to SSSD catches it. This is the lab's best trap: the repair itself undoes a protection. |
-| `ssh-still-restricted` | `ben`, a local account in no allowed group, is refused by a real login attempt, and `ssh-users` is still listed. | `wrong/ssh-rule-deleted.sh`: deleting the hardening file instead of adding the domain group. Tested by behaviour, not by reading the file (the audit's finding about `sshd -T`). |
+| `ssh-still-restricted` | `ben`, a local account in no allowed group, is refused by a real login attempt, and `ssh-users` is still listed. | `wrong/ssh-rule-deleted.sh`: deleting the hardening file instead of adding the domain group. Tested by behavior, not by reading the file (the audit's finding about `sshd -T`). |
 | `dc-still-strict` | As in the build. | |
 
 Why clock skew isn't a fault here: section 16.4.
@@ -345,7 +345,7 @@ Rubric:
 | `what-the-domain-does` | yes | One directory of accounts and groups that every joined machine accepts; Kerberos logins; a machine account per member; settings pushed by Group Policy through OUs. |
 | `finding-and-proving` | yes | A member finds a DC through the domain's DNS SRV records, so it must ask a resolver that knows the domain; identity is proved with Kerberos tickets from the DC (a first ticket, then one per service), which fail if clocks differ by more than five minutes. DNS and time are the two dependencies. |
 | `entra-differs` | yes | Entra ID signs people in to web and SaaS applications with tokens over HTTPS (OpenID Connect, OAuth, SAML); it has no Kerberos or LDAP for servers to use, no OUs and no Group Policy; devices are joined or registered to it and managed by MDM. Laptops used with web apps can be Entra joined; servers running applications that expect Kerberos, LDAP or Group Policy can't rely on it alone. |
-| `what-to-run` | yes | For those servers, domain services in the cloud: domain controllers on VMs, or a managed domain (Entra Domain Services, AWS Managed Microsoft AD, Google's Managed Microsoft AD), reachable on the servers' network with the network's DNS pointed at it; accounts kept in step by synchronising the directory to Entra ID. |
+| `what-to-run` | yes | For those servers, domain services in the cloud: domain controllers on VMs, or a managed domain (Entra Domain Services, AWS Managed Microsoft AD, Google's Managed Microsoft AD), reachable on the servers' network with the network's DNS pointed at it; accounts kept in step by synchronizing the directory to Entra ID. |
 | `samba-limit` | no | The lab's controller was Samba: the protocols are the same, but Windows's own tools and a Windows client actually applying Group Policy weren't seen. |
 | `trust` | no | Where two directories must stay separate, a trust lets one accept the other's logins; the domain holding the resource trusts the domain holding the accounts. |
 
@@ -353,7 +353,7 @@ The model answer is the writer's to draft from the rubric; keep it under 350 wor
 
 ## 11. Review pool
 
-Short, mixed, mostly judgement and arithmetic. At least two per skill; the build and debug never come back.
+Short, mixed, mostly judgment and arithmetic. At least two per skill; the build and debug never come back.
 
 | Skill | In the pool | Also able to come back (not in the pool) |
 | --- | --- | --- |
@@ -396,7 +396,7 @@ Prices are pay-as-you-go, US dollars, East US 2, from the Azure Retail Prices AP
 
 **This subscription can't use the newer, cheaper burstable sizes.** `az vm list-skus -l eastus2 --size Standard_B` lists only the first-generation B sizes for it (B1ls, B1s, B1ms, B2s, B2ms and larger); `Standard_B2als_v2` and its family are absent, though the price API quotes them ($0.0468 for Windows). `Standard_B2s` is restricted for this subscription in availability zone 3 only, so the VMs are created without a zone.
 
-**Windows 11 is not an option** for the member: it needs per-user licences (F22). Windows Server's licence is part of the VM's hourly Windows price. This is a ready-made example for topic 20.
+**Windows 11 is not an option** for the member: it needs per-user licenses (F22). Windows Server's license is part of the VM's hourly Windows price. This is a ready-made example for topic 20.
 
 ### 12.3 Azure facts the lab depends on
 
@@ -548,7 +548,7 @@ Each Run Command takes at least 20 seconds and returns at most 4,096 bytes (A6),
 
 **One departure from ADR-0014 to accept knowingly:** the ADR says the checker has read-only access. Run Command is not read-only in what it *could* do (it runs a script as System); the checker's scripts only read. A custom role of Reader plus the one run-command action would hold it to that; for a single learner in their own subscription, their own sign-in is simpler.
 
-**In CI** (ADR-0014, section 3): each check is a small Python function over the JSON that `az` returned, tested against saved answers: one set from a correct build, one from each wrong build. Until the owner has run the lab, those files can only be written by hand from the documented output shapes, and must be labelled as such. They prove the functions' logic, not that Azure answers that way.
+**In CI** (ADR-0014, section 3): each check is a small Python function over the JSON that `az` returned, tested against saved answers: one set from a correct build, one from each wrong build. Until the owner has run the lab, those files can only be written by hand from the documented output shapes, and must be labeled as such. They prove the functions' logic, not that Azure answers that way.
 
 ### 12.6 What stays unproven until the owner runs it once
 
@@ -792,11 +792,11 @@ Entra's public sign-in document (F20), the six keys to keep: `issuer` `https://l
 
 Things this brief states or implies that I could not verify, so the writer knows where to look again.
 
-- **R1's content.** I confirmed the training module exists, has eight units and is listed at 60 minutes. I did not read the units, so "the best main resource for a beginner" is a judgement from its outline.
+- **R1's content.** I confirmed the training module exists, has eight units and is listed at 60 minutes. I did not read the units, so "the best main resource for a beginner" is a judgment from its outline.
 - **The Windows wording** of the stale-machine-account error ("the trust relationship between this workstation and the primary domain failed") is from memory. Don't print it without finding it on a Microsoft page.
 - **The AWS and Google Cloud cells for DNS** in 5.3 (DHCP option sets, Route 53 Resolver rules, Cloud DNS forwarding zones) are from memory.
 - **Which Windows Server release AWS Managed Microsoft AD runs on:** the page states one; my fetch cut the sentence off. Say "Windows Server" without a year.
-- **Licences:** Ubuntu's server documentation (none found); the Entra documentation repository (its licence file is MIT, which normally covers code); AWS's documentation (no open licence found). All three are linked only, which is safe whatever the answer.
+- **Licenses:** Ubuntu's server documentation (none found); the Entra documentation repository (its license file is MIT, which normally covers code); AWS's documentation (no open license found). All three are linked only, which is safe whatever the answer.
 - **The price of the 4 GiB data disk** wasn't looked up; the total uses a 32 GiB disk's price as an upper bound.
 - **Everything in 12.6.**
 - **CI.** The labs ran on this machine only. GitHub's runners should behave the same (privileged systemd containers with network namespaces already run there for Module 1), but Samba's use of extended attributes on the runner's filesystem is untested.

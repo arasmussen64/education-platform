@@ -9,7 +9,7 @@ Read this before writing a policy lab. The plan behind it is [docs/plans/cloud-m
 | Layer | What | Notes |
 | --- | --- | --- |
 | 1 | Module 3's plain labs' first `RUN`, byte for byte | Shared with every plain lab of Module 3 on, so Docker builds it once. Change it only with all of them. |
-| 2 | `ca-certificates`, `xz-utils`, and the Cedar command-line tool as `/usr/local/bin/cedar` | The one download from outside Ubuntu's archive, pinned below. Its licence files are in `/usr/share/doc/cedar/`. |
+| 2 | `ca-certificates`, `xz-utils`, and the Cedar command-line tool as `/usr/local/bin/cedar` | The one download from outside Ubuntu's archive, pinned below. Its license files are in `/usr/share/doc/cedar/`. |
 | 3 | `ask`, `access-review`, `ca-whatif` in `/usr/local/bin`; `checklib.py` in `/usr/local/lib/policy/` | Python, standard library only, on Ubuntu 24.04's Python 3.12. |
 
 It is a plain base: no systemd, no network, no privilege. It ends with `USER learner`, `WORKDIR /home/learner` and `CMD ["sleep", "infinity"]`. Not in it: OPA and Rego (Cedar is this module's policy language; Rego waits for Module 18), and `jq` (checks read JSON with `python3`).
@@ -20,7 +20,7 @@ It is a plain base: no systemd, no network, no privilege. It ends with `USER lea
 | --- | --- |
 | What | Cedar CLI (`cedar-policy-cli`), the policy language's reference command-line tool |
 | Version | 4.14.1, released 2026-11-02. The newest release at least two weeks old on 2026-11-22, when the base was built: 4.15.0 came out on 2026-11-16 |
-| Licence | Apache-2.0 (the archive's `LICENSE`; `NOTICE` says "Copyright Cedar Contributors") |
+| License | Apache-2.0 (the archive's `LICENSE`; `NOTICE` says "Copyright Cedar Contributors") |
 | From | `https://github.com/cedar-policy/cedar/releases/download/cedar-policy-cli-v4.14.1/cedar-policy-cli-ARCH-unknown-linux-gnu.tar.xz` |
 | sha256, x86_64 | `5833e9f4734eac0d95b3dab7ae119a9212caf0a82e02720b989e2fce6f3bfdad` |
 | sha256, aarch64 | `499cfb6a6a7eab28ceca7b24215525a2d107fbf3faca759318a253d485b7d346` |
@@ -139,9 +139,9 @@ One request through `cedar authorize`, for a learner who is writing policies. It
 access-review [--days N] [--dir FOLDER] [--log FILE] PRINCIPAL
 ```
 
-Scenery for the least-privilege lab: a stand-in for the clouds' analyzers, **modelled on IAM Access Analyzer's unused access findings and Google's role recommendations, and neither of them**; a page that shows it says so. It reads, in the folder, `policies.cedar`, `entities.json` and `catalogue.txt` (every action there is, one `ACTION RESOURCE-TYPE` a line), and an access log of `DATE PRINCIPAL ACTION RESOURCE` lines (`2026-08-04 reports read Order/o-17`): `--log FILE`, or the path in the folder's `log` file, or `/var/log/ops/access.log`.
+Scenery for the least-privilege lab: a stand-in for the clouds' analyzers, **modeled on IAM Access Analyzer's unused access findings and Google's role recommendations, and neither of them**; a page that shows it says so. It reads, in the folder, `policies.cedar`, `entities.json` and `catalogue.txt` (every action there is, one `ACTION RESOURCE-TYPE` a line), and an access log of `DATE PRINCIPAL ACTION RESOURCE` lines (`2026-08-04 reports read Order/o-17`): `--log FILE`, or the path in the folder's `log` file, or `/var/log/ops/access.log`.
 
-For each catalogue line it asks Cedar whether the principal may do that action to a resource of that type (the first entity of the type in `entities.json`, with an empty context and no schema), then looks for such a request in the last N days of the log. **The window is counted back from the log's newest line**, not from today, so a lab's constructed log gives the same answer on any day. It prints two lists, `granted and used` and `granted, never used in N days`, and nothing about what happened before the window: that a quarterly job is missing from 90 days of log is the lab's lesson.
+For each catalog line it asks Cedar whether the principal may do that action to a resource of that type (the first entity of the type in `entities.json`, with an empty context and no schema), then looks for such a request in the last N days of the log. **The window is counted back from the log's newest line**, not from today, so a lab's constructed log gives the same answer on any day. It prints two lists, `granted and used` and `granted, never used in N days`, and nothing about what happened before the window: that a quarterly job is missing from 90 days of log is the lab's lesson.
 
 ## ca-whatif
 

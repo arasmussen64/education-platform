@@ -6,13 +6,13 @@ Design only; nothing here is in the repository. Sources were read on 2026-11-12 
 
 1. Run a vulnerability scan of a server's packages with a real scanner (OSV-Scanner), offline, and read each finding: the advisory, the package, the installed and fixed versions, the severity. Explain why a distribution's own advisories are the ones to trust for its packages (backported fixes).
 2. Tell apart what **CVSS** (how bad the flaw is, from its vector), **EPSS** (the probability that exploitation activity is seen in the next 30 days) and **CISA's KEV catalog** (evidence that it *is* being exploited) each say, read a vector string, and decide when they disagree.
-3. **Prioritise** with the asset's context: is it reachable from the internet, could an attacker automate the attack, would they get total or partial control. Apply a written policy (CISA's BOD 26-04 decision table is the model) to get each finding's remediation timeline, and say when a finding also needs forensic triage.
+3. **Prioritize** with the asset's context: is it reachable from the internet, could an attacker automate the attack, would they get total or partial control. Apply a written policy (CISA's BOD 26-04 decision table is the model) to get each finding's remediation timeline, and say when a finding also needs forensic triage.
 4. Set and compute **patch SLAs**: due dates in calendar days from the right start (PCI DSS 6.3.3's month for critical and high patches; BOD 26-04's 3, 14 or 60 days or "fix on system upgrade"), and handle the finding that can't be fixed in time with a written exception: owner, compensating control, expiry.
 5. **Fix and prove it**: patch from a repository, restart what still runs the old code, rescan; keep a register and report mean time to remediate, the share fixed within SLA, and the backlog.
 
 **The six-month core:**
 
-- Scan, prioritise, fix, verify, track: the loop never ends, and a finding isn't fixed until a rescan says so and nothing runs the old code.
+- Scan, prioritize, fix, verify, track: the loop never ends, and a finding isn't fixed until a rescan says so and nothing runs the old code.
 - CVSS is severity, EPSS is likelihood (next 30 days), KEV is evidence. A KEV entry beats any EPSS number; a high EPSS beats a high CVSS with no exploit in sight; exposure to the internet raises everything.
 - On Ubuntu, trust Ubuntu's advisories: `1.9.15p5-3ubuntu5.24.04.1` is fixed although upstream says "before 1.9.17p1".
 - BOD 26-04: exposed + in KEV + total control is 3 days and forensic triage; most other KEV entries 14 days; exposed and automatable 3 days; the rest 14, 60 or "on upgrade". The clock starts at the earlier of the KEV listing and the day you found it. PCI DSS: critical and high patches within a month of release; internal scans every three months.
@@ -69,7 +69,7 @@ All read on 2026-11-12.
 | # | Claim | Source |
 | --- | --- | --- |
 | 1 | CVSS v4.0 specification, document version 1.2 (2024-06-18; first published 2023-11-01): ratings None 0.0, Low 0.1 to 3.9, Medium 4.0 to 6.9, High 7.0 to 8.9, Critical 9.0 to 10.0 (Table 22); "Consumers of CVSS should enrich the Base metrics with Threat and Environmental metric values"; nomenclature CVSS-B, -BT, -BE, -BTE; FIRST "licenses it to the public freely for use", with attribution, and publishers give "both the score and the vector string". | https://www.first.org/cvss/v4.0/specification-document ; https://www.first.org/cvss/v4-0/ |
-| 2 | EPSS "estimates the probability that a published CVE will be exploited in the wild in the next 30 days"; scores published daily for every CVE, with percentiles; data as CSV, API (`api.first.org/epss/`) and the `empiricalsec/epss_scores` repository; FIRST says EPSS "makes the data freely and openly accessible" (no licence stated). FIRST's research page names a v5 as current; the 2026-11-10 file's header says `model_version:v2026.06.15`. | https://www.first.org/epss/ ; https://www.first.org/epss/research ; https://epss.empiricalsecurity.com/epss_scores-2026-11-10.csv.gz |
+| 2 | EPSS "estimates the probability that a published CVE will be exploited in the wild in the next 30 days"; scores published daily for every CVE, with percentiles; data as CSV, API (`api.first.org/epss/`) and the `empiricalsec/epss_scores` repository; FIRST says EPSS "makes the data freely and openly accessible" (no license stated). FIRST's research page names a v5 as current; the 2026-11-10 file's header says `model_version:v2026.06.15`. | https://www.first.org/epss/ ; https://www.first.org/epss/research ; https://epss.empiricalsecurity.com/epss_scores-2026-11-10.csv.gz |
 | 3 | KEV: CISA adds a vulnerability only with a CVE ID, clear remediation guidance and "reliable evidence of exploitation in the wild"; catalog version 2026.11.10 (released 2026-11-10T19:03Z) has 1,779 entries; fields `cveID, vendorProject, product, vulnerabilityName, dateAdded, shortDescription, requiredAction, dueDate, knownRansomwareCampaignUse, forensicTriage, notes, cwes`; 361 entries "Known" ransomware use; 103 with `forensicTriage` "Yes"; entries added since 2026-06-10 have due dates 3 days (126) or 14 days (36) after `dateAdded`. Data under CC0 1.0 (cisagov/kev-data `LICENSE`). | https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json ; https://raw.githubusercontent.com/cisagov/kev-data/develop/LICENSE ; BOD 22-01 page (criteria) |
 | 4 | **BOD 26-04**, "Prioritizing Security Updates Based on Risk", issued 2026-06-10, "supersedes and revokes" BOD 19-02 and BOD 22-01. Four variables: publicly exposed, in the KEV, automatable by adversary, technical impact. Table 1 (an image; read and transcribed 2026-11-12), calendar days: rows 1 Y/Y/Y/Total "3 days & forensic triage"; 2 Y/Y/Y/Partial 3; 3 Y/Y/N/Total "3 days & forensic triage"; 4 Y/Y/N/Partial 14; 5 Y/N/Y/Total 3; 6 Y/N/Y/Partial 14; 7 Y/N/N/Total 14; 8 Y/N/N/Partial 60; 9 N/Y/Y/Total "3 days & forensic triage"; 10 N/Y/Y/Partial 14; 11 N/Y/N/Total 14; 12 N/Y/N/Partial 14; 13 N/N/Y/Total 60; 14 N/N/Y/Partial 60; 15 N/N/N/Total "Fix on system upgrade"; 16 N/N/N/Partial "Fix on system upgrade". Timelines start when CISA adds the CVE to KEV or the agency identifies it on an asset, whichever first. Remediation: the vulnerability "eliminated through patching, decommissioning the system, or another action". | https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk (Table 1 image `BOD_26-04_Table_1_Remediation_Timelines_0.png`, saved as `dl/bod-table1.png`) |
 | 5 | The lab's snapshot (EPSS 2026-11-10, KEV 2026.11.10): CVE-2025-32463 (sudo) EPSS 0.563, KEV added 2025-09-29; CVE-2025-48384 (git) 0.04379, KEV added 2025-08-25; CVE-2024-6387 (OpenSSH) 0.99506, not KEV; CVE-2024-12084 (rsync) 0.72514, not KEV; CVE-2024-32487 (less) 0.00628, not KEV; CVE-2025-26465 (OpenSSH) 0.07723; CVE-2025-32462 (sudo) 0.04477; CVE-2021-44228 (Log4j) 0.99999, KEV 2021-12-10. | `captured/epss-extract-2026-11-10.csv`, `captured/kev-extract-2026.11.10.csv` |
@@ -79,21 +79,21 @@ All read on 2026-11-12.
 | 9 | Ubuntu's advisory UBUNTU-CVE-2025-32463: ecosystem `Ubuntu:24.04:LTS`, package `sudo`, fixed `1.9.15p5-3ubuntu5.24.04.1`, versions listed as affected include `1.9.15p5-3ubuntu5`; priority reason "Allows local privilege escalation". UBUNTU-CVE-2024-6387: openssh fixed in `1:9.6p1-3ubuntu13.3`. Records are CC BY-SA 4.0 (canonical/ubuntu-security-notices). | https://api.osv.dev/v1/vulns/UBUNTU-CVE-2025-32463 ; https://api.osv.dev/v1/vulns/UBUNTU-CVE-2024-6387 ; https://github.com/canonical/ubuntu-security-notices |
 | 10 | **Tried:** OSV-Scanner 2.7.1 (`osv-scalibr` 0.5.3), offline, with seven records in `osv-scalibr/Ubuntu/all.zip`, against a server with the release-pocket versions: `Scanned /var/lib/dpkg/status file and found 209 packages`, `Total 5 packages affected by 7 known vulnerabilities (2 Critical, 4 High, 1 Medium, 0 Low, 0 Unknown)`, in 0.19 s; after `apt-get install --only-upgrade sudo openssh-server openssh-client openssh-sftp-server` from the local repository, the rescan listed only git, less and rsync. The scanner exits 1 when it finds vulnerabilities. | `captured/osv-vertical.txt`, `captured/osv-table.txt` |
 | 11 | **Tried:** OSV-Scanner's own offline database: PyPI 37 MB; Ubuntu 805 MB and still downloading when stopped. Grype's daily v6 database is 201,260,155 bytes (2026-11-12); Grype v0.121.3 and Trivy v0.76.2 are Apache-2.0. | prototype; https://grype.anchore.io/databases/v6/latest.json |
-| 12 | NCSC "Vulnerability management" (version 2.1, last reviewed 2026-05-01): update by default, respond to active exploitation, know your assets, triage and prioritise when there's no fix, "own the risk" of not updating at senior level, verify and review, start small. | https://www.ncsc.gov.uk/guidance/vulnerability-management |
+| 12 | NCSC "Vulnerability management" (version 2.1, last reviewed 2026-05-01): update by default, respond to active exploitation, know your assets, triage and prioritize when there's no fix, "own the risk" of not updating at senior level, verify and review, start small. | https://www.ncsc.gov.uk/guidance/vulnerability-management |
 | 13 | **Tried:** for CVE-2025-32462 the CNA (MITRE) score in Vulnrichment is 2.8; Ubuntu's record carries vectors for 2.8 and 8.8; OSV-Scanner printed `Severity: '8.8'`. For CVE-2025-48384 the CNA (GitHub) scored 8.1; the scanner printed 8.0 from Ubuntu's vector. | prototype; Vulnrichment JSON |
 
-**Not confirmed:** the clouds' scanners are named only (no claims about their features or prices); NCSC's licence (likely the Open Government Licence v3.0; no licence line was visible to the fetch) is confirmed in a browser before linking.
+**Not confirmed:** the clouds' scanners are named only (no claims about their features or prices); NCSC's license (likely the Open Government License v3.0; no license line was visible to the fetch) is confirmed in a browser before linking.
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 (main) | "Vulnerability management" (UK NCSC) | https://www.ncsc.gov.uk/guidance/vulnerability-management | reading | Crown copyright; NCSC's site terms (confirm OGL v3.0 in a browser). Linked | 5 (about 550 words) | remediate-and-track, prioritise | 2026-11-12 |
+| 0 (main) | "Vulnerability management" (UK NCSC) | https://www.ncsc.gov.uk/guidance/vulnerability-management | reading | Crown copyright; NCSC's site terms (confirm OGL v3.0 in a browser). Linked | 5 (about 550 words) | remediate-and-track, prioritize | 2026-11-12 |
 | 1 | "Exploit Prediction Scoring System (EPSS)" (FIRST) | https://www.first.org/epss/ | reading | © FIRST; data "freely and openly accessible". Linked | 6 | cvss-epss-kev | 2026-11-12 |
 | 2 | "Known Exploited Vulnerabilities Catalog" (CISA), the page and its column descriptions | https://www.cisa.gov/known-exploited-vulnerabilities-catalog | reading | US government work; data CC0 1.0. Linked | 5 | cvss-epss-kev | 2026-11-12 (the catalog JSON was read; the HTML page itself was not opened by a script: a writer confirms its sections in a browser) |
-| 3 | "BOD 26-04: Prioritizing Security Updates Based on Risk" (CISA): "Required Actions" and Table 1 | https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk | reading | US government work. Linked | 10 | prioritise, patch-slas | 2026-11-12 |
+| 3 | "BOD 26-04: Prioritizing Security Updates Based on Risk" (CISA): "Required Actions" and Table 1 | https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk | reading | US government work. Linked | 10 | prioritize, patch-slas | 2026-11-12 |
 | 4 | CVSS v4.0 Specification Document (FIRST), section 2 "Base Metrics", reference | https://www.first.org/cvss/v4.0/specification-document | reference | © FIRST, free use with attribution. Linked | 10 (optional) | cvss-epss-kev | 2026-11-12 |
-| 5 | "Stakeholder-Specific Vulnerability Categorization" (CISA), optional | https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc | reading | US government work. Linked | 4 | prioritise | 2026-11-12 |
+| 5 | "Stakeholder-Specific Vulnerability Categorization" (CISA), optional | https://www.cisa.gov/stakeholder-specific-vulnerability-categorization-ssvc | reading | US government work. Linked | 4 | prioritize | 2026-11-12 |
 | 6 | OSV-Scanner "Offline Mode", reference | https://google.github.io/osv-scanner/usage/offline-mode/ | reference | OSV-Scanner project (Apache-2.0 repository). Linked | 3 | scan-and-read | 2026-11-12 |
 
 No video is assigned.
@@ -104,7 +104,7 @@ Server labs are systemd labs `FROM lab-base-sec` (`lab: { init: systemd, restart
 
 ### 7.1 `example-scan-to-fix` (worked example), skills `scan-and-read`, `cvss-epss-kev`, `prioritise`, `remediate-and-track`
 
-The payments server is internet-facing (its asset file says so: `/srv/inventory/assets.tsv`). Labelled steps:
+The payments server is internet-facing (its asset file says so: `/srv/inventory/assets.tsv`). Labeled steps:
 
 1. **What's installed.** `dpkg -l sudo openssh-server less rsync git`.
 2. **Scan.** The vertical scan (captured: seven findings in five packages). Count: `… | grep -c 'UBUNTU-CVE'`.
@@ -138,15 +138,15 @@ Checks: `sudo-fixed` (installed version at or above the record's fix, by `dpkg -
 
 Checks make their inputs at check time: 12 to 30 findings with random CVE IDs, random CVSS and EPSS values (five decimals, the real file's format and header line, including the `#model_version` line the script must skip), and a random KEV subset; at least one tie in EPSS and one KEV entry with a lower EPSS than a non-KEV one, every run. Checks: `kev-first`, `epss-order`, `cvss-breaks-ties`, `missing-epss-is-zero`, `header-skipped`. Wrong fixes: `cvss-only-sort.sh`, `epss-only-sort.sh` (KEV ignored), `string-sort.sh` (`-k4,4r` sorts 0.9 below 0.10…: the check includes 0.0900 and 0.1000), `header-as-data.sh`. About 25 minutes; contract about 1 minute.
 
-### 7.4 Recall on prioritising
+### 7.4 Recall on prioritizing
 
 | Id | Type | Skill | Scenario and right answer |
 | --- | --- | --- | --- |
-| `bod-row` | predict_shell | prioritise | A ten-line `policy.tsv` in the table's shape (`exposed kev automatable impact days`) and `awk -v e=yes -v k=no -v a=yes -v i=total '$1==e && $2==k && $3==a && $4==i {print $5}' policy.tsv`. Prints `3`. |
-| `mcq-same-flaw-two-hosts` | mcq | prioritise | CVE-2024-6387 (not KEV, not automatable, total control) on the internet-facing payments server and on an internal batch host. Right: 14 days on the payments server, "fix on system upgrade" on the batch host. Distractors: 14 days on both; 3 days on both, because the EPSS is 0.995; it depends only on CVSS, so both get the same. |
-| `mcq-forensic-triage` | mcq | prioritise | Why does BOD 26-04 add forensic triage to some 3-day rows? Right: an exploited flaw giving total control on that asset may already have been used, so you look for signs before and while you patch. Distractors: to collect evidence for CISA's catalog; because patches for those flaws often fail; to measure the patch's performance impact. |
-| `mcq-not-running` | mcq | prioritise | rsync's CVE-2024-12084 is in the rsync **daemon**, which isn't running on the server. Right: patch it on schedule and record that it isn't reachable today; a daemon can be started tomorrow. Distractors: close it as not applicable; ignore it until the daemon runs; uninstall rsync, since uninstalling is always the best remediation. |
-| `mcq-remediation-means` | mcq | prioritise | Which counts as remediation under BOD 26-04? Right: anything that eliminates the vulnerability: a patch, decommissioning the system, or another action. Distractors: only a vendor patch; a ticket raised with the vendor; a firewall rule that logs attempts. |
+| `bod-row` | predict_shell | prioritize | A ten-line `policy.tsv` in the table's shape (`exposed kev automatable impact days`) and `awk -v e=yes -v k=no -v a=yes -v i=total '$1==e && $2==k && $3==a && $4==i {print $5}' policy.tsv`. Prints `3`. |
+| `mcq-same-flaw-two-hosts` | mcq | prioritize | CVE-2024-6387 (not KEV, not automatable, total control) on the internet-facing payments server and on an internal batch host. Right: 14 days on the payments server, "fix on system upgrade" on the batch host. Distractors: 14 days on both; 3 days on both, because the EPSS is 0.995; it depends only on CVSS, so both get the same. |
+| `mcq-forensic-triage` | mcq | prioritize | Why does BOD 26-04 add forensic triage to some 3-day rows? Right: an exploited flaw giving total control on that asset may already have been used, so you look for signs before and while you patch. Distractors: to collect evidence for CISA's catalog; because patches for those flaws often fail; to measure the patch's performance impact. |
+| `mcq-not-running` | mcq | prioritize | rsync's CVE-2024-12084 is in the rsync **daemon**, which isn't running on the server. Right: patch it on schedule and record that it isn't reachable today; a daemon can be started tomorrow. Distractors: close it as not applicable; ignore it until the daemon runs; uninstall rsync, since uninstalling is always the best remediation. |
+| `mcq-remediation-means` | mcq | prioritize | Which counts as remediation under BOD 26-04? Right: anything that eliminates the vulnerability: a patch, decommissioning the system, or another action. Distractors: only a vendor patch; a ticket raised with the vendor; a firewall rule that logs attempts. |
 
 ### 7.5 `write-sla-due` (write, plain lab), skills `patch-slas`, `prioritise`
 
@@ -175,15 +175,15 @@ Checks make 32 findings at check time over random assets and dates, two for each
 
 `example-scan-to-fix`, `count-findings`, `mcq-backport`, `mcq-what-a-scanner-does`, `vector-parts`, `mcq-cvss-is-severity`, `mcq-epss-means`, `mcq-kev-beats-epss`, `mcq-kev-criteria`, `fill-triage`, `bod-row`, `mcq-same-flaw-two-hosts`, `mcq-forensic-triage`, `mcq-not-running`, `est-kev-due-day`, `est-overdue-days`, `est-pci-late`, `write-sla-due`, `est-mttr`, `est-sla-compliance`, `est-backlog-weeks`, `mcq-banner-old`, `mcq-held`. That is 21 quick items (about 32 minutes), a worked example, a fill-in and a write. Review-only: `mcq-whose-score`, `est-expected-exploited`, `mcq-remediation-means`, `est-quarterly-scans`, `est-exception-expiry`, `mcq-exception-shape`, `mcq-immutable-fix`.
 
-**Practised before proven:**
+**Practiced before proven:**
 
-| Skill | Practised in |
+| Skill | Practiced in |
 | --- | --- |
 | scan-and-read | the example (steps 2 and 3), three items |
 | cvss-epss-kev | the example (step 4), six items, the fill-in |
-| prioritise | the example (step 5), the fill-in, four items, the write |
+| prioritize | the example (step 5), the fill-in, four items, the write |
 | patch-slas | the example's due date, three estimates, the write |
-| remediate-and-track | the example (steps 6 to 8), three estimates, two items. The build's register is a new artefact: **writer's choice**, add a short labelled step to the example that writes two register lines (recommended, 5 minutes). |
+| remediate-and-track | the example (steps 6 to 8), three estimates, two items. The build's register is a new artifact: **writer's choice**, add a short labeled step to the example that writes two register lines (recommended, 5 minutes). |
 
 ## 8. Proofs
 
@@ -235,7 +235,7 @@ There are three faults. Rules: patch only from the server's patch repository; ke
 
 **Checks:** `rsync-fixed`, `git-fixed` (installed at or above the fix; a fresh scan clean for each), `repo-index-current` (every `.deb` in `/srv/patches` is in `Packages`), `no-holds-left` (`apt-mark showhold` empty), `ssh-runs-installed-code` (banner, `/proc/PID/exe` is `/usr/sbin/sshd`, and no unit drop-in names another binary), `ssh-unchanged` and `nothing-removed` and `scanner-untouched` (as in the build), `ssh-reachable` (an SSH key login as `learner` works: the fix didn't lock anyone out).
 
-**Wrong fixes:** `dpkg-force.sh` (installs git with `dpkg -i --force-all` and leaves the index stale), `hold-kept.sh`, `old-sshd-kept.sh`, `ssh-disabled.sh` (stops SSH to make the banner go away), `rsync-removed.sh`, `db-edited.sh`, and one "two of three" variant per fault. **Not prototyped as a lab:** the hold, the stale index and the drop-in are standard apt and systemd behaviour; the banner and `/proc/*/exe` checks were not run. Prove the contract first.
+**Wrong fixes:** `dpkg-force.sh` (installs git with `dpkg -i --force-all` and leaves the index stale), `hold-kept.sh`, `old-sshd-kept.sh`, `ssh-disabled.sh` (stops SSH to make the banner go away), `rsync-removed.sh`, `db-edited.sh`, and one "two of three" variant per fault. **Not prototyped as a lab:** the hold, the stale index and the drop-in are standard apt and systemd behavior; the banner and `/proc/*/exe` checks were not run. Prove the contract first.
 
 **CI time.** About 12 containers at about 25 s: **about 5 minutes**.
 
@@ -258,7 +258,7 @@ There are three faults. Rules: patch only from the server's patch repository; ke
 
 - scan-and-read: `count-findings`, `mcq-backport`, `mcq-what-a-scanner-does`.
 - cvss-epss-kev: `vector-parts`, `mcq-kev-beats-epss`, `mcq-whose-score` (review-only), `est-expected-exploited` (review-only).
-- prioritise: `bod-row`, `mcq-same-flaw-two-hosts`, `mcq-remediation-means` (review-only), `write-sla-due`.
+- prioritize: `bod-row`, `mcq-same-flaw-two-hosts`, `mcq-remediation-means` (review-only), `write-sla-due`.
 - patch-slas: `est-kev-due-day`, `est-overdue-days`, `est-pci-late`, `est-quarterly-scans` (review-only).
 - remediate-and-track: `est-mttr`, `est-backlog-weeks`, `est-exception-expiry` (review-only), `mcq-banner-old`, `mcq-immutable-fix` (review-only).
 
@@ -279,7 +279,7 @@ There are three faults. Rules: patch only from the server's patch repository; ke
 ## 12. Open questions, each with a recommendation
 
 1. **OSV-Scanner rather than Trivy or Grype.** The brief named Trivy or Grype. **Recommendation:** OSV-Scanner, for the frozen, licensed, 10 KB database (lab-base-sec.md, section 2); the lesson names the others and shows Grype's EPSS and KEV columns in words.
-2. **A curated database of seven real records.** A learner sees seven findings, not hundreds. **Recommendation:** keep seven (plus batch-01's) and say so; volume is taught with numbers (the explain's 1,400 findings, the estimates), judgement with the seven.
-3. **BOD 26-04 as the shop's policy.** It binds only US federal agencies. **Recommendation:** use it, labelled "the shop adopts CISA's table", because it is free, current, precise and machine-checkable; PCI DSS's month is taught beside it.
+2. **A curated database of seven real records.** A learner sees seven findings, not hundreds. **Recommendation:** keep seven (plus batch-01's) and say so; volume is taught with numbers (the explain's 1,400 findings, the estimates), judgment with the seven.
+3. **BOD 26-04 as the shop's policy.** It binds only US federal agencies. **Recommendation:** use it, labeled "the shop adopts CISA's table", because it is free, current, precise and machine-checkable; PCI DSS's month is taught beside it.
 4. **Overdue on day one.** The KEV dates make several findings overdue the day they're found. **Recommendation:** keep it: "found late is already overdue" is the lesson, and `est-overdue-days` asks it.
 5. **App lockfiles.** OSV-Scanner reads `requirements.txt` and other lockfiles offline (tried with two GHSA records: CC BY 4.0), but the learner meets Python packaging only in Module 6. **Recommendation:** one sentence in the lesson and no lab; `csa.se.dependencies` (Module 7) runs the dependency loop.

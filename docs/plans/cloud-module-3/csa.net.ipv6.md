@@ -23,8 +23,8 @@ Designer's brief, 2026-11-11 (key `layers-cidr-ipv6`, with `csa.net.layers` and 
 | --- | --- |
 | `csa.linux.net-tools` | `ip -br addr` (its recall item `net-ip-addr-up` already showed `fe80::1a2b:3c4d:5e6f:7a8b/64` and called it "the link-local IPv6 address, present on every interface"); `ip route`; nftables' `inet` table "covers IPv4 and IPv6 at once"; `ct state established,related accept`; `masquerade` named; `dig` with A records |
 | `csa.hw.windows-ad` | DNS, resolver, record (A, SRV, PTR) defined; this topic adds the AAAA record |
-| `csa.net.layers` | hex digits and bytes; ARP and the neighbour table; ICMP and its types; MTU; path MTU discovery and the black hole; captures read field by field |
-| `csa.net.cidr` | prefix length and block size as powers of two; splitting and summarising; overlaps; bash `$(( ))` and `printf` |
+| `csa.net.layers` | hex digits and bytes; ARP and the neighbor table; ICMP and its types; MTU; path MTU discovery and the black hole; captures read field by field |
+| `csa.net.cidr` | prefix length and block size as powers of two; splitting and summarizing; overlaps; bash `$(( ))` and `printf` |
 
 **Terms this topic must define itself:** IPv6; hextet (a group; the word is optional, "group" is enough); nibble (one hex digit, 4 bits); the short form (RFC 5952); global unicast address; link-local address and the zone index (`%eth0`); unique local address (ULA); multicast, all-nodes `ff02::1`, all-routers `ff02::2`, solicited-node multicast; loopback `::1` and unspecified `::`; documentation prefixes `2001:db8::/32` and `3fff::/20`; interface identifier; EUI-64 (one paragraph); stable and temporary (privacy) addresses, in two sentences; Neighbor Discovery (NDP) and its messages: router solicitation (RS, 133), router advertisement (RA, 134), neighbor solicitation (NS, 135), neighbor advertisement (NA, 136), redirect (137); SLAAC; duplicate address detection (DAD); DHCPv6 (one sentence: the alternative the labs don't use); `radvd`; prefix delegation (one sentence); dual stack; AAAA record; Happy Eyeballs; address selection; Packet Too Big (ICMPv6 type 2); NAT66 and NPTv6 (one sentence each); egress-only internet gateway; NAT64 and DNS64 (two sentences).
 
@@ -46,7 +46,7 @@ One calculation skill, `v6-plan`: five estimate items (ADR-0024 asks for three).
 
 2. **Writing addresses** (main resource: Beej ch. 8, sections 8.1 and 8.2, 4 min of its 6; RFC 5952 §4 as optional reference). **The lesson supplies** the rules as four numbered steps with one address worked through all of them (`2001:0db8:0000:0000:0000:ff00:0042:8329` → `2001:db8::ff00:42:8329`), the two traps (a lone zero group stays `0`; `::` only once, because twice is ambiguous), and nibbles: each hex digit is 4 bits, so prefix lengths that are multiples of 4 cut between digits (/48 ends after the third group; /56 after the first two digits of the fourth). `sipcalc ADDRESS/64` expands and shortens for checking (the writer captures its output in the lab; it wasn't captured here).
 
-3. **The kinds of address** (Beej 8.3; RFC 4291 §2.4 as optional). Table: prefix, kind, example, where you meet it. Every interface has a link-local `fe80::` address (Module 1's item already showed one), and IPv6 uses it for the protocol's own housekeeping: routers advertise from it, and hosts' default routes point at it. ULAs are IPv6's private space, `fd` followed by 40 random bits so two companies' ULAs almost never collide (unlike 10.0.0.0/8), and Google gives every network a ULA /48 from `fd20::/20`. No broadcast: NDP sends a neighbour solicitation to a *solicited-node* multicast group built from the target's last 24 bits, so only the right host (almost always) is woken. **Picture the lesson supplies:** the ARP exchange from topic 23 beside its IPv6 twin (NS to `ff02::1:ffXX:XXXX`, NA back), from the worked example's capture.
+3. **The kinds of address** (Beej 8.3; RFC 4291 §2.4 as optional). Table: prefix, kind, example, where you meet it. Every interface has a link-local `fe80::` address (Module 1's item already showed one), and IPv6 uses it for the protocol's own housekeeping: routers advertise from it, and hosts' default routes point at it. ULAs are IPv6's private space, `fd` followed by 40 random bits so two companies' ULAs almost never collide (unlike 10.0.0.0/8), and Google gives every network a ULA /48 from `fd20::/20`. No broadcast: NDP sends a neighbor solicitation to a *solicited-node* multicast group built from the target's last 24 bits, so only the right host (almost always) is woken. **Picture the lesson supplies:** the ARP exchange from topic 23 beside its IPv6 twin (NS to `ff02::1:ffXX:XXXX`, NA back), from the worked example's capture.
 
 4. **How a host gets its address** (APNIC, "How to: IPv6 Neighbor Discovery", 12 min). The host makes its link-local address, checks nobody has it (DAD), sends a router solicitation; the router's advertisement carries the prefix and says "you may build your own address" (SLAAC) and "I'm a default router"; the host joins the /64 prefix to a 64-bit interface identifier. **The lesson supplies** EUI-64 worked from a MAC (insert `ff:fe` in the middle, flip the second-lowest bit of the first byte: `12:5b:20:ac:a2:1a` → `105b:20ff:feac:a21a`, as h1's address in the prototype shows), and why most systems now use stable or temporary random identifiers instead (the MAC follows a laptop around the internet). The rule that bites: the prefix in the advertisement must be a /64; given a /56, hosts make no address at all and say nothing (fact F9, the debug's first fault). DHCPv6 exists; the labs don't use it; on the clouds the platform hands out addresses.
 
@@ -99,7 +99,7 @@ Not confirmed, so not claimed: whether Azure's instance-level public IPv6 is map
 
 Fetched on 2026-11-11.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | Beej's Guide to Network Concepts, ch. 8 "The Internet Protocol version 6" (representation, link-local addresses, special addresses, IPv6 and DNS, IPv6 in URLs) | https://beej.us/guide/bgnet0/html/split/the-internet-protocol-version-6.html | reading | CC BY-NC-ND 3.0; linked, not copied | 6 (724 words) | `v6-notation`, `v6-address-types` | headings confirmed |
 | 1 | APNIC Blog, "How to: IPv6 Neighbor Discovery" (2019-10-18): RS, RA, NS, NA and redirect, with Wireshark captures | https://blog.apnic.net/2019/10/18/how-to-ipv6-neighbor-discovery/ | reading | © APNIC; linked, not copied | 12 | `slaac-dual-stack`, `v6-address-types` | opened; the five message types confirmed |
@@ -107,7 +107,7 @@ Fetched on 2026-11-11.
 | 3 | AWS, "Enable outbound IPv6 traffic using an egress-only internet gateway" | https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html | reading | © Amazon Web Services; linked | 3 | `v6-egress` | opened |
 | 4 | Azure, "Overview of IPv6 for Azure Virtual Network": "Capabilities" and "Limitations" | https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/ipv6-overview | reading | CC BY 4.0 (MicrosoftDocs, as Module 2 recorded); linked | 5 | `v6-plan`, `v6-egress` | opened (2024-10-16, updated 2026-07-27) |
 | 5 | Google Cloud, "Subnets": the IPv6 sections | https://docs.cloud.google.com/vpc/docs/subnets | reading | CC BY 4.0 (as Module 2 recorded) | 3 | `v6-plan` | opened |
-| 6 | Chris Grundemann, "Introducing IPv6: Neighbor Discovery & SLAAC" (2012), optional | https://chrisgrundemann.com/index.php/2012/introducing-ipv6-neighbor-discovery-slaac/ | reading | copyright the author (no licence stated); linked | 8 (1,044 words) | `slaac-dual-stack` | opened; covers ND, DAD on the link-local address, RAs carrying prefixes |
+| 6 | Chris Grundemann, "Introducing IPv6: Neighbor Discovery & SLAAC" (2012), optional | https://chrisgrundemann.com/index.php/2012/introducing-ipv6-neighbor-discovery-slaac/ | reading | copyright the author (no license stated); linked | 8 (1,044 words) | `slaac-dual-stack` | opened; covers ND, DAD on the link-local address, RAs carrying prefixes |
 | 7 | RFC 4890 §4.3.1, optional | https://www.rfc-editor.org/rfc/rfc4890.html | reading | IETF Trust; linked | 5 | `v6-egress` | opened |
 | 8 | RFC 5952 §4, optional | https://www.rfc-editor.org/rfc/rfc5952.html | reading | IETF Trust; linked | 4 | `v6-notation` | opened |
 | 9 | Azure, "What is Azure NAT Gateway?": the StandardV2 sections, optional | https://learn.microsoft.com/en-us/azure/nat-gateway/nat-overview | reading | CC BY 4.0 (MicrosoftDocs); linked | 4 | `v6-egress` | opened (2026-08-31) |
@@ -125,9 +125,9 @@ Also considered: RIPE NCC Academy's IPv6 courses (free, but behind an account; n
 **Steps:**
 
 1. *A host's addresses.* `on h1 ip -6 addr show dev eth0`: the link-local, the global `dynamic mngtmpaddr`; the note builds the EUI-64 identifier from `on h1 cat /sys/class/net/eth0/address`.
-2. *Watch a host configure itself.* `on r1 tcpdump -nn -l -i lan icmp6 > ~/example/slaac.txt &`, `on h2 ip link set eth0 down`, `on h2 ip link set eth0 up`, wait 4 s, `kill %1`: a router solicitation, an advertisement, a neighbour solicitation from `::` (DAD). (The interface change is live only; a restart undoes it.)
+2. *Watch a host configure itself.* `on r1 tcpdump -nn -l -i lan icmp6 > ~/example/slaac.txt &`, `on h2 ip link set eth0 down`, `on h2 ip link set eth0 up`, wait 4 s, `kill %1`: a router solicitation, an advertisement, a neighbor solicitation from `::` (DAD). (The interface change is live only; a restart undoes it.)
 3. *The default route.* `on h1 ip -6 route`: `default via fe80::... proto ra`; `on r1 ip -6 addr show dev lan scope link` shows that `fe80::` is r1's.
-4. *Neighbours.* `on h1 ping -6 -c1 2001:db8:80::80`, `on h1 ip -6 neigh`: r1's link-local address with its MAC, the IPv6 ARP table.
+4. *Neighbors.* `on h1 ping -6 -c1 2001:db8:80::80`, `on h1 ip -6 neigh`: r1's link-local address with its MAC, the IPv6 ARP table.
 5. *Dual stack.* `on h1 nc -w3 web.shop.test 8080 < /dev/null` (IPv6 preferred: h1's own address comes back), then with `-4` (r1's 198.51.100.2 comes back): saved to `~/example/whoami6.txt` and `whoami4.txt`.
 6. *Nobody can call in.* `on h1 timeout 5 nc -6 -l -p 22 &`, then `on web nc -6 -z -w2 H1ADDR 22; echo $?`: 1 after 2 s; the note reads r1's forward chain line by line.
 7. *Packet Too Big.* `on h1 ping -6 -c1 -M do -s 1452 2001:db8:80::80`: `Packet too big: mtu=1400` from the ISP's router.
@@ -250,7 +250,7 @@ and `net.ipv6.conf.all.forwarding = ___`. r1's own LAN address (`2001:db8:77:1a:
 | --- | --- |
 | `v6-notation` | `mcq-short-form`, `est-groups-in-colons`, `v6-short-form`, † `mcq-expand` (the full form of `fd00:12::3:4`: `fd00:0012:0000:0000:0000:0000:0003:0004`, against three wrong expansions) |
 | `v6-address-types` | `v6-kinds`, `mcq-ndp-not-arp`, `mcq-default-via-fe80` |
-| `v6-plan` | `est-64s-in-48`, `est-zone-subnets`, `est-gcp-vm-bits`, † `est-sites-in-32` (an organisation's /32 gives /48 sites: 65,536; mistakes 16, 4,096), † `est-region-nibble` (a /44 per region from a /40: 16; mistakes 4, 256) |
+| `v6-plan` | `est-64s-in-48`, `est-zone-subnets`, `est-gcp-vm-bits`, † `est-sites-in-32` (an organization's /32 gives /48 sites: 65,536; mistakes 16, 4,096), † `est-region-nibble` (a /44 per region from a /40: 16; mistakes 4, 256) |
 | `slaac-dual-stack` | `slaac-eui64`, `mcq-prefix-56`, `mcq-happy-eyeballs`, `mcq-ip-table-not-inet` |
 | `v6-egress` | `mcq-why-no-nat66`, `mcq-egress-only`, `mcq-azure-ipv6`, `mcq-icmpv6-firewall` |
 
@@ -268,7 +268,7 @@ and `net.ipv6.conf.all.forwarding = ___`. r1's own LAN address (`2001:db8:77:1a:
 
 ## 11. Cost and time
 
-**Money:** nothing. The clouds' IPv6 behaviour is taught from their documentation. An optional real run (an AWS VPC with an egress-only gateway and two instances, or an Azure dual-stack VNet) would show the console's view but nothing the local labs don't prove; Module 11 (`csa.cnet.egress`, "control egress for IPv6") is the place for it. Recommendation: none here.
+**Money:** nothing. The clouds' IPv6 behavior is taught from their documentation. An optional real run (an AWS VPC with an egress-only gateway and two instances, or an Azure dual-stack VNet) would show the console's view but nothing the local labs don't prove; Module 11 (`csa.cnet.egress`, "control egress for IPv6") is the place for it. Recommendation: none here.
 
 **Learner time:** lesson 18; required resources 47; 25 recall items × 1.5 = 38; worked example 35; fill-in 25; write 30; build 50; debug 45; explain 20. **Total 308 minutes.** Trim: make the SURFnet reading 12 minutes (sections 2.3, 4.1, 4.4 only), and move `mcq-ula-use` and `mcq-rs-ra-order` to review-only. **`estimated_minutes: 300`.**
 
@@ -276,9 +276,9 @@ and `net.ipv6.conf.all.forwarding = ___`. r1's own LAN address (`2001:db8:77:1a:
 
 ## 12. Open questions, each with a recommendation
 
-1. **A real cloud run?** Recommendation: no (section 11); every claim about the clouds here is from their documentation and dated, and the behaviour that matters (no NAT66, egress-only filtering, Packet Too Big) is proved locally.
-2. **DAD on or off in the labs.** The base switches it off so addresses are ready at once. Recommendation: off everywhere except the worked example, which turns it on to show the neighbour solicitation from `::`; one sentence in the lesson says why the other labs skip it.
+1. **A real cloud run?** Recommendation: no (section 11); every claim about the clouds here is from their documentation and dated, and the behavior that matters (no NAT66, egress-only filtering, Packet Too Big) is proved locally.
+2. **DAD on or off in the labs.** The base switches it off so addresses are ready at once. Recommendation: off everywhere except the worked example, which turns it on to show the neighbor solicitation from `::`; one sentence in the lesson says why the other labs skip it.
 3. **How to word Azure.** The spec says "explain why IPv6 egress doesn't use NAT", which is true of the protocol's design, of AWS and of Google, and not of Azure's IPv6 egress, which Microsoft's own pages describe as source NAT (F21, F22). Recommendation: teach the design reason, and teach Azure as the honest exception, in the lesson, the explain rubric and one review item; change the spec's line to "explain why IPv6 egress needs no NAT, and where a cloud translates anyway" (one line; for the critic to put in the spec change list).
-4. **A video for IPv6.** None was found and checked in the time I had. Recommendation: the writer looks for one (APNIC's and RIPE NCC's channels first) and adds it only once its licence and length are confirmed; the topic stands without one.
+4. **A video for IPv6.** None was found and checked in the time I had. Recommendation: the writer looks for one (APNIC's and RIPE NCC's channels first) and adds it only once its license and length are confirmed; the topic stands without one.
 5. **Privacy addresses.** New namespaces use EUI-64 (`use_tempaddr` 0), so the labs' addresses are MAC-based and change at every boot with the MAC. Recommendation: say so in the worked example's note, and have every check read the current address rather than store one (the prototype's checks do).
 6. **Checkpoint 3 part 1's IPv6 half.** Recommendation for the checkpoint designer: reuse this build's rules (a /48 per site, /64 subnets, hex fields on nibble boundaries, a summary per cloud that fits the cloud's own sizes: AWS's /56 per VPC, Azure's /64 subnets, Google's /64 subnets) and the write lab's formatter as the check's way of printing expected subnets.

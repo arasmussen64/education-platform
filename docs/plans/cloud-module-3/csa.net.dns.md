@@ -8,7 +8,7 @@ Design only. Nothing here is in the repository. Sources were read on 2026-11-11 
 2. Read and write a zone file: SOA (and what its serial, refresh, expire and minimum numbers do), NS, A, AAAA, CNAME (and why one can't sit at the zone's apex), MX, TXT, CAA, PTR. Delegate a child zone with NS records and glue. Keep a secondary in step through the serial and zone transfers.
 3. Work out how long an answer, or a "no such name", can stay cached: the TTL, RFC 2308's negative-caching rule and a resolver's own caps. Run a planned move as a procedure: lower the TTL, wait out the old TTL, switch, check, then raise the TTL again.
 4. Give one name different answers inside and outside a network (split-horizon), and predict the classic failure: a private zone that shadows the public one, so names that exist only publicly vanish from inside. Map this onto Route 53 private hosted zones, Azure Private DNS and Cloud DNS private zones.
-5. Explain DNSSEC's chain of trust (DNSKEY, RRSIG, DS, the trust anchor and the AD flag). Recognise a broken chain: SERVFAIL from a validating resolver, `dig +cd` still answering, and an Extended DNS Error naming the cause (EDE 6 "DNSSEC Bogus", EDE 7 "Signature Expired"). Fix one without switching validation off.
+5. Explain DNSSEC's chain of trust (DNSKEY, RRSIG, DS, the trust anchor and the AD flag). Recognize a broken chain: SERVFAIL from a validating resolver, `dig +cd` still answering, and an Extended DNS Error naming the cause (EDE 6 "DNSSEC Bogus", EDE 7 "Signature Expired"). Fix one without switching validation off.
 
 **The six-month core.** What should still be there half a year on, and what the review pool is built around:
 
@@ -56,7 +56,7 @@ Design only. Nothing here is in the repository. Sources were read on 2026-11-11 
 | `split-horizon` | One name, two answers. A resolver that answers locally for a zone (Unbound's `local-zone` types `transparent` and `static`). Cloud private zones and their NXDOMAIN-shadowing rule. Forwarding rules and Azure's fallback-to-internet for Private Link zones. |
 | `dnssec` | What DNSSEC proves and what it doesn't (not secrecy). DNSKEY/RRSIG/DS/trust anchor, and the AD bit. Reading a bogus answer (SERVFAIL, `+cd`, EDE 6/7/9). Re-signing and DS updates. Why switching validation off is the wrong fix. Each cloud's support (signing, and whether its resolver validates). |
 
-Five skills. Every one is practised before either proof asks for it (section 7, last table), and every one has at least two come-back questions (section 9).
+Five skills. Every one is practiced before either proof asks for it (section 7, last table), and every one has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -119,14 +119,14 @@ All read on 2026-11-11.
 | 25 | Tried: negative TTL in an NXDOMAIN from the authority was 300 with SOA TTL 300 and MINIMUM 900, and it counted down in the resolver (289, 286). | prototype |
 | 26 | Tried: the planned move at small scale (old TTL 60 s, new 5 s, two resolvers polled every second). Waiting 62 s after lowering left the latest stale answer 2.7 s after the switch. Waiting 10 s left 30.4 s. | prototype `move-trial.sh` |
 
-**Where sources disagree or weren't confirmed:** the DigitalOcean tutorial (last modified 2020-11-04) still says "13 root servers in operation", and the lesson corrects it. Whether Google's VPC resolver validates DNSSEC isn't stated on the page read, so the lesson claims nothing for it. Julia Evans says some resolvers ignore TTLs: true, but this topic's arithmetic assumes they're honoured and says so.
+**Where sources disagree or weren't confirmed:** the DigitalOcean tutorial (last modified 2020-11-04) still says "13 root servers in operation", and the lesson corrects it. Whether Google's VPC resolver validates DNSSEC isn't stated on the page read, so the lesson claims nothing for it. Julia Evans says some resolvers ignore TTLs: true, but this topic's arithmetic assumes they're honored and says so.
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | "An Introduction to DNS Terminology, Components, and Concepts", Justin Ellingwood (DigitalOcean): read "How DNS Works", "Zone Files", "Record Types" | https://www.digitalocean.com/community/tutorials/an-introduction-to-dns-terminology-components-and-concepts | reading | CC BY-NC-SA 4.0 (in the page's metadata). Linked, not copied | 22 of 31 (4,090 words in all; published 2014-02-19, modified 2020-11-04) | trace-resolution, records-and-zones | 2026-11-11 |
-| 1 | "What happens when you update your DNS?", Julia Evans | https://jvns.ca/blog/how-updating-dns-works/ | reading | © Julia Evans (no licence stated). Linked | 13 (1,744 words; 2020-06-17) | ttl-and-caching | 2026-11-11 |
+| 1 | "What happens when you update your DNS?", Julia Evans | https://jvns.ca/blog/how-updating-dns-works/ | reading | © Julia Evans (no license stated). Linked | 13 (1,744 words; 2020-06-17) | ttl-and-caching | 2026-11-11 |
 | 2 | "How does DNSSEC work?" (Cloudflare Learning Center) | https://www.cloudflare.com/learning/dns/dnssec/how-dnssec-works/ | reading | © 2026 Cloudflare, Inc. Linked | 14 (about 1,800 words of body) | dnssec | 2026-11-11 (fetched with a browser user agent; WebFetch got 403) |
 | 3 | "What is recursive DNS?" (Cloudflare), optional | https://www.cloudflare.com/learning/dns/what-is-recursive-dns/ | reading | © 2026 Cloudflare. Linked | 8 | trace-resolution | 2026-11-11 |
 | 4 | Unbound `unbound.conf(5)`: the `local-zone` entry only, optional | https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html | reference | BSD (NLnet Labs). Linked | 5 | split-horizon | 2026-11-11 |
@@ -134,7 +134,7 @@ All read on 2026-11-11.
 | 6 | Slack Engineering, "What happened during Slack's DNSSEC rollout", optional | https://slack.engineering/what-happened-during-slacks-dnssec-rollout/ | reading | © Slack. Linked | 15 | dnssec, ttl-and-caching | 2026-11-11 |
 | 7 | BIND 9.18 ARM, DNSSEC Guide, reference only (35,000 words; named for anyone who wants depth) | https://bind9.readthedocs.io/en/v9.18.39/dnssec-guide.html | reference | © 2023 ISC (BIND's documentation is MPL 2.0 with the source; the page itself shows the copyright line). Linked | not assigned | dnssec | 2026-11-11 |
 
-No video is assigned: none was opened and timed this session. A writer who wants one opens it, times it and records its licence first.
+No video is assigned: none was opened and timed this session. A writer who wants one opens it, times it and records its license first.
 
 ## 7. Practice ladder
 
@@ -154,7 +154,7 @@ Each BIND instance runs as `ns@<machine>.service` (`ip netns exec %i named -f -u
 
 ### 7.1 `example-follow-a-lookup` (worked example, lab), skills `trace-resolution`, `ttl-and-caching`
 
-Labelled steps:
+Labeled steps:
 
 1. **The stub's view:** `cat /etc/resolv.conf`, then `dig api.shop.test`: flags `qr rd ra ad`, answer TTL 600.
 2. **The whole trail:** `dig +trace api.shop.test`, with four `Received … from` lines (resolver, root, `test.`, shop).
@@ -230,7 +230,7 @@ About 30 minutes. Lab total: boot 6 s, ns-eu keygen under 2 s.
 
 | Id | Type | Skill | Scenario and right answer |
 | --- | --- | --- | --- |
-| `split-static-or-transparent` | predict_shell | split-horizon | Two small Unbound configs, `a.conf` (`static`) and `b.conf` (`transparent`), each with one `local-data` for `api.shop.test`. The command prints each file's local-zone type with `awk`. The question asks which one makes `www.shop.test` NXDOMAIN inside. Two-part output, so it stays a reading item with a judgement in the explanation. Alternatively make it an mcq on the captured `dig` results (tried output: `transparent: api=10.0.8.41 www=NOERROR mail=10.0.9.42`, `static: api=10.0.8.41 www=NXDOMAIN mail=`). |
+| `split-static-or-transparent` | predict_shell | split-horizon | Two small Unbound configs, `a.conf` (`static`) and `b.conf` (`transparent`), each with one `local-data` for `api.shop.test`. The command prints each file's local-zone type with `awk`. The question asks which one makes `www.shop.test` NXDOMAIN inside. Two-part output, so it stays a reading item with a judgment in the explanation. Alternatively make it an mcq on the captured `dig` results (tried output: `transparent: api=10.0.8.41 www=NOERROR mail=10.0.9.42`, `static: api=10.0.8.41 www=NXDOMAIN mail=`). |
 | `mcq-private-zone-nxdomain` | mcq | split-horizon | A Route 53 private hosted zone `shop.test` holds only `api`. From an EC2 instance, `status.shop.test` (public only) fails. Right: the VPC Resolver found a matching private zone with no record and returned NXDOMAIN without asking public DNS. Distractors cover the public record's TTL, the VPC's DNS hostnames setting, and DNSSEC validation. |
 | `mcq-azure-fallback` | mcq | split-horizon | Azure: which zones can use "Enable fallback to internet"? Right: Private DNS zones for Private Link resources only. Distractors cover all private zones, public zones, and zones linked to more than one network. |
 | `mcq-split-which-resolver` | mcq | split-horizon | An office laptop gets the public address for `api.shop.test` though the private zone exists. Right: the laptop asks a resolver that doesn't hold the private zone (a public resolver set by hand), not the site's. |
@@ -272,9 +272,9 @@ Timing tried in part: a BIND instance starts and serves in under a second in a f
 
 `example-follow-a-lookup`, `trace-who-answered`, `referral-sections`, `mcq-glue-why`, `mcq-aa-flag`, `mcq-forwarder-or-recursive`, `mcq-open-resolver`, `zone-serial-next`, `soa-fields`, `mcq-cname-apex`, `mcq-which-record`, `mcq-secondary-stale`, `mcq-rndc-queued`, `fill-delegate-eu`, `est-lower-ttl-lead`, `est-forgot-to-lower`, `est-negative-ttl`, `est-resolver-cap`, `est-move-window`, `mcq-flush-caches`, `split-static-or-transparent`, `mcq-private-zone-nxdomain`, `mcq-azure-fallback`, `mcq-split-which-resolver`, `dnssec-read-ede`, `dnssec-cd-flag`, `mcq-what-dnssec-proves`, `mcq-ds-mismatch`, `mcq-bad-fix`, `write-zone-health`. That's 25 quick items (about 38 minutes), a worked example, a fill-in and a write. `est-negative-ttl-2`, `mcq-raise-ttl-after`, `mcq-resolver-rule-wins`, `est-ds-ttl-wait` and `mcq-cloud-validation` are review-only.
 
-**Practised before proven:**
+**Practiced before proven:**
 
-| Skill | Practised in |
+| Skill | Practiced in |
 | --- | --- |
 | trace-resolution | the example, six recall items, the fill-in, the write |
 | records-and-zones | six recall items, the fill-in, the write |
@@ -329,7 +329,7 @@ Timing tried in part: a BIND instance starts and serves in under a second in a f
 
 **Restart trial.** Tried for the DNS machinery: a restart brought every server back in 6 s, kept keys, edits and the DS chain, and validation still passed. The monitor appends after the reboot, leaving a gap the `caches-untouched` check treats as a reboot. `move.log` is on disk, so the log checks still pass. Not yet tried with the monitor itself: **prove it before writing the lesson.**
 
-**Tamper note.** `move.log` is writable by root, and a learner could edit it. That's not the hurried shortcut this check guards against, and the lesson says the log is evidence, as a change ticket is. Recommended: no further defence.
+**Tamper note.** `move.log` is writable by root, and a learner could edit it. That's not the hurried shortcut this check guards against, and the lesson says the log is evidence, as a change ticket is. Recommended: no further defense.
 
 ### 8.2 Debug: `debug-half-the-lookups` (systemd lab, 45 minutes), skills `records-and-zones`, `split-horizon`, `dnssec`, `trace-resolution`
 
@@ -413,7 +413,7 @@ No ADR is needed. The labs follow ADR-0018 as amended, and every check is under 
 
 ## 11. Cost and time
 
-- **Money:** none. Everything is local. No cloud lab is proposed: the cloud behaviours are taught from their documentation and asked as judgement. An optional real-cloud extra (a Route 53 private hosted zone shadowing a public one) would cost Route 53's hosted-zone fee, which isn't free tier, so none is proposed.
+- **Money:** none. Everything is local. No cloud lab is proposed: the cloud behaviors are taught from their documentation and asked as judgment. An optional real-cloud extra (a Route 53 private hosted zone shadowing a public one) would cost Route 53's hosted-zone fee, which isn't free tier, so none is proposed.
 - **Learner minutes:** lesson 15, reading 50 (DigitalOcean's three sections 22, Julia Evans 13, Cloudflare 14), 25 quick items 38, worked example 25, fill-in 30, write 35, build 60, debug 45, explain 20. **Total 318.** With the optional step 8 in the worked example, 323. Over Module 2's 240 to 300 range: see open question 1.
 - **Labs and CI:** five labs (example, fill-in, write, build, debug). Boot 6 s each. A labcheck contract run: example about 1 min, fill-in about 2 min, write about 2 min, build about 6 min (4 if trimmed), debug about 5 min (13 containers × about 20 s). **About 16 minutes for the topic** in one Labs shard, about 4 minutes of wall time at four jobs.
 
@@ -423,4 +423,4 @@ No ADR is needed. The labs follow ADR-0018 as amended, and every check is under 
 2. **BIND, NSD or Knot for the authoritative servers.** **Recommendation: BIND** (in the prototype). It's the reference implementation, its zone files and `named-checkzone` are what most guides use, its inline signing gives the "edit without serial bump isn't loaded" lesson for free, and it is one package for all four authoritative machines. **Unbound for every resolver**, because using two programs makes "authoritative and recursive are different jobs" concrete.
 3. **Scaled TTLs in the build (60 s and 5 s).** **Recommendation: yes,** stated in the prompt as scaled. The estimate items carry the real-world numbers (86400, 14400).
 4. **Should the learner see the monitor's log?** **Recommendation: yes,** `cat /var/lib/lab/move.log` is how a real change is evidenced, and reading it is part of checking the move. The prompt names it.
-5. **A real-cloud extra.** **Recommendation: none.** Route 53 hosted zones bill monthly, and Azure Private DNS bills per zone too (not checked this session). The behaviours are documented clearly enough to teach as judgement.
+5. **A real-cloud extra.** **Recommendation: none.** Route 53 hosted zones bill monthly, and Azure Private DNS bills per zone too (not checked this session). The behaviors are documented clearly enough to teach as judgment.

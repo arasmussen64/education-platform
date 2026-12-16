@@ -7,7 +7,7 @@ Designer's brief, 2026-11-11. Shared lab pattern, prototype findings ("finding N
 - Explain what source NAT, masquerading and destination NAT (port forwarding) change in a packet, where in the nftables path each happens, and how connection tracking translates the replies back with no rule of their own; read a `conntrack -L` entry's two tuples.
 - Write a NAT gateway's rules in nftables (source NAT scoped to the outside interface, destination NAT for a published service, the forward rules NAT needs), keep the client's real address visible to a published server, and make it all survive a reboot.
 - Size NAT for a connection count: ports per public address, the "per destination" rule, addresses needed, VMs per address on Google Cloud, and what port hold-down and idle timeouts do to the numbers, on all three clouds.
-- Recognise port exhaustion from its evidence (timeouts, not refusals; `conntrack -S`; each cloud's metric) and choose the remedy that fits.
+- Recognize port exhaustion from its evidence (timeouts, not refusals; `conntrack -S`; each cloud's metric) and choose the remedy that fits.
 - Say when to avoid NAT: IPv6, private paths to cloud services, published services behind a load balancer, and the cost per gigabyte; and when NAT is the right tool (overlapping address ranges).
 
 **The six-month core.** NAT rewrites addresses and conntrack remembers the rewrite, so replies need no rule; a published server sees the real client only if nothing source-NATs the inbound traffic. A NAT's capacity is ports per address **per destination**; exhaustion shows as timeouts; the first fix is fewer new connections, the second more addresses (or ports per VM on Google). NAT costs money per gigabyte and has a private or IPv6 alternative more often than people think.
@@ -77,11 +77,11 @@ Each read on 2026-11-11 at the address given; "prototype" means `prototypes/frr/
 
 All opened on 2026-11-11; linked, never copied.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| N1 (main) | Practical Networking, "Dynamic PAT: Network Address Translation" | https://www.youtube.com/watch?v=2t8-WRZWCq8 | video (15:24, 2021-12-21, embeddable) | Standard YouTube licence; embedded, not copied | 15 | `snat-and-dnat`, `nat-sizing` | 2026-11-11 |
-| N2 | Practical Networking, "NAT vs PAT, Static vs Dynamic: demystified!" | https://www.youtube.com/watch?v=KA56kj23RPU | video (7:06, 2021-12-08, embeddable) | Standard YouTube licence | 7 | `snat-and-dnat` | 2026-11-11 |
-| N3 | Computerphile, "Network Address Translation" (Richard Mortier) | https://www.youtube.com/watch?v=01ajHxPLxAw | video (10:50, 2013-08-27, embeddable) | Standard YouTube licence | 11 | `avoid-nat` (why NAT exists) | 2026-11-11 |
+| N1 (main) | Practical Networking, "Dynamic PAT: Network Address Translation" | https://www.youtube.com/watch?v=2t8-WRZWCq8 | video (15:24, 2021-12-21, embeddable) | Standard YouTube license; embedded, not copied | 15 | `snat-and-dnat`, `nat-sizing` | 2026-11-11 |
+| N2 | Practical Networking, "NAT vs PAT, Static vs Dynamic: demystified!" | https://www.youtube.com/watch?v=KA56kj23RPU | video (7:06, 2021-12-08, embeddable) | Standard YouTube license | 7 | `snat-and-dnat` | 2026-11-11 |
+| N3 | Computerphile, "Network Address Translation" (Richard Mortier) | https://www.youtube.com/watch?v=01ajHxPLxAw | video (10:50, 2013-08-27, embeddable) | Standard YouTube license | 11 | `avoid-nat` (why NAT exists) | 2026-11-11 |
 | N4 | nftables wiki, "Performing Network Address Translation (NAT)" | https://wiki.nftables.org/wiki-nftables/index.php/Performing_Network_Address_Translation_(NAT) | reading (1,120 words) | GNU FDL 1.3 or later (page footer) | 9 | `nat-rules` | 2026-11-11 |
 | N5 | Azure, "Source Network Address Translation (SNAT) with Azure NAT Gateway" | https://learn.microsoft.com/en-us/azure/nat-gateway/nat-gateway-snat | reading (1,306 words) | CC BY 4.0 (MicrosoftDocs/azure-docs) | 10 | `nat-sizing`, `port-exhaustion` | 2026-11-11 |
 | N6 | Azure, "NAT Gateway Resource": "SNAT ports", "Timers", "Performance" | https://learn.microsoft.com/en-us/azure/nat-gateway/nat-gateway-resource | reading | CC BY 4.0 | 8 | `nat-sizing` | 2026-11-11 |
@@ -93,7 +93,7 @@ All opened on 2026-11-11; linked, never copied.
 
 **The NAT lab's network** (shared by every NAT lab; prototyped as namespaces in `prototypes/frr/nat/`, to be built with the gateway in the main namespace as section 1 of the common brief says): the lab machine is the shop's **gateway**, with `lan` (a bridge, 10.1.0.1/24) holding `office` 10.1.0.10 and `app` 10.1.0.20 (the shop's web app on 8443, which prints and logs each client's address; a database on 5432; SSH on 22), and `wan` (198.51.100.2/24, and 198.51.100.3 where a lab says) toward `inet`, the lab's internet (198.51.100.1 and 203.0.113.1), which holds `srv` 203.0.113.10 (a web server on 80 that logs client addresses, and the payment provider on 443, holding connections and accepting them only from addresses it was told to allow) and `client` 203.0.113.20 (a customer). `network.sh` replaces the gateway's default route with `default via 198.51.100.1 dev wan`, so `ip route` reads like a real gateway's; the prompt says `eth0` is Docker's and not part of the lab. `inet` has no route to 10.0.0.0/8: private addresses aren't routed on the internet. Every NAT lab starts with Module 1's style of filter on the gateway (`forward` policy drop, `ct state established,related accept`, `iifname "lan" oifname "wan" accept`) unless it says otherwise.
 
-1. **`example-watch-the-translation`** (worked example, systemd). Labelled steps:
+1. **`example-watch-the-translation`** (worked example, systemd). Labeled steps:
    1. *The problem.* `on office curl -m 3 http://203.0.113.10/` times out; `sudo tcpdump -nn -i wan` shows packets leaving from 10.1.0.10 and nothing coming back.
    2. *Source NAT.* `sudo nft add table ip nat`, a `postrouting` chain (`type nat hook postrouting priority srcnat; policy accept;`), `oifname "wan" masquerade`. The curl works; tcpdump on `lan` and on `wan` side by side show the source rewritten.
    3. *Read the translation.* `sudo conntrack -L -p tcp --dport 80`: the original tuple from 10.1.0.10, the reply tuple to 198.51.100.2 and a port the gateway chose.
@@ -205,7 +205,7 @@ The NAT lab's network with two public addresses, the payment provider accepting 
 
 ## 9. Review pool
 
-Sixteen items, at least two per skill, most judgement or arithmetic on real numbers:
+Sixteen items, at least two per skill, most judgment or arithmetic on real numbers:
 
 - `snat-and-dnat`: `conntrack-two-tuples`, `mcq-what-the-app-sees`, `mcq-replies-need-no-rule`.
 - `nat-rules`: `mcq-dnat-needs-forward`, `nft-nat-ruleset`; review-only `mcq-nat-forward-order` (in which hook a forward-chain rule must name the inside address, given SNAT happens afterwards).

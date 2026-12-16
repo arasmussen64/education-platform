@@ -4,7 +4,7 @@ The final plan for Module 5 of the Cloud Solutions Architect track, written by t
 
 **How to use it.** This file decides; the designers' briefs hold the detail. Where they disagree with it, this file wins, and each topic's section says where. Everything a topic's section doesn't mention stands as its designer wrote it. [CRITIQUE.md](CRITIQUE.md) lists every problem found, what was done, how much of each brief the critic read (not all of it: read section 0 there before relying on a brief's item lists) and what was re-checked.
 
-The owner's rule decided every judgement call: the best learning experience, then memory retention, then free or inside the $150 Azure credit. Each call is in section 10. **Nothing in Module 5 costs money:** every lab, proof and review runs locally, and no lab touches a cloud account.
+The owner's rule decided every judgment call: the best learning experience, then memory retention, then free or inside the $150 Azure credit. Each call is in section 10. **Nothing in Module 5 costs money:** every lab, proof and review runs locally, and no lab touches a cloud account.
 
 Topics are named by id. The spec's numbers (50 to 64) do not change.
 
@@ -98,7 +98,7 @@ The rule (Module 4's 3.5): a term has one owner across all content; any other to
 | **load test**, open and closed load (64, 52) | 64 | 52 says open and closed in plain words where its labs need it |
 | **distributed system** (50, 54) | 50, in its module opening | 54 owns `fallacy of distributed computing`, `partial failure`, `chatty`, `administrative domain` |
 | **N+1**, **N+2** | 64 | `csa.net.load-balancing`'s estimates link it |
-| **autoscaling** | 64 (judgement and numbers) | a later compute module owns setting one up |
+| **autoscaling** | 64 (judgment and numbers) | a later compute module owns setting one up |
 | **game day** | 63 | Module 22 builds on it |
 | **cache** | 60 (first glossary entry; `csa.net.http-semantics` bolds it without one) | |
 | **message broker** | 61 | |
@@ -146,7 +146,7 @@ As designed: Ubuntu 24.04's packages of the base design's 2.1 (PostgreSQL 16 wit
 | 6 | Checks that stop scenery | Accepted, and written into the ADR amendment (item 5) rather than read into the third amendment. |
 | 7 | `ssl = off`, `local all postgres trust` | **Kept.** Module 5 teaches no database TLS or authentication; a lab that wants either sets it. |
 | 8 | LLVM (121 MB) | **Kept** (a hard dependency). |
-| — | etcd 3.4.30 from the archive, not a pinned 3.5 | **3.4.30**, as the consensus brief recommended; each lesson says which behaviours are 3.4's (no pre-vote by default, its log format). |
+| — | etcd 3.4.30 from the archive, not a pinned 3.5 | **3.4.30**, as the consensus brief recommended; each lesson says which behaviors are 3.4's (no pre-vote by default, its log format). |
 | — | Access-log format | `%(h)s %(m)s %(U)s %(s)s %(M)s` (caller first); concurrency's checks count with `requests_by_second`. |
 | — | NATS or RabbitMQ | **NATS**, for the deduplication window a learner watches close; the lesson says how the clouds' dead letters differ (they move the message; NATS announces it). |
 
@@ -223,7 +223,7 @@ Each section names the designer's file and lists only what changes. "CI cap" is 
 - **Skills, ladder, proofs, review pool:** as designed. Its network labs start `FROM lab-base-ds` (they need nothing from it, but one base for the module's software labs keeps the walk simple); the review lab on `lab-base-paper` with `design-check` and the eight words in its words file.
 - **`stock-svc`** answers in one piece (`TCP_NODELAY`); the lesson, puzzle and figure use the measured crossing count.
 - **Trims:** the write lab's `slow-calls` at 100 calls; its ranges fixed after three more runs at the labs' own loss.
-- **Not run:** any contract. Every lab runs its contract first. **The quotations in section 5 came back through a summarising fetch**: the writer reads each incident's page as text (the critic's checker confirmed GitHub's 2018 DDoS figures and Google's MTU as text).
+- **Not run:** any contract. Every lab runs its contract first. **The quotations in section 5 came back through a summarizing fetch**: the writer reads each incident's page as text (the critic's checker confirmed GitHub's 2018 DDoS figures and Google's MTU as text).
 - **History:** both accounts of the list's origin in three sentences; no item on a year or a name beyond "Sun, early 1990s, Deutsch".
 - **Fallacy 7's outage:** Kinesis 2020 for the machine cost; Prime Video told in two sentences as InfoQ's report.
 - **Minutes:** 255. **CI cap:** about 10.
@@ -256,7 +256,7 @@ Each section names the designer's file and lists only what changes. "CI cap" is 
 - **CI:** build cap 8 (drop the ready key and its wrong fix; fold `survives-two-machines` into `survives-a-site`); **debug cap 8: no check waits more than 20 s for a leader**, so the two wrong fixes that waited four minutes each fail in under 30 s by the check's own answer. Debug 2,111 s as designed; the writer measures it again after the change and the amendment, and if it is still over 8 minutes drops wrong fixes to six.
 - **Trims to 320:** `mcq-multi-paxos`, `mcq-safety-liveness`, `mcq-up-to-date` review-only. Its two worked examples stay (the writer confirms the validator takes a second `example` stage, as Module 3's topics have); if not, `example-two-primaries` becomes a fill-in's preamble.
 - **Fencing by doing** is not proven by a lab (a fencing program is code); `split-brain-and-fencing` is proven by the explain, items and Checkpoint 5's sound element E12.
-- **Facts re-read:** etcd's 100 ms heartbeat and 1,000 ms election timeout with the ten-times-round-trip rule; 3.4.30's randomised timeout line in `raft.go`. Confirmed.
+- **Facts re-read:** etcd's 100 ms heartbeat and 1,000 ms election timeout with the ten-times-round-trip rule; 3.4.30's randomized timeout line in `raft.go`. Confirmed.
 - **Minutes:** 320. **CI:** about 16.
 
 ### `csa.ds.time` ([brief](csa.ds.time.md))
@@ -301,7 +301,7 @@ Each section names the designer's file and lists only what changes. "CI cap" is 
 
 - **Skills:** the five designed **and `distributed-transactions`**, kept here (section 10, item 1). **Prerequisites:** `[csa.ds.concurrency, csa.ds.fallacies]`.
 - **`distributed-transactions` without a lab:** a lesson section of about 500 words (2PC's two phases and the in-doubt participant that blocks while the coordinator is gone; PostgreSQL's `PREPARE TRANSACTION` shown, not run; a saga's steps and compensations, orchestration against choreography, the pivot step, no isolation; choosing), four items (two quick, one estimate of what blocks and for how long, one choice between the two for a stated business), a required explain rubric line, two review questions, and **one element of the write lab's design review** (a checkout that holds a two-phase commit across three services' databases, judged with a word `blocking-commit` and the cure `saga`). Module 14's `csa.int.workflows` builds sagas on the clouds; the lesson points there. The 2PC worked example with two databases is not built.
-- **Added for Checkpoint 5** (gap 1): the write lab `write-review-the-ticket-sale` adds a **`cure` line** for each finding, with its own cures file (`retry-budget one-retry-layer circuit-breaker backoff longer-timeout autoscale saga`), so the format is practised before Part 2 proves it.
+- **Added for Checkpoint 5** (gap 1): the write lab `write-review-the-ticket-sale` adds a **`cure` line** for each finding, with its own cures file (`retry-budget one-retry-layer circuit-breaker backoff longer-timeout autoscale saga`), so the format is practiced before Part 2 proves it.
 - **Scenery:** one shop program for concurrency, capacity and failure (concurrency's launcher with failure's stutter, blip and counters).
 - **Trims:** the build's drops as designed; the debug folded (6.5 minutes estimated, so its cap applies and its writer measures it).
 - **Not run:** the debug as a lab (its checks, `stock-orders`, its wrong fixes); the build's final thresholds (0.5, 1.6). Both run before the lesson, and the build's contract goes in the CI spike with four at once.
@@ -424,7 +424,7 @@ Every lab keeps its contract under `labcheck test`, restart trial included, **th
 | checkpoint | 1 a part | 6 |
 | **Module 5** | | **173, and 7 in reserve: 180** |
 
-Rules: a worked example, fill-in or write at most 3; a paper lab at most 1; **no lab over 10, ever** (one lab is one job, and its length is its shard's floor). The writer measures the whole contract with `labcheck test` before `ready`, as `time:content` is measured for Python; `tools/lab-seconds.json` is refreshed after wave 1. A topic over its line cuts in this order: wrong fixes that repeat a neighbour's refusal, then load-run seconds, then checks that only restate another; never the restart trial, never a wrong fix that is the only refusal of a shortcut the prompt forbids.
+Rules: a worked example, fill-in or write at most 3; a paper lab at most 1; **no lab over 10, ever** (one lab is one job, and its length is its shard's floor). The writer measures the whole contract with `labcheck test` before `ready`, as `time:content` is measured for Python; `tools/lab-seconds.json` is refreshed after wave 1. A topic over its line cuts in this order: wrong fixes that repeat a neighbor's refusal, then load-run seconds, then checks that only restate another; never the restart trial, never a wrong fix that is the only refusal of a shortcut the prompt forbids.
 
 **How it is met:** the amendment (half a contract: the base designer's four estimates, and the critic's run of the messaging debug, wrong fixes 265 s to 58 s); six wrong fixes a proof (more where each refuses something new); checker cases in `tools/tests/`; 5 s load runs; checks that give up in 20 s.
 
@@ -448,7 +448,7 @@ Rules: a worked example, fill-in or write at most 3; a paper lab at most 1; **no
 10. **`shop.test`** for every host name.
 11. **A wrong fix names its check; checks may stop scenery** (ADR-0018, fifth amendment, Proposed).
 12. **The CI budget of 180 minutes** (240 without the amendment).
-13. **No real-cloud lab, no video assigned** unless a writer watches one first and records its licence and embedding.
+13. **No real-cloud lab, no video assigned** unless a writer watches one first and records its license and embedding.
 14. **About 74 hours** for the module.
 
 **For the owner queue's _Open_ list:** nothing (no decision here spends money, touches the live site or an account, makes anything public or is hard to undo).
@@ -457,8 +457,8 @@ Rules: a worked example, fill-in or write at most 3; a paper lab at most 1; **no
 
 - **The spike's answers** (4.4) before any load-measuring lab is `ready`.
 - **Pins:** the `nats` CLI and flagd (newest two weeks old on the day the base is built); Ubuntu 24.04's versions of every package in 4.2 (the base design read them on 2026-12-13).
-- **Cloud numbers that move:** every SLA (AWS's load balancer SLA changed on 25 November 2026; Microsoft reissues its document monthly), every price (S3, Blob, Cloud Storage, data out), DynamoDB's and Cosmos DB's partition limits, the AWS SDKs' 2026 retry behaviour (opt-in today), the autoscalers' defaults, Cloud SQL's failover figure, ElastiCache's Redis dates, Spanner's and CockroachDB's clock figures.
-- **Read as text by nobody yet** (each brief's "Not verified"): AWS's five SLA pages (availability), the fallacies brief's incident quotations, Discord's post (latency), the Kinesis 2020 summary (concurrency, fallacies), Brooker's and Yanacek's articles (failure), the Metastable Failures paper, the Zab and Chubby papers, Kleppmann's book everywhere it is cited, each Microsoft Learn and Google Cloud page's licence line.
+- **Cloud numbers that move:** every SLA (AWS's load balancer SLA changed on 25 November 2026; Microsoft reissues its document monthly), every price (S3, Blob, Cloud Storage, data out), DynamoDB's and Cosmos DB's partition limits, the AWS SDKs' 2026 retry behavior (opt-in today), the autoscalers' defaults, Cloud SQL's failover figure, ElastiCache's Redis dates, Spanner's and CockroachDB's clock figures.
+- **Read as text by nobody yet** (each brief's "Not verified"): AWS's five SLA pages (availability), the fallacies brief's incident quotations, Discord's post (latency), the Kinesis 2020 summary (concurrency, fallacies), Brooker's and Yanacek's articles (failure), the Metastable Failures paper, the Zab and Chubby papers, Kleppmann's book everywhere it is cited, each Microsoft Learn and Google Cloud page's license line.
 - **Incidents** each writer reads at the source before telling: Pokémon GO (read), S3 2017, GitHub 2018 (consensus's story; one sentence elsewhere), Discord, GitLab 2017, Facebook 2010 (caching), the Google incident (degradation), Kinesis 2020.
 - **Mechanisms nobody ran:** each brief's labs "not run as labs" (named per topic in section 5); `netlab power` on an etcd member; `ds-pg blank`; the conc-check fold; the full sheet fuzz; `design-check --quiet`'s sentences; the three Module 3 routing labs named in 4.1; Checkpoint 4 part 2 on the new `chrony@`.
 - **Dates that will pass:** the AWS SDK opt-in; Redis's retirement dates on ElastiCache.

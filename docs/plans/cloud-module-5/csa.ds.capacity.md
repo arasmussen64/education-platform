@@ -56,7 +56,7 @@ This topic ends Module 5. Its last section of the lesson looks back over the mod
 
 "N+1" appears in `csa.net.load-balancing`'s lesson and estimates but in no glossary; this topic takes N+1 and N+2 (load-balancing's first use then links here).
 
-**Terms a neighbour owns, used here in one sentence each:** utilization and the curve (52); percentile and tail (51); availability zone, failure domain (53; "zone" itself has no glossary owner yet, as availability's brief found); health check, draining (load-balancing); load shedding, backpressure (61, 62); degraded mode (63); SLA (a Module 4 topic).
+**Terms a neighbor owns, used here in one sentence each:** utilization and the curve (52); percentile and tail (51); availability zone, failure domain (53; "zone" itself has no glossary owner yet, as availability's brief found); health check, draining (load-balancing); load shedding, backpressure (61, 62); degraded mode (63); SLA (a Module 4 topic).
 
 **Disagreement with section 7's split:** none. Two additions for the critic: (a) autoscaling has no owner in the first cut, and the task gives it to this topic; it belongs here because its arithmetic is capacity arithmetic. Module 8 or the compute modules may later teach setting one up; this topic only names, measures on paper and judges. (b) The capacity sheet is the module's, so the sheet's new words (`ceil`, `max`, `min`, `measured`, `ms`) are owned by the checker, not by a topic.
 
@@ -68,9 +68,9 @@ This topic ends Module 5. Its last section of the lesson looks back over the mod
 | `measured-capacity` | Load testing one server until its rate stops rising; closed against open; one at a time measures the service time; usable capacity = measured × limit, the limit chosen from topic 52's curve; servers = peak ÷ usable, rounded up. **Four estimates; the build and the debug measure it.** |
 | `failure-headroom` | N+1, N+2 (planned and unplanned at once); losing a zone: Z ÷ (Z − 1), and rounding up per zone; static stability; why every zone runs the same count. **Four estimates; the build, the debug and the N+2 sheet.** |
 | `plan-for-growth` | Forecast beyond the lead time; organic and inorganic growth; compounding; the whole plan on a sheet, with `ceil` and `max`. **Two estimates, the build's sheet, the N+2 sheet.** |
-| `autoscaling` | The three clouds' autoscalers and their numbers; the chain of delays; the highest safe target; why 90% is too late; CPU against what servers wait on; autoscaling for curves, not for failures. **Three estimates, five judgement items.** |
+| `autoscaling` | The three clouds' autoscalers and their numbers; the chain of delays; the highest safe target; why 90% is too late; CPU against what servers wait on; autoscaling for curves, not for failures. **Three estimates, five judgment items.** |
 
-Five skills; each is practised before a proof asks for it (section 7.9) and has at least two come-back questions (section 9).
+Five skills; each is practiced before a proof asks for it (section 7.9) and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -163,7 +163,7 @@ All read on 2026-12-13, "as text" meaning the page's own words fetched with `cur
 
 ## 6. Resources
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main, `optional: true`) | "Static stability using Availability Zones" (AWS Builders' Library) | https://aws.amazon.com/builders-library/static-stability-using-availability-zones/ | reading | © Amazon. Linked, not copied | 15 | failure-headroom, autoscaling | 2026-12-13 |
 | 1 | "Little's law" (Wikipedia): the definition and "Examples" | https://en.wikipedia.org/wiki/Little%27s_law | reading | CC BY-SA 4.0 (footer). On the importer's list, but not imported: see below | 6 | littles-law | 2026-12-13 |
@@ -174,7 +174,7 @@ All read on 2026-12-13, "as text" meaning the page's own words fetched with `cur
 | 6 | SRE book, "Introduction": capacity planning takes "organic growth (which stems from natural product adoption and usage by customers) and inorganic growth (which results from events like feature launches, marketing campaigns …)"; mandatory steps: "An accurate organic demand forecast, which extends beyond the lead time required for acquiring capacity", inorganic demand in the forecast, "Regular load testing". "Service Best Practices": "Use load testing rather than tradition to establish the resource-to-capacity ratio". Read as text. | https://sre.google/sre-book/introduction/ |
 | 7 | Compute Engine: "Autoscaling groups of instances" | https://cloud.google.com/compute/docs/autoscaler | reference | Google's documentation is CC BY 4.0 per its footer convention (**not read on this page today**); linked | 6 | autoscaling | 2026-12-13 |
 
-**Why nothing is brought into the page.** The Wikipedia article is on the importer's list, but most of it is history and the distributional form; the three examples the lesson needs are retold in our own words with numbers changed, and the page is linked. The SRE book's licence forbids derivatives. The AWS, Slack and cloud pages are copyright. ADR-0031's third step: our own text carries the topic. **No video is assigned:** none was watched.
+**Why nothing is brought into the page.** The Wikipedia article is on the importer's list, but most of it is history and the distributional form; the three examples the lesson needs are retold in our own words with numbers changed, and the page is linked. The SRE book's license forbids derivatives. The AWS, Slack and cloud pages are copyright. ADR-0031's third step: our own text carries the topic. **No video is assigned:** none was watched.
 
 ## 7. Practice ladder
 
@@ -291,9 +291,9 @@ A paper lab: no fleet. `~/brief.md` (prototype `prototypes/write-n2/brief.md`): 
 
 Estimates: 14, every one with two variants (all 14 run through `estimates.py`; `est-zone-share`'s 133.3 needs the 1% tolerance).
 
-**Practised before proven:**
+**Practiced before proven:**
 
-| Skill | Practised in |
+| Skill | Practiced in |
 | --- | --- |
 | littles-law | five items; the worked example's steps 3 and 4; the fill-in |
 | measured-capacity | the worked example's steps 1 and 2; four items |
@@ -344,7 +344,7 @@ It gives no formula, tool flag, limit-to-capacity rule or decomposition. It does
 
 **Wrong fixes** (eight, run whole; each a variable of `solution.sh`, so each differs from the solution in one way): `no-zone-loss` (sheet divides by all zones, fleet left one a zone), `all-nine`, `uneven` (3, 2, 1), `started-not-enabled`, `balancer-live-only` (HAProxy's runtime `add server`, file untouched), `bigger-servers` (one a zone, `THREADS=8`), `capacity-typed-in` (76 written, `hey` never run), `checker-replaced`.
 
-**Contract run** (`prototypes/build/contract-run.txt`, 2026-12-13): **holds**, 554 s for eleven containers (about 46 s each: boot and settle 6 s, solution up to 30 s, checks 20 to 22 s). Pristine fails nine checks (it passes `peak-held`: three servers carry 140 a second with every zone up). The solution passes all thirteen, and again after `docker restart`. `all-nine`, `uneven`, `started-not-enabled`, `balancer-live-only` → `fleet-matches-plan` only; `capacity-typed-in` → `capacity-measured` only; `checker-replaced` → `checker-untouched` only. **A bug in the first run:** wrong fixes meant to keep one server a zone set `ADD=''`, read with `${ADD:-…}` (empty counts as unset), so they ran the right fleet. Fixed to `${ADD-…}` and rerun (`contract-rerun-two.txt`): `bigger-servers` → `fleet-matches-plan`, `servers-as-delivered`; `no-zone-loss` → the three answers, `fleet-matches-plan`, `zone-lost-held` (119.9 ms) and, unexpectedly, `plan-facts` ("a measured number is not what this lab's system measures"): **not explained**; the writer reruns it and reads the sheet. Findings: (a) **no load check is ever the only refusal**; the structural checks refuse, the load checks show the behaviour. (b) The first `zone-lost-held` lost 69 to 180 of 840 requests with the right fleet, because it waited only until the cut servers were not `UP`; HAProxy shows `UP 1/2` at the first failed check and still sends them traffic. Waiting for `DOWN` fixed it (0 failed in every later run).
+**Contract run** (`prototypes/build/contract-run.txt`, 2026-12-13): **holds**, 554 s for eleven containers (about 46 s each: boot and settle 6 s, solution up to 30 s, checks 20 to 22 s). Pristine fails nine checks (it passes `peak-held`: three servers carry 140 a second with every zone up). The solution passes all thirteen, and again after `docker restart`. `all-nine`, `uneven`, `started-not-enabled`, `balancer-live-only` → `fleet-matches-plan` only; `capacity-typed-in` → `capacity-measured` only; `checker-replaced` → `checker-untouched` only. **A bug in the first run:** wrong fixes meant to keep one server a zone set `ADD=''`, read with `${ADD:-…}` (empty counts as unset), so they ran the right fleet. Fixed to `${ADD-…}` and rerun (`contract-rerun-two.txt`): `bigger-servers` → `fleet-matches-plan`, `servers-as-delivered`; `no-zone-loss` → the three answers, `fleet-matches-plan`, `zone-lost-held` (119.9 ms) and, unexpectedly, `plan-facts` ("a measured number is not what this lab's system measures"): **not explained**; the writer reruns it and reads the sheet. Findings: (a) **no load check is ever the only refusal**; the structural checks refuse, the load checks show the behavior. (b) The first `zone-lost-held` lost 69 to 180 of 840 requests with the right fleet, because it waited only until the cut servers were not `UP`; HAProxy shows `UP 1/2` at the first failed check and still sends them traffic. Waiting for `DOWN` fixed it (0 failed in every later run).
 
 **If the contract must shrink**, drop first `started-not-enabled` (the restart trial covers it), then `checker-replaced` (one shared case for every sheet lab, tested once in `tools/tests/`).
 
@@ -455,8 +455,8 @@ The estimation brief's format and grammar, unchanged but for these (`prototypes/
 3. **Overlap with `csa.net.load-balancing`'s `est-n-plus-one` and `est-capacity-after-loss`.** Both are N+1 by server with a 70% limit. **Recommendation:** leave them there (they are that topic's `failover-math`); this topic recalls them in one line and owns zones, N+2, measured capacity and the term N+1 in the glossary.
 4. **Overlap with `csa.ds.concurrency` (52).** Its `est-workers-at-target` (threads at a utilization target, rounded up) is this topic's `est-servers-at-limit` for a pool. Its open question 1 gives Little's law's name to this topic; this brief takes it and doesn't re-derive the curve. **Recommendation:** keep both items (a pool, a fleet); 52's lesson says "topic 64 names this". The access log format (10.1) must be agreed between the two topics' labs.
 5. **Overlap with `csa.ds.availability` (53).** "Two of three must be up" is 53's probability; this topic's is servers. 53's brief leaves headroom here. **Recommendation:** as split; this topic's zone sums cite 53 for why zones fail independently.
-6. **Autoscaling's owner.** No topic in the first cut owns it. **Recommendation:** this topic owns the judgement (numbers, delay, metric choice, static stability); a later compute module (Module 8 or the containers modules) owns setting one up. Say so in the module brief, so the later module doesn't re-teach the arithmetic.
-7. **Load checks rest on a measured gap** (100 ms against 57–60 and 120–181 ms, a few runs each). In both contracts no load check was ever the only refusal. **Recommendation:** keep the structural checks as what holds each fix and the load checks as the behaviour the learner sees; measure the gap ten times on a runner with four labs at once before shipping, and raise the load to 160 a second if it narrows.
+6. **Autoscaling's owner.** No topic in the first cut owns it. **Recommendation:** this topic owns the judgment (numbers, delay, metric choice, static stability); a later compute module (Module 8 or the containers modules) owns setting one up. Say so in the module brief, so the later module doesn't re-teach the arithmetic.
+7. **Load checks rest on a measured gap** (100 ms against 57–60 and 120–181 ms, a few runs each). In both contracts no load check was ever the only refusal. **Recommendation:** keep the structural checks as what holds each fix and the load checks as the behavior the learner sees; measure the gap ten times on a runner with four labs at once before shipping, and raise the load to 160 a second if it narrows.
 8. **The capacity a learner measures barely matters to the count,** by design: any value from 55 to 95 gives two a zone, so the measurement is held by `plan-facts` (its range) and `capacity-measured` (the log), not by the answer. **Recommendation:** keep it so: a plan whose answer flips inside the measurement's noise is a bad plan, and saying so is part of the lesson (idea 6).
 9. **The build's servers wait; real servers compute.** A Gunicorn thread waiting 50 ms is a fair stand-in for an API that calls a database, and keeps CI's noise out (topic 52's rule). **Recommendation:** accept it, and say once in the lesson that a computing server's capacity is set by its cores, which the same test finds.
 10. **CI time** (section 11): both contracts ran over five minutes. **Recommendation:** the trims in section 11 (four and five wrong fixes, 5 s load runs) and this topic's labs in a shard of their own. `sudo` and the checker: as the estimation brief's question 5.
@@ -466,7 +466,7 @@ The estimation brief's format and grammar, unchanged but for these (`prototypes/
 - **Nothing ran through the real `tools/labcheck.py`** or on a GitHub runner. The build and debug ran under `prototypes/contract.py`, which does what `labcheck test` does with a shell script of checks in place of `checks.yaml`.
 - **Not run as labs:** the worked example, the fill-in, the N+2 sheet, both review labs. Their mechanics were tried as each section says.
 - **Not tried at all:** `run-happened` summed over three servers (the fill-in); the review zone plan's 280 a second on six servers with zone loss; the estimation prototype's fuzz against the extended checker.
-- **Facts not read as text today:** the licences of Microsoft Learn's and Google Cloud's documentation pages (resources 6 and 7); the AWS Builders' Library article's authors (from memory); the Slack post's exact publication day; AWS target tracking's alarm rule (how many one-minute periods above target before it scales out), which is why `est-scale-out-delay` states its own numbers.
+- **Facts not read as text today:** the licenses of Microsoft Learn's and Google Cloud's documentation pages (resources 6 and 7); the AWS Builders' Library article's authors (from memory); the Slack post's exact publication day; AWS target tracking's alarm rule (how many one-minute periods above target before it scales out), which is why `est-scale-out-delay` states its own numbers.
 - **Every multiple-choice length** is unmeasured; each row is an idea.
 - **The load-check gap** (fact 15) rests on two runs per case on one PC.
 - **Learner minutes** are estimates; no person did a lab from its prompt.

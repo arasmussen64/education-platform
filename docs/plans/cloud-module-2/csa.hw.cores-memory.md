@@ -1,4 +1,4 @@
-# Writing brief: `csa.hw.cores-memory` (topic 17), Cores, memory and noisy neighbours
+# Writing brief: `csa.hw.cores-memory` (topic 17), Cores, memory and noisy neighbors
 
 Design only. Nothing here is written into the repository yet. Sources were read on 2026-11-10 and 2026-11-11 (the session crossed midnight); each fact below carries its date. Lab mechanics marked "tried" were run in Docker on the owner's machine (Docker 29.8.2, WSL2 kernel 6.18, cgroups v2) and everything started was removed.
 
@@ -13,7 +13,7 @@ It leans on two notes by the other Module 2 designers, in the same folder:
 
 1. Look at `lscpu` on any Linux machine, or at a provider's instance table, and say how many sockets, physical cores and hardware threads there are, and so what a "vCPU" on that machine really is: one of two threads sharing a core, or a whole core.
 2. Work a burstable instance's credit bucket by arithmetic: how fast it fills, how fast a workload drains it, when it runs dry, what happens then on each cloud, and when a fixed-size machine is cheaper.
-3. Faced with "the VM is slow", tell three different stories apart from the numbers: CPU the host withheld (steal), a cap of the machine's own making (a cgroup quota, a memory limit, a disk allowance, spent credits) and a machine that is simply out of CPU or memory. Say what a neighbour can and cannot take from you, and which remedy fits which story.
+3. Faced with "the VM is slow", tell three different stories apart from the numbers: CPU the host withheld (steal), a cap of the machine's own making (a cgroup quota, a memory limit, a disk allowance, spent credits) and a machine that is simply out of CPU or memory. Say what a neighbor can and cannot take from you, and which remedy fits which story.
 4. Read a machine's NUMA layout (which CPUs and how much memory each node has), say why memory on the other node is slower, and pin a process to one node.
 5. Place the layers of memory and storage in order of speed with rough numbers, choose between a local disk that vanishes on stop and a network disk that persists but is capped, and compute what a disk and VM together will really deliver.
 
@@ -36,7 +36,7 @@ It leans on two notes by the other Module 2 designers, in the same folder:
 | `csa.linux.cpu` | `top`'s CPU line including `st`, load average against `nproc`, cgroups v2, `cpu.max`, `cpu.stat` and `nr_throttled`, `systemd-run -p`, `systemctl show -p`. Steal is introduced there in two sentences; this topic measures it and tells it from its look-alikes. |
 | `csa.linux.memory` | `free` and `available`, swap, `vmstat`'s `si` and `so`, the OOM kill, `memory.max`, `memory.events`. |
 | `csa.linux.storage` | Block devices and their names (`/dev/nvme0n1`), `lsblk`, IOPS, throughput, latency, queue depth, the lab pattern of disks under `/dev/lab/`. |
-| `csa.linux.triage` | The USE method, saturation against utilisation, `vmstat`, `mpstat -P ALL`, `iostat -xz`. |
+| `csa.linux.triage` | The USE method, saturation against utilization, `vmstat`, `mpstat -P ALL`, `iostat -xz`. |
 | `csa.linux.services` | Units, drop-ins, `systemctl`, `journalctl -u`. Every systemd lab here needs them. |
 | `csa.linux.shell`, `csa.linux.scripting` | `grep`, `awk`, `sort`, `$(( ))`, writing and running a small script. |
 
@@ -48,7 +48,7 @@ Recommended `prerequisites:` line: `[csa.m1.checkpoint, csa.hw.hypervisors]`. Th
 - **vCPU** as a provider's unit, and **threads per core** as a setting.
 - **Instance type, family and size** (only as far as reading a table row: name, vCPUs, memory). Module 12 teaches choosing among families properly; this topic says so.
 - **Burstable instance, baseline, CPU credit, credit balance, standard and unlimited mode, shared-core.**
-- **Noisy neighbour, tenant, dedicated host, sole-tenant node, pinning** (`taskset`, `AllowedCPUs=`).
+- **Noisy neighbor, tenant, dedicated host, sole-tenant node, pinning** (`taskset`, `AllowedCPUs=`).
 - **Steal** is defined in `csa.linux.cpu`; this topic adds where it is counted (`/proc/stat`, the eighth number) and how to compute a percentage over an interval.
 - **Pressure stall information (PSI):** `some`, `full`, `avg10`.
 - **`memory.high`** (a throttle, against `memory.max`, a wall), **`io.max`**.
@@ -57,7 +57,7 @@ Recommended `prerequisites:` line: `[csa.m1.checkpoint, csa.hw.hypervisors]`. Th
 - **NVMe** (the name appears in Module 1's device names but is never explained), **local or ephemeral disk** (instance store, temporary disk, Local SSD), **network-attached disk** (EBS, managed disk, Persistent Disk and Hyperdisk), **provisioned IOPS**.
 - **GiB against GB, MiB/s against MB/s** where a provider's table uses one or the other. AWS and Google quote MiB/s; Azure quotes MB/s (10^6 bytes).
 
-**The spec's phrase "memory tiers".** The spec row says "explain memory tiers, NVMe, and local ephemeral versus network-attached disks". This brief reads "memory tiers" as the hierarchy from CPU cache through RAM to local and network disks, with rough costs. If the owner meant something else (for example memory-optimised instance families), that belongs with instance families in Module 12; see Open questions.
+**The spec's phrase "memory tiers".** The spec row says "explain memory tiers, NVMe, and local ephemeral versus network-attached disks". This brief reads "memory tiers" as the hierarchy from CPU cache through RAM to local and network disks, with rough costs. If the owner meant something else (for example memory-optimized instance families), that belongs with instance families in Module 12; see Open questions.
 
 ## 3. Skills
 
@@ -90,7 +90,7 @@ Then `lscpu`: the three lines to multiply (`Socket(s)` × `Core(s) per socket` �
 | Switch SMT off | "threads per core" = 1 in CPU options | VM vCore Customization (threads per core = 1) | "threads per core" = 1 |
 | What you pay then | the same price | the same price | still billed for all the machine type's vCPUs |
 
-**2. Why it matters: what a neighbour can and cannot take.** *Main resource:* AWS, "The EC2 approach to preventing side-channels" (from *The Security Design of the AWS Nitro System*). It is written about security, but it is the clearest first-hand account of what a cloud does and does not share between tenants: fixed-size instances get cores pinned to them for their lifetime; two customers never run on the two threads of one core at the same time; the top-level cache (L3) can be shared; burstable instances are overcommitted and take turns on a core. *The lesson supplies* the reading guide ("you are reading this for what is shared, not for the attacks") and the consequence in plain words: on a fixed-size instance a neighbour cannot take your CPU time, so `st` should sit near zero; what a neighbour can still do is crowd the shared cache, the memory bus, the disk backend and the network, and none of that shows up as `st`. On burstable and shared-core sizes the host really does hand your CPU to someone else, and that is where steal lives. The lesson must say that this account is AWS's; Azure and Google publish the vCPU-to-thread mapping (table above) but nothing as explicit about pinning was found, so the lesson claims it for AWS only.
+**2. Why it matters: what a neighbor can and cannot take.** *Main resource:* AWS, "The EC2 approach to preventing side-channels" (from *The Security Design of the AWS Nitro System*). It is written about security, but it is the clearest first-hand account of what a cloud does and does not share between tenants: fixed-size instances get cores pinned to them for their lifetime; two customers never run on the two threads of one core at the same time; the top-level cache (L3) can be shared; burstable instances are overcommitted and take turns on a core. *The lesson supplies* the reading guide ("you are reading this for what is shared, not for the attacks") and the consequence in plain words: on a fixed-size instance a neighbor cannot take your CPU time, so `st` should sit near zero; what a neighbor can still do is crowd the shared cache, the memory bus, the disk backend and the network, and none of that shows up as `st`. On burstable and shared-core sizes the host really does hand your CPU to someone else, and that is where steal lives. The lesson must say that this account is AWS's; Azure and Google publish the vCPU-to-thread mapping (table above) but nothing as explicit about pinning was found, so the lesson claims it for AWS only.
 
 **3. Burstable instances are a bucket.** *Resources:* AWS, "Key concepts for burstable performance instances" (the definitions and the credit table); Azure, "B-series CPU credit model" (short, with two worked sums); Google Cloud, "General-purpose machine family", section *Shared-core VMs* and *CPU bursting*. *The lesson supplies* the bucket picture and one worked sum on each of AWS and Azure, because the provider pages give formulas but not the "when does it run out" question an architect actually asks:
 
@@ -164,7 +164,7 @@ Every specific claim the topic may make, where it was read and when. "Tool" in t
 | # | Claim | Source | Read |
 | --- | --- | --- | --- |
 | 1 | AWS: "Many Amazon EC2 instances support simultaneous multithreading (SMT)... Each thread is represented as a virtual CPU (vCPU)"; an m5.xlarge has two cores and two threads per core, four vCPUs | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-optimize-cpu.html | 2026-11-10 |
-| 2 | AWS: threads per core cannot be changed on T2, C7a, M7a, R7a, Apple silicon Mac and Graviton instances; no extra charge for CPU options, and the price is the same as with the defaults (licence-included Windows and SQL Server aside) | same page | 2026-11-10 |
+| 2 | AWS: threads per core cannot be changed on T2, C7a, M7a, R7a, Apple silicon Mac and Graviton instances; no extra charge for CPU options, and the price is the same as with the defaults (license-included Windows and SQL Server aside) | same page | 2026-11-10 |
 | 3 | AWS instance table rows (vCPUs, cores, threads per core): m5.large 2/1/2; m5.xlarge 4/2/2; m5.24xlarge 96/48/2; m7i.large 2/1/2; m7i.48xlarge 192/96/2; m7a.large 2/2/1; m7g.large 2/2/1; m8g.large 2/2/1; i4i.large 2/1/2; i8g.large 2/2/1 | https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html and `/so.html` | 2026-11-11 |
 | 4 | Azure: "When a hyper-threaded VM is created, Azure allocates 2 threads per core - these are called vCPUs"; a D8_v3 is 8 vCPUs on 4 cores; to check, run `lscpu` and read `Thread(s) per core` | https://learn.microsoft.com/en-us/azure/virtual-machines/mitigate-se | 2026-11-10 |
 | 5 | Azure: Dsv5 runs "in a hyper threaded configuration"; Dpsv6 (Cobalt 100) and Dpsv5 (Ampere Altra) each provide "an entire physical core for each virtual machine vCPU"; HBv3 has SMT disabled; the Fasv7 family "comes without Simultaneous Multithreading (SMT), meaning a vCPU is now mapped to a full physical core" | `.../sizes/general-purpose/dsv5-series`, `.../dpsv6-series`, `.../dpsv5-series`, `.../sizes/compute-optimized/f-family`, `.../sizes/high-performance-compute/hbv3-series-overview` on learn.microsoft.com | 2026-11-10, 2026-11-11 |
@@ -215,12 +215,12 @@ Every specific claim the topic may make, where it was read and when. "Tool" in t
 
 Linked, never copied. "Minutes" is the part the lesson asks for, at about 200 words a minute, from a word count of the page's main text.
 
-| # | Title | URL | Type | Licence | Minutes | Skills | Checked |
+| # | Title | URL | Type | License | Minutes | Skills | Checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 (main) | The EC2 approach to preventing side-channels, from *The Security Design of the AWS Nitro System* (AWS whitepaper) | https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-ec2-approach-to-preventing-side-channels.html | reading | Copyright Amazon Web Services; linked, not copied | 13 (2,571 words, all of it) | `vcpu-to-core`, `stolen-or-capped`, a first sight of `burst-credits` and `numa` | 2026-11-11 |
 | 1 | CPU options for Amazon EC2 instances | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-optimize-cpu.html | reading | Copyright AWS; linked | 2 (431 words) | `vcpu-to-core` | 2026-11-10 |
 | 2 | Key concepts for burstable performance instances (AWS) | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html | reading | Copyright AWS; linked | 12 (2,327 words) | `burst-credits` | 2026-11-10 |
-| 3 | B-series CPU credit model (Azure) | https://learn.microsoft.com/en-us/azure/virtual-machines/b-series-cpu-credit-model/b-series-cpu-credit-model | reading | CC BY 4.0 (Microsoft Learn; the licence file of MicrosoftDocs/azure-compute-docs was read) | 3 (617 words) | `burst-credits` | 2026-11-10 |
+| 3 | B-series CPU credit model (Azure) | https://learn.microsoft.com/en-us/azure/virtual-machines/b-series-cpu-credit-model/b-series-cpu-credit-model | reading | CC BY 4.0 (Microsoft Learn; the license file of MicrosoftDocs/azure-compute-docs was read) | 3 (617 words) | `burst-credits` | 2026-11-10 |
 | 4 | General-purpose machine family for Compute Engine: the sections *Shared-core VMs* and *CPU bursting* only | https://docs.cloud.google.com/compute/docs/general-purpose-machines | reading | CC BY 4.0 (the page footer was read) | 3 (the two sections; the page is 30,000 words, so the lesson must name the sections) | `burst-credits` | 2026-11-10 |
 | 5 | CPU platforms (Google Cloud): the opening section on cores, threads and vCPUs | https://docs.cloud.google.com/compute/docs/cpu-platforms | reading | CC BY 4.0 | 4 (the opening; 2,921 words in all) | `vcpu-to-core` | 2026-11-10 |
 | 6 | Guidance for mitigating... side-channel vulnerabilities (Azure): the part on checking hyper-threading with `lscpu` | https://learn.microsoft.com/en-us/azure/virtual-machines/mitigate-se | reading | CC BY 4.0 | 3 (the Linux part; 1,511 words in all) | `vcpu-to-core` | 2026-11-10 |
@@ -234,7 +234,7 @@ Linked, never copied. "Minutes" is the part the lesson asks for, at about 200 wo
 | 14 | Virtual machine and disk performance (Azure) | https://learn.microsoft.com/en-us/azure/virtual-machines/disks-performance | reading | CC BY 4.0 | 9 (1,762 words) | `local-vs-network-disk` | 2026-11-10 |
 | 15 | About Local SSD disks (Google Cloud): *Local SSD data persistence* | https://docs.cloud.google.com/compute/docs/disks/local-ssd | reading | CC BY 4.0 | 3 (the section; 5,633 words in all) | `local-vs-network-disk` | 2026-11-10 |
 | 16 | Amazon EBS General Purpose SSD volumes: the gp3 section | https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html | reading | Copyright AWS; linked | 3 | `local-vs-network-disk` | 2026-11-10 |
-| 17 | Latency Numbers Every Programmer Should Know (interactive, Colin Scott) | https://colin-scott.github.io/personal_website/research/interactive_latency.html | interactive | MIT (the repository's licence was read) | 3 | `local-vs-network-disk` | 2026-11-11 |
+| 17 | Latency Numbers Every Programmer Should Know (interactive, Colin Scott) | https://colin-scott.github.io/personal_website/research/interactive_latency.html | interactive | MIT (the repository's license was read) | 3 | `local-vs-network-disk` | 2026-11-11 |
 
 Reading the lesson asks for: about 60 minutes (resources 0 to 5, 8 to 11, 13 to 16). Resources 6, 7, 12 and 17 are "more resources".
 
@@ -244,7 +244,7 @@ Reading the lesson asks for: about 60 minutes (resources 0 to 5, 8 to 11, 13 to 
 
 ## 7. Practice ladder
 
-Order matters: each skill meets a worked example or reading questions before its fill-in or write, and every skill is practised before the proofs. Item kinds: `mcq`, `predict_shell`, **estimate** (the proposed type; until it exists each converts to `mcq` with the answer and its `mistakes` as the four choices) and labs.
+Order matters: each skill meets a worked example or reading questions before its fill-in or write, and every skill is practiced before the proofs. Item kinds: `mcq`, `predict_shell`, **estimate** (the proposed type; until it exists each converts to `mcq` with the answer and its `mistakes` as the four choices) and labs.
 
 **House rules applied to every item below.** Multiple-choice options are all about the same length, the right one is not always the same position, and the teaching goes in `explanation`. Every price or limit a question needs is in its own prompt with the date read. `predict_shell` commands use only `grep`, `awk`, `sed`, `sort`, `paste`, `cut`, `wc` and `$(( ))`, which run the same in CI's bash and in Git Bash.
 
@@ -260,7 +260,7 @@ Order matters: each skill meets a worked example or reading questions before its
 - `/srv/machines/db-1/numactl-hardware.txt`: a recording of `numactl --hardware` for db-1 (two nodes, CPU lists matching the tree, sizes, free memory with node 1 nearly full, distances 10 and 21).
 - `/usr/local/bin/spin`: Module 1's spinner.
 
-**What the learner does** (labelled steps, one line each in `solution.sh`):
+**What the learner does** (labeled steps, one line each in `solution.sh`):
 
 1. *Your own lab machine.* `lscpu | grep -E '^CPU\(s\)|Thread|Core|Socket|NUMA node\(s\)|Hypervisor'`. The note says: this is a guest's view; `Hypervisor vendor` is the proof you are inside a VM.
 2. *A two-vCPU x86 machine.* `lscpu --sysroot /srv/machines/web-1 | grep -E ...`: 2 CPUs = 1 socket × 1 core × 2 threads. One core.
@@ -314,7 +314,7 @@ Order matters: each skill meets a worked example or reading questions before its
 | --- | --- | --- | --- | --- | --- |
 | `steal-from-proc-stat` | predict_shell | `stolen-or-capped` | `before.txt` is the first line of `/proc/stat`, `cpu  210000 0 30000 900000 4000 0 1000 55000 0 0`; `after.txt` the same a minute later, `cpu  212160 0 30240 900000 4000 0 1000 64600 0 0`. Command: `paste before.txt after.txt \| awk '{for (i = 2; i <= 9; i++) {d = $(i + 11) - $i; t += d; if (i == 9) s = d}} END {print "steal:", s * 100 / t "%"}'` | `steal: 80%` | Deltas: user 2,160, system 240, steal 9,600 of 12,000. The explanation: this is a two-vCPU burstable VM held to a 20% baseline |
 | `mcq-stolen-or-capped` | mcq | `stolen-or-capped` | An API on a fixed-size VM is slow in bursts. `vmstat 5` shows `st 0`, `id 70`, `r 1`. The service's `cpu.stat` shows `nr_throttled` rising by about 50 every 10 seconds. Whose doing is it, and what helps? | "The service's own CPU quota is stopping it each period: raise or remove that limit on the service" | "A neighbour on the host is taking its CPU time: move the VM to a dedicated host or bigger size"; "The VM's burst credits have run out for now: switch its credit mode or wait for them to refill"; "The VM has too few vCPUs for the work it has: resize it to the next size up in the same family" |
-| `mcq-what-neighbours-share` | mcq | `stolen-or-capped` | AWS's Nitro paper (read 2026-11-11) says a fixed-size instance's cores are pinned to it and never run another customer's work. On such an instance, which of these can a busy neighbour on the same host still cause? | "Slower memory and cache access, because the last-level cache can be shared, with `st` staying near zero" | "High `st`, because the hypervisor lends the instance's idle hardware threads to other customers' work"; "Throttled periods in `cpu.stat`, because the host applies a quota whenever a neighbour gets busy"; "An out-of-memory kill, because the host hands the instance's memory pages to busier neighbours" |
+| `mcq-what-neighbours-share` | mcq | `stolen-or-capped` | AWS's Nitro paper (read 2026-11-11) says a fixed-size instance's cores are pinned to it and never run another customer's work. On such an instance, which of these can a busy neighbor on the same host still cause? | "Slower memory and cache access, because the last-level cache can be shared, with `st` staying near zero" | "High `st`, because the hypervisor lends the instance's idle hardware threads to other customers' work"; "Throttled periods in `cpu.stat`, because the host applies a quota whenever a neighbour gets busy"; "An out-of-memory kill, because the host hands the instance's memory pages to busier neighbours" |
 | `psi-which-resource` | predict_shell | `stolen-or-capped` | Three files copied from `/proc/pressure/`: `cpu` (`some avg10=2.10 ...`), `memory` (`some avg10=45.20 ...`, `full avg10=31.70 ...`), `io` (`some avg10=6.00 ...`). Command: `grep -H '^some' pressure/* \| sed 's/ avg60.*//; s/pressure\///; s/:some avg10=/ /' \| sort -k2 -rn \| head -n 1` | `memory 45.20` | For 45% of the last ten seconds something was waiting for memory, and for 32% everything was |
 
 **`write-steal-pct` (write, plain lab), skill `stolen-or-capped`.**
@@ -450,7 +450,7 @@ It gives the purpose, the symptom and the count. It does not say that the faults
 
 **Prompt.**
 
-> A team moved a database from a physical server with 16 cores to a cloud VM with 16 vCPUs of a burstable type, and put its data on the VM's local disk because "it's the fast one". A week later the database is slow every afternoon, a colleague blames "noisy neighbours", and after the VM was stopped over a weekend the data was gone. Explain, in your own words: what 16 vCPUs usually are and how you would check; how a burstable instance's credits work and why the slowdown took a week to show; how you would tell stolen CPU from a cap of the machine's own from a machine that is simply too small, and what a neighbour can and cannot take from you; why the data disappeared and what a network disk would have cost in speed; and how the three clouds differ on any two of these.
+> A team moved a database from a physical server with 16 cores to a cloud VM with 16 vCPUs of a burstable type, and put its data on the VM's local disk because "it's the fast one". A week later the database is slow every afternoon, a colleague blames "noisy neighbours", and after the VM was stopped over a weekend the data was gone. Explain, in your own words: what 16 vCPUs usually are and how you would check; how a burstable instance's credits work and why the slowdown took a week to show; how you would tell stolen CPU from a cap of the machine's own from a machine that is simply too small, and what a neighbor can and cannot take from you; why the data disappeared and what a network disk would have cost in speed; and how the three clouds differ on any two of these.
 
 **Rubric.**
 
@@ -459,7 +459,7 @@ It gives the purpose, the symptom and the count. It does not say that the faults
 | `vcpu` | yes | On most x86 instance types a vCPU is one hardware thread and two share a core, so 16 vCPUs are 8 cores; Arm types and some AMD types give a core per vCPU; `lscpu`'s threads per core, cores per socket and sockets, or the provider's table, say which. |
 | `credits` | yes | A burstable instance earns credits at a fixed rate set by its baseline and spends them in proportion to CPU use; below the baseline the balance grows to a limit, above it the balance falls; a steady load a little above the baseline takes days to empty the bucket, and then the instance is held to its baseline (or, in AWS's unlimited mode, billed for the surplus). |
 | `stolen-capped-busy` | yes | Steal (`st`, the eighth number in `/proc/stat` over an interval) is CPU the host withheld and points at a burstable or shared-core instance out of credits or an overcommitted host; throttled periods in `cpu.stat`, a memory throttle or a disk at its allowance are caps of the machine's own and show no steal; a run queue longer than the CPU count with no steal and no throttling is a machine that is too small. Each has a different remedy. |
-| `neighbours` | yes | On fixed-size instances the provider dedicates cores to the instance (AWS documents pinning and that two customers never share a core at once), so a neighbour cannot take CPU time; shared caches, memory bandwidth, disks and the network can still be contended. Dedicated hosts or sole-tenant nodes remove other tenants altogether. |
+| `neighbours` | yes | On fixed-size instances the provider dedicates cores to the instance (AWS documents pinning and that two customers never share a core at once), so a neighbor cannot take CPU time; shared caches, memory bandwidth, disks and the network can still be contended. Dedicated hosts or sole-tenant nodes remove other tenants altogether. |
 | `disks` | yes | A local (instance store, temporary, Local SSD) disk is physically in the host: fast, and erased when the instance stops or moves; a network disk persists but has an IOPS and a throughput allowance, and the VM has its own, and you get the smaller; throughput is IOPS times block size until the throughput cap binds. |
 | `clouds-differ` | yes | Any two correct differences, for example: AWS T instances default to unlimited mode and bill surplus credits while Azure B-series is throttled to its base; Google's shared-core types have no visible bank and burst for seconds; Google bills all vCPUs when SMT is off; which sizes have a local disk at all. |
 | `numa` | no | Large instances span NUMA nodes; memory on the far node is slower; keep a process's CPUs and memory on one node. |
@@ -468,7 +468,7 @@ It gives the purpose, the symptom and the count. It does not say that the faults
 
 ## 9. Review pool
 
-Short, mixed, mostly a judgement or a sum on real numbers. At least two of every skill, at least one `predict_shell` (the validator's rule until `estimate` counts as "code or predict").
+Short, mixed, mostly a judgment or a sum on real numbers. At least two of every skill, at least one `predict_shell` (the validator's rule until `estimate` counts as "code or predict").
 
 From the practice ladder: `est-cores-from-vcpus`, `slice-siblings`, `est-minutes-to-empty`, `credits-bucket-trace`, `steal-from-proc-stat`, `mcq-stolen-or-capped`, `numa-which-node`, `mcq-numa-remote-memory`, `est-vm-or-disk-cap`, `mcq-queue-depth-at-a-cap`.
 
@@ -529,7 +529,7 @@ Under the owner's rule: the best learning and retention that is free or inside t
 
 1. **Split the topic?** At five and a half hours it is three times a Module 1 topic. It divides cleanly: `csa.hw.cores-memory` keeps the CPU side (`vcpu-to-core`, `burst-credits`, `stolen-or-capped`, `numa`: about 3.5 hours) and a new topic, say `csa.hw.disks` ("Local and network disks"), takes `local-vs-network-disk`, which would grow to three skills (the tiers, what survives, which cap binds) with `example-cap-and-squeeze`'s disk half as its worked example. Shorter topics mean more proofs and more reviews for the same material, which is what retention wants. It changes the spec (one more row, 21 topics in the module) and needs a second build, debug and explain. **Recommendation: split, when the module is written.** This brief is laid out so the disk material lifts out; if the owner prefers the spec as it stands, write it as one topic exactly as above.
 2. **Two worked examples in one ladder.** The validator requires at least one and the app shows a list, so two should work, but no topic has done it. **Recommendation: keep both;** a worked example before each new kind of task is the "worked examples, then fading" rule. Check the topic page with two before marking it `ready`.
-3. **What "memory tiers" means in the spec.** Read here as the hierarchy from cache to network disk. **Recommendation: keep that reading** and leave memory-optimised instance families to Module 12.
+3. **What "memory tiers" means in the spec.** Read here as the hierarchy from cache to network disk. **Recommendation: keep that reading** and leave memory-optimized instance families to Module 12.
 4. **A real burstable VM for the learner.** Draining a B2ts_v2 costs about three cents and takes 40 minutes of waiting. It would need the learner to create and delete an Azure VM six modules before the track teaches that, and the cloud checker. **Recommendation: no required cloud lab in this topic.** The arithmetic and the recorded numbers teach the same thing; the authors' capture run (section 10) makes the recordings genuine. Offer the real thing in Module 12 (Compute), where the VM skills exist.
 5. **Should the main resource be the Nitro chapter?** It is the best single text but its subject on the page is security. **Recommendation: yes,** with the Intro telling the learner what to read it for; fall back to AWS's "CPU options" page if the owner's first pass finds it too hard.
 6. **PSI and `memory.high` inside `stolen-or-capped`, or a sixth skill?** They are two more witnesses in one diagnosis, not a separate ability. **Recommendation: keep five skills.**
@@ -605,7 +605,7 @@ The prompt names the system (four customer VMs and this one), the symptom of eac
 
 ### Getting unstuck (ADR-0012)
 
-- **A solved sibling:** `example-ticket`: one more VM, a disk at its I/O allowance (`disk-cap`), worked in labelled steps in the fixed order the module teaches: is CPU being stolen (`st`)? is something capped (`cpu.stat`, `memory.events`, `io.stat` against `io.max`)? is something simply full (`r`, `available`)? is it one thread (`mpstat`)? The order is the lesson's decision table.
+- **A solved sibling:** `example-ticket`: one more VM, a disk at its I/O allowance (`disk-cap`), worked in labeled steps in the fixed order the module teaches: is CPU being stolen (`st`)? is something capped (`cpu.stat`, `memory.events`, `io.stat` against `io.max`)? is something simply full (`r`, `available`)? is it one thread (`mpstat`)? The order is the lesson's decision table.
 - **Fresh versions:** the same four truths under other names with other numbers, and the causes on different letters. Because `seed.sh` writes the evidence from a small table of numbers, a version is a new table; two are cheap.
 
 ### What stays unproven

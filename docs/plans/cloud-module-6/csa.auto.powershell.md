@@ -43,7 +43,7 @@ The six skills of section 3, each as "you will be able to" in `topic.yaml`'s obj
 | `csa.auto.cli` | **service principal**, **endpoint**, **pagination**, **JMESPath** (compared once with `Where-Object`), the lab's `arm.lab.test` stand-in, `~/.azure/service_principal_entries.json` (az's plain-text secret, set beside Az's `keystore.cache`) |
 | `csa.linux.scripting` | **strict mode**, **idempotency**, **shebang**, `set -euo pipefail` (compared with `$ErrorActionPreference`) |
 | `csa.linux.shell` | **exit status**, **stderr**, pipes of text, `jq` |
-| `csa.hw.windows-licensing` | **Azure Hybrid Benefit**, **licence included**, the 8-core minimum: the debug's report is the list a licensing decision starts from |
+| `csa.hw.windows-licensing` | **Azure Hybrid Benefit**, **license included**, the 8-core minimum: the debug's report is the list a licensing decision starts from |
 | `csa.hw.windows-ad`, `csa.hw.domain-join` | **Active Directory**, **domain controller**, **Group Policy object**; `Add-Computer`, `Invoke-GPUpdate`, `gpupdate`, the optional Azure extra's PowerShell (`Install-WindowsFeature`, `New-ADUser`): this topic finally explains the language those lines were written in |
 | `csa.sec.authn-authz` | **RBAC**, least privilege (the reader can't write tags; the tagger can) |
 | `csa.sec.secrets` | **secret**, secret sprawl |
@@ -71,7 +71,7 @@ The six skills of section 3, each as "you will be able to" in `topic.yaml`'s obj
 
 **Plain words, no entry:** pipeline object types (`PSVirtualMachine`), splatting (not taught), hash table (said as "a list of name and value pairs in `@{ }`"), script block, WinRM (one sentence inside remoting), CIM and WMI (one sentence: Windows' management database that `Get-CimInstance` reads), the PowerShell Gallery, resource lock (one sentence, from the story and the build: "a lock on an Azure resource that refuses changes"), tag (already used without an entry by `csa.hw.domain-join` and the cli topic; Module 8 should own it: section 12).
 
-**Left to neighbours:** profiles and credentials on disk for `az` (66); JSON's traps and `ConvertFrom-Json` against `jq` beyond one example (69); the Azure SDK for Python (68); running Pester and PSScriptAnalyzer on every pull request (72); Desired State Configuration (71 may name it beside Ansible; this topic doesn't teach it).
+**Left to neighbors:** profiles and credentials on disk for `az` (66); JSON's traps and `ConvertFrom-Json` against `jq` beyond one example (69); the Azure SDK for Python (68); running Pester and PSScriptAnalyzer on every pull request (72); Desired State Configuration (71 may name it beside Ansible; this topic doesn't teach it).
 
 ## 3. Skills
 
@@ -82,13 +82,13 @@ The six skills of section 3, each as "you will be able to" in `topic.yaml`'s obj
 | `az-module` | `Connect-AzAccount -ServicePrincipal`, named contexts, `Select-AzContext`/`Set-AzContext` with and without `-Scope Process`, `-DefaultProfile`; `Get-AzVM` and its properties; `Update-AzTag` Merge against `New-AzTag`; `~/.Azure/keystore.cache`; the same Resource Manager as `az`. **Doing: the worked example, the fill-in, the build.** |
 | `pester-tests` | `Describe`/`Context`/`It`, `BeforeAll`/`BeforeEach`, `Should -Be`/`-BeNullOrEmpty`/`-Throw`, `Mock -ModuleName`, `Should -Invoke`, a stand-in function for a command Linux lacks; what a good test catches. **Doing: the write lab `write-service-tests` (also a review lab).** |
 | `windows-admin` | `Get-Service`, `Get-CimInstance` (WMI's successor), `Get-WinEvent`, the registry provider, `Get-HotFix`; `Invoke-Command` and remoting (WinRM, SSH); 5.1 against 7 (`-ComputerName` removed from `*-Service`, the WMI v1 cmdlets removed); execution policy; inventory exported to CSV and read centrally. **Recall plus the write lab `write-missing-update`; the optional on-your-PC list.** |
-| `ps-or-bash` | a judgement: PowerShell for Windows estates, Azure, structured data, objects with types, `-WhatIf`; Bash for Linux hosts, text tools, tiny glue, start-up time, images where `pwsh` isn't installed (a 179 MB package); `az` with `--query` against Az. **Recall (scenario MCQs), the explain.** |
+| `ps-or-bash` | a judgment: PowerShell for Windows estates, Azure, structured data, objects with types, `-WhatIf`; Bash for Linux hosts, text tools, tiny glue, start-up time, images where `pwsh` isn't installed (a 179 MB package); `az` with `--query` against Az. **Recall (scenario MCQs), the explain.** |
 
-Six skills; each is taught (section 4), practised (section 7), proven (section 8) and has at least two come-back questions (section 9).
+Six skills; each is taught (section 4), practiced (section 7), proven (section 8) and has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
-About 4,300 words in three parts of about 30 minutes, cut at the `<Check>` items. Main resource: **PowerShell 101, "Chapter 4 - One-liners and the pipeline"** by Mike F. Robbins on Microsoft Learn (CC BY 4.0, copied with `tools/import_reading.py`: section 6), placed after part 1. It is Windows-flavoured (`Get-Service` throughout), which is the point: the learner reads real Windows administration while the labs run on Linux.
+About 4,300 words in three parts of about 30 minutes, cut at the `<Check>` items. Main resource: **PowerShell 101, "Chapter 4 - One-liners and the pipeline"** by Mike F. Robbins on Microsoft Learn (CC BY 4.0, copied with `tools/import_reading.py`: section 6), placed after part 1. It is Windows-flavored (`Get-Service` throughout), which is the point: the learner reads real Windows administration while the labs run on Linux.
 
 ### `<Puzzle>` (first inside `<Intro>`)
 
@@ -152,7 +152,7 @@ About 4,300 words in three parts of about 30 minutes, cut at the `<Check>` items
 
 `<Check item="mcq-ps7-remote-services" />`
 
-9. **PowerShell or Bash.** A table, each row a job and the better tool, with the reason: inventory of Windows servers (PowerShell: the data is objects, remoting exists); a Linux box's log (Bash: text, `grep`, everything is already a file); Azure changes with a preview (PowerShell: `-WhatIf`; or `az` with `--what-if` where it exists); a container image's entrypoint (Bash: no 179 MB runtime, starts in milliseconds against `pwsh`'s 0.2 s and Az's 7 s, tried); JSON from an API (either: `ConvertFrom-Json` or `jq`); a team that only knows one. Neither is "better"; the judgement is what the data and the machines are.
+9. **PowerShell or Bash.** A table, each row a job and the better tool, with the reason: inventory of Windows servers (PowerShell: the data is objects, remoting exists); a Linux box's log (Bash: text, `grep`, everything is already a file); Azure changes with a preview (PowerShell: `-WhatIf`; or `az` with `--what-if` where it exists); a container image's entrypoint (Bash: no 179 MB runtime, starts in milliseconds against `pwsh`'s 0.2 s and Az's 7 s, tried); JSON from an API (either: `ConvertFrom-Json` or `jq`); a team that only knows one. Neither is "better"; the judgment is what the data and the machines are.
 
 `<Story title="Azure DevOps deletes its own database server, 2023" source="https://status.dev.azure.com/_event/392143683" sourceTitle="Azure DevOps Outage in South Brazil" license="linked, not copied">`
 
@@ -164,7 +164,7 @@ Draft, 170 words, from the post-incident review read as text (`sources/ado-2023.
 
 ### `<Figure>` ideas
 
-1. **`objects-vs-text`** (new drawing): two rows. Top, Bash: `ps aux` → a block of text lines → `sort -k3` → `head` (labels: "columns by position"). Bottom, PowerShell: `Get-Process` → three small cards each with `Name`, `Id`, `CPU` → `Sort-Object CPU` → `Select-Object -First 3`, and a dashed box at the end, `Format-Table`, labelled "last, if at all". Readable at 390 px: two rows of three boxes, labels at least 11 px, the cards stack on a phone.
+1. **`objects-vs-text`** (new drawing): two rows. Top, Bash: `ps aux` → a block of text lines → `sort -k3` → `head` (labels: "columns by position"). Bottom, PowerShell: `Get-Process` → three small cards each with `Name`, `Id`, `CPU` → `Sort-Object CPU` → `Select-Object -First 3`, and a dashed box at the end, `Format-Table`, labeled "last, if at all". Readable at 390 px: two rows of three boxes, labels at least 11 px, the cards stack on a phone.
 
 ### `<Recap>`
 
@@ -174,15 +174,15 @@ One point per idea of the six-month core (section 1), in its words.
 
 Each read as text on 2026-12-15 from the file named, or tried that day as stated.
 
-**Versions, packages, licences**
+**Versions, packages, licenses**
 
-1. **PowerShell 7.6.11**, released 2026-12-08 with 7.7.1 (`sources/ps-releases.json`, GitHub's releases API). 7.6 is the **LTS** release: "PowerShell 7.6 (LTS) 18-Mar-2026 14-Nov-2028 .NET 10.0"; 7.7 is a stable (non-LTS) release (`sources/ps-lifecycle.txt`; the page's text still says "The current LTS release is PowerShell 7.6.6", out of date against the releases list). The base uses `powershell_7.6.11-1.deb_amd64.deb` from the GitHub release, sha256 `dba28fb5352c8f4a305ef5bdcbfac321419adb11183197e8a33b5aaf0b75c6e2` (GitHub's published digest; matched on download, tried). Size 54,060,294 bytes; Installed-Size of the same family in Microsoft's apt repository about 174 MB (`sources/ms-noble-Packages.txt`, 7.6.5: 173,897 KB). Microsoft's apt repository for noble had `powershell` up to 7.7.0 and `powershell-lts` to 7.6.10 on the day (same file), so the GitHub `.deb` is the pin. Licence **MIT** (`sources/ps-license.txt`). Ubuntu 24.04 is supported "until ... 2029-05-31" (`sources/ps-lifecycle.txt`).
-2. **Az.Accounts 5.5.5, Az.Compute 11.12.0, Az.Resources 10.2.3** (PowerShell Gallery, `sources/psg-*.xml`; the roll-up `Az` 17.1.0, published 2026-11-30, depends on exactly these: `sources/psg-az-17.1.0.xml`). Package sha256 (computed): Az.Accounts `53a3bef4...498f`, Az.Compute `32697724...6ea9`, Az.Resources `1f2f6b18...701c` (full values in `prototypes/base/modules.txt`). Licence: Microsoft's terms wrapping **Apache-2.0** (`sources/az-license.txt`, from `https://aka.ms/azps-license`).
+1. **PowerShell 7.6.11**, released 2026-12-08 with 7.7.1 (`sources/ps-releases.json`, GitHub's releases API). 7.6 is the **LTS** release: "PowerShell 7.6 (LTS) 18-Mar-2026 14-Nov-2028 .NET 10.0"; 7.7 is a stable (non-LTS) release (`sources/ps-lifecycle.txt`; the page's text still says "The current LTS release is PowerShell 7.6.6", out of date against the releases list). The base uses `powershell_7.6.11-1.deb_amd64.deb` from the GitHub release, sha256 `dba28fb5352c8f4a305ef5bdcbfac321419adb11183197e8a33b5aaf0b75c6e2` (GitHub's published digest; matched on download, tried). Size 54,060,294 bytes; Installed-Size of the same family in Microsoft's apt repository about 174 MB (`sources/ms-noble-Packages.txt`, 7.6.5: 173,897 KB). Microsoft's apt repository for noble had `powershell` up to 7.7.0 and `powershell-lts` to 7.6.10 on the day (same file), so the GitHub `.deb` is the pin. License **MIT** (`sources/ps-license.txt`). Ubuntu 24.04 is supported "until ... 2029-05-31" (`sources/ps-lifecycle.txt`).
+2. **Az.Accounts 5.5.5, Az.Compute 11.12.0, Az.Resources 10.2.3** (PowerShell Gallery, `sources/psg-*.xml`; the roll-up `Az` 17.1.0, published 2026-11-30, depends on exactly these: `sources/psg-az-17.1.0.xml`). Package sha256 (computed): Az.Accounts `53a3bef4...498f`, Az.Compute `32697724...6ea9`, Az.Resources `1f2f6b18...701c` (full values in `prototypes/base/modules.txt`). License: Microsoft's terms wrapping **Apache-2.0** (`sources/az-license.txt`, from `https://aka.ms/azps-license`).
 3. **Pester 6.3.0** (2026-12-05), "PowerShellVersion: 5.1", Apache-2.0 (`sources/psg-pester-6.3.0.xml`, the repository's `LICENSE`); sha256 `cb60972a...a3a2`. **PSScriptAnalyzer 1.25.0**, MIT, sha256 `14e634c8...5d60` (in the base; not yet used by an item: section 12 Q6).
 4. **The base layer** (`m6proto-ps-base`, Ubuntu 24.04, `nano less python3 curl unzip ca-certificates jq openssl dnsmasq-base procps inotify-tools`, PowerShell, the five modules, the stand-in): **930 MB** as Docker reports it; boot to ready **3 s** (tried: "ready at 3 s" in the seed log, including `Add-AzEnvironment`); 15 MiB idle; `pwsh -NoProfile -c 1` in **0.17 to 0.25 s**, the first `Get-AzVM` of a process in **7.0 to 7.9 s** (module loading; tried three times).
 5. Windows 11 (the owner's) has **Windows PowerShell 5.1.26100** and **Pester 3.4.0** built in (tried); its execution policy there was `CurrentUser RemoteSigned`, the rest Undefined (tried).
 
-**Language behaviour (all tried in pwsh 7.6.11 unless said)**
+**Language behavior (all tried in pwsh 7.6.11 unless said)**
 
 6. "format commands can't be piped to most other commands ... This is why you want to perform any formatting at the very end of the line (format right)" (`sources/psd-05-formatting-aliases-providers-comparison.md`). Tried: `Format-Table ... | Export-Csv` wrote the header `"ClassId2e4f51ef21dd47e99d3c952918aff9cd","formatEntryInfo","outOfBand","writeStream"`.
 7. `$ErrorActionPreference`: "Determines how PowerShell responds to a non-terminating error, an error that doesn't stop the cmdlet processing"; "When set to **Stop**, it escalates non-terminating errors to script-terminating errors" (`sources/psd-about_Preference_Variables.md`). Tried: a 403 from `Get-AzVM` inside a script: without `Stop`, `pwsh -File` status 0 and the group's VMs silently missing; with `Stop`, status 1.
@@ -193,30 +193,30 @@ Each read as text on 2026-12-15 from the file named, or tried that day as stated
 12. PowerShell 7's service cmdlets: "In order to encourage the consistent use of PSRP, the `-ComputerName` parameter was removed from `*-Service` cmdlets. Use `Invoke-Command` to run the cmdlets on remote computers instead"; the WMI v1 cmdlets (`Get-WmiObject` and four more) "were removed from PowerShell", replaced by CimCmdlets (`sources/psd-differences-from-windows-powershell.md`; also `sources/psd-Get-Service.md`).
 13. **Tried, every MCQ output shown as code** (pwsh 7.6.11 in the base image): `'16' -gt 8` is `False`; `Where-Object Cores -gt 8` on CSV rows of 4, 16 and 8 returns **none**, and `[int]$_.Cores -gt 8` returns the 16; the `ArrayList` function's `.Count` is `4` and its output `0,1,a,b`; `$ids -contains 'KB5034441'` is `False` and `[bool]($ids -match 'KB5034441')` is `True`; `@('a','B') -contains 'b'` is `True`, `-ccontains` `False`; `"Name: $vm.Name"` prints `Name: @{Name=web-01}.Name`; the first object out of `Format-Table` is a `FormatStartData`; `Get-ItemProperty HKLM:\...` on Linux: "Cannot find drive. A drive with the name 'HKLM' does not exist."; `Get-ExecutionPolicy` on Linux: `Unrestricted`.
 
-**Az behaviour (tried against the stand-in)**
+**Az behavior (tried against the stand-in)**
 
 14. The secret warning, word for word: "The provided service principal secret or certificate password will be included in the 'keystore.cache' file found in the user profile ( /home/learner/.Azure ). Please ensure that this directory has appropriate protections." The file held `"keyStoreValue":"\"lab-secret-inventory-reader\""`, mode 600. `Get-AzContextAutosaveSetting`: `ContextDirectory /home/learner/.Azure`, `ContextFile AzureRmContext.json`, `CacheDirectory /home/learner/.local/share/.IdentityService`, `CacheFile msal.cache.cae`, `KeyStoreFile keystore.cache`. `AzureRmContext.json` starts with a UTF-8 byte-order mark (a check reading it uses `utf-8-sig`).
 15. `Connect-AzAccount` with two subscriptions picks the first and warns "contains more than one active subscription. First one will be selected for further use"; `-Subscription shop-prod` avoids it.
 16. `Set-AzContext -Subscription shop-sandbox` in one `pwsh` made the next `pwsh` start in `shop-sandbox`; with `-Scope Process` it didn't. A correct script (`Select-AzContext -Scope Process`, `Get-AzVM`, `Update-AzTag`) caused **no** write to `AzureRmContext.json` (inotify, tried); a script that switched and switched back caused four (tried). That count is what the build's `leaves-shell-alone` reads.
-**Not verified against real Azure:** whether a reader with access to some resource groups only gets a filtered subscription-wide `GET .../virtualMachines` or a 403 (the stand-in filters; no item depends on it), and the exact `ScopeLocked` message wording (modelled on Azure's documented code).
+**Not verified against real Azure:** whether a reader with access to some resource groups only gets a filtered subscription-wide `GET .../virtualMachines` or a 403 (the stand-in filters; no item depends on it), and the exact `ScopeLocked` message wording (modeled on Azure's documented code).
 
 **The incident:** section 4's story, `sources/ado-2023.txt` (from the status page's own JSON, author Eric Mattingly; the next steps quoted there include "We have created a new test for the snapshot deletion job which fully exercises the snapshot database delete scenario against real Azure resources" and "We are adding Azure Resource Manager Locks to key resources to prevent accidental deletion").
 
 ## 6. Resources
 
-| # | Resource | Licence (read on the source) | Use |
+| # | Resource | License (read on the source) | Use |
 | --- | --- | --- | --- |
 | 0 | Microsoft Learn, PowerShell 101, "Chapter 4 - One-liners and the pipeline", `https://learn.microsoft.com/en-us/powershell/scripting/learn/ps101/04-pipelines` (source `reference/docs-conceptual/learn/ps101/04-pipelines.md` in `MicrosoftDocs/PowerShell-Docs`, `ms.date 01/08/2025`) | **CC BY 4.0**: the repository's `LICENSE.md` is "Attribution 4.0 International", code samples MIT (`LICENSE-CODE.md`) (`sources/psd-LICENSE.md`) | **copied** (`use: embed`), `tools/import_reading.py` (its `SITES` has `learn.microsoft.com`); about 2,520 words of prose (code blocks not counted, `sources/psd-04-pipelines.md`); the writer cuts at "Filter Left" or takes the whole chapter and counts |
 | 1 | PowerShell 101, "Chapter 5 - Formatting, aliases, providers, comparison" (same repository) | CC BY 4.0 | linked, `optional: true` (format right, comparison operators) |
 | 2 | "Everything you wanted to know about ShouldProcess" (Kevin Marquette, same repository, `learn/deep-dives/`) | CC BY 4.0 | linked, optional |
 | 3 | "Differences between Windows PowerShell 5.1 and PowerShell 7.x" (same repository) | CC BY 4.0 | linked, optional |
-| 4 | Pester's documentation, `https://pester.dev/docs/quick-start` | the site's licence not read | linked, optional; the writer checks before copying anything |
+| 4 | Pester's documentation, `https://pester.dev/docs/quick-start` | the site's license not read | linked, optional; the writer checks before copying anything |
 
 No video found that is current (PowerShell 7.6, Pester 6) and on topic (not searched deeply: section 13).
 
 ## 7. Practice ladder
 
-Labs run on the automation base with the PowerShell layer (section 10) as **plain labs** whose first process is root's `lab-clouds`; the learner has no `sudo`. There is **no browser Python exercise** in this topic: PowerShell can't run in Pyodide, and a Python exercise would practise the wrong language. Every item below is a lab or a quick question.
+Labs run on the automation base with the PowerShell layer (section 10) as **plain labs** whose first process is root's `lab-clouds`; the learner has no `sudo`. There is **no browser Python exercise** in this topic: PowerShell can't run in Pyodide, and a Python exercise would practice the wrong language. Every item below is a lab or a quick question.
 
 ### 7.1 `example-objects-and-azure` (worked example, plain lab), 20 minutes, no skills
 
@@ -294,7 +294,7 @@ Placed checks: eight (`mcq-what-get-member-shows`, `predict-contains-or-match`, 
 | --- | --- | --- |
 | `leaves-shell-alone` | Az's saved default (read from `AzureRmContext.json` by `ctx-default.py`, no `pwsh` start-up) is the reader; then the script runs while `inotifywait` (as the learner) watches `~/.Azure`, and a sentinel file written after the run marks the end of the events, so the count is an answer, not a race: **zero writes to `AzureRmContext.json`**; the default is still the reader afterwards | the tagger left as the default after sign-in (`tagger-left-default`); a script that selects the tagger without `-Scope Process` and switches back at the end (`switch-in-script`: four writes counted) |
 | `tags-right` | refuses a script containing `lab-secret`, `AsPlainText`, `ConvertTo-SecureString` or `keystore`; `lab-estate week<N>` (the estate moves on; every seed from 2 to 41 has 6 to 12 VMs to tag, at least 4 with other tags, at least 3 already owned: computed); moves `~/handover/tagger.txt` out of reach for the run; runs the script in one `pwsh` session that has first selected the reader in `shop-sandbox` with `-Scope Process`, piping its output to `ConvertTo-Json`; `owner-truth.py` compares the estate's tags (each VM: old tags plus the owner where due), the number of write requests (exactly one per VM tagged), and the printed objects; on failure says which of "objects", "tags", "writes" differ | the default context used, so sandbox is read (`default-context`); `-Operation Replace` (`replace-tags`); every VM tagged again (`tags-everything`: right tags, too many writes); `Write-Host` lines for objects (`format-table-output`); a secret written in the script (`secret-in-script`); a VM list typed in (`hardcoded-vms`, dropped as a repeat of `default-context`'s refusal) |
-| `safe-to-run` | (a) fresh estate, `-WhatIf` run: status 0, no write logged, the estate's hash unchanged; (b) fresh estate, a read-only lock (`/var/lib/lab/locked`) on the first VM in Resource Manager's order that needs an owner, run: the stand-in refused it (`REFUSED ... ScopeLocked`), the status isn't 0, and **no write request after the refusal** | a hand-made `[switch]$WhatIf` that isn't honoured (`whatif-ignored`); no `Stop`, so the script carries on and ends 0 (`keeps-going`) |
+| `safe-to-run` | (a) fresh estate, `-WhatIf` run: status 0, no write logged, the estate's hash unchanged; (b) fresh estate, a read-only lock (`/var/lib/lab/locked`) on the first VM in Resource Manager's order that needs an owner, run: the stand-in refused it (`REFUSED ... ScopeLocked`), the status isn't 0, and **no write request after the refusal** | a hand-made `[switch]$WhatIf` that isn't honored (`whatif-ignored`); no `Stop`, so the script carries on and ends 0 (`keeps-going`) |
 
 **Solution** (`solution.sh`): sign in the tagger with `Connect-AzAccount ... -ContextName tagger -Subscription shop-prod` then `Select-AzContext -Name reader`; the script: `[CmdletBinding(SupportsShouldProcess)]`, `$ErrorActionPreference = 'Stop'`, `Select-AzContext -Name tagger -Scope Process`, `Set-AzContext -Subscription shop-prod -Scope Process`, a hash table from `Import-Csv owners.csv`, `Get-AzVM | Where-Object { -not $_.Tags['owner'] -and $owners.ContainsKey($_.ResourceGroupName) } | ForEach-Object { if ($PSCmdlet.ShouldProcess(...)) { Update-AzTag ... -Operation Merge | Out-Null; [pscustomobject]@{...} } }`. Other correct answers pass: `-DefaultProfile $ctx` on each cmdlet; any name for the tagger's context (no check names it); `-Operation Replace` with the old tags plus the owner (end state and write count right).
 
@@ -306,7 +306,7 @@ Placed checks: eight (`mcq-what-get-member-shows`, `predict-contains-or-match`, 
 
 ### 8.2 Debug: `debug-licence-report` (plain lab), 35 minutes, skills `objects-in-pipeline`, `safe-scripts`
 
-**Prompt** (purpose, symptoms, count, rules; never what or where). Every part described: this shell is signed in as the read-only reader app (the default) and the job runs as it. A colleague's `~/bin/Get-LicenceReport.ps1` runs every night (`pwsh -File ~/bin/Get-LicenceReport.ps1`) and writes `~/reports/hybrid-benefit.csv`: one row, with the columns `Name`, `ResourceGroup` and `Size`, for each Windows VM in the resource groups listed in `~/reports/groups.txt` that doesn't use Azure Hybrid Benefit, which the finance team uses to count the licences they'd need (`csa.hw.windows-licensing`). Its last line of output says how many there are: `3 Windows VMs without Hybrid Benefit`. Since it was added:
+**Prompt** (purpose, symptoms, count, rules; never what or where). Every part described: this shell is signed in as the read-only reader app (the default) and the job runs as it. A colleague's `~/bin/Get-LicenceReport.ps1` runs every night (`pwsh -File ~/bin/Get-LicenceReport.ps1`) and writes `~/reports/hybrid-benefit.csv`: one row, with the columns `Name`, `ResourceGroup` and `Size`, for each Windows VM in the resource groups listed in `~/reports/groups.txt` that doesn't use Azure Hybrid Benefit, which the finance team uses to count the licenses they'd need (`csa.hw.windows-licensing`). Its last line of output says how many there are: `3 Windows VMs without Hybrid Benefit`. Since it was added:
 
 - the finance team can't use the CSV: its column names are long strings of letters and numbers;
 - the count in the job's log is higher than the number of VMs the finance team counts in the portal (count them yourself with `Get-AzVM`);
@@ -357,7 +357,7 @@ There are **three faults**. Rules: the job runs as the reader app; don't change 
 
 **A layer on the cli brief's `lab-base-auto`, not a base of its own.** Everything below was tried in a standalone image only because the shared base doesn't exist yet; on the shared base, drop the duplicated parts (dnsmasq, the CA, `fakearm.py`).
 
-| Part | Version, source, pin | Licence | Size | Running |
+| Part | Version, source, pin | License | Size | Running |
 | --- | --- | --- | --- | --- |
 | PowerShell | 7.6.11 (LTS), `powershell_7.6.11-1.deb_amd64.deb` from the GitHub release, sha256 `dba28fb5...c6e2` | MIT | about 180 MB installed (the layer; the image grew from about 150 MB of Ubuntu and tools to 930 MB with everything below) | 0.2 s to start; 120 MB resident in a session (tried, `Get-Process`) |
 | Az.Accounts, Az.Compute, Az.Resources | 5.5.5, 11.12.0, 10.2.3; nupkg from `https://www.powershellgallery.com/api/v2/package/<name>/<version>`, sha256 each (`prototypes/base/modules.txt`), unzipped into `/usr/local/share/powershell/Modules/<name>/<version>/` with the NuGet files removed | Apache-2.0 under Microsoft's terms | 20 MB packed | first Az call of a process 7 to 8 s |
@@ -384,7 +384,7 @@ Nothing: the topic has no browser Python exercise. **PowerShell can't run in the
 
 ### 10.3 The validator and the app
 
-- **Typed items** with `kind: command` and `case: insensitive` for cmdlets already exist (the README names PowerShell). Check that `$ErrorActionPreference = 'Stop'` survives the typed-answer normaliser's quote rule ("quotes round it don't count" is for `kind: text`; for `kind: command` the writer lists the double-quote spelling as a second answer).
+- **Typed items** with `kind: command` and `case: insensitive` for cmdlets already exist (the README names PowerShell). Check that `$ErrorActionPreference = 'Stop'` survives the typed-answer normalizer's quote rule ("quotes round it don't count" is for `kind: text`; for `kind: command` the writer lists the double-quote spelling as a second answer).
 - **No `predict_shell` for PowerShell:** the validator runs `predict_shell` in bash; a PowerShell prediction is an MCQ with the code shown, and the writer pins each shown output by running it in the lab image (the base has `pwsh`). Same for the Parsons item: ADR-0016's validator runs Python, so `parsons-stopped-auto` is either dropped to an MCQ or waits for a validator change (section 12 Q3).
 - **Code blocks:** lessons use ` ```powershell ` fences (`csa.hw.domain-join` already does).
 - **CI:** labs run in the container; the runner's own `pwsh` (GitHub's images have one) is never used. Not tried on a runner: `pwsh` and .NET under the runner's AppArmor (not in the list the README gives), inotify inside a container on a runner, Az's 7 to 8 s first call on a runner.
@@ -435,5 +435,5 @@ My own timings: the build's solution took me about 20 minutes from the prompt kn
 - The MCQ outputs were run once (fact 13); the writer pins them again with the final wording.
 - Real Azure: a subscription-wide VM list for a reader limited to some groups; `ScopeLocked`'s exact message; `Set-AzResource -Tag` replacing tags (an MCQ distractor, from memory of the docs, not read).
 - `Invoke-Command` over SSH between two lab names was not tried (needs `sshd` and a `powershell` subsystem); remoting is taught, not proven.
-- The Pester site's licence; no video was searched for properly.
+- The Pester site's license; no video was searched for properly.
 - The story was read once as text from the status page's embedded JSON; the writer reads it again on the page.

@@ -28,7 +28,7 @@ Read these before writing a lab; each was a shortcut that passed, or a fault tha
 
 - **A server-side push guard can be got round** (an allow comment, a vendored path, a rename, a merge commit, a split or encoded secret). Say what it catches; do not promise more.
 - **`runuser` and similar write their whole command line to the journal.** A secret on a command line is a secret in the log, in a lab's own set-up scripts too.
-- **A check that holds a key can prove what a behaviour test can't:** the PKI checks hold the root's key and present root-signed certificates; the federation checks re-sign real tokens with the realm's key (`resign-token`). If a writer says "a check can't prove this", look for the key first.
+- **A check that holds a key can prove what a behavior test can't:** the PKI checks hold the root's key and present root-signed certificates; the federation checks re-sign real tokens with the realm's key (`resign-token`). If a writer says "a check can't prove this", look for the key first.
 - **Feedback that names the wrong element lets a learner guess.** A scope or mapping check in a proof says right or wrong, not which part.
 - **openssl's OCSP responder hangs after a bare port probe** (`nc -z`). Never probe its port; cap its unit (`CPUQuota`, `RuntimeMaxSec`).
 - **A timer enabled within about 45 s of boot does not fire at once;** a solution starts the service itself. `OnCalendar` alone never runs after a boot.

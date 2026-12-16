@@ -68,7 +68,7 @@ About 3,000 words (24 minutes) with its tables.
    | Chrome | CRLSets: about 600 kB, about 1% of revocations (as Mozilla reports) | doesn't ask CAs online |
    | Firefox | CRLite since Firefox 137: all revocations, about 300 kB a day; OCSP for domain-validated certificates off from 142 | doesn't ask CAs online |
 
-   The public web's rules (CA/Browser Forum ballot SC-063, 2023): CRLs required, OCSP optional; a new CRL within 24 hours of a revocation; short-lived certificates (at most 7 days from 15 March 2026) need no revocation information at all (fact 7). Let's Encrypt ended OCSP in 2025 (topic 31's). **The judgement:** browsers soft-fail or don't ask, because a stalled responder would break the web; a partner API should hard-fail but must then keep its CRL fresh or its responder up, because the API's availability now includes theirs. Shorter certificates shrink the problem, which is why topic 32's lifetimes are falling.
+   The public web's rules (CA/Browser Forum ballot SC-063, 2023): CRLs required, OCSP optional; a new CRL within 24 hours of a revocation; short-lived certificates (at most 7 days from 15 March 2026) need no revocation information at all (fact 7). Let's Encrypt ended OCSP in 2025 (topic 31's). **The judgment:** browsers soft-fail or don't ask, because a stalled responder would break the web; a partner API should hard-fail but must then keep its CRL fresh or its responder up, because the API's availability now includes theirs. Shorter certificates shrink the problem, which is why topic 32's lifetimes are falling.
 6. **Rotating CAs (lesson only; Smallstep's chains section for the words).** A leaf is rotated by ACME (topic 32). An issuing CA is rotated by overlap, drawn as a timeline: a new issuing CA (new key) starts issuing on day 0; the old one stops issuing on day 0 and stays trusted until the last certificate it issued expires; relying parties' bundles hold both for that time; servers send the intermediate that issued their own leaf. Two rules with numbers: stop issuing from a CA while its remaining life is still longer than a leaf's lifetime; keep it in bundles for one leaf lifetime after its last issue. The trap, tried: a new issuing CA with the **same name** and a new key, with the old one sent as the chain, gives `error 20 at 0` even though the names match, because the leaf's AKI is the new key's SKI; `openssl x509 -noout -ext authorityKeyIdentifier` on the leaf and `-ext subjectKeyIdentifier` on the candidate show it. A root is rotated years ahead: the new root goes into trust stores first, so devices that update slowly have it before anything chains to it; a **cross-signed** certificate (the new root's key, certified by the old root) lets new chains work on old devices during the overlap.
 7. **Chain errors at depth (lesson only, all tried; topic 32 owned 0, 10, 18 to 21 and 62).** The lesson's reference table:
 
@@ -123,15 +123,15 @@ All read or tried on 2026-11-12.
 
 All opened on 2026-11-12. Linked, never copied.
 
-| Title | URL | Type | Licence | Minutes | Skills |
+| Title | URL | Type | License | Minutes | Skills |
 | --- | --- | --- | --- | --- | --- |
-| OpenSSL PKI Tutorial: "Simple PKI" (Stefan H. Holek), the main resource | https://pki-tutorial.readthedocs.io/en/latest/simple/index.html | reading, type-along | © Stefan H. Holek 2012–2022 (no licence stated; linked only) | 15 | `run-a-ca`, `revocation` |
+| OpenSSL PKI Tutorial: "Simple PKI" (Stefan H. Holek), the main resource | https://pki-tutorial.readthedocs.io/en/latest/simple/index.html | reading, type-along | © Stefan H. Holek 2012–2022 (no license stated; linked only) | 15 | `run-a-ca`, `revocation` |
 | Everything you should know about certificates and PKI but are too afraid to ask (Mike Malone, Smallstep, updated 2026-02-04): "Intermediates, Chains, and Bundling" and "Revocation" | https://smallstep.com/blog/everything-pki/ | reading | © 2026 Smallstep Labs, all rights reserved; linked only | 15 | `ca-hierarchy`, `revocation`, `ca-rotation` |
 | nginx's ngx_http_ssl_module: `ssl_crl`, `ssl_ocsp`, `ssl_ocsp_responder`, `ssl_ocsp_cache`, `ssl_verify_depth` | https://nginx.org/en/docs/http/ngx_http_ssl_module.html | reading | © F5, Inc. (its footer, as recorded in topic 31) | 4 | `revocation` |
-| CRLite: fast, private, and comprehensive certificate revocation checking in Firefox (Mozilla Hacks, August 2025): optional | https://hacks.mozilla.org/2025/08/crlite-fast-private-and-comprehensive-certificate-revocation-checking-in-firefox/ | reading | © Mozilla; the licence wasn't read: the writer confirms the footer | optional (about 10) | `revocation` |
-| OpenSSL Certificate Authority, "Certificate revocation lists" (Jamie Nguyen, 2015): optional | https://jamielinux.com/docs/openssl-certificate-authority/certificate-revocation-lists.html | reading | © Jamie Nguyen 2013–2015 (no licence stated) | optional (7) | `revocation`, `run-a-ca` |
+| CRLite: fast, private, and comprehensive certificate revocation checking in Firefox (Mozilla Hacks, August 2025): optional | https://hacks.mozilla.org/2025/08/crlite-fast-private-and-comprehensive-certificate-revocation-checking-in-firefox/ | reading | © Mozilla; the license wasn't read: the writer confirms the footer | optional (about 10) | `revocation` |
+| OpenSSL Certificate Authority, "Certificate revocation lists" (Jamie Nguyen, 2015): optional | https://jamielinux.com/docs/openssl-certificate-authority/certificate-revocation-lists.html | reading | © Jamie Nguyen 2013–2015 (no license stated) | optional (7) | `revocation`, `run-a-ca` |
 | RFC 5280, §4.2.1.9 Basic Constraints and §4.2.1.10 Name Constraints: optional | https://www.rfc-editor.org/rfc/rfc5280 | reading | IETF Trust; linked | optional | `ca-hierarchy` |
-| AWS Private CA pricing; Google CAS tiers; Microsoft Cloud PKI overview: optional, behind the clouds table | the URLs of facts 9 to 11 | reading | © AWS; CC BY 4.0 except as noted (Google); Microsoft Learn (the writer confirms the licence of the memdocs content) | optional | `run-a-ca`, `revocation` |
+| AWS Private CA pricing; Google CAS tiers; Microsoft Cloud PKI overview: optional, behind the clouds table | the URLs of facts 9 to 11 | reading | © AWS; CC BY 4.0 except as noted (Google); Microsoft Learn (the writer confirms the license of the memdocs content) | optional | `run-a-ca`, `revocation` |
 
 **Reading time:** 34 minutes assigned, plus the lesson's 24.
 
@@ -141,7 +141,7 @@ The worked example, fill-in, build and debug are network labs on `lab-base-net` 
 
 ### 7.1 `example-run-the-ca` (worked example, lab), skills `run-a-ca`, `revocation`, `ca-hierarchy`
 
-Labelled steps:
+Labeled steps:
 
 1. **Read the CA.** `on ca cat /etc/shop-ca/issuing/ca.cnf` (the sections), `index.txt`, `serial`, `crlnumber`; `openssl x509 -noout -ext basicConstraints,nameConstraints,keyUsage` on the issuing CA (tried output in fact 3's prototype).
 2. **Issue from a CSR.** `on web openssl req -new -key … -out /home/learner/transfer/api.csr`; `on ca openssl ca -config … -extensions server -in … -out …`; the new `V` line; `-ext crlDistributionPoints,authorityInfoAccess` on the certificate.
@@ -208,7 +208,7 @@ Checks build fresh PKIs at check time in a temporary folder (EC P-256, random na
 
 `example-run-the-ca`, `index-revoked`, `mcq-where-the-csr-is-made`, `fill-issuing-ca`, `mcq-who-enforces-constraints`, `mcq-pathlen-zero`, `mcq-why-offline-root`, `mcq-stale-crl-ok`, `mcq-everyone-refused`, `mcq-reload-after-crl`, `est-crl-worst-case`, `est-crl-size`, `write-chain-doctor`, `depth-which-cert`, `mcq-same-name-20`, `mcq-replace-or-add`, `est-stop-issuing`, `est-root-lead`. Review-only: `mcq-openssl-ca-production`, `mcq-client-ca-eku`, `mcq-hard-or-soft`, `est-crl-traffic`, `est-fetch-timer`, `aki-ski-match`, `est-bundle-overlap`, `mcq-key-values-mismatch`.
 
-Every skill is practised before the proofs: `run-a-ca` (7.1, 7.2, 7.3), `ca-hierarchy` (7.1, 7.3, 7.4), `revocation` (7.1, 7.5), `ca-rotation` (7.7), `fix-chains` (7.6, 7.8). Sixteen multiple-choice items: measure first.
+Every skill is practiced before the proofs: `run-a-ca` (7.1, 7.2, 7.3), `ca-hierarchy` (7.1, 7.3, 7.4), `revocation` (7.1, 7.5), `ca-rotation` (7.7), `fix-chains` (7.6, 7.8). Sixteen multiple-choice items: measure first.
 
 ## 8. Proofs
 
@@ -295,6 +295,6 @@ The `ocsp-responder@.service` unit from topic 31 is reused with its paths change
 ## 12. Open questions, each with a recommendation
 
 1. **Which CA software: `openssl ca`, step-ca or OpenBao's PKI engine?** `openssl ca` shows every part of a CA as a file (the database, serials, CRLs), is already in the base and costs no download, and its own manual's warning becomes a lesson point. step-ca (topic 32) and OpenBao's PKI engine hide the database behind an API. **Recommendation: `openssl ca`**, with step-ca, OpenBao PKI and the clouds' private CAs named as what production uses.
-2. **CRL or OCSP in the build?** Both are taught; the build requires CRLs at nginx (what CA/B Forum now requires publicly) and an OCSP responder at the CA, checked by `openssl ocsp`. **Recommendation: as designed**; `ssl_ocsp leaf` is practised in the worked example's reading and the hard-fail item, not required in the build, so one build doesn't depend on a responder's stale first answer.
+2. **CRL or OCSP in the build?** Both are taught; the build requires CRLs at nginx (what CA/B Forum now requires publicly) and an OCSP responder at the CA, checked by `openssl ocsp`. **Recommendation: as designed**; `ssl_ocsp leaf` is practiced in the worked example's reading and the hard-fail item, not required in the build, so one build doesn't depend on a responder's stale first answer.
 3. **Lab clock.** CRLs of 2 hours with hourly publishing, against 7 days and 3.5 days in Microsoft's service and 4 to 7 days for public CAs. **Recommendation: as designed**, every prompt giving the real figures beside the lab's, as Module 3 did (its brief §3.3).
 4. **A topic-43 explain about the clouds' private CAs being expensive.** AWS's $400 a month is a real design input ("who runs our internal CA?"). **Recommendation: keep it optional in the rubric**, and let Module 20's key-management topic own the build-or-buy decision.

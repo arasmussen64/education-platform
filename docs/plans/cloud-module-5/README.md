@@ -35,8 +35,8 @@ The writing plan for Module 5, "Distributed systems for architects" (fifteen top
 Three things, by the coordinator, under the owner's rule (the best learning experience, then memory retention, then free). They are in the designers' brief, section 3:
 
 - **Nothing in Module 5 asks the learner to program.** Python arrives in Module 6 of this track.
-- **Estimates carry the arithmetic, and labs on real software carry the behaviour:** real servers, really failing, in containers on the learner's machine, built on the network base.
-- **A written artefact can be a proof** where the skill is judgement on paper: the learner writes a small structured file and a checker proves its numbers, as Module 4's threat-model checker does.
+- **Estimates carry the arithmetic, and labs on real software carry the behavior:** real servers, really failing, in containers on the learner's machine, built on the network base.
+- **A written artifact can be a proof** where the skill is judgment on paper: the learner writes a small structured file and a checker proves its numbers, as Module 4's threat-model checker does.
 
 ## What the fifteen briefs found, for the critic (each item is ruled on in the plan)
 

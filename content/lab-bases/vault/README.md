@@ -30,11 +30,11 @@ Not in it: `jq` (checks read JSON with `python3`, through `json` below; a learne
 
 Everything is from Ubuntu 24.04's archive except one download, pinned by exact version and SHA-256 in the `Dockerfile` (the test file checks that this table and the `Dockerfile` agree). The rule (Module 4's brief, 3.3): the newest release at least two weeks old on the day the base is built.
 
-| What | Version | Licence | From | SHA-256 |
+| What | Version | License | From | SHA-256 |
 | --- | --- | --- | --- | --- |
 | OpenBao | 2.7.2, released 2026-10-26 (2.7.3, of 2026-11-19, was three days old on 2026-11-22) | MPL-2.0 | `https://github.com/openbao/openbao/releases/download/v2.7.2/openbao_2.7.2_linux_amd64.deb` | `42bd0890a8e2060e5f29410ea828ee047aa2de21028045731a0516d5a532928c` (the release's `checksums.txt`) |
 
-The archive's packages, with the licences their `copyright` files give (read in the image, 2026-11-22): PostgreSQL 16.15, the PostgreSQL licence; git 2.43.0, GPL-2; gitleaks 8.16.0, MIT; age 1.1.1, BSD-3-Clause; podman 4.9.3 and conmon, Apache-2.0; crun 1.14.1, GPL-2+; the Python cryptography library 41.0.7, Apache-2.0 or BSD; xxd (from Vim) 9.1, the Vim licence; OpenSSL 3.0.13, Apache-2.0; busybox 1.36.1 (in layer 1), GPL-2.
+The archive's packages, with the licenses their `copyright` files give (read in the image, 2026-11-22): PostgreSQL 16.15, the PostgreSQL license; git 2.43.0, GPL-2; gitleaks 8.16.0, MIT; age 1.1.1, BSD-3-Clause; podman 4.9.3 and conmon, Apache-2.0; crun 1.14.1, GPL-2+; the Python cryptography library 41.0.7, Apache-2.0 or BSD; xxd (from Vim) 9.1, the Vim license; OpenSSL 3.0.13, Apache-2.0; busybox 1.36.1 (in layer 1), GPL-2.
 
 gitleaks 8.16 is from 2023. It has `detect` (a repository's history, or files with `--no-git`) and `protect` (changes not yet committed); newer releases rename these to `git` and `dir`, which a lesson should say in a sentence.
 
@@ -44,7 +44,7 @@ OpenBao is the open-source continuation of HashiCorp Vault, with the same comman
 
 1. `lab-bao-key.service` writes 32 random bytes to `/etc/openbao/unseal.key` (`root:openbao`, mode 0640), before OpenBao starts.
 2. `openbao.service` (the package's unit) starts OpenBao from `/etc/openbao/openbao.hcl`: its store in `/opt/openbao/data` (pebbledb, the package's default; 2.7 has no `file` store), plain HTTP on `127.0.0.1:8200` only, the `static` seal, and an audit log in `/var/log/openbao/audit.log`.
-3. `lab-bao-init.service` waits until OpenBao answers, initialises it (`bao operator init`, one recovery share), saves the root token as `/root/.bao-root-token` (mode 0600, for the checks), makes the learner an admin token in `/home/learner/.vault-token`, and runs the lab's seed scripts.
+3. `lab-bao-init.service` waits until OpenBao answers, initializes it (`bao operator init`, one recovery share), saves the root token as `/root/.bao-root-token` (mode 0600, for the checks), makes the learner an admin token in `/home/learner/.vault-token`, and runs the lab's seed scripts.
 
 The whole of that took 1.2 s on the owner's PC, and 3 s with the probe lab's seed. The machine counts as booted only when it has finished, so a check never sees OpenBao half set up. If it fails (a seed script with a mistake), the boot ends `degraded` and `journalctl -u lab-bao-init` names the script.
 

@@ -96,7 +96,7 @@
 - cors-verdict helper (check-side) w/ own tests -> base checklib? store in content/lab-bases/net/ (shared) - decide.
 - nginx already in base layer 2; topic layer just python3-websockets.
 - debug scale-down WS (45 s ping/30 s timeout) recommended -> accept.
-- MDN licence CC BY-SA 2.5 verify.
+- MDN license CC BY-SA 2.5 verify.
 
 ## load-balancing (t33)
 - prereq http-semantics, nat. 5 skills. 337->315 (designer trims). keep one topic.
@@ -115,7 +115,7 @@
 ## CRITIC PROBES (done)
 - VTI: works between base machines once strongSwan `forecast` plugin not loaded (base's libstrongswan-extra-plugins pulls it). Root cause found. -> VTI for ipsec & checkpoint part 3; GRE-in-IPsec dropped to fallback. Restart needs keyingtries=0 + ordering. RESULT.md written.
 - iproute2: `ip -j route` w/o -d omits protocol for hand-made (boot) routes; -d shows "boot". frr-common R3 wording wrong -> use `ip -d -j route`, reject protocol boot.
-- FRR static via on-link nonexistent nexthop: shown resolved "via dummy0" (not inactive) -> routing debug fault 2 claim "FRR doesn't install it" likely false; evidence is FAILED neighbour.
+- FRR static via on-link nonexistent nexthop: shown resolved "via dummy0" (not inactive) -> routing debug fault 2 claim "FRR doesn't install it" likely false; evidence is FAILED neighbor.
 
 ## bgp (t34->35) + bgp-steering (->36)
 - split accepted (365 -> 285 + 295). bgp prereq routing; steering prereq bgp.

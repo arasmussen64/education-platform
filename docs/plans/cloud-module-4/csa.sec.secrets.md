@@ -83,7 +83,7 @@ About 3,300 words (26 minutes) with its tables.
 
    | | AWS Secrets Manager | Azure Key Vault | Google Secret Manager |
    | --- | --- | --- | --- |
-   | Who rotates | managed rotation for secrets other AWS services manage; otherwise a Lambda function Secrets Manager calls in four steps (`create_secret`, `set_secret`, `test_secret`, `finish_secret`), versions labelled `AWSCURRENT` and `AWSPREVIOUS` | your function: Key Vault publishes `SecretNearExpiry` 30 days before a secret's expiry to Event Grid, which calls it; Microsoft's own advice is a managed identity instead of a secret where possible | your code: Secret Manager sends `SECRET_ROTATE` messages to Pub/Sub on a schedule and doesn't rotate anything itself |
+   | Who rotates | managed rotation for secrets other AWS services manage; otherwise a Lambda function Secrets Manager calls in four steps (`create_secret`, `set_secret`, `test_secret`, `finish_secret`), versions labeled `AWSCURRENT` and `AWSPREVIOUS` | your function: Key Vault publishes `SecretNearExpiry` 30 days before a secret's expiry to Event Grid, which calls it; Microsoft's own advice is a managed identity instead of a secret where possible | your code: Secret Manager sends `SECRET_ROTATE` messages to Pub/Sub on a schedule and doesn't rotate anything itself |
    | How often | as often as every four hours, at most 999 days apart | on the expiry you set | a rotation period of at least one hour |
    | Price, read 2026-11-12 | $0.40 a secret a month and $0.05 per 10,000 API calls (the page's example) | secret operations $0.03 per 10,000 (Standard) | not confirmed |
 
@@ -128,7 +128,7 @@ All read or tried on 2026-11-12.
 
 All opened on 2026-11-12. Linked, never copied.
 
-| Title | URL | Type | Licence | Minutes | Skills |
+| Title | URL | Type | License | Minutes | Skills |
 | --- | --- | --- | --- | --- | --- |
 | Secrets Management Cheat Sheet (OWASP), the main resource: sections 2, 3 and 5 | https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html | reading | CC BY-SA 4.0 | 23 | `keep-secrets-out`, `rotate-and-revoke`, `dynamic-secrets`, `secret-zero` |
 | Build secrets (Docker) | https://docs.docker.com/build/building/secrets/ | reading | Apache-2.0 (docker/docs) | 6 | `keep-secrets-out` |
@@ -140,7 +140,7 @@ All opened on 2026-11-12. Linked, never copied.
 | Lambda function rotation strategies (AWS): optional | https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html | reading | © Amazon Web Services | optional | `rotate-and-revoke` |
 | AppRole auth method (OpenBao): optional, "Credentials/Constraints" | https://openbao.org/docs/auth/approle/ | reading | as above | optional | `secret-zero` |
 | The State of Secrets Sprawl 2026 (GitGuardian): optional | https://blog.gitguardian.com/the-state-of-secrets-sprawl-2026/ | reading | © GitGuardian | optional | `scan-for-leaks` |
-| Credentials (systemd): optional, for the `LoadCredential=` details | https://systemd.io/CREDENTIALS/ | reading | © systemd (the page's licence wasn't stated; systemd's repository is LGPL-2.1 for code: the writer confirms the docs') | optional | `keep-secrets-out` |
+| Credentials (systemd): optional, for the `LoadCredential=` details | https://systemd.io/CREDENTIALS/ | reading | © systemd (the page's license wasn't stated; systemd's repository is LGPL-2.1 for code: the writer confirms the docs') | optional | `keep-secrets-out` |
 
 **Reading time:** 50 minutes assigned, plus the lesson's 26.
 
@@ -150,7 +150,7 @@ All labs are systemd labs on `lab-base-sec`, single machine, `lab: { init: syste
 
 ### 7.1 `example-follow-the-leaks` (worked example, lab), skills `keep-secrets-out`, `scan-for-leaks`, `rotate-and-revoke`
 
-The shop's server after an incident report. Labelled steps:
+The shop's server after an incident report. Labeled steps:
 
 1. **History.** `git clone /srv/git/shop.git ~/shop`; `git log --oneline` (five commits); `gitleaks detect -s ~/shop -c /etc/gitleaks/shop.toml -v --redact` finds the payment key in `config/paygate.env` of a commit whose successor deleted the file, by the shop's own rule `paygate-key`; `git show COMMIT` shows the line.
 2. **The image.** `podman history --no-trunc localhost/shop-export:1` shows `API_KEY=…`; `podman save … | tar` lists the layers, one holding `tmp/deploy.token` and the next its whiteout.
@@ -219,7 +219,7 @@ Checks (each copies the bare repository with its hook and config into a check fo
 
 `example-follow-the-leaks`, `mcq-who-reads-args`, `whiteout-layers`, `mcq-history-line`, `fill-build-without-secrets`, `gitleaks-findings`, `mcq-where-to-enforce`, `mcq-pushed-allowlist`, `write-push-guard`, `mcq-leak-first`, `mcq-alternating`, `est-exposure-scan`, `est-exposure-static`, `mcq-what-is-secret-zero`, `mcq-wrapped-twice`, `mcq-any-workload`, `mcq-valid-until`, `mcq-rotate-root`, `est-max-ttl`. Review-only: `mcq-secret-mount-left`, `mcq-env-in-unit`, `mcq-weak-password-missed`, `mcq-verify-calls-out`, `mcq-push-protection`, `mcq-clouds-who-rotates`, `est-exposure-alternating`, `mcq-auto-unseal`, `mcq-imds-is-identity`, `est-creds-per-day`, `est-dynamic-exposure`.
 
-Every skill is practised before the proofs: `keep-secrets-out` (7.1 to 7.3), `scan-for-leaks` (7.1, 7.4, 7.5), `rotate-and-revoke` (7.1, 7.6), `secret-zero` (7.7), `dynamic-secrets` (7.8; and the build is the first time the learner configures the engine: add a short labelled step to the worked example, step 7, "one dynamic credential by hand", if the cold review finds the build's step too steep). Twenty-two multiple-choice items: the most exposed to the "longest in half" rule; measure first and move more to review-only if needed.
+Every skill is practiced before the proofs: `keep-secrets-out` (7.1 to 7.3), `scan-for-leaks` (7.1, 7.4, 7.5), `rotate-and-revoke` (7.1, 7.6), `secret-zero` (7.7), `dynamic-secrets` (7.8; and the build is the first time the learner configures the engine: add a short labeled step to the worked example, step 7, "one dynamic credential by hand", if the cold review finds the build's step too steep). Twenty-two multiple-choice items: the most exposed to the "longest in half" rule; measure first and move more to review-only if needed.
 
 ## 8. Proofs
 

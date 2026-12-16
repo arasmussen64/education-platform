@@ -54,12 +54,12 @@ This topic shares a lab base with `csa.sec.secrets` (topic 45). The base, `lab-b
 | Skill | What it covers |
 | --- | --- |
 | `choose-the-primitive` | Symmetric against public-key against hybrid for a given job; what each key can do; why RSA doesn't encrypt files (AWS KMS's 190-byte RSA-2048 OAEP-SHA-256 limit, `openssl speed`); age as hybrid encryption (one file key, wrapped once per recipient); encoding is not encryption. |
-| `hash-mac-signature` | What a hash, a MAC and a signature each prove, and who can make each; judgement on real `sha256sum`, `openssl dgst -hmac`, `openssl pkeyutl -sign/-verify` output; webhooks (GitHub's `X-Hub-Signature-256`); keyed hashes for guessable data (OpenBao's audit log, card numbers); password storage (OWASP's Argon2id parameters). |
+| `hash-mac-signature` | What a hash, a MAC and a signature each prove, and who can make each; judgment on real `sha256sum`, `openssl dgst -hmac`, `openssl pkeyutl -sign/-verify` output; webhooks (GitHub's `X-Hub-Signature-256`); keyed hashes for guessable data (OpenBao's audit log, card numbers); password storage (OWASP's Argon2id parameters). |
 | `authenticated-encryption` | Confidentiality against integrity; CTR's malleability, shown; AEAD, the tag, associated data; nonce uniqueness, what reuse breaks, and the 2^32 random-nonce budget. **A calculation skill: three estimate items.** |
 | `envelope-encryption` | DEK and KEK; the KMS calls (generate a data key, or wrap a local one); storing the wrapped key with the data; the policy split between who seals and who opens; rotation, rewrap, minimum decryption version; the audit trail; the three clouds' KMS side by side; request costs. **A calculation skill: three estimate items.** |
 | `key-strength` | Security strength in bits (SP 800-57 Table 2), brute-force arithmetic, the 112-bit floor, NIST IR 8547's 2030 and 2035 dates, what quantum computers threaten and what they don't, hybrid key exchange. **A calculation skill: three estimate items.** |
 
-Five skills. Every one is practised before either proof asks for it (section 7.8), and every one has at least two come-back questions (section 9).
+Five skills. Every one is practiced before either proof asks for it (section 7.8), and every one has at least two come-back questions (section 9).
 
 ## 4. Lesson plan
 
@@ -77,7 +77,7 @@ The lesson is about 3,100 words (25 minutes) with its tables. Each idea names th
    | "Encrypt" a 1 GB file with RSA | don't | RSA-2048 with OAEP-SHA-256 takes at most 190 bytes at a time (AWS's Encrypt reference), and a private-key operation ran 1,772 times a second on the owner's PC (tried), against AES's gigabytes a second: `est-rsa-gigabyte` works out how long that is |
 
    And the trap: **encoding is not encryption.** base64 and hex turn bytes into text and anyone can turn them back (`base64 -d`). A Kubernetes Secret is stored unencrypted by default (fact 20); its base64 only makes binary values fit in YAML.
-3. **Hashes, MACs and signatures, by what they prove (Nakov, "Hash Functions" and "MAC and Key Derivation"; the lesson supplies the comparison).** The resources define each; none sets them side by side as judgement. The lesson's picture in words: a hash is a fingerprint of the data, and anyone can take a fingerprint, including an attacker who has just changed the data. So a SHA-256 posted next to a download catches a broken download, not a swapped one, unless the hash itself arrives by a channel the attacker can't touch. A MAC is a fingerprint taken with a secret key: only someone with the key can make one, so it proves "someone who holds this key made it", but every holder can, so it can't say which. A signature is made with a private key only one party holds and checked with its public key: anyone can verify, only one could have signed. Then the table:
+3. **Hashes, MACs and signatures, by what they prove (Nakov, "Hash Functions" and "MAC and Key Derivation"; the lesson supplies the comparison).** The resources define each; none sets them side by side as judgment. The lesson's picture in words: a hash is a fingerprint of the data, and anyone can take a fingerprint, including an attacker who has just changed the data. So a SHA-256 posted next to a download catches a broken download, not a swapped one, unless the hash itself arrives by a channel the attacker can't touch. A MAC is a fingerprint taken with a secret key: only someone with the key can make one, so it proves "someone who holds this key made it", but every holder can, so it can't say which. A signature is made with a private key only one party holds and checked with its public key: anyone can verify, only one could have signed. Then the table:
 
    | | Who can make it | Who can check it | Proves |
    | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ All read on 2026-11-12.
 
 All opened on 2026-11-12. Linked, never copied.
 
-| Title | URL | Type | Licence | Minutes | Skills |
+| Title | URL | Type | License | Minutes | Skills |
 | --- | --- | --- | --- | --- | --- |
 | Envelope encryption (Google Cloud), the main resource: all of it | https://docs.cloud.google.com/kms/docs/envelope-encryption | reading | CC BY 4.0, except as otherwise noted (Google's site policies; the footer wasn't in the fetched text) | 8 | `envelope-encryption` |
 | Practical Cryptography for Developers (Svetlin Nakov): "Hash Functions" (about 850 words) | https://cryptobook.nakov.com/cryptographic-hash-functions | reading | MIT (the book's page and its repository) | 7 | `hash-mac-signature` |
@@ -152,7 +152,7 @@ All opened on 2026-11-12. Linked, never copied.
 | Same book: "Cipher Block Modes" (about 1,250 words: CTR, GCM, IV, authenticated encryption) | https://cryptobook.nakov.com/symmetric-key-ciphers/cipher-block-modes | reading | MIT | 10 | `authenticated-encryption` |
 | Same book: "Digital Signatures", first section only, "Sign Messages and Verify Signatures: How It Works?" | https://cryptobook.nakov.com/digital-signatures | reading | MIT | 5 | `hash-mac-signature`, `choose-the-primitive` |
 | Password Storage Cheat Sheet (OWASP): the "Introduction" and the algorithm summary | https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html | reading | CC BY-SA 4.0 | 5 | `hash-mac-signature` |
-| Transit secrets engine (OpenBao): "Working set management", "NIST rotation guidance", "Usage" | https://openbao.org/docs/secrets/transit/ | reading | in the openbao/openbao repository's `website/`, MPL-2.0; the site's footer names no licence | 6 | `envelope-encryption`, `authenticated-encryption` |
+| Transit secrets engine (OpenBao): "Working set management", "NIST rotation guidance", "Usage" | https://openbao.org/docs/secrets/transit/ | reading | in the openbao/openbao repository's `website/`, MPL-2.0; the site's footer names no license | 6 | `envelope-encryption`, `authenticated-encryption` |
 | AWS KMS cryptography essentials (AWS): "Envelope encryption" | https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html | reading | © Amazon Web Services | 4 | `envelope-encryption` |
 | Rotate AWS KMS keys (AWS): optional | https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html | reading | © Amazon Web Services | optional | `envelope-encryption` |
 | Configure cryptographic key auto-rotation in Azure Key Vault (Microsoft Learn): optional, "Key rotation policy" | https://learn.microsoft.com/en-us/azure/key-vault/keys/how-to-configure-key-rotation | reading | Module 3 recorded MicrosoftDocs content as CC BY 4.0; this page's source repository (azure-security-docs-pr) is private, so the writer confirms | optional | `envelope-encryption` |
@@ -168,7 +168,7 @@ All labs are systemd labs on `lab-base-sec` (section 10): one machine, `lab: { i
 
 ### 7.1 `example-seal-an-order` (worked example, lab), skills `hash-mac-signature`, `authenticated-encryption`, `envelope-encryption`
 
-The shop's order exports. Labelled steps, each with its commands and the output to expect:
+The shop's order exports. Labeled steps, each with its commands and the output to expect:
 
 1. **Fingerprints.** `sha256sum order.txt`; change one character; `sha256sum` again (every hex digit changes). "Anyone can do this, including whoever changed the file." Then `openssl dgst -sha256 -hmac "$(cat ~/hmac.key)" order.txt` and an Ed25519 signature (`openssl genpkey -algorithm ed25519`, `openssl pkeyutl -sign -rawin`, `-verify` printing `Signature Verified Successfully`, and `Signature Verification Failure` for the changed file; tried).
 2. **Encryption that can be edited.** The CTR demonstration of idea 5 (tried): encrypt, flip the byte with `dd conv=notrunc`, decrypt to `PAY 900 TO ALEX`; then an HMAC tag over the ciphertext catches it.
@@ -245,7 +245,7 @@ Checks make their own key (`chk-` plus random letters), rotate it three or four 
 
 `example-seal-an-order`, `mcq-backup-two-people`, `mcq-age-header`, `est-rsa-gigabyte`, `hmac-which-match`, `mcq-hash-beside-download`, `mcq-webhook`, `est-card-guesses`, `mcq-password-storage`, `ctr-flip-predict`, `mcq-nonce-reuse`, `est-gcm-api-days`, `fill-envelope-scripts`, `mcq-why-not-kms-encrypt`, `mcq-who-unwraps`, `mcq-which-still-open`, `est-kms-month`, `write-rewrap-archive`, `mcq-rsa-2048-strength`, `mcq-pq-what-moves`, `est-bruteforce-aes128`. Review-only: `mcq-base64-secret`, `mcq-audit-hmac`, `mcq-encryption-context`, `est-gcm-fleet-days`, `est-gcm-rotation`, `mcq-clouds-data-keys`, `est-kms-caching`, `est-kms-chunks`, `mcq-harvest-now`, `est-strength-gap`, `est-bruteforce-112`.
 
-Every skill is practised before the proofs: `choose-the-primitive` (7.2), `hash-mac-signature` (7.1, 7.3), `authenticated-encryption` (7.1, 7.4, 7.5), `envelope-encryption` (7.1, 7.4, 7.6, 7.7), `key-strength` (7.8). Seventeen multiple-choice items in all: the writer measures lengths first (right answer at most 1.3 times the longest wrong one, longest in no more than a third).
+Every skill is practiced before the proofs: `choose-the-primitive` (7.2), `hash-mac-signature` (7.1, 7.3), `authenticated-encryption` (7.1, 7.4, 7.5), `envelope-encryption` (7.1, 7.4, 7.6, 7.7), `key-strength` (7.8). Seventeen multiple-choice items in all: the writer measures lengths first (right answer at most 1.3 times the longest wrong one, longest in no more than a third).
 
 ## 8. Proofs
 
@@ -311,7 +311,7 @@ A model answer is written with the lesson.
 | `envelope-encryption` | `mcq-why-not-kms-encrypt`, `mcq-who-unwraps`, `mcq-which-still-open`, `mcq-clouds-data-keys`, `est-kms-month`, `est-kms-caching`, `est-kms-chunks`, `fill-envelope-scripts`, `write-rewrap-archive` |
 | `key-strength` | `mcq-rsa-2048-strength`, `mcq-pq-what-moves`, `mcq-harvest-now`, `est-bruteforce-aes128`, `est-strength-gap`, `est-bruteforce-112` |
 
-`review_pool:` in `topic.yaml`: the eleven review-only items of 7.9, with `est-card-guesses`, `hmac-which-match` and `est-kms-month`. Mostly judgement on real output and calculation on real numbers, as house rule 9 asks.
+`review_pool:` in `topic.yaml`: the eleven review-only items of 7.9, with `est-card-guesses`, `hmac-which-match` and `est-kms-month`. Mostly judgment on real output and calculation on real numbers, as house rule 9 asks.
 
 ## 10. Platform work needed first
 
@@ -344,4 +344,4 @@ Nothing is secret in the repository: the unseal key and every token are made at 
 3. **A real-cloud exercise (Azure Key Vault `wrapKey` inside the $150 credit)?** It would cost under a cent, but the learner meets the az CLI, subscriptions and budget alerts only in Module 8, and the spec puts key management on the clouds in Modules 10 and 20. **Recommendation: none here**; every cloud claim is from dated documentation, as Module 3 decided for networking.
 4. **Prerequisite on `csa.sec.authn-authz`.** **Recommendation: yes** (section 2), so that policies are a known idea.
 5. **One base for crypto and secrets, or a topic layer each?** One base keeps OpenBao's 182 MB in one cached layer and the first-boot units in one place. **Recommendation: `lab-base-sec`**, and the module critic decides whether the identity designer's `lab-base-id` and this base should share a parent (they need different first layers: this one is single-machine systemd, theirs is the network base).
-6. **Captured `openssl speed` numbers in an estimate.** They depend on the machine. **Recommendation: keep them**, labelled "captured on one machine on 2026-11-12", with a 15% tolerance on the arithmetic, never on the machine.
+6. **Captured `openssl speed` numbers in an estimate.** They depend on the machine. **Recommendation: keep them**, labeled "captured on one machine on 2026-11-12", with a 15% tolerance on the arithmetic, never on the machine.
